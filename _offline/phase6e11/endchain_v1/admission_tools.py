@@ -58,8 +58,12 @@ def extract_pnpm(data, target):
 
 
 def install(gate):
+    branch_ok = os.environ.get('GITHUB_REF') == 'refs/heads/main'
+    if os.environ.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+        from pg_auth_component.branch_scope import proof_allowed
+        branch_ok = proof_allowed(os.environ)
     if (os.environ.get('GITHUB_REPOSITORY') != 'Yourizorge/fitmetzorge-staging'
-            or os.environ.get('GITHUB_REF') != 'refs/heads/main'
+            or not branch_ok
             or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'):
         raise ValueError('admission_tools_disposable_only')
     folder = gate.work/'admission-build-tools'

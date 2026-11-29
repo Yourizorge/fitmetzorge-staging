@@ -40,7 +40,7 @@ if mode=='missing':
     raise SystemExit(entry.main(['--state-sha256',pin]))
 import admission_ci
 from case_stack_v1.ci import _source_check,_check_origin
-from pg_auth_component import parent,inventory
+from pg_auth_component import parent,inventory,branch_scope
 names=inventory.register(admission_ci)
 gate,migrations,run_id=entry.restore(admission_ci,pin)
 os.environ['GITHUB_WORKSPACE']=str(pathlib.Path(os.environ['RUNNER_TEMP'])/'checkout-peer')
@@ -50,7 +50,7 @@ if os.name=='nt':
     os.environ['GITHUB_WORKSPACE']='\\\\?\\'+os.environ['GITHUB_WORKSPACE']
 _source_check(gate,names,receipt='test-candidate-source.json')
 gate.sources=native_sources
-_check_origin(gate,entry,inventory,parent,admission_ci)
+_check_origin(gate,entry,inventory,parent,admission_ci,branch_scope)
 assert len(migrations)==45 and gate.result['migrations_applied']==0
 assert 'quota_candidate_v1.runtime_registered_costs' in sys.modules
 import types
@@ -105,7 +105,7 @@ class ResumeTests(unittest.TestCase):
         (out/entry.HANDOFF).write_text(json.dumps(state))
         return sources,out
 
-    def child(self,missing):
+    def child(self,missing,proof=False):
         import psycopg
         with tempfile.TemporaryDirectory(prefix='pg-resume-',dir=str(disk(tempfile.gettempdir()))) as folder:
             temp=Path(folder[4:] if os.name=='nt' and folder.startswith('\\\\?\\') else folder)
@@ -118,6 +118,11 @@ class ResumeTests(unittest.TestCase):
                 GITHUB_SHA='a'*40,GITHUB_RUN_ID='123',CANDIDATE_BLOB='b'*40,
                 CANDIDATE_SHA256='c'*64,RUNNER_TEMP=str(temp))
             env['PG_COMPONENT_ORIGINAL_CHECKOUT']=str(CHECKOUT)
+            if proof:
+                from . import branch_scope
+                env.update(GITHUB_REF=branch_scope.PROOF_REF,GITHUB_EVENT_NAME='workflow_dispatch',
+                    GITHUB_JOB='component',GITHUB_WORKFLOW_REF=branch_scope.WORKFLOW_REF,
+                    GITHUB_WORKFLOW_SHA=env['GITHUB_SHA'])
             deps=[str(Path(psycopg.__file__).resolve().parent.parent)]
             command=[sys.executable,'-I','-B','-c',CHILD,str(sources),'missing' if missing else 'fixed',*deps]
             result=subprocess.run(command,env=env,capture_output=True,timeout=30)
@@ -140,6 +145,14 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(code,0,stderr)
         self.assertEqual(value['status'],'IMPORT_RESTORE_SOURCE_PASS')
         self.assertFalse(value['actual_pg']);self.assertFalse(value['parent_run_called'])
+        self.assertIsNone(original)
+
+    def test_proof_candidate_import_restore_source_before_platform(self):
+        code,value,original,stderr=self.child(False,proof=True)
+        self.assertEqual(code,0,stderr)
+        self.assertEqual(value['status'],'IMPORT_RESTORE_SOURCE_PASS')
+        self.assertFalse(value['actual_pg']);self.assertFalse(value['parent_run_called'])
+        self.assertIn(PREFIX+'pg_auth_component/branch_scope.py',value['loaded_project_sources'])
         self.assertIsNone(original)
 
     def test_inventory_contains_transitive_costs(self):

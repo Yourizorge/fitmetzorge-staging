@@ -240,7 +240,7 @@ class CurrentSourceContractTests(unittest.TestCase):
                                        (audit.prefix.PREFIX_PRODUCER, "plan", "case_run_id")):
             with self.subTest(source=name):
                 raw = (ROOT / name).read_bytes()
-                self.assertTrue(audit.prefix.reviewed_raw_matches(ROOT, name, raw, audit.CURRENT_PINS[name]))
+                self.assertTrue(audit.prefix.reviewed_raw_matches(ROOT, name, raw, audit.producer_pins(ROOT)[name]))
                 method = next(n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef) and n.name == method_name)
                 guard = next(n for n in ast.walk(method) if isinstance(n, ast.Call)
                              and isinstance(n.func, ast.Name) and n.func.id == "require"
@@ -271,9 +271,11 @@ class CurrentSourceContractTests(unittest.TestCase):
                          "assembly_checks/byte_pairs_20261111.json"):
             name = audit.prefix.PREFIX + relative
             candidate["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        candidate["sources"].update({name: audit.prefix.sha(raw)
+            for name, raw in audit.prefix.proof_branch_sources(ROOT).items()})
         raw, hashes, catalog_sha, setup = audit._source_contract(ROOT, candidate)
         self.assertEqual(hashes, {p:h for p,h in candidate["sources"].items()
-                                  if p != audit.prefix.REVIEWED_BYTE_PAIRS})
+                                  if p in audit.CURRENT_PINS})
         self.assertEqual(hashlib.sha256(raw[audit.prefix.REVIEWED_BYTE_PAIRS]).hexdigest(),
                          candidate["sources"][audit.prefix.REVIEWED_BYTE_PAIRS])
         self.assertEqual(len(catalog_sha), 64)

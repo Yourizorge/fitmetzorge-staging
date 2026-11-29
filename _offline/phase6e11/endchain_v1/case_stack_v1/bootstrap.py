@@ -107,9 +107,13 @@ def _file(root, relative):
 
 def _source(gate, migrations, profile, meter, binding):
     env = os.environ
+    branch_ok = env.get('GITHUB_REF') == 'refs/heads/main'
+    if env.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+        from pg_auth_component.branch_scope import proof_allowed
+        branch_ok = proof_allowed(env)
     require(env.get('GITHUB_ACTIONS') == 'true' and
             env.get('GITHUB_REPOSITORY') == 'Yourizorge/fitmetzorge-staging' and
-            env.get('GITHUB_REF') == 'refs/heads/main' and
+            branch_ok and
             env.get('GITHUB_RUN_ATTEMPT') == '1', 'case_stack_ci_only')
     commit = meter.source_commit(gate.result)
     run = env.get('GITHUB_RUN_ID', '')

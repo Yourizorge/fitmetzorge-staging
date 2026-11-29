@@ -36,6 +36,15 @@ PREFIX_INVENTORY_PINS = {
 }
 REVIEWED_BYTE_PAIRS = PREFIX + "assembly_checks/byte_pairs_20261111.json"
 REVIEWED_BYTE_PAIRS_SHA = "ca1684d1139f600c94b871cc2376602738ef103c5ea6f3d35666ea09abd345f2"
+# Separate current proof composition. Historical PINS/byte pairs above stay exact.
+# Guard-only AST review against bae5b525 is retained with the agent delivery.
+PROOF_BRANCH_PINS = {
+    BOOTSTRAP: "45af4a86d702d4230f430e58da22662884407bf556d46e66aa04e7949ca19383",
+    PREFIX_PRODUCER: "a274bb0cc46af3168e2f178f667e09deed1b614c70e19841f9726826bc67edef",
+    PREFIX + "cli_predispatch/pending.py": "e2d5300b1a5a170e96000405634766e4fc400dee879c267702546df2d0ae4894",
+    HARNESS: "00db678a8ac34cf6e44bf8ad7c5d267bfb9da7b783c0765052d5dd5080bd08a4",
+    PREFIX + "pg_auth_component/branch_scope.py": "2acce563f3dfdc14e9fafb87383565f55d2daec2f82a369dc4e09ee7a9e2b6fc",
+}
 
 
 class PrefixBlocked(ValueError):
@@ -81,6 +90,18 @@ def _raw(root, name, limit=1400000):
 def reviewed_byte_pairs_raw(root):
     raw = _raw(root, REVIEWED_BYTE_PAIRS, 131072)
     require(sha(raw) == REVIEWED_BYTE_PAIRS_SHA, "bootstrap_byte_pairs_changed")
+    return raw
+
+
+def proof_branch_sources(root):
+    """Select only the complete exact current composition; never reinterpret old pins."""
+    bootstrap = _raw(root, BOOTSTRAP)
+    if sha(bootstrap) != PROOF_BRANCH_PINS[BOOTSTRAP]:
+        return {}
+    raw = {name: _raw(root, name) for name in PROOF_BRANCH_PINS}
+    require(all(sha(raw[name]) == expected for name, expected in PROOF_BRANCH_PINS.items()),
+            "bootstrap_proof_branch_source_changed")
+    require(raw[BOOTSTRAP] == bootstrap, "bootstrap_proof_branch_source_raced")
     return raw
 
 
@@ -145,7 +166,11 @@ def inspect_canonical_policy_inventory(root):
     originals[REVIEWED_BYTE_PAIRS] = reviewed_byte_pairs_raw(root)
     require(sha(originals[FROZEN_MANIFEST]) == FROZEN_MANIFEST_SHA, "bootstrap_frozen_manifest_changed")
     require(sha(originals[POLICY_SOURCE]) == POLICY_SHA, "bootstrap_policy_source_changed")
-    require(all(sha(originals[name]) == expected for name, expected in PREFIX_INVENTORY_PINS.items()),
+    overlay = proof_branch_sources(root)
+    originals.update(overlay)
+    inventory_pins = {name: PROOF_BRANCH_PINS[name] if name in overlay else expected
+                      for name, expected in PREFIX_INVENTORY_PINS.items()}
+    require(all(sha(originals[name]) == expected for name, expected in inventory_pins.items()),
             "bootstrap_prefix_inventory_source_changed")
     # The exact source pin, not a permissive regex, binds this policy expression.
     require(b"policy.cap = migrations[0].ast_hashes.length + 16;" in originals[POLICY_SOURCE],
@@ -196,12 +221,16 @@ def inspect_canonical_policy_inventory(root):
 def source_program(root):
     """Exact reviewed call order, including the otherwise hidden pre-M41 read."""
     raw = {name: _raw(root, name) for name in PINS}
-    from admission_budget_prefix_originals import CURRENT_PINS, PRODUCER
-    current = reviewed_raw_matches(root, BOOTSTRAP, raw[BOOTSTRAP], CURRENT_PINS[BOOTSTRAP])
+    from admission_budget_prefix_originals import producer_pins, PRODUCER
+    current_pins = producer_pins(root)
+    current = reviewed_raw_matches(root, BOOTSTRAP, raw[BOOTSTRAP], current_pins[BOOTSTRAP])
     selected = dict(PINS)
     if current:
-        selected.update(CURRENT_PINS)
-        raw.update({name: _raw(root, name) for name in CURRENT_PINS})
+        selected.update(current_pins)
+        raw.update({name: _raw(root, name) for name in current_pins})
+        overlay = proof_branch_sources(root)
+        selected.update({name: PROOF_BRANCH_PINS[name] for name in overlay})
+        raw.update(overlay)
         selected[REVIEWED_BYTE_PAIRS] = REVIEWED_BYTE_PAIRS_SHA
         raw[REVIEWED_BYTE_PAIRS] = reviewed_byte_pairs_raw(root)
     if not all(reviewed_raw_matches(root, name, raw[name], expected) for name, expected in selected.items()):

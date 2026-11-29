@@ -226,7 +226,11 @@ def run_pending(gate, args, expected_file):
 
 def run_canonical(gate, args, expected_file):
     plan = plan_canonical(gate, args, expected_file)
-    if os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('GITHUB_REF') != 'refs/heads/main' or \
+    branch_ok = os.environ.get('GITHUB_REF') == 'refs/heads/main'
+    if os.environ.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+        from pg_auth_component.branch_scope import proof_allowed
+        branch_ok = proof_allowed(os.environ)
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or not branch_ok or \
             os.environ.get('GITHUB_RUN_ATTEMPT') != '1' or os.environ.get('GITHUB_SHA') != plan['source_commit']:
         raise ValueError('cli_predispatch_canonical_source_scope')
     # Consumed on any subsequent setup/transport failure; never retry into a pass.

@@ -29,9 +29,13 @@ def require(value, code):
 def plan(gate, args):
     import ci_profile
     from cli_meter import source_commit
+    branch_ok = os.environ.get('GITHUB_REF') == 'refs/heads/main'
+    if os.environ.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+        from pg_auth_component.branch_scope import proof_allowed
+        branch_ok = proof_allowed(os.environ)
     require(os.environ.get('GITHUB_ACTIONS') == 'true'
         and os.environ.get('GITHUB_REPOSITORY') == 'Yourizorge/fitmetzorge-staging'
-        and os.environ.get('GITHUB_REF') == 'refs/heads/main'
+        and branch_ok
         and os.environ.get('GITHUB_RUN_ATTEMPT') == '1'
         and gate.container == 'supabase_db_fmz-db41-ci', 'disposable_only')
     phase = gate.result.get('phase', '')

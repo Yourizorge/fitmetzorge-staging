@@ -6,7 +6,9 @@ HARNESS={
  '_offline/phase6e11/ci42/runner.py':'8e0ab728c58e47022a6002c7964070cf8faadbe79789605ddbfcca9327173402',
  '_offline/phase6e11/ci42/fixture_calendar.py':'1eb40ca1dff38ae4fc7f21bfb39a6d7595de60fc36e179aa969fb49b812270e0',
  '_offline/phase6e11/controller_v1/ci.py':'890ef5659b35b3840cde74cba9958baaaa7e5b006b9708a9a53601e2df55982e',
- '_offline/phase6e11/ci41/runner.py':'18f8efaa9dfc91be59926a40c805499cacce73f5717975b0756a52720839dc45'}
+ # Proof checkout variant: only Gate.__init__ branch identity changed.
+ # SQL/install methods are unchanged; historical source exports keep their pin.
+ '_offline/phase6e11/ci41/runner.py':'00db678a8ac34cf6e44bf8ad7c5d267bfb9da7b783c0765052d5dd5080bd08a4'}
 CANDIDATE_ONLY={'_offline/phase6e11/'+name for name in (
  'access_v1/cli_check.py','access_v1/jit.py','access_v1/migration_run.py','access_v1/migration_snapshot.py',
  'cursor_hosted_v2/canary.py','cursor_hosted_v2/discovery.py','cursor_v1/transfer.py','cursor_v2/adapter.py',

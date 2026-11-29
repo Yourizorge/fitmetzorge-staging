@@ -7,7 +7,9 @@ OWN = tuple(PREFIX + 'pg_auth_component/' + name for name in (
     '__init__.py', 'runner.py', 'test_runner.py', 'worker.py', 'pg_worker.py',
     'test_worker.py', 'parent.py', 'entry.py', 'inventory.py', 'prepare.py',
     'lifecycle.py','scope.py','subset.py','context.py','test_lifecycle.py',
-    'test_scope.py','test_subset.py','test_parent.py','test_entry.py','test_resume.py'))
+    'test_scope.py','test_subset.py','test_parent.py','test_entry.py','test_resume.py',
+    'branch_scope.py','test_branch_scope.py','public_summary.py','test_public_summary.py',
+    'test_current_sources.py'))
 
 
 def additions():

@@ -62,10 +62,18 @@ class Evidence(prefix.Originals):
                           parse_constant=lambda _: need(False, "nonfinite"))
 
 
+def producer_pins(source_root):
+    """Current composition only; CURRENT_PINS remains the retained producer revision."""
+    overlay = prefix.proof_branch_sources(source_root)
+    return {name: prefix.PROOF_BRANCH_PINS[name] if name in overlay else expected
+            for name, expected in CURRENT_PINS.items()}
+
+
 def _source_contract(source_root, candidate):
     raw = {name: prefix._raw(source_root, name) for name in CURRENT_PINS}
+    selected = producer_pins(source_root)
     need(all(prefix.reviewed_raw_matches(source_root, name, raw[name], expected)
-             for name, expected in CURRENT_PINS.items()), "producer_revision")
+             for name, expected in selected.items()), "producer_revision")
     tree = ast.parse(raw[PRODUCER])
     producers = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
                      and any(isinstance(t, ast.Name) and t.id == "PRODUCERS" for t in n.targets))
@@ -81,8 +89,15 @@ def _source_contract(source_root, candidate):
     need(candidate.get("sources", {}).get(prefix.REVIEWED_BYTE_PAIRS) == prefix.sha(table),
          "candidate_byte_pairs_binding")
     raw[prefix.REVIEWED_BYTE_PAIRS] = table
+    overlay = prefix.proof_branch_sources(source_root)
+    for name, data in overlay.items():
+        need(name not in raw or data == raw[name], "source_raced")
+        need(candidate.get("sources", {}).get(name) == prefix.sha(data), "candidate_proof_branch_binding")
+        raw[name] = data
     harness = prefix._raw(source_root, prefix.HARNESS)
-    need(prefix.sha(harness) == prefix.PINS[prefix.HARNESS], "catalog_caller_source")
+    expected_harness = prefix.PROOF_BRANCH_PINS[prefix.HARNESS] if overlay else prefix.PINS[prefix.HARNESS]
+    need(prefix.sha(harness) == expected_harness, "catalog_caller_source")
+    need(prefix.HARNESS not in raw or raw[prefix.HARNESS] == harness, "source_raced")
     raw[prefix.HARNESS] = harness
     catalog = next(n for n in ast.walk(ast.parse(harness)) if isinstance(n, ast.FunctionDef) and n.name == "catalog")
     call = catalog.body[0].value

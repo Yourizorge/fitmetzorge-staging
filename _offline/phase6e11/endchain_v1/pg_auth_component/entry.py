@@ -13,7 +13,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
     __package__ = 'pg_auth_component'
 
-from . import inventory
+from . import inventory, branch_scope
 
 HANDOFF = 'pg-component-entry-handoff.json'
 PREFIX = '_offline/phase6e11/endchain_v1/'
@@ -27,7 +27,8 @@ def environment(env):
     need(sys.platform == 'linux' and sys.version_info[:2] == (3, 12)
         and env.get('GITHUB_ACTIONS') == 'true'
         and env.get('GITHUB_REPOSITORY') == 'Yourizorge/fitmetzorge-staging'
-        and env.get('GITHUB_REF') == 'refs/heads/main' and env.get('GITHUB_RUN_ATTEMPT') == '1', 'scope')
+        and (env.get('GITHUB_REF') == 'refs/heads/main' or branch_scope.proof_allowed(env))
+        and env.get('GITHUB_RUN_ATTEMPT') == '1', 'scope')
     for key, regex in (('GITHUB_SHA','[a-f0-9]{40}'),('GITHUB_RUN_ID','[1-9][0-9]{0,18}'),
                        ('CANDIDATE_BLOB','[a-f0-9]{40}'),('CANDIDATE_SHA256','[a-f0-9]{64}')):
         need(re.fullmatch(regex, env.get(key, '')), 'identity')
@@ -38,6 +39,8 @@ def resumed_environment(env):
             'GITHUB_SHA','GITHUB_RUN_ID','GITHUB_WORKSPACE','RUNNER_TEMP',
             'CANDIDATE_BLOB','CANDIDATE_SHA256','PATH','HOME')
     result = {key: env[key] for key in keys}
+    for key in ('GITHUB_EVENT_NAME','GITHUB_JOB','GITHUB_WORKFLOW_REF','GITHUB_WORKFLOW_SHA'):
+        if key in env: result[key] = env[key]
     result.update(LANG='C.UTF-8', LC_ALL='C.UTF-8')
     return result
 
@@ -136,7 +139,8 @@ def main(argv=None):
     parser.add_argument('--state-sha256')
     args = parser.parse_args(argv)
     gate = None; code = 1
-    summary = {'status':'NO_GO','full_chain_admission':False,'hosted_admitted':False,'READY':False}
+    summary = {'status':'NO_GO','full_chain_admission':False,'hosted_admitted':False,'READY':False,
+               'ci_run':os.environ.get('GITHUB_RUN_ID')}
     phase = 'environment'
     try:
         environment(os.environ)
@@ -163,7 +167,7 @@ def main(argv=None):
             phase = 'candidate_source'
             _source_check(gate, names, receipt='pg-component-candidate-source.json')
             phase = 'candidate_origin'
-            _check_origin(gate, sys.modules[__name__], inventory, parent, admission_ci)
+            _check_origin(gate, sys.modules[__name__], inventory, parent, admission_ci, branch_scope)
             phase = 'parent_run'
             result = parent.run(gate, migrations, run_id)
             need(result['status'] == 'LOCAL_PG_AUTH_COMPONENT_RECORDED'

@@ -48,9 +48,13 @@ import release_train
 # bytes remain in the same-source checkout, including when this gate is imported
 # by an isolated candidate test process.
 frozen_root = ROOT
+proof_branch = False
+if os.environ.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+    from pg_auth_component.branch_scope import proof_allowed
+    proof_branch = proof_allowed(os.environ)
 if (os.environ.get('GITHUB_ACTIONS') == 'true'
         and os.environ.get('GITHUB_REPOSITORY') == 'Yourizorge/fitmetzorge-staging'
-        and os.environ.get('GITHUB_REF') == 'refs/heads/main'):
+        and (os.environ.get('GITHUB_REF') == 'refs/heads/main' or proof_branch)):
     frozen_root = pathlib.Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
 EXTRA|=release_train.input_files(ROOT, frozen_root=frozen_root)
 previous.prior.old.EXTRA|=EXTRA

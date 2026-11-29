@@ -35,7 +35,11 @@ class Gate:
     def __init__(self):
         if os.environ.get("GITHUB_REPOSITORY") != "Yourizorge/fitmetzorge-staging":
             raise RuntimeError("repository_boundary")
-        if os.environ.get("GITHUB_REF") != "refs/heads/main":
+        branch_ok = os.environ.get('GITHUB_REF') == 'refs/heads/main'
+        if os.environ.get('GITHUB_REF') == 'refs/heads/phase6e11-proof':
+            from pg_auth_component.branch_scope import proof_allowed
+            branch_ok = proof_allowed(os.environ)
+        if not branch_ok:
             raise RuntimeError("branch_boundary")
         self.temp = pathlib.Path(os.environ["RUNNER_TEMP"])
         self.out = self.temp / "fmz-db41-evidence"
