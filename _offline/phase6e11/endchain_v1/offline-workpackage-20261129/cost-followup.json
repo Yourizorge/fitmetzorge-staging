@@ -1,0 +1,486 @@
+{
+  "format": "explicit-cost-followup-v1",
+  "source_manifest_sha256": "7fb8d8e4ccb0277410250e8a48f402a931f751c6e1dd95140a5e95ede8e1c492",
+  "historical_coverage_sha256": "22d7f3af43c3346ebf14012e4804aa22368cbd2081bb3266546a225551b9e2ed",
+  "closed_full_cost_posts": 0,
+  "post_count": 47,
+  "rows": [
+    {
+      "id": "case.platform.install:platform_startup_implicit_SQL_and_process_inventory",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Two stale pins fixed. Actual cli-db observer wired after precharge/monitor intent; inner release/container SQL remains unbounded.",
+      "remaining_next_action": "First review existing admission_ci.py and hook.cjs delta against install_platform.PINS; current source_program refuses both. Expand each of eight named inner atoms beginning exact PG-image entrypoint/initdb and released CLI start; bind retries, managed services, reset and failure cleanup before total admission.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "actual_join:exception:8695",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Map each nonconfirmed event.next to the actual entry state of runtime_recovery.finish; use the original eight-slot recorder without granting duplicate rollback credits.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "actual_join:native:1407",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Bind each unmatched retained_row_id to an actual runtime_catalog/runtime_stream/native dispatcher, statement identity and maximum multiplicity; fail on extra or omitted rows.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "actual_meter_requires_2352",
+      "historical_classification": "bounded",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Keep admission denied at the existing first2350 requirement; finish missing recovery joins before calculating a complete minimum. Do not alter classification or cap.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.auth_start:managed_sql_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Join the existing conditional startup3 source contract to serve-only/configured caller and fault branches; preserve its OCI limitation without inventing a new independent-attestation requirement.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.auth_stop:managed_stop_or_driver_close_sql",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Bind exact-owned stop and after-stop backend absence to lifetime termination; account managed shutdown independently from the Docker process call.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.create.a_member:128_is_declared_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive POST/admin/users SQL upper bound for first a_member creation, including triggers/config and transport-unknown outcome; do not accept128 as proof.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.create.a_trainer:128_is_declared_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive second a_trainer create bound with one existing owned account; bind owner journaling failure and no replay.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.create.b_member:128_is_declared_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive third b_member create bound and final complete/seal publication failures; retain all three consumed creates on loss.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.derived_cost_contract:effective_native_driver_and_OCI_startup_provenance",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Retain the existing root effective-provenance gate; bind native0/startup3 conditions to actual caller/configuration. Independent wheel/libpq/OCI attestation is optional; do not add it as a universal gate.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.engine.a:delete:128_delete_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive owned a-member DELETE/admin/users managed SQL maximum; include user-cascade shape and lost response, not just ticket128.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.engine.b:delete:128_delete_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive owned b-member DELETE bound for its actual cleanup order and remaining related rows; preserve unknown deletion outcome.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.engine.close:driver_close_SQL",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Backend opens through the same effective-parameter guard; original close/source guards retained. Full caller cost admission not claimed.",
+      "remaining_next_action": "Bind backend.close implementation/transaction state to exact runtime library; retain close failure and never clear an unresolved DELETE.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.engine.connect:driver_implicit_SQL",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Effective parsed DSN plus frozen keyword overrides compared to owner snapshot before actual backend constructor; no wire proof.",
+      "remaining_next_action": "Bind RealBackend constructor/connect effective parameters and library identity; include connection failure before parent Engine starts.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.engine.trainer:delete:128_delete_reservation_not_managed_upper_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive trainer DELETE bound with trainer/member FK restrictions and actual prior deletions; do not reuse member bound without source proof.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.fixture_closeout:C_physical_suffix_actual_state_and_terminal_join",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Join original worker/HTTP terminal proof and ownership registry to selected physical suffix for every reached core fault; reject absent or unknown-commit deletion authority.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.fixture_closeout:fixture_connections_suspend_reconnect_and_fault_edges",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Compose the37-command guard with two actual fixture connections plus observer suspend/reconnect and failures at each boundary.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.health:managed_sql_bound",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Derive /health handler and concurrent managed-worker costs in exact GoTrue build; one HTTP attempt alone is not a SQL bound.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.observer_close:managed_stop_or_driver_close_sql",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Prove final observer connection.close behavior after all closeout failures; include pending transaction state and library identity.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.observer_connect:driver_implicit_sql",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Bind initial observer runtime.connect parameters before profile/startup to reviewed binary/driver source; no synthetic-peer zero promotion.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.observer_reconnect:driver_implicit_SQL",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Bind reconnect in suspend.finally, including when the suspended body fails; count a distinct connection attempt and preserve primary error.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.observer_suspend:driver_close_sql",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Bind pre-profile/cleanup observer close and failed-close state; do not assume reconnect ran when close was not confirmed.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.parent_cleanup:actual_parent_engine_and_shared_fixture_proof_prefix_join",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Connect preseed0..3 ownership and postbody C-proof branches to the actual Engine trace; settle lifetime once and never delete on incomplete proof.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.profile:profile_connections_suspend_reconnect_and_fault_edges",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Compose proven11 explicit profile slots with suspend, two connects, two closes and reconnect; retain unknown COMMIT and no auto-restore.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "auth.scope:scope_connection_implicit_SQL",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Frozen disposable factory now constructs source-bound local wrapper; exact parameters guarded before connect and owned close.",
+      "remaining_next_action": "Bind exact10-command Scope attestation connection and its close before Engine admission; include failed privilege/producer checks.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.auth.context:child_normal_and_all_fault_suffixes",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Connect the15 selected case programs to actual Context startup/enter/exit and preseed ownership branches, preserving cleanup on enter failure.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.auth.context:conditional_cleanup_edges",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Expand cleanup-selection, producer-constructor/close, seed attempted/confirmed, C-proof and parent-Engine failure transitions; do not use caller-chosen skip edges.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.bootstrap.clean47:canonical47_rebuild_CLI_protocol_observers_and_isolation",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Compose clean-stack reset, history provisioning,44 canonical originals, M45 receipt branch and app46/47 protocol/isolation counts with native startup costs.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.bootstrap.failure_closeout:fresh_connection_implicit_SQL",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Same wrapper joined; four SQL statements unchanged; closeout pin reviewed. Original numeric/auth/terminal prerequisites remain.",
+      "remaining_next_action": "Compose existing four direct absence queries and Docker inventory with NativeRuntime.disposable discovery/connect/close/clear after each pre/post-M45 fault.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.core:actual_prefix_recovery_and_managed_partition_join",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Partition confirmed native/CLI and managed lifetime from actual parent dispatch, retaining unknown replies and shared prepaid groups.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.core:actual_recovery_state_expansion",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Attach each fault prefix to its owned connections/controls/worker/cache state and the original8/1/5 recovery recorder; do not add its standalone maximum again.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.core:hosted_projection_requires_exact_caller_scope",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Prove which real core callers are hosted-equivalent and which setup/fixture diagnostics are local-only; preserve both ledgers and all commands.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "case.quota_read:20_explicit_plus_unbound_connection",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Still open: supplied exact base runtime and profile-owner construction need a joined change; no type-check relaxation or private-parameter inspection.",
+      "remaining_next_action": "Bind the20 ordered QueryIO calls and conditional rollback to runtime.connect/close cost under exact effective parameters.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:auth_closure",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Use implemented preseed/postbody parent adapters, derive managed DELETE bounds and join C proof; old not-implemented description is stale.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:auth_create",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Alias the three individual create cost posts; charge each once and keep their managed bound unknown.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:auth_start",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Replace stale migrations-not-implemented wording with exact serve-only source contract; keep OCI/build and managed startup bound unresolved.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:auth_stop",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Alias exact-owned stop/lifetime observation and observer close; no zero from a successful Docker exit alone.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:auth_target",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Use the existing target attestations and independently enumerated9-slot seed; attach profile and connection dependencies, rather than claiming seeding is unimplemented.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:case_finally",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Join identity/scalar session close transaction states to already consumed rollback slots; preserve original and secondary errors on receipt failure.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:clean47",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Join bootstrap local setup and pre/post45 closeout to the root program; do not replay canonical45 in the actual core.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:cli_isolation",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Map each reached PendingPrefix slot to its4/8 isolation suffix and exact original CLI envelope, without charging observer groups twice.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:core_recovery",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Use the core recovery state expansion as the single owner of rollback/control restoration allowances.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:fixture_closure",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Alias the37-slot guarded physical program and its connection/ownership prerequisites; preserve unknown-commit physical-only branch.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:fixture_tracking",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Map actual tracking install/action/outcome/terminal operations to core events and scope proof; count optional tracking only when selected by actual source.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:platform_install",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "First review existing admission_ci.py and hook.cjs delta against install_platform.PINS; current source_program refuses both. Use the platform outer-prefix subprogram; join its eight unknown inner atoms once at the root, not as a second platform charge.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "root:quota_read",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": null,
+      "remaining_next_action": "Alias the20-command quota macro and its one unbound native connection; do not add a second20 to the root.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    },
+    {
+      "id": "source_inventory:transitive_dynamic_import_and_subprocess_input_closure",
+      "historical_classification": "unknown",
+      "full_cost_post_closed": false,
+      "accepted_full_upper_bound": null,
+      "new_local_evidence": "Two new helpers explicitly in both candidate inventories; 605-file package built and fresh-process imports tested. Not complete release/container closure.",
+      "remaining_next_action": "Close imports and invoked script/config inputs outside the143 checked pins; bind executable/image bytes, not only repository source or declared expected hashes.",
+      "historical_evidence_path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261112/cost-register/coverage.json",
+      "not_recompiled_against_changed_sources": true
+    }
+  ],
+  "hosted_limit": 2349,
+  "total_local_ci_upper_bound": null,
+  "total_hosted_equivalent_upper_bound": null,
+  "normal_and_fourteen_fault_path_totals_still_unproven": true,
+  "wal_full_coverage": false,
+  "new_wal_probe_executed": false,
+  "READY": false
+}

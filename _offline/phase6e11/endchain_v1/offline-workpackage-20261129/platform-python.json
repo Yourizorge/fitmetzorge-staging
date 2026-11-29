@@ -1,0 +1,22 @@
+{
+  "format": "local-targeted-tests-v1",
+  "selected": [
+    "test_install_platform",
+    "test_platform_pin_refresh"
+  ],
+  "selected_tests": 20,
+  "tests_run": 20,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "seconds": 0.891,
+  "status": "PASS",
+  "sources": {
+    "_offline/phase6e11/endchain_v1/install_platform.py": "6a4c81efc04737fc5f3106fc71fd2143b81e1bdf9f97a8abb6f1bf78141eac1f",
+    "_offline/phase6e11/endchain_v1/test_install_platform.py": "330607fa9b7ff419bc3caa0999b46c94f078212a52315755fe78a185338d1f39",
+    "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.py": "7f07f2f9a080b682528651c55ea5b03a3f762fa38482b9aaca4c6add9a2d7e5e"
+  },
+  "log": "test_durable_intent_precedes_dispatch_and_contains_no_sql (test_install_platform.PlatformTests.test_durable_intent_precedes_dispatch_and_contains_no_sql) ... ok\ntest_exclusive_journal_does_not_truncate_old_receipt (test_install_platform.PlatformTests.test_exclusive_journal_does_not_truncate_old_receipt) ... ok\ntest_fsync_and_short_write_prevent_dispatch (test_install_platform.PlatformTests.test_fsync_and_short_write_prevent_dispatch) ... ok\ntest_genuine_admission_guard_failure_has_no_dispatch_or_charge (test_install_platform.PlatformTests.test_genuine_admission_guard_failure_has_no_dispatch_or_charge) ... ok\ntest_lost_response_remains_consumed_unconfirmed (test_install_platform.PlatformTests.test_lost_response_remains_consumed_unconfirmed) ... ok\ntest_native_startup_options_are_bounded_without_extra_sql (test_install_platform.PlatformTests.test_native_startup_options_are_bounded_without_extra_sql) ... ok\ntest_outer_inventory_is_not_total_sql_or_nested_process_count (test_install_platform.PlatformTests.test_outer_inventory_is_not_total_sql_or_nested_process_count) ... ok\ntest_precharge_failure_never_enters_installer (test_install_platform.PlatformTests.test_precharge_failure_never_enters_installer) ... ok\ntest_primary_survives_unknown_and_receipt_failures (test_install_platform.PlatformTests.test_primary_survives_unknown_and_receipt_failures) ... ok\ntest_source_hash_exact_except_crlf (test_install_platform.PlatformTests.test_source_hash_exact_except_crlf) ... ok\ntest_source_program_never_turns_inventory_into_bound (test_install_platform.PlatformTests.test_source_program_never_turns_inventory_into_bound) ... ok\ntest_successful_outer_install_still_unknown_never_confirm_thirteen (test_install_platform.PlatformTests.test_successful_outer_install_still_unknown_never_confirm_thirteen) ... ok\ntest_tls_patch_rejects_other_container_or_extra_openssl_arguments (test_install_platform.PlatformTests.test_tls_patch_rejects_other_container_or_extra_openssl_arguments) ... ok\ntest_unknown_label_channel_or_statement_count_stops_dispatch (test_install_platform.PlatformTests.test_unknown_label_channel_or_statement_count_stops_dispatch) ... ok\ntest_explicit_current_hashes_and_all_seven_source_pins (test_platform_pin_refresh.RefreshedPinsTests.test_explicit_current_hashes_and_all_seven_source_pins) ... ok\ntest_install_and_binding_methods_equal_reviewed_historical_ast (test_platform_pin_refresh.RefreshedPinsTests.test_install_and_binding_methods_equal_reviewed_historical_ast) ... ok\ntest_inventory_retains_exact_outer_counts_and_unknown_total (test_platform_pin_refresh.RefreshedPinsTests.test_inventory_retains_exact_outer_counts_and_unknown_total) ... ok\ntest_only_existing_crlf_mapping_allowed_and_actual_raw_reported (test_platform_pin_refresh.RefreshedPinsTests.test_only_existing_crlf_mapping_allowed_and_actual_raw_reported) ... ok\ntest_previous_hook_pin_cannot_accept_current_hook (test_platform_pin_refresh.RefreshedPinsTests.test_previous_hook_pin_cannot_accept_current_hook) ... ok\ntest_rejected_source_cannot_charge_or_install (test_platform_pin_refresh.RefreshedPinsTests.test_rejected_source_cannot_charge_or_install) ... ok\n\n----------------------------------------------------------------------\nRan 20 tests in 0.833s\n\nOK\n",
+  "real_pg_auth": false,
+  "READY": false
+}

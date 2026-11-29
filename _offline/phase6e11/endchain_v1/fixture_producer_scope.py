@@ -20,6 +20,7 @@ from fixture_cleanup_runtime import Blocked, Protocol, digest
 import fixture_cleanup_runtime_sql as fixture_sql
 from fixture_parent_closure import reference
 from native_runtime import NativeRuntime
+from quota_candidate_v1 import runtime_native_binding as native_binding
 from sql_protocol import parser
 
 TABLES = tuple(sorted(fixture_sql.ORDER))
@@ -307,6 +308,7 @@ class Scope:
         self.gate, self.attempted, self.baseline = gate, set(), None
         self.binding = binding.verify(gate, [sys.modules[__name__], binding,
             sys.modules[Protocol.__module__], fixture_sql, sys.modules[NativeRuntime.__module__],
+            native_binding, native_binding.costs, native_binding.af,
             sys.modules[parser.__module__], sys.modules[reference.__module__]])
         self.contract = source_contract(gate)
 
@@ -334,7 +336,7 @@ class Scope:
         self.gate.save(prefix+'-intent.json', result)
         runtime, raw, began, error = None, None, False, None
         try:
-            runtime = NativeRuntime.disposable(self.gate)
+            runtime = native_binding.DisposableRuntime.disposable(self.gate)
             raw = runtime.connect()
             if raw.autocommit is not True: raise Blocked('producer_autocommit_required')
             began = True
@@ -346,7 +348,7 @@ class Scope:
         except BaseException as caught: error = caught
         finally:
             for action in (lambda: meter.query(raw,'rollback','ROLLBACK',reserve=0) if began else None,
-                           lambda: raw.close() if raw is not None else None,
+                           lambda: runtime.close_owned(raw) if raw is not None else None,
                            lambda: runtime.clear() if runtime is not None else None):
                 try: action()
                 except BaseException as caught:

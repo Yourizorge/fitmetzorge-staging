@@ -18,6 +18,7 @@ import auth_failure_parent_finalizer as parent
 import auth_failure_tracked as tracked
 import auth_pre_fixture_closure as pre
 import fixture_producer_scope as producer
+from . import runtime_native_binding as native_binding
 
 PREFIX = "registered-auth-cleanup"
 _ISSUED = weakref.WeakKeyDictionary()
@@ -118,8 +119,9 @@ class Prerequisite:
 
     def connect(self, config):
         self.unchanged()
-        return self.state().owner._local_call("engine.connect", "connection",
-                                             lambda: af.RealBackend(config))
+        owner = self.state().owner
+        return owner._local_call("engine.connect", "connection",
+            lambda: native_binding.connect_backend(config, owner.server.parameters))
 
     def close_backend(self, backend):
         return self.state().owner._local_call("engine.close", "connection_close", backend.close)
@@ -177,6 +179,7 @@ class _State:
             "dsn": owner.server.dsn, "test_admin_token": owner.server.admin,
             "suspend_admin": owner.server.suspend}
         self.modules = [sys.modules[__name__], parent, af, tracked, pre, producer, binding, durable,
+                        native_binding, native_binding.costs,
                         sys.modules[producer.NativeRuntime.__module__]]
         if fixture_proof is not None:
             self.modules.append(physical)
@@ -247,4 +250,3 @@ def run(owner, primary, *, fixture_proof=None):
     owner._auth_cleanup_proof = proof
     return parent.finalize(owner.gate, state.ctx, owner.auth, owner.producer._seal, None,
         delete_costs=dict.fromkeys(proof.roles, 128), registered_bootstrap_proof=proof)
-

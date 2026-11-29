@@ -104,10 +104,11 @@ class CollectorDriverTests(unittest.TestCase):
             rows=[self.identity] if sql==r.IDENTITY else [self.counts] if sql==r.ACCOUNTS else []
             return types.SimpleNamespace(description=bool(rows),fetchall=lambda:copy.deepcopy(rows))
         self.connection=types.SimpleNamespace(execute=Mock(side_effect=execute),close=Mock())
-        self.runtime=types.SimpleNamespace(connect=Mock(return_value=self.connection),clear=Mock())
+        self.runtime=types.SimpleNamespace(connect=Mock(return_value=self.connection),clear=Mock(),
+            close_owned=Mock(side_effect=lambda connection: connection.close()))
 
     def collect(self):
-        with patch.dict(os.environ,self.env),patch.object(r.native_runtime.NativeRuntime,
+        with patch.dict(os.environ,self.env),patch.object(r.native_binding.DisposableRuntime,
                 'disposable',return_value=self.runtime):
             return r.collect(self.gate,self.binding,self.case,self.fault)
 

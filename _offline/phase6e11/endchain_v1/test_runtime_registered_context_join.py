@@ -91,7 +91,7 @@ class JoinTests(unittest.TestCase):
         manifest = {"sources": {p.relative_to(base.ROOT).as_posix(): tracked.sha(p.read_bytes())
                                 for p in base.ROOT.rglob("*") if p.is_file()}}
         (self.out / "candidate.json").write_text(json.dumps(manifest))
-        env = patch.dict(base.os.environ, {"GITHUB_ACTIONS": "true",
+        env = patch.dict(base.os.environ, {"GITHUB_WORKSPACE": str(base.SOURCE), "GITHUB_ACTIONS": "true",
             "GITHUB_REPOSITORY": "Yourizorge/fitmetzorge-staging", "GITHUB_REF": "refs/heads/main"})
         env.start(); self.addCleanup(env.stop)
         self.binding = {"run_id": self.run_id, "source_commit": "a"*40, "ci_run": "123"}
@@ -136,8 +136,14 @@ class JoinTests(unittest.TestCase):
             def __init__(self, owner):
                 self.owner = owner
                 self.parameters = {"sslrootcert": str(outer.out / "ca"),
-                                   "host": "127.0.0.1", "hostaddr": "127.0.0.1"}
-                self.dsn, self.admin, self.anon = "PRIVATE_DSN", "PRIVATE_TEST_ADMIN", "PRIVATE_ANON"
+                    "host": "127.0.0.1", "hostaddr": "127.0.0.1", "port": 54329,
+                    "dbname": "postgres", "user": "postgres", "password": "SYNTHETIC_TEST",
+                    "sslmode": "verify-full", "connect_timeout": 5,
+                    "options": cleanup.native_binding.OPTIONS}
+                from psycopg.conninfo import make_conninfo
+                (outer.out / "ca").write_text("synthetic CA; backend is a test double")
+                self.dsn = make_conninfo(**self.parameters)
+                self.admin, self.anon = "PRIVATE_TEST_ADMIN", "PRIVATE_ANON"
                 self.runtime = types.SimpleNamespace(context=lambda ids: {"registeredIds": ids})
                 self.profile_receipt = {"mock_only": True}
                 self.suspended = False
@@ -166,7 +172,7 @@ class JoinTests(unittest.TestCase):
         for target, name, value in (
                 (b.Context, "_admit", admit), (startup, "LocalServer", Server),
                 (af, "RealBackend", lambda _: Backend()), (af, "ORIGINS", (self.origin,)),
-                (producer.NativeRuntime, "disposable", scope_runtime)):
+                (producer.native_binding.DisposableRuntime, "disposable", scope_runtime)):
             p = patch.object(target, name, value)
             p.start(); self.addCleanup(p.stop)
 
@@ -527,4 +533,3 @@ class StartupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

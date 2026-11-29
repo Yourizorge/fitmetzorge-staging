@@ -18,13 +18,16 @@ PREFIX = '_offline/phase6e11/endchain_v1/'
 COMMAND_ID = 'case.platform.install'
 PG_NAME = 'supabase_db_fmz-db41-ci'
 UPSTREAM = '21db855916f2c2b12f61cde923a27094b8528b23'
+STARTUP_PINS = {
+    PREFIX + 'platform_startup_dispatch.py': '002f185ac5e9ef21ec7fe2c8326c1abe221ceaa718be73438e0fe529a061692a',
+}
 PINS = {
     '_offline/phase6e11/ci41/runner.py': '18f8efaa9dfc91be59926a40c805499cacce73f5717975b0756a52720839dc45',
     '_offline/phase6e_server_v1/ci.py': '0744c1d81751345cf24580ee30e189c02fb5aef2704b9429c441d412b550c92a',
-    PREFIX + 'admission_ci.py': '161dc43ea02df6edc9b0e3f05d625a4077816de055a61e686077036f02147b13',
+    PREFIX + 'admission_ci.py': '0b197307e2cb9e02b92e7d2a7c4320e87fef56eaaca0ee022d72c1fc5e6e1476',
     PREFIX + 'integral_ci.py': '5a6b86e9464aabef93f184db86723090f401d25288a664241c82fc4814c1dbe7',
     PREFIX + 'admission_tools.py': '0b6f68bdfba21742703a05ac81e93e34cf81289761ffbaa4f0251fba6a4f21aa',
-    PREFIX + 'cli_predispatch/hook.cjs': '55d6d14c392f760cff0f7abfd3af9aa1794865823195829efcddcf7323524be9',
+    PREFIX + 'cli_predispatch/hook.cjs': 'd8813529e17d4e471c1f4aeb34c8c572932d781d427574f51d610e67120a078a',
     PREFIX + 'cli_predispatch/prepare.py': 'a95db183de50cb2ea9947a990a32176d28a3249ef3ada965127014816644883a',
 }
 UPSTREAM_PINS = {
@@ -200,6 +203,7 @@ def _context(gate, ledger):
             == gate.sources.resolve() / PREFIX / 'admission_ci.py', 'platform_install_owner')
     root = _bound(gate, 'admission_budget_root_runtime')
     program = source_program(gate.sources)
+    program['startup_observer_sources'] = _pins(gate.sources, STARTUP_PINS)
     # This checks actual factory origin, same gate, pins and next instruction.
     # A test-only ledger or a caller-supplied status dictionary is not authority.
     authority = root.require_runtime_ledger(gate, ledger, command_id=COMMAND_ID)
@@ -249,10 +253,22 @@ def install_platform(gate, *, ledger):
         journal = _Journal(gate.out)
         journal.append({'event': 'root_reserved', 'command_id': COMMAND_ID, 'authority': authority})
         monitor = _Monitor(journal, program['outer_operations'], count_sql)
+        startup_observer = None
         def command(label, args, sql=None, timeout=90, check=True):
             if sql is not None: args = _native_args(gate, label, args)
+            def dispatch():
+                nonlocal startup_observer
+                call = lambda: old_command(label, args, sql=sql, timeout=timeout, check=check)
+                if label == 'cli-db':
+                    if startup_observer is None:
+                        _pins(gate.sources, STARTUP_PINS)
+                        startup = _bound(gate, 'platform_startup_dispatch')
+                        startup_observer = startup.StartupObserver(gate.sources, journal)
+                    return startup_observer.dispatch(gate, args, call,
+                        sql=sql, timeout=timeout, check=check)
+                return call()
             return monitor.dispatch('gate', label,
-                lambda: old_command(label, args, sql=sql, timeout=timeout, check=check), sql=sql)
+                dispatch, sql=sql)
         def process(*args, **kwargs):
             row = program['outer_operations'][monitor.index]
             require(row['channel'] == 'tls_process', 'platform_direct_process_order')

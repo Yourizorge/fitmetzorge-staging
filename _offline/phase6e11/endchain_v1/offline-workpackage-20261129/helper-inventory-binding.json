@@ -1,0 +1,12 @@
+[
+  {
+    "path": "_offline/phase6e11/endchain_v1/pg_auth_component/inventory.py",
+    "before": "fb61fbddfc8b5b38939a7971e82c6e32cffd9bb607358f27acf675d66cf443f6",
+    "after": "a57146eeac1b6afa70f455599e3e7e0b8a74d1016c361da01d01cd22e9d80c5c"
+  },
+  {
+    "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/case_ci.py",
+    "before": "010364067669fc0b739cc05a0607a4159f4671b4616c61e2ff5a564d2bd70747",
+    "after": "074db2dd7d0db6afdefe4b5182fee16ffc2ecdbd6c55dbeff1f14d84ce5bdfe7"
+  }
+]

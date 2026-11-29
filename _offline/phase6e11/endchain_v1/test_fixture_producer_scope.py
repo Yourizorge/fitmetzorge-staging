@@ -61,6 +61,9 @@ class Wire:
     def connect(self): return self
     def clear(self): pass
     def close(self): self.closed = True
+    def close_owned(self, connection):
+        if connection is not self: raise AssertionError('foreign test connection')
+        self.close()
     def execute(self,text,args=None):
         phase = next((name for name,sql in m.QUERIES if text == sql.replace('$1','%s')), text)
         self.calls.append(phase)
@@ -203,7 +206,7 @@ class ExecutionTests(unittest.TestCase):
         self.gate = types.SimpleNamespace(out=pathlib.Path.cwd(),container='supabase_db_fmz-db41-ci',save=self.save)
         for context in (patch.dict(os.environ,ENV),patch.object(m.binding,'verify',return_value={'bound':True}),
                         patch.object(m,'source_contract',return_value=self.contract),
-                        patch.object(m.NativeRuntime,'disposable',return_value=self.wire)):
+                        patch.object(m.native_binding.DisposableRuntime,'disposable',return_value=self.wire)):
             context.start(); self.addCleanup(context.stop)
         self.scope = m.Scope(self.gate)
     def save(self,name,value):

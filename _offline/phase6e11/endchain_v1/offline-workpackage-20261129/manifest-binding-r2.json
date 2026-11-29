@@ -1,0 +1,202 @@
+{
+  "manifest": "_offline/phase6e11/endchain_v1/assembly_checks/sources-current-20261129-r2.json",
+  "sha256": "7fb8d8e4ccb0277410250e8a48f402a931f751c6e1dd95140a5e95ede8e1c492",
+  "files": 754,
+  "changes": [
+    {
+      "path": "_offline/phase6e11/endchain_v1/admission_budget_bootstrap_prefix.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/admission_budget_bootstrap_prefix.py",
+        "sha256": "ff9fc7e8934a1ca37d21aa0942d911c6f9da84b0aaee7cbaa6c94cc452f16612",
+        "bytes": 25403
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/admission_budget_bootstrap_prefix.py",
+        "sha256": "a541d9de7969bcc0067df263faae01f914ffea59471bc4edb3711527a06ceecb",
+        "bytes": 25403
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/fixture_producer_scope.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/fixture_producer_scope.py",
+        "sha256": "c012ec47b45736bf83a018fc7f796f836e74727f47d06bcfa062f72e0483c2e1",
+        "bytes": 23279
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/fixture_producer_scope.py",
+        "sha256": "bd7c44df01eba0f6614b84f0ee645dcc118a74ad3ad5ab13b1624585a5b01cd5",
+        "bytes": 23452
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/install_platform.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/install_platform.py",
+        "sha256": "8e6e73d34c6191ec4cc3bd40977301044f20b6f792d89dc777e98b73d0c7e351",
+        "bytes": 16964
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/install_platform.py",
+        "sha256": "427749dfb8d8fb54ef5aee05823bb72264e29113cb952e12d35b293202aa574e",
+        "bytes": 17781
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/pg_auth_component/inventory.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/pg_auth_component/inventory.py",
+        "bytes": 1861,
+        "sha256": "fb61fbddfc8b5b38939a7971e82c6e32cffd9bb607358f27acf675d66cf443f6"
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/pg_auth_component/inventory.py",
+        "sha256": "f6458cd06ed3b4ac89b07e327305373eccab505bc9133d03dfac99ba1772bcb2",
+        "bytes": 1957
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/platform_startup_dispatch.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/platform_startup_dispatch.py",
+        "sha256": "002f185ac5e9ef21ec7fe2c8326c1abe221ceaa718be73438e0fe529a061692a",
+        "bytes": 4340
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/case_ci.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/case_ci.py",
+        "sha256": "010364067669fc0b739cc05a0607a4159f4671b4616c61e2ff5a564d2bd70747",
+        "bytes": 4502
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/case_ci.py",
+        "sha256": "af3a50a309f7ed4376437e864f10aed26c2b4c0def462c9f6ae9b0b328160e91",
+        "bytes": 4597
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_bootstrap_closeout.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_bootstrap_closeout.py",
+        "sha256": "abb06aeaaaddcd588ee933445aa6f641861989b4edcb704890e0229852b4db61",
+        "bytes": 9755
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_bootstrap_closeout.py",
+        "sha256": "e09acdbcf02bf49d9f62e4541626740c06a642522c91453b2279fcd1db805959",
+        "bytes": 9881
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_native_binding.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_native_binding.py",
+        "sha256": "f798932810cd9a7ffb9374f37a6d8a4ebbd3ad8e748bcc3d5f95ad72783783e0",
+        "bytes": 7189
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_registered_cleanup.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_registered_cleanup.py",
+        "sha256": "f4b88f9acca4caca29ab6ee6c4ee84b4d938b8a5d3fcc4d5ea4ed4388a681d31",
+        "bytes": 11433
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_registered_cleanup.py",
+        "sha256": "01fed8bab989d23ef246a5b180e43c92d8caa16ab05e3f79d484c17eacb8b5c1",
+        "bytes": 11579
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/test_runtime_bootstrap_closeout.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/test_runtime_bootstrap_closeout.py",
+        "sha256": "1c2f7678bbee9012dc97280c39f76b694c6eb9ce84dd1508fd3d3c7e43769285",
+        "bytes": 11746
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/test_runtime_bootstrap_closeout.py",
+        "sha256": "0c08a3d8910b9820aac2e22f23f5d507f177abf8d0d8ecd0745ba624a85d8ab3",
+        "bytes": 11831
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_fixture_producer_scope.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/test_fixture_producer_scope.py",
+        "sha256": "9f8416c511b10c5c87d92259c9a0dbb1898656f00efcbd96c8bd1c98d6eeb7e7",
+        "bytes": 17910
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_fixture_producer_scope.py",
+        "sha256": "c889ad822834feeb3148b25535ef4ef1c49b1163ef49dc7e8b0be4c5dcbb83d3",
+        "bytes": 18072
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.cjs",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.cjs",
+        "sha256": "aca3928cc4b4f5c745278913c8d0feedaf1d90fbd015ea24d4fa274a154cd88d",
+        "bytes": 4756
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.py",
+        "sha256": "7f07f2f9a080b682528651c55ea5b03a3f762fa38482b9aaca4c6add9a2d7e5e",
+        "bytes": 3828
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_startup_dispatch.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_platform_startup_dispatch.py",
+        "sha256": "d1689414331b352f1f9f624307d5bee2d4d40cada32e5b6011cad39a59b4f9aa",
+        "bytes": 5643
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_startup_integration.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_platform_startup_integration.py",
+        "sha256": "83bc253ada01c001eddc50ba8cdbcbe75057f27da8162537cb7cc47d1bab4f5a",
+        "bytes": 7983
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_runtime_native_binding.py",
+      "before": null,
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_runtime_native_binding.py",
+        "sha256": "23606ee9e60d077c41f72b30b2ad9d3ed2cceacbb57104766dba44a0982bdb3d",
+        "bytes": 18620
+      }
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_runtime_registered_context_join.py",
+      "before": {
+        "path": "_offline/phase6e11/endchain_v1/test_runtime_registered_context_join.py",
+        "sha256": "5f2b508f87bf45653f2e81e7def4917f5a6c7bc2ed2ef33b18d08b57a7829f84",
+        "bytes": 27485
+      },
+      "after": {
+        "path": "_offline/phase6e11/endchain_v1/test_runtime_registered_context_join.py",
+        "sha256": "77ca2b06509e22ee0e76c325c6df5ac72fa204fa6a5a948b55009d483c137691",
+        "bytes": 27946
+      }
+    }
+  ],
+  "historical_manifest_changed": false,
+  "READY": false
+}

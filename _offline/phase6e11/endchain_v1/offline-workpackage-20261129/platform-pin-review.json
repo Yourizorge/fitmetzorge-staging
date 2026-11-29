@@ -1,0 +1,53 @@
+{
+  "head": "7bea7239dc795e1c67816746dfa0594cc6c9b25d",
+  "historical_receipt": "C:\\Users\\Fitme\\.codex\\visualizations\\2026\\09\\04\\01a06c9a-4691-7720-b276-562e17d82ef7\\agent-a1-platform-install-20261104\\SOURCE_INVENTORY_FINAL.json",
+  "historical_receipt_sha256": "6539958a9688537289598f154fa28cbdd6cf657ca1eefcf56401179b0387e64d",
+  "previous_pins": {
+    "_offline/phase6e11/endchain_v1/admission_ci.py": "161dc43ea02df6edc9b0e3f05d625a4077816de055a61e686077036f02147b13",
+    "_offline/phase6e11/endchain_v1/cli_predispatch/hook.cjs": "55d6d14c392f760cff0f7abfd3af9aa1794865823195829efcddcf7323524be9"
+  },
+  "current_sources": {
+    "_offline/phase6e11/endchain_v1/admission_ci.py": {
+      "raw_sha256": "0b197307e2cb9e02b92e7d2a7c4320e87fef56eaaca0ee022d72c1fc5e6e1476",
+      "git_blob_sha256": "0b197307e2cb9e02b92e7d2a7c4320e87fef56eaaca0ee022d72c1fc5e6e1476",
+      "lf_sha256": "0b197307e2cb9e02b92e7d2a7c4320e87fef56eaaca0ee022d72c1fc5e6e1476"
+    },
+    "_offline/phase6e11/endchain_v1/cli_predispatch/hook.cjs": {
+      "raw_sha256": "d8813529e17d4e471c1f4aeb34c8c572932d781d427574f51d610e67120a078a",
+      "git_blob_sha256": "d8813529e17d4e471c1f4aeb34c8c572932d781d427574f51d610e67120a078a",
+      "lf_sha256": "d8813529e17d4e471c1f4aeb34c8c572932d781d427574f51d610e67120a078a"
+    }
+  },
+  "admission_history_methods": {
+    "03123625b59d0e9d4491b90f8c73f415042aad97": {
+      "file_sha256": "e2f4b8cbb3d9f0b3035dd95168063bf5885fe734bb884f3720077cc6cc1b01f3",
+      "methods": {
+        "bind_modules": "f66d9645254d26435d4fc7bbda4a4f4e060d765664c49f4807b167814cdbf481",
+        "install": "c81e253febafac7a60418864b47f697c56351bf7de33e29e23a8e68f2e1baed1"
+      }
+    },
+    "582e051e7e5b098f66162e174725ccd66bce220d": {
+      "file_sha256": "03b29912289dd334e74d70da6a1324d9cb5f31ccb85998dbdb856eb8db9c2038",
+      "methods": {
+        "bind_modules": "f66d9645254d26435d4fc7bbda4a4f4e060d765664c49f4807b167814cdbf481",
+        "install": "c81e253febafac7a60418864b47f697c56351bf7de33e29e23a8e68f2e1baed1"
+      }
+    },
+    "7bea7239dc795e1c67816746dfa0594cc6c9b25d": {
+      "file_sha256": "0b197307e2cb9e02b92e7d2a7c4320e87fef56eaaca0ee022d72c1fc5e6e1476",
+      "methods": {
+        "bind_modules": "f66d9645254d26435d4fc7bbda4a4f4e060d765664c49f4807b167814cdbf481",
+        "install": "c81e253febafac7a60418864b47f697c56351bf7de33e29e23a8e68f2e1baed1"
+      }
+    }
+  },
+  "old_admission_exact_blob_in_checked_git_history": false,
+  "old_admission_evidence": "original Nov4 source inventory; do not claim exact old whole-file Git diff",
+  "production_delta": "exactly two PINS literal replacements; rest LF bytes and AST identical",
+  "hook_history_commit": "56f61add8f5e55bfa52ee1c6ac306fcf98a0d3c9",
+  "platform_started": false,
+  "network_calls": 0,
+  "database_calls": 0,
+  "git_writes": 0,
+  "full_chain_admission": false
+}

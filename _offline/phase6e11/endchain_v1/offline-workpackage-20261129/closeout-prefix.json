@@ -1,0 +1,23 @@
+{
+  "format": "local-targeted-tests-v1",
+  "selected": [
+    "test_admission_budget_bootstrap_prefix"
+  ],
+  "selected_tests": 11,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "seconds": 2.421,
+  "status": "PASS",
+  "sources": {
+    "_offline/phase6e11/endchain_v1/admission_budget_bootstrap_prefix.py": "a541d9de7969bcc0067df263faae01f914ffea59471bc4edb3711527a06ceecb",
+    "_offline/phase6e11/endchain_v1/admission_budget_recovery_program.py": "26e5365d56ed788769ca5d7518d7e72b7dd44d81c6d9b1cc72f247f78d58b242",
+    "_offline/phase6e11/endchain_v1/test_admission_budget_recovery_program.py": "ddf2e285390d8740f689b157f69c93eac55b91e468175f0bc8c8d9106a618a59",
+    "_offline/phase6e11/endchain_v1/test_admission_budget_bootstrap_prefix.py": "e0f4140a979f48596cd5cf9d9e5cd7cd5d5e229b15121adec975bd0a93fa4492",
+    "_offline/phase6e11/endchain_v1/admission_budget_prefix_originals.py": "42db80a03981f93709e943887d5f5f3a70e5a810ca250ed5bf0fb355a8f7e129"
+  },
+  "log": "test_changed_referenced_original_rejected (test_admission_budget_bootstrap_prefix.PrefixTests.test_changed_referenced_original_rejected) ... ok\ntest_closeout4_never_hides_driver_or_doublecounts_bootstrap (test_admission_budget_bootstrap_prefix.PrefixTests.test_closeout4_never_hides_driver_or_doublecounts_bootstrap) ... ok\ntest_declared_complete_and_total_cannot_replace_missing_protocol (test_admission_budget_bootstrap_prefix.PrefixTests.test_declared_complete_and_total_cannot_replace_missing_protocol) ... ok\ntest_fault_cannot_move_before45_to_after45 (test_admission_budget_bootstrap_prefix.PrefixTests.test_fault_cannot_move_before45_to_after45) ... ok\ntest_lost_native_confirmation_rejected (test_admission_budget_bootstrap_prefix.PrefixTests.test_lost_native_confirmation_rejected) ... ok\ntest_paths_duplicate_keys_and_member_limit_rejected (test_admission_budget_bootstrap_prefix.PrefixTests.test_paths_duplicate_keys_and_member_limit_rejected) ... ok\ntest_post_cli14_is_not_full_prefix (test_admission_budget_bootstrap_prefix.PrefixTests.test_post_cli14_is_not_full_prefix) ... ok\ntest_post_is_prefix_plus_canonical_and_post_boundary_without_app_or_auth (test_admission_budget_bootstrap_prefix.PrefixTests.test_post_is_prefix_plus_canonical_and_post_boundary_without_app_or_auth) ... ok\ntest_prefix_audit_preserves_originals_without_numeric_promotion (test_admission_budget_bootstrap_prefix.PrefixTests.test_prefix_audit_preserves_originals_without_numeric_promotion) ... ok\ntest_source_order_includes_catalog_between_cli40_and41 (test_admission_budget_bootstrap_prefix.PrefixTests.test_source_order_includes_catalog_between_cli40_and41) ... ok\ntest_wrong_candidate_and_fault_binding_rejected (test_admission_budget_bootstrap_prefix.PrefixTests.test_wrong_candidate_and_fault_binding_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 2.344s\n\nOK\n",
+  "real_pg_auth": false,
+  "READY": false
+}

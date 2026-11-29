@@ -1,0 +1,83 @@
+{
+  "format": "platform-wired-startup-delivery-v1",
+  "targets": [
+    {
+      "path": "_offline/phase6e11/endchain_v1/install_platform.py",
+      "before_sha256": "6a4c81efc04737fc5f3106fc71fd2143b81e1bdf9f97a8abb6f1bf78141eac1f",
+      "after_sha256": "427749dfb8d8fb54ef5aee05823bb72264e29113cb952e12d35b293202aa574e",
+      "bytes": 17781
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/platform_startup_dispatch.py",
+      "before_sha256": null,
+      "after_sha256": "002f185ac5e9ef21ec7fe2c8326c1abe221ceaa718be73438e0fe529a061692a",
+      "bytes": 4340
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_startup_dispatch.py",
+      "before_sha256": null,
+      "after_sha256": "d1689414331b352f1f9f624307d5bee2d4d40cada32e5b6011cad39a59b4f9aa",
+      "bytes": 5643
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_startup_integration.py",
+      "before_sha256": null,
+      "after_sha256": "83bc253ada01c001eddc50ba8cdbcbe75057f27da8162537cb7cc47d1bab4f5a",
+      "bytes": 7983
+    }
+  ],
+  "base": "Main integrated three-file pinfix; install_platform raw hash explicitly checked",
+  "patch_sha256": "a6ecb24e124bc1219d613900ae7c9b0e74bf81dee9b5e0eed3c66d619825c457",
+  "tests": {
+    "selected": 35,
+    "run": 35,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "original_test_ids": [
+      "test_install_platform.PlatformTests.test_durable_intent_precedes_dispatch_and_contains_no_sql",
+      "test_install_platform.PlatformTests.test_exclusive_journal_does_not_truncate_old_receipt",
+      "test_install_platform.PlatformTests.test_fsync_and_short_write_prevent_dispatch",
+      "test_install_platform.PlatformTests.test_genuine_admission_guard_failure_has_no_dispatch_or_charge",
+      "test_install_platform.PlatformTests.test_lost_response_remains_consumed_unconfirmed",
+      "test_install_platform.PlatformTests.test_native_startup_options_are_bounded_without_extra_sql",
+      "test_install_platform.PlatformTests.test_outer_inventory_is_not_total_sql_or_nested_process_count",
+      "test_install_platform.PlatformTests.test_precharge_failure_never_enters_installer",
+      "test_install_platform.PlatformTests.test_primary_survives_unknown_and_receipt_failures",
+      "test_install_platform.PlatformTests.test_source_hash_exact_except_crlf",
+      "test_install_platform.PlatformTests.test_source_program_never_turns_inventory_into_bound",
+      "test_install_platform.PlatformTests.test_successful_outer_install_still_unknown_never_confirm_thirteen",
+      "test_install_platform.PlatformTests.test_tls_patch_rejects_other_container_or_extra_openssl_arguments",
+      "test_install_platform.PlatformTests.test_unknown_label_channel_or_statement_count_stops_dispatch"
+    ],
+    "selection": {
+      "historical_original_ids": 14,
+      "pin_refresh": 6,
+      "observer_unit": 10,
+      "new_wiring_integration": 5
+    },
+    "historical_test_raw_sha256": "330607fa9b7ff419bc3caa0999b46c94f078212a52315755fe78a185338d1f39",
+    "historical_fixture_source_changed": false,
+    "adapter_restored": true,
+    "platform_started": false,
+    "full_chain_admission": false
+  },
+  "reference_only": {
+    "_offline/phase6e11/ci41/runner.py": "18f8efaa9dfc91be59926a40c805499cacce73f5717975b0756a52720839dc45"
+  },
+  "unchanged_pinfix_tests": {
+    "test_platform_pin_refresh.py": "7f07f2f9a080b682528651c55ea5b03a3f762fa38482b9aaca4c6add9a2d7e5e",
+    "test_platform_pin_refresh.cjs": "aca3928cc4b4f5c745278913c8d0feedaf1d90fbd015ea24d4fa274a154cd88d"
+  },
+  "evidence": {
+    "tests.json": "b55c799a5f5727797996a4dc31c9b77b8f2bba6dca24b25c0acb70aaf3c61294",
+    "tests.txt": "0db88cafb1b8c53d42af12808211bb5619727deb91b7f32e833e6c3400c6012a",
+    "check_and_export.py": "a8e7fd811e318bc8531a5072b66bf22e201ea2e6ebd5becde9183895172a05e8",
+    "HANDOFF.md": "74cc6143152465b8bb20ff1d5a49a24bb91c98be59563397cda63398ad7bcba9"
+  },
+  "caller_wired": true,
+  "observed_actual_platform": false,
+  "full_chain_admission": false,
+  "remaining_unknown_inner_sql": true,
+  "hosted_admitted": false
+}

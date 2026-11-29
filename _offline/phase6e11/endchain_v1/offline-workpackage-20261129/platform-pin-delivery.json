@@ -1,0 +1,45 @@
+{
+  "format": "platform-pin-refresh-delivery-v1",
+  "base_commit": "7bea7239dc795e1c67816746dfa0594cc6c9b25d",
+  "targets": [
+    {
+      "path": "_offline/phase6e11/endchain_v1/install_platform.py",
+      "before_sha256": "8e6e73d34c6191ec4cc3bd40977301044f20b6f792d89dc777e98b73d0c7e351",
+      "after_sha256": "6a4c81efc04737fc5f3106fc71fd2143b81e1bdf9f97a8abb6f1bf78141eac1f",
+      "bytes": 16964
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.py",
+      "before_sha256": null,
+      "after_sha256": "7f07f2f9a080b682528651c55ea5b03a3f762fa38482b9aaca4c6add9a2d7e5e",
+      "bytes": 3828
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_platform_pin_refresh.cjs",
+      "before_sha256": null,
+      "after_sha256": "aca3928cc4b4f5c745278913c8d0feedaf1d90fbd015ea24d4fa274a154cd88d",
+      "bytes": 4756
+    }
+  ],
+  "patch_sha256": "1bbe8c57e8b82969dcdb76a95a82129d8fe57882e3202b6d0f573f4b692077c1",
+  "evidence": {
+    "audit.json": "e874b943bb05086b36574546033bad3517ff8442ce5e3df2da366bddf081b719",
+    "source-program.json": "9df4825b6025c3e03392c5b97b9ddc791c2ba3bdbbf9dd520af5560efa4998de",
+    "tests.json": "1292e0b67617c2e69e01932f1e744fe0f8d7472f0f0ad54567dca8124478d55b",
+    "python-tests.txt": "3bbac34a63e179d21cdf388474bfd994cc8ad283503a4535c4fddb1a0ab1e58e",
+    "node-tests.txt": "c9257cca001ca8bb899b1770ac3e7ea396197febf7439355807fec38fc21b0cb",
+    "hook-history.diff": "4f9800965ff52fa640110dd4ec5924af0c11eec3f09b472f9d7eecce4eafce2c",
+    "verify_delivery.py": "0a6052a464f70b9dc1081fee95235ab9485e93334c3bd7c797a3514dfb294b3c"
+  },
+  "production_delta": "two PINS literals only",
+  "tests": {
+    "python_run": 20,
+    "node_run": 5,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "platform_started": false,
+  "full_chain_admission": false,
+  "historical_fixtures_changed": false
+}

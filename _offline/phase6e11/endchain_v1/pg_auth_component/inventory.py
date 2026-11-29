@@ -16,7 +16,9 @@ def additions():
     dependencies = ('admission_auth_runtime_profile.py','fixture_cleanup_runtime.py',
         'quota_candidate_v1/runtime_registered_startup.py',
         'quota_candidate_v1/runtime_registered_costs.py',
+        'quota_candidate_v1/runtime_native_binding.py',
         'fixture_producer_scope.py','native_runtime.py','auth_failure_tracked.py',
+        'platform_startup_dispatch.py',
         'admission_journal.py','test_admission_auth_runtime_profile.py','test_fixture_producer_scope.py',
         'fixture_cleanup_runtime_test.py','test_fixture_parent_closure.py')
     return (set(OWN) | set(runner.SOURCES) | set(worker.SOURCES) | set(SOURCES)

@@ -9,6 +9,7 @@ import re
 import sys
 
 import native_runtime
+from . import runtime_native_binding as native_binding
 from .compiler import require, sha, canonical
 
 IDENTITY = """select current_database() database,current_user::text role,
@@ -101,7 +102,7 @@ def collect(gate,binding,case_name,fault):
         and os.environ.get('GITHUB_SHA')==binding['source_commit']
         and binding['environment']=='disposable_ci'
         and gate.result['candidate_sha256']==binding['candidate_sha'], 'bootstrap_closeout_ci')
-    gate.bind_modules(sys.modules[__name__],native_runtime)
+    gate.bind_modules(sys.modules[__name__],native_runtime,native_binding,native_binding.costs,native_binding.af)
     receipt=dict(scope=SCOPE,complete=False,source_commit=binding['source_commit'],
         ci_run=binding['ci_run'],candidate_sha256=binding['candidate_sha'],run_id=binding['run_id'],
         case_name=case_name,reserved_sql_commands=4,no_refund=True,no_retry=True,
@@ -129,7 +130,7 @@ def collect(gate,binding,case_name,fault):
             **{k:receipt[k] for k in ('scope','run_id','source_commit','ci_run','candidate_sha256')},**docker,
             'inventory_command':dict(argv=list(DOCKER_ARGS),exitcode=result.returncode,
                 timeout_seconds=5,dispatch_calls=1)})
-        runtime=native_runtime.NativeRuntime.disposable(gate)
+        runtime=native_binding.DisposableRuntime.disposable(gate)
         connection=runtime.connect()
         query(0)
         rows=query(1);require(len(rows)==1,'bootstrap_identity_cardinality');identity=rows[0]
@@ -143,7 +144,7 @@ def collect(gate,binding,case_name,fault):
                 if failure is None:failure=error
                 else:failure.add_note('bootstrap_rollback_secondary:'+type(error).__name__)
         if connection is not None:
-            try:connection.close();closed=True
+            try:runtime.close_owned(connection);closed=True
             except BaseException as error:
                 if failure is None:failure=error
                 else:failure.add_note('bootstrap_close_secondary:'+type(error).__name__)

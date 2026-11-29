@@ -1,0 +1,37 @@
+{
+  "tests": 69,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "successful": true,
+  "modules": [
+    "test_runtime_native_binding",
+    "quota_candidate_v1.test_runtime_bootstrap_closeout",
+    "test_fixture_producer_scope"
+  ],
+  "python": "3.12.14 (main, Aug 25 2026, 14:01:42) [MSC v.1944 64 bit (AMD64)]",
+  "source_root": "C:\\Users\\Fitme\\OneDrive\\Documenten\\Fit Met Zorge\\Zip github fitmetzorge staging\\fitmetzorge-staging-main\\supabase\\.temp\\phase4fb-staging-deploy\\_offline\\phase6e11\\endchain_v1",
+  "excluded_sqlite_tests": [
+    "test_fixture_producer_scope.CatalogTests.test_catalog_name_array_matches_bound_project_key_contract",
+    "test_fixture_producer_scope.CatalogTests.test_catalog_scalar_name_matches_bound_attach_contract"
+  ],
+  "database_and_socket_calls_denied": true,
+  "proposed_sources": {
+    "fixture_producer_scope.py": "bd7c44df01eba0f6614b84f0ee645dcc118a74ad3ad5ab13b1624585a5b01cd5",
+    "quota_candidate_v1/runtime_bootstrap_closeout.py": "e09acdbcf02bf49d9f62e4541626740c06a642522c91453b2279fcd1db805959",
+    "quota_candidate_v1/runtime_native_binding.py": "f798932810cd9a7ffb9374f37a6d8a4ebbd3ad8e748bcc3d5f95ad72783783e0",
+    "quota_candidate_v1/runtime_registered_cleanup.py": "01fed8bab989d23ef246a5b180e43c92d8caa16ab05e3f79d484c17eacb8b5c1",
+    "quota_candidate_v1/test_runtime_bootstrap_closeout.py": "0c08a3d8910b9820aac2e22f23f5d507f177abf8d0d8ecd0745ba624a85d8ab3",
+    "test_fixture_producer_scope.py": "c889ad822834feeb3148b25535ef4ef1c49b1163ef49dc7e8b0be4c5dcbb83d3",
+    "test_runtime_native_binding.py": "23606ee9e60d077c41f72b30b2ad9d3ed2cceacbb57104766dba44a0982bdb3d",
+    "test_runtime_registered_context_join.py": "a77188080a389bb9d32cfd389841894995687ce78c8374d19a508493ed3544de"
+  },
+  "real_parser": true,
+  "real_existing_native_proof": true,
+  "frozen_constructors": true,
+  "psycopg_connect_mocked": true,
+  "no_network": true,
+  "server_connection_executed": false,
+  "full_chain_admission": false,
+  "hosted_admitted": false
+}

@@ -1,0 +1,54 @@
+{
+  "status": "PASS_SCOPED_PRESERVATION",
+  "total": 1376,
+  "byte_identical": 1372,
+  "authorized": [
+    {
+      "path": ".gitattributes",
+      "before": "7233977761104437fc68d1d2c7e9512dcf48df323bfc7ea6f12ac8141059e279",
+      "after": "2dbcd9bec317d35c5d9739f4095b97ee3c2179533b856faaec0caae25faf09a2",
+      "scope": "four exact LF rules appended",
+      "prior_content_preserved": true
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "before": "70925cdfd1ee789efda51b33c3ac55524e257bafb260cc2fdc09c064158339ed",
+      "after": "18830f2f615171b5c2501714f560fe5c8c9cc9c39aa7e013dbe467881fc3eec1",
+      "scope": "existing current-status prefix and historical heading",
+      "prior_content_preserved": true
+    },
+    {
+      "path": "docs/MASTER_BUILD_PLAN.md",
+      "before": "04cc628b489db1d654230887b803b36b9e35a76c8705b8536097c601e220eff2",
+      "after": "2c65427c4d2467669dc8e11b5a840e82207aa4e188f76ac6d9e9469bd433b4f3",
+      "scope": "existing current-status prefix and historical heading",
+      "prior_content_preserved": true
+    },
+    {
+      "path": "docs/TEST_MATRIX.md",
+      "before": "d22abddfa4787417531d080b6ed517b95b720d1ca039749a22b6ab34022e0b8e",
+      "after": "88796ec46edf63f96c1d318f985a4fb366cf94a6741acc995bb6d9463dad4094",
+      "scope": "existing current-status prefix and historical heading",
+      "prior_content_preserved": true
+    }
+  ],
+  "unexpected": [],
+  "baseline_rewritten": false,
+  "historical_checks_unchanged": true,
+  "does_not_prove_hosted_data_preservation": true,
+  "baseline_sha256": "213673e2a04f04b715f247efe3f27263c0dc998859d5d7e54685a356412f8fef",
+  "original_dirty_unchanged": {
+    "AGENTS.md": true,
+    "app.js": true,
+    "docs/BUILD_STATUS.md": true,
+    "docs/PHASE6E11_PROPOSAL.md": true,
+    "index.html": true
+  },
+  "original_manifests_unchanged": {
+    "_offline/phase6e11/endchain_v1/cost_posts_v1/sources.json": true,
+    "_offline/phase6e11/endchain_v1/assembly_checks/fixture-pins-current.json": true,
+    "_offline/phase6e11/endchain_v1/assembly_checks/sources-current-20261112.json": true
+  },
+  "hosted_calls": 0,
+  "READY": false
+}

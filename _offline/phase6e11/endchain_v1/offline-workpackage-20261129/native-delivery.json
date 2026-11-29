@@ -1,0 +1,146 @@
+{
+  "format": "native-effective-binding-delivery-v1",
+  "main_commit_reported": "7bea723",
+  "main_repo_read_only": true,
+  "targets": [
+    {
+      "path": "_offline/phase6e11/endchain_v1/fixture_producer_scope.py",
+      "delivery_path": "proposed/fixture_producer_scope.py",
+      "before_sha256": "c012ec47b45736bf83a018fc7f796f836e74727f47d06bcfa062f72e0483c2e1",
+      "after_sha256": "bd7c44df01eba0f6614b84f0ee645dcc118a74ad3ad5ab13b1624585a5b01cd5",
+      "bytes": 23452
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_bootstrap_closeout.py",
+      "delivery_path": "proposed/quota_candidate_v1/runtime_bootstrap_closeout.py",
+      "before_sha256": "abb06aeaaaddcd588ee933445aa6f641861989b4edcb704890e0229852b4db61",
+      "after_sha256": "e09acdbcf02bf49d9f62e4541626740c06a642522c91453b2279fcd1db805959",
+      "bytes": 9881
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_native_binding.py",
+      "delivery_path": "proposed/quota_candidate_v1/runtime_native_binding.py",
+      "before_sha256": null,
+      "after_sha256": "f798932810cd9a7ffb9374f37a6d8a4ebbd3ad8e748bcc3d5f95ad72783783e0",
+      "bytes": 7189
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_registered_cleanup.py",
+      "delivery_path": "proposed/quota_candidate_v1/runtime_registered_cleanup.py",
+      "before_sha256": "f4b88f9acca4caca29ab6ee6c4ee84b4d938b8a5d3fcc4d5ea4ed4388a681d31",
+      "after_sha256": "01fed8bab989d23ef246a5b180e43c92d8caa16ab05e3f79d484c17eacb8b5c1",
+      "bytes": 11579
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/quota_candidate_v1/test_runtime_bootstrap_closeout.py",
+      "delivery_path": "proposed/quota_candidate_v1/test_runtime_bootstrap_closeout.py",
+      "before_sha256": "1c2f7678bbee9012dc97280c39f76b694c6eb9ce84dd1508fd3d3c7e43769285",
+      "after_sha256": "0c08a3d8910b9820aac2e22f23f5d507f177abf8d0d8ecd0745ba624a85d8ab3",
+      "bytes": 11831
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_fixture_producer_scope.py",
+      "delivery_path": "proposed/test_fixture_producer_scope.py",
+      "before_sha256": "9f8416c511b10c5c87d92259c9a0dbb1898656f00efcbd96c8bd1c98d6eeb7e7",
+      "after_sha256": "c889ad822834feeb3148b25535ef4ef1c49b1163ef49dc7e8b0be4c5dcbb83d3",
+      "bytes": 18072
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_runtime_native_binding.py",
+      "delivery_path": "proposed/test_runtime_native_binding.py",
+      "before_sha256": null,
+      "after_sha256": "23606ee9e60d077c41f72b30b2ad9d3ed2cceacbb57104766dba44a0982bdb3d",
+      "bytes": 18620
+    },
+    {
+      "path": "_offline/phase6e11/endchain_v1/test_runtime_registered_context_join.py",
+      "delivery_path": "proposed/test_runtime_registered_context_join.py",
+      "before_sha256": "5f2b508f87bf45653f2e81e7def4917f5a6c7bc2ed2ef33b18d08b57a7829f84",
+      "after_sha256": "a77188080a389bb9d32cfd389841894995687ce78c8374d19a508493ed3544de",
+      "bytes": 27908
+    }
+  ],
+  "design_source_hashes": {
+    "auth_failure_transport.py": "f082d146838771ee0713f71b84d3faf834292a60d83bab622d2b91acc9b960a3",
+    "admission_module_binding.py": "eb499b50698983b17aaacab7fa043189adc18d610138632b92505566d1c96d40",
+    "quota_candidate_v1/runtime_registered_startup.py": "3bfc500cd4ee33cf9d996228afa29d81acd5b338fa2a53bc3d0e93cf040fc4ad",
+    "native_runtime.py": "9d086efe38a5b42b83684754cdc644ed461fbb9ee0311d5ca53fff5445b5ac3a",
+    "auth_failure.py": "cef5c102f726c672e3dafea05835f19549c355a15825375bf094eb31f89e8f02",
+    "quota_candidate_v1/runtime_registered_costs.py": "537274d95ed0eb9e9b1d2ee21f0fa8e1efe020514ce0bb00ceb1cd74778ef2fc"
+  },
+  "baseline_preservation": {
+    "native_runtime.py": {
+      "before": "9d086efe38a5b42b83684754cdc644ed461fbb9ee0311d5ca53fff5445b5ac3a",
+      "current": "9d086efe38a5b42b83684754cdc644ed461fbb9ee0311d5ca53fff5445b5ac3a",
+      "unchanged": true
+    },
+    "auth_failure.py": {
+      "before": "cef5c102f726c672e3dafea05835f19549c355a15825375bf094eb31f89e8f02",
+      "current": "cef5c102f726c672e3dafea05835f19549c355a15825375bf094eb31f89e8f02",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_registered_costs.py": {
+      "before": "537274d95ed0eb9e9b1d2ee21f0fa8e1efe020514ce0bb00ceb1cd74778ef2fc",
+      "current": "537274d95ed0eb9e9b1d2ee21f0fa8e1efe020514ce0bb00ceb1cd74778ef2fc",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_registered_cleanup.py": {
+      "before": "f4b88f9acca4caca29ab6ee6c4ee84b4d938b8a5d3fcc4d5ea4ed4388a681d31",
+      "current": "f4b88f9acca4caca29ab6ee6c4ee84b4d938b8a5d3fcc4d5ea4ed4388a681d31",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_registered_bootstrap.py": {
+      "before": "70661000661de0bbd803e39e44bdafc673ce5811db8e9abf597844899528413f",
+      "current": "70661000661de0bbd803e39e44bdafc673ce5811db8e9abf597844899528413f",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_registered_startup.py": {
+      "before": "3bfc500cd4ee33cf9d996228afa29d81acd5b338fa2a53bc3d0e93cf040fc4ad",
+      "current": "3bfc500cd4ee33cf9d996228afa29d81acd5b338fa2a53bc3d0e93cf040fc4ad",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_bootstrap_closeout.py": {
+      "before": "abb06aeaaaddcd588ee933445aa6f641861989b4edcb704890e0229852b4db61",
+      "current": "abb06aeaaaddcd588ee933445aa6f641861989b4edcb704890e0229852b4db61",
+      "unchanged": true
+    },
+    "quota_candidate_v1/runtime_case_entry.py": {
+      "before": "272df7156e613652120b9b83f5653dd14100a71caa58f83ab12b580b685e53af",
+      "current": "272df7156e613652120b9b83f5653dd14100a71caa58f83ab12b580b685e53af",
+      "unchanged": true
+    },
+    "fixture_producer_scope.py": {
+      "before": "c012ec47b45736bf83a018fc7f796f836e74727f47d06bcfa062f72e0483c2e1",
+      "current": "c012ec47b45736bf83a018fc7f796f836e74727f47d06bcfa062f72e0483c2e1",
+      "unchanged": true
+    },
+    "admission_auth_runtime_profile.py": {
+      "before": "a212dae2b7195835592d32342f653b184fc8309e60bcccd427ede1d272b7adcc",
+      "current": "a212dae2b7195835592d32342f653b184fc8309e60bcccd427ede1d272b7adcc",
+      "unchanged": true
+    },
+    "cost_posts_v1/sources.json": {
+      "before": "dd5902dc8f95035282c3691cfc0deadb3ba33535f9d61276e856355352547890",
+      "current": "dd5902dc8f95035282c3691cfc0deadb3ba33535f9d61276e856355352547890",
+      "unchanged": true
+    }
+  },
+  "patch_sha256": "2e4730d66b52a0a8f848fa703658be51e23afa10fc314ff56c9f221f1e181dca",
+  "tests_receipt": "tests-r2-pure.json",
+  "tests_receipt_sha256": "295000815c8536165c1cac3ccc04fd2169bdde9639904ff31b27e15727ef1356",
+  "focused_tests": 69,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "unexecuted": [
+    "test_runtime_registered_context_join: uses loopback HTTP; fixture adaptation supplied for Main"
+  ],
+  "prior_tests_note": "tests-r1.json retained: 71 passed, including two preexisting in-memory SQLite tests. Not a no-SQL run.",
+  "no_live_pg_auth_or_hosted": true,
+  "full_chain_admission": false,
+  "ready": false,
+  "cap": 2349,
+  "historical_cost_manifest_replaced": false,
+  "full_47_posts_closed_claim": false,
+  "quota_route": "OPEN: runtime_case_entry.quota_samples uses supplied base runtime; admission_auth_runtime_profile.run requires exact NativeRuntime type. Requires joint owner creation/profile contract review, not private parameter inspection or isinstance relaxation."
+}
