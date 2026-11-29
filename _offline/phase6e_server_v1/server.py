@@ -56,7 +56,7 @@ def serve(app,port=8766):
                 self.valid_host()
                 static={'/':'ui.html','/ui.js':'ui.js','/ui.css':'ui.css','/panels.js':'panels.js','/display.js':'display.js','/draft_queue.js':'draft_queue.js','/queue_ui.js':'queue_ui.js'}
                 static.update({('/'+name):name for name in (
-                    'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','account_center.js')})
+                    'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','account_center.js','draft_review.js')})
                 if self.path=='/workout-model.js':
                     return self.send(200,(HERE.parents[1]/'assets/training-workout-model.js').read_bytes(),mime='text/javascript')
                 if self.path=='/brand.png':

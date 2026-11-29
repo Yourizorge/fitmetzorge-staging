@@ -14,17 +14,69 @@ const queueWords={
  capacity:['Dit apparaat heeft tien concepten. Verwijder eerst een gecontroleerd concept; de nieuwe invoer is niet bewaard of verzonden.','This device has ten drafts. Remove a reviewed draft first; the new input was not saved or sent.','Auf diesem Gerät liegen zehn Entwürfe. Zuerst einen geprüften Entwurf entfernen; die neue Eingabe wurde weder gespeichert noch gesendet.'],
  cleanup:['De server heeft de aanvraag bevestigd. Het lokale concept kon niet worden verwijderd; controleer later dezelfde aanvraag.','The server confirmed the request. The local draft could not be removed; check the same request later.','Der Server hat die Anfrage bestätigt. Der lokale Entwurf konnte nicht entfernt werden; dieselbe Anfrage später prüfen.'],
  binding:['Meld opnieuw aan om je toegang en je concepten te controleren. Er is niets automatisch verzonden.','Sign in again to verify access and recover your drafts. Nothing was sent automatically.','Erneut anmelden, um Zugriff und Entwürfe zu prüfen. Nichts wurde automatisch gesendet.']};
-let queueEpoch=0,queueCurrent=null,queueSessionEpoch=0,queueVerified=new WeakSet(),queueCleanupFailed=false;
+Object.assign(queueWords,{
+ review:['Herstelconcept opnieuw beoordelen','Review recovery draft','Erholungsentwurf erneut prüfen'],
+ compare:['Vergelijk voordat je een nieuw concept maakt. Dit vervangt alleen het lokale concept; verzenden blijft een aparte stap.','Compare before creating a new draft. This replaces only the local draft; submitting is a separate step.','Vor einem neuen Entwurf vergleichen. Nur der lokale Entwurf wird ersetzt; Senden bleibt ein eigener Schritt.'],
+ latest:['Nieuwste opgeslagen waarde','Latest saved value','Neuester gespeicherter Wert'],
+ proposed:['Jouw bewaarde concept','Your saved draft','Dein gespeicherter Entwurf'],
+ newDraft:['Deze waarde als nieuw concept bewaren','Save this value as a new draft','Diesen Wert als neuen Entwurf speichern'],
+ cancel:['Annuleren · concept behouden','Cancel · keep draft','Abbrechen · Entwurf behalten'],
+ reviewed:['Nieuw concept lokaal bewaard. Controleer en verzend het apart. De database is niet gewijzigd.','New draft saved locally. Check and submit it separately. The database has not changed.','Neuer Entwurf lokal gespeichert. Separat prüfen und senden. Die Datenbank wurde nicht geändert.'],
+ reviewChanged:['De bron is opnieuw gewijzigd of niet meer beschikbaar. Je oorspronkelijke concept is behouden; beoordeel opnieuw.','The source changed again or is unavailable. Your original draft was kept; review again.','Die Quelle hat sich erneut geändert oder ist nicht verfügbar. Der ursprüngliche Entwurf bleibt erhalten; erneut prüfen.'],
+ sleepMetric:['Slaap (minuten)','Sleep (minutes)','Schlaf (Minuten)'],
+ recoveryMetric:['Herstel (score 1–10)','Recovery (score 1–10)','Erholung (Wert 1–10)']});
+let queueEpoch=0,queueCurrent=null,queueSessionEpoch=0,queueVerified=new WeakSet(),queueCleanupFailed=false,queueConflicts=new Map();
 globalThis.FMZQueueSession=Object.freeze({epoch:()=>queueSessionEpoch});
 function checkQueueSession(epoch){if(epoch!==queueSessionEpoch)throw Object.assign(Error('login_required'),{staleSession:true});}
 function clearQueue(){queueEpoch++;queueCurrent=null;$('#queued').hidden=true;$('#queued').replaceChildren();}
 function lockQueueSession(){
- queueSessionEpoch++;queueVerified=new WeakSet();queueCleanupFailed=false;clearQueue();
+ queueSessionEpoch++;queueVerified=new WeakSet();queueCleanupFailed=false;queueConflicts.clear();clearQueue();
  current=null;views=[];csrf='';pendingRequest=null;busy=false;
  for(const id of ['content','tabs','status','workspace','message'])$('#'+id).replaceChildren();
  $('#app').hidden=true;$('#logout').hidden=true;$('#login').hidden=false;$('#login').reset();
 }
-function queueError(err){if(err.staleSession)return;const key=err.message==='draft_capacity'?'capacity':err.message==='draft_exists'||err.message==='draft_changed'?'exists':err.message==='draft_storage'?'storage':err.message==='draft_actor'||err.message==='login_required'?'binding':null;if(key)message(queueWords[key][language],true);else error(err);}
+function queueError(err){if(err.staleSession)return;const key=err.message.startsWith('draft_review_')?'reviewChanged':err.message==='draft_capacity'?'capacity':err.message==='draft_exists'||err.message==='draft_changed'?'exists':err.message==='draft_storage'?'storage':err.message==='draft_actor'||err.message==='login_required'?'binding':null;if(key)message(queueWords[key][language],true);else error(err);}
+async function openQueueReview(e,grant){
+ const session=queueSessionEpoch;busy=true;
+ try{
+  await refresh();checkQueueSession(session);
+  if(current?.actor!==e.actor||current?.workspace!==e.workspace)throw Error('draft_actor');
+  const view=current,plan=await FMZDraftReview.compare(e,view,grant);checkQueueSession(session);
+  await showQueue();checkQueueSession(session);
+  if(current!==view||queueCurrent?.hash!==e.hash)throw Error('draft_changed');
+  const epoch=queueEpoch,section=document.createElement('section');section.dataset.queueComparison='';section.className='draft-review';section.setAttribute('aria-labelledby','draft-review-title');
+  const title=document.createElement('h3');title.id='draft-review-title';title.tabIndex=-1;title.textContent=queueWords.review[language];section.append(title);
+  const explanation=document.createElement('p');explanation.textContent=queueWords.compare[language];section.append(explanation);
+  const metric=document.createElement('p');metric.textContent=queueWords[plan.metric==='sleep'?'sleepMetric':'recoveryMetric'][language]+' · '+new Intl.DateTimeFormat(['nl','en','de'][language],{dateStyle:'medium',timeZone:'UTC'}).format(new Date(plan.day))+' · '+t('version')+' '+plan.version;section.append(metric);
+  const compare=document.createElement('div');compare.className='compare';
+  for(const [key,value] of [['latest',plan.stored],['proposed',plan.draft]]){
+   const box=document.createElement('div'),heading=document.createElement('h4'),text=document.createElement('p');heading.textContent=queueWords[key][language];text.textContent=value===null?t('missing'):String(value);box.append(heading,text);compare.append(box);
+  }section.append(compare);
+  const actions=document.createElement('div');actions.className='actions';
+  const cancel=document.createElement('button'),save=document.createElement('button');cancel.type=save.type='button';
+  cancel.dataset.queueReviewCancel='';save.dataset.queueReviewSave='';cancel.textContent=queueWords.cancel[language];save.textContent=queueWords.newDraft[language];save.className='primary';
+  const active=()=>session===queueSessionEpoch&&epoch===queueEpoch&&current===view&&!busy;
+  cancel.onclick=async()=>{if(!active())return;await showQueue();if(session===queueSessionEpoch)$('#queued').querySelector('[data-queue-review]')?.focus();};
+  save.onclick=async()=>{
+   if(!active())return;busy=true;save.disabled=true;cancel.disabled=true;
+   try{
+    await refresh();checkQueueSession(session);
+    if(current?.actor!==e.actor||current?.workspace!==e.workspace)throw Error('draft_actor');
+    const next=await FMZDraftReview.rebase(plan,current,crypto.randomUUID());checkQueueSession(session);
+    await FMZDraftQueue.replace(e,next);checkQueueSession(session);
+    queueConflicts.delete(e.hash);queueCleanupFailed=false;
+    if(pendingRequest?.request_id===e.payload.request_id)pendingRequest=null;
+    message(queueWords.reviewed[language]);
+   }catch(err){if(session===queueSessionEpoch)queueError(err);}
+   finally{if(session===queueSessionEpoch){busy=false;await showQueue();$('#queued').querySelector('[data-queue-submit]')?.focus();}}
+  };
+  actions.append(cancel,save);section.append(actions);
+  // Hide competing actions while this explicit comparison is open.
+  for(const button of $('#queued').querySelectorAll('button'))button.hidden=true;
+  $('#queued').append(section);title.focus();
+ }catch(err){if(session===queueSessionEpoch)queueError(err);}
+ finally{if(session===queueSessionEpoch)busy=false;}
+}
 function queuePreview(e,panel){
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=queueWords.preview[language];details.append(summary);
  const data=e.payload.request.data;
@@ -60,6 +112,11 @@ async function showQueue(){
    }catch(err){if(sessionEpoch===queueSessionEpoch)queueError(err);}
    finally{if(sessionEpoch===queueSessionEpoch){busy=false;await showQueue();}}
   };panel.append(send);
+  const grant=queueConflicts.get(e.hash);
+  if(grant&&state!=='consent'){
+   const review=document.createElement('button');review.type='button';review.dataset.queueReview='';review.textContent=queueWords.review[language];
+   review.onclick=()=>{if(sessionEpoch===queueSessionEpoch&&!busy&&current===view)return openQueueReview(e,grant);};panel.append(review);
+  }
  }
  const discard=document.createElement('button');discard.type='button';discard.dataset.queueDiscard='';discard.textContent=queueWords.discard[language];
  discard.onclick=async()=>{
@@ -69,7 +126,7 @@ async function showQueue(){
    await FMZDraftQueue.remove(view.actor,view.workspace,e?.hash);checkQueueSession(sessionEpoch);
    if(current?.actor!==view.actor||current?.workspace!==view.workspace)return;
    if(pendingRequest?.workspace===view.workspace&&['register12','recovery'].includes(pendingRequest.request?.action)&&(!e||pendingRequest.request_id===e.payload.request_id))pendingRequest=null;
-   queueCleanupFailed=false;message(queueWords.removed[language]);
+   if(e)queueConflicts.delete(e.hash);queueCleanupFailed=false;message(queueWords.removed[language]);
   }catch(err){if(sessionEpoch===queueSessionEpoch)queueError(err);}
   finally{if(sessionEpoch===queueSessionEpoch){busy=false;await showQueue();}}
  };panel.append(discard);
@@ -99,6 +156,7 @@ const queueAPI=api;api=async function(path,data){
    if(current?.actor!==actor)throw Error('draft_actor');
    csrf=fresh.csrf;
   }
+  if(e)queueConflicts.delete(e.hash);
   const result=await queueAPI(path,data);
   checkQueueSession(sessionEpoch);
   if(path==='today'){
@@ -112,6 +170,10 @@ const queueAPI=api;api=async function(path,data){
   // An old completion must never clear a newer verified login. Preserve a
   // current request's deliberate invalidation through nested API checks.
   if(sessionEpoch!==queueSessionEpoch){if(err.invalidatedEpoch!==queueSessionEpoch)err.staleSession=true;throw err;}
+  if(e&&err.confirmed===true&&err.message==='version_conflict'){
+   const grant=await FMZDraftReview.conflict(e,err);checkQueueSession(sessionEpoch);
+   if(grant)queueConflicts.set(e.hash,grant);
+  }
   if(path==='today'&&err.confirmed||/login_required|auth_|session|csrf|workspace_denied|draft_actor/.test(err.message)){
    lockQueueSession();err.invalidatedSession=true;err.invalidatedEpoch=queueSessionEpoch;message(queueWords.binding[language],true);
   }

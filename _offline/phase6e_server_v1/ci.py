@@ -13,7 +13,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'server.py','ui.html','ui.js','ui.css','browser_checks.cjs','composed_browser.cjs','protocol.py','test_protocol.py',
      'size_diagnosis.py','size_pg17.py','test_size_diagnosis.py',
      'display.js','display.test.cjs',
-     'draft_queue.js','draft_queue.test.cjs','queue_ui.js','ui_session.test.cjs',
+     'draft_queue.js','draft_queue.test.cjs','draft_review.js','draft_review.test.cjs','draft_review_ui.test.cjs','draft_review_browser.cjs','queue_ui.js','ui_session.test.cjs',
      'account_center.cjs','account_center.js','account_center.test.cjs','account_center_browser.cjs','account_center_fixture_browser.cjs',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
@@ -209,6 +209,7 @@ class Gate(previous.Gate):
         self.result['prepared_contract_tests']=int(re.search(r'# tests (\d+)',prepared.stdout)[1])
         self.command('display-regression',['node','--test',str(folder/'display.test.cjs')])
         self.command('draft-queue-regression',['node','--test',str(folder/'draft_queue.test.cjs')])
+        self.command('draft-review-regression',['node','--test',str(folder/'draft_review.test.cjs'),str(folder/'draft_review_ui.test.cjs')])
         self.command('account-center-regression',['node','--test',str(folder/'account_center.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])

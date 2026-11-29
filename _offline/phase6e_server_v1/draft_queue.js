@@ -55,6 +55,22 @@ async function remove(actor,workspace,expectedHash){
   tx.oncomplete=resolve;tx.onabort=()=>reject(Error(reason));tx.onerror=()=>reject(Error(reason));
  });}finally{store.close();}
 }
-const api={create,checked,inspect,put,get,remove};
+async function replace(previous,replacement){
+ const old=await checked(previous),next=await checked(replacement);
+ const a=old.payload.request,b=next.payload.request;
+ if(key(old)!==key(next)||a.action!=='recovery'||b.action!=='recovery'||a.data.id!==b.data.id||a.data.value!==b.data.value||next.payload.version<=old.payload.version||old.payload.request_id===next.payload.request_id)throw Error('draft_binding');
+ const store=await db();try{await new Promise((resolve,reject)=>{
+  const tx=store.transaction('drafts','readwrite'),s=tx.objectStore('drafts');let reason='draft_storage';
+  const q=s.get(key(old));q.onsuccess=()=>{
+   // Compare the entire original too: corruption or a concurrent tab cannot
+   // replace another draft. A failed transaction retains the original.
+   if(!q.result||canonical(q.result)!==canonical(old)){reason='draft_changed';tx.abort();}
+   else s.put(next,key(old));
+  };
+  tx.oncomplete=resolve;tx.onabort=()=>reject(Error(reason));tx.onerror=()=>reject(Error(reason));
+ });}finally{store.close();}
+ return next;
+}
+const api={create,checked,inspect,put,get,remove,replace};
 if(typeof module==='object')module.exports=api;else root.FMZDraftQueue=api;
 })(globalThis);
