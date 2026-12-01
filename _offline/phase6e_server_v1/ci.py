@@ -13,7 +13,9 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'server.py','ui.html','ui.js','ui.css','browser_checks.cjs','composed_browser.cjs','protocol.py','test_protocol.py',
      'size_diagnosis.py','size_pg17.py','test_size_diagnosis.py',
      'display.js','display.test.cjs',
-     'draft_queue.js','draft_queue.test.cjs','draft_review.js','draft_review.test.cjs','draft_review_ui.test.cjs','draft_review_browser.cjs','queue_ui.js','ui_session.test.cjs',
+     'draft_queue.js','draft_queue.test.cjs','draft_review.js','connection_status.js','draft_review.test.cjs','draft_review_ui.test.cjs','draft_review_browser.cjs','queue_ui.js','ui_session.test.cjs',
+     'connection_status.test.cjs','connection_status_browser.cjs',
+     'draft_review_real.cjs','draft_review_real.py','draft_review_real.test.cjs','test_draft_review_real.py',
      'account_center.cjs','account_center.js','account_center.test.cjs','account_center_browser.cjs','account_center_fixture_browser.cjs',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
@@ -210,6 +212,9 @@ class Gate(previous.Gate):
         self.command('display-regression',['node','--test',str(folder/'display.test.cjs')])
         self.command('draft-queue-regression',['node','--test',str(folder/'draft_queue.test.cjs')])
         self.command('draft-review-regression',['node','--test',str(folder/'draft_review.test.cjs'),str(folder/'draft_review_ui.test.cjs')])
+        self.command('connection-and-real-preparation-regression',['node','--test',str(folder/'connection_status.test.cjs'),str(folder/'draft_review_real.test.cjs')])
+        # Like release_train, this pure closure test needs the verified full checkout.
+        self.command('real-draft-source-preparation',[sys.executable,'-B',str(ROOT/'_offline/phase6e_server_v1/test_draft_review_real.py')])
         self.command('account-center-regression',['node','--test',str(folder/'account_center.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])

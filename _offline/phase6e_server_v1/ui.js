@@ -46,7 +46,18 @@ Object.assign(words,FMZAccountCenter.words);
 const reason=k=>extraWords[k]?.[language]||words[k]?.[language]||t('none');
 Object.assign(words,{notices:['Meldingen','Notifications','Mitteilungen'],seen:['Bekeken','Seen','Gesehen'],declined:['Afgewezen','Declined','Abgelehnt'],superseded:['Vervangen door nieuwere gegevens','Replaced by newer records','Durch neuere Daten ersetzt'],expired:['Verlopen','Expired','Abgelaufen'],applied:['Toegepast','Applied','Angewendet'],withdrawn:['Toestemming ingetrokken','Consent withdrawn','Einwilligung widerrufen'],records_changed:['Je registraties zijn bijgewerkt. Bekijk de feiten.','Your records changed. Review the facts.','Deine Einträge wurden geändert. Prüfe die Fakten.'],proposal_pending:['Er staat een voorstel klaar om te bekijken.','A proposal is ready to review.','Ein Vorschlag kann geprüft werden.'],markseen:['Markeren als bekeken','Mark as seen','Als gesehen markieren'],full_day21_disabled:['De volledige dagregistratie is hier nog niet ingeschakeld.','Full day recording is not enabled here yet.','Die vollständige Tageserfassung ist hier noch nicht aktiviert.']});
 function message(text,error=false){$('#message').textContent=text;$('#message').className=error?'error':'';}
-async function api(path,data){const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json','Origin':location.origin,'X-CSRF':csrf}:{},body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok){const e=Error(j.code);e.confirmed=r.status<500;throw e;}return j;}
+async function api(path,data){
+ const monitor=globalThis.FMZConnection;let ticket,responded=false;
+ try{ticket=monitor?.begin();}catch(_){/* Non-authoritative status only. */}
+ try{const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json','Origin':location.origin,'X-CSRF':csrf}:{},body:data?JSON.stringify(data):undefined});const j=await r.json();responded=r.status<500;if(!r.ok){const e=Error(j.code);e.confirmed=r.status<500;throw e;}return j;}
+ finally{try{if(ticket)monitor.finish(ticket,responded);}catch(_){/* Preserve the original HTTP result/error. */}}
+}
+globalThis.FMZCheckConnection=async function(){
+ if(busy||authInFlight)return false;
+ const epoch=uiSessionEpoch();busy=true;
+ try{await refresh();return true;}
+ finally{if(epoch===uiSessionEpoch())busy=false;}
+};
 function error(e){const code=e.message;message(words[code]?t(code):code.includes('consent')?t('consent'):code.includes('safety')?t('safety'):code.includes('conflict')?t('conflict'):code.includes('login')||code.includes('auth')?t('noAuth'):t('failure'),true);}
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}

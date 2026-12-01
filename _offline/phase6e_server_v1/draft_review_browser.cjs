@@ -5,7 +5,7 @@
 // node draft_review_browser.cjs --preview [--port=18771] (Ctrl+C stops)
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),D=require('./domain.cjs');
 const actor='00000000-0000-4000-8000-000000000001',workspace='00000000-0000-4000-8000-000000000002';
-const files=['ui.html','ui.js','ui.css','display.js','panels.js','draft_queue.js','draft_review.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
+const files=['ui.html','ui.js','ui.css','display.js','panels.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
 const assets=new Map(files.map(n=>['/'+n,path.join(__dirname,n)]));assets.set('/',path.join(__dirname,'ui.html'));
 assets.set('/workout-model.js',path.resolve(__dirname,'../../assets/training-workout-model.js'));assets.set('/brand.png',path.resolve(__dirname,'../../assets/fit-met-zorge-logo-cropped.png'));
 async function run(playwright,channel='msedge',screenshots,{preview=false,port=0}={}){
