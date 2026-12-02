@@ -32,16 +32,25 @@ function createModel(profile='meal'){
  if(!['meal','consent','workout','cohesion'].includes(profile))throw Error('fixture_profile');
  const accounts=profile==='consent'?[...ACCOUNTS,'combined',...Array.from({length:6},(_,i)=>['consent'+(i+1),'uncertain'+(i+1),'unread'+(i+1)]).flat()]:profile==='workout'?[...ACCOUNTS,...Array.from({length:6},(_,i)=>['workout'+(i+1),'lostworkout'+(i+1),'unreadworkout'+(i+1),'emptyworkout'+(i+1)]).flat()]:profile==='cohesion'?[...ACCOUNTS,...Array.from({length:6},(_,i)=>['cohesion'+(i+1),'next'+(i+1)]).flat()]:ACCOUNTS;
  if(profile==='cohesion')accounts.push(...Array.from({length:6},(_,i)=>['notice'+(i+1),'lostnotice'+(i+1),'unreadnotice'+(i+1),'coach'+(i+1),'trainee'+(i+1)]).flat());
+ if(profile==='cohesion')accounts.push(...Array.from({length:6},(_,i)=>['intake'+(i+1),'lostintake'+(i+1),'invalidintake'+(i+1)]).flat());
  const isTrainer=name=>name==='trainer'||profile==='cohesion'&&/^coach\d+$/.test(name);
  const owner=name=>profile==='cohesion'?(name==='trainer'?'routea':/^coach\d+$/.test(name)?name.replace('coach','trainee'):name):name;
+ const registered=new Map(accounts.map((name,index)=>[name,index]));
  const states=new Map(),receipts=new Map(),outboxes=new Map();
- for(const name of accounts){let s=D.initial(isTrainer(name)||name==='routea'||profile==='cohesion'&&/^trainee\d+$/.test(name)?'A':'B');
+ // Initialize only a registered owner's fixture on first access. Aliased trainer
+ // accounts resolve to that same owner before any state or receipt is allocated.
+ function ensurePrimary(requested){
+  if(!registered.has(requested))throw Error('login_required');
+  const name=owner(requested);if(states.has(name))return;
+  let s=D.initial(isTrainer(name)||name==='routea'||profile==='cohesion'&&/^trainee\d+$/.test(name)?'A':'B');
   if(name==='existing')s=D.transition(s,{action:'edit',data:{domain:'nutrition_moment',value:'20:00'}},'member');
   if(name==='blocked')s=D.transition(s,{action:'revoke',data:{}},'member');
   // Explicit read-only unavailable-option fixture, not a valid backend transition.
   if(name==='empty')s.pair.nutrition.fixture.intake.moments.value=['08:00','13:00','19:00'];
   if(profile==='cohesion'&&(/^(notice|lostnotice|unreadnotice|trainee)\d+$/.test(name)||name==='routea'))for(const row of s.recovery.rows.filter(r=>r.value===null))s=D.transition(s,{action:'recovery',data:{id:row.id,version:row.version,value:row.metric==='sleep'?480:7}},'member');
   if(profile==='cohesion'&&/^(notice|lostnotice|unreadnotice|trainee)\d+$/.test(name)){const i=Number(name.match(/\d+$/)[0])-1;s=D.transition(s,{action:'preferences',data:{language:['nl','nl','en','en','de','de'][i],theme:i%2?'dark':'light',units:'metric'}},'member');}
+  // Explicit incomplete synthetic source, never a successful generated plan.
+  if(profile==='cohesion'&&/^invalidintake\d+$/.test(name)){const training=structuredClone(s.pair.training.fixture.intake),nutrition=structuredClone(s.pair.nutrition.fixture.intake);nutrition.target={status:'missing',value:null};s=D.transition(s,{action:'intake',data:{training,nutrition}},'member');}
   states.set(name,s);receipts.set(name,new Map());
   if(profile==='cohesion'){
    const rows=fixtureOutbox([],s,'fixture_read_only_seed','synthetic-seed');
@@ -50,21 +59,22 @@ function createModel(profile='meal'){
   }
  }
  let historical;
- if(profile==='consent'){historical=R.initial();for(let i=0;i<2;i++){const input=structuredClone(R.view(historical).draft);input.sets[0].load.value=50+i;historical=R.transition(historical,{action:'register12',data:{input}});}receipts.set('combined-history',new Map());}
+ function ensureHistorical(){if(historical)return;historical=R.initial();for(let i=0;i<2;i++){const input=structuredClone(R.view(historical).draft);input.sets[0].load.value=50+i;historical=R.transition(historical,{action:'register12',data:{input}});}receipts.set('combined-history',new Map());}
  const workoutStates=new Map();
- if(['workout','cohesion'].includes(profile))for(const name of accounts.filter(n=>!isTrainer(n))){
+ function ensureWorkout(name){
+  if(!['workout','cohesion'].includes(profile)||isTrainer(name)||workoutStates.has(name))return;
   let state=W.transition(R.initial(),{action:'start12',data:{}});
   if(!name.startsWith('emptyworkout')){const input=structuredClone(W.view(state).draft);for(const row of input.sets){row.load.value=null;row.reps=null;row.rir=null;row.rpe=null;row.completed=false;}Object.assign(input.sets[0],{reps:8,rir:0,completed:true});input.sets[0].load.value=0;state=W.transition(state,{action:'register12',data:{input}});}
   if(name==='blocked')state=W.transition(state,{action:'revoke',data:{}});
   workoutStates.set(name,state);receipts.set(name+'-workout',new Map());
  }
- function view(name){if(!states.has(name))throw Error('login_required');const i=accounts.indexOf(name);
+ function view(name){ensurePrimary(name);const i=registered.get(name);
   const key=owner(name),s=states.get(key),trainer=isTrainer(name);
   // Same minimal trainer projection as store.read; no member facts/outbox/intake.
   const state=profile==='cohesion'&&trainer?{revision:s.revision,route:s.route,active:{version:s.active.version,training:structuredClone(s.active.training)},review:s.review?{kind:s.review.kind,base:s.review.base,member:s.review.member,trainer:s.review.trainer,target:{training:structuredClone(s.review.target.training),cadence:structuredClone(s.review.target.cadence)}}:null,status:s.status,reason:s.review?'review_available':'no_review'}:D.view(s);
-  return {actor:uid(i+1),workspace:uid(accounts.indexOf(key)+101),role:trainer?'trainer':'member',version:s.revision,state,notices:trainer?[]:structuredClone(outboxes.get(key)||[]),capabilities:{registration12:false,full_day21:false},durable:false,hosted:false};
+  return {actor:uid(i+1),workspace:uid(registered.get(key)+101),role:trainer?'trainer':'member',version:s.revision,state,notices:trainer?[]:structuredClone(outboxes.get(key)||[]),capabilities:{registration12:false,full_day21:false},durable:false,hosted:false};
  }
- function views(name){const primary=view(name);if(workoutStates.has(name)){const state=workoutStates.get(name);return [primary,{actor:primary.actor,workspace:uid(901+accounts.indexOf(name)),role:'member',version:state.revision,state:W.view(state),capabilities:{registration12:true,journey12:true,full_day21:false},durable:false,hosted:false}];}return name==='combined'&&profile==='consent'?[primary,{actor:primary.actor,workspace:uid(900),role:'member',version:historical.revision,state:R.view(historical),capabilities:{registration12:true,journey12:false,full_day21:false},durable:false,hosted:false}]:[primary];}
+ function views(name){const primary=view(name);ensureWorkout(name);if(name==='combined'&&profile==='consent')ensureHistorical();if(workoutStates.has(name)){const state=workoutStates.get(name);return [primary,{actor:primary.actor,workspace:uid(901+registered.get(name)),role:'member',version:state.revision,state:W.view(state),capabilities:{registration12:true,journey12:true,full_day21:false},durable:false,hosted:false}];}return name==='combined'&&profile==='consent'?[primary,{actor:primary.actor,workspace:uid(900),role:'member',version:historical.revision,state:R.view(historical),capabilities:{registration12:true,journey12:false,full_day21:false},durable:false,hosted:false}]:[primary];}
  function execute(name,body){
   const v=views(name).find(v=>v.workspace===body?.workspace),exact=(x,keys)=>x&&JSON.stringify(Object.keys(x).sort())===JSON.stringify(keys.sort());
   if(!v)throw Error('fixture_request');const history=v.capabilities.registration12,journey=v.capabilities.journey12,receiptKey=journey?name+'-workout':history?'combined-history':owner(name);
@@ -72,6 +82,7 @@ function createModel(profile='meal'){
   const request=body.request;
   const allowed=journey?['start12','register12','finish12','revoke']:history?['revoke','register12']:['consent','cohesion'].includes(profile)?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
   if(profile==='cohesion'&&!history)allowed.push('notice_seen');
+  if(profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B')allowed.push('intake','build','preferences');
   const sharedRouteA=profile==='cohesion'&&!history&&v.state.route==='A';if(sharedRouteA)allowed.push('approve','block','restore');
   if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(!(sharedRouteA?['time']:['nutrition_moment']).includes(request.data?.domain)||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
   const raw=JSON.stringify(body),prior=receipts.get(receiptKey).get(body.request_id);

@@ -21,6 +21,7 @@ label,.small,.boundary{font-size:.8125rem}header strong{font-size:1.375rem}
 header{flex-wrap:wrap}header>div{min-width:0}.brand strong{overflow-wrap:anywhere}
 button,p,h1,h2,h3,dt,dd{overflow-wrap:anywhere}.row>label{max-width:100%}
 .fields,.fields:has(label:nth-child(5)){grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5em),1fr))}
+#intake-review-dialog{box-sizing:border-box;width:min(42rem,calc(100% - 24px));max-height:min(calc(100dvh - 24px),calc(100% - 24px));overflow:auto;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}#intake-review-dialog::backdrop{background:rgb(0 0 0 / .55)}#intake-review-dialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}#intake-review-dialog dt,#intake-review-dialog dd{margin:0;min-width:0;overflow-wrap:anywhere}#intake-review-title{margin-top:0}#intake-review-title:focus{outline:2px solid var(--green);outline-offset:3px}.intake-journey{padding:16px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}.intake-change{padding-bottom:8px}.intake-journey li{margin-block:8px}@media(max-width:600px){#intake-review-dialog dl{grid-template-columns:minmax(0,1fr)}#intake-review-dialog dd{padding-bottom:8px}}
 .summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
 .summary strong{font-size:1.4375rem}.form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr))}
 #tabs button{font-size:.875rem;max-width:100%}.actions>*{max-width:100%;min-width:0}

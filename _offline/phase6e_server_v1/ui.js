@@ -64,12 +64,15 @@ function error(e){const code=e.message;message(words[code]?t(code):code.includes
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
 function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
-async function refresh(){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current;views=j.views;csrf=j.csrf;current=views.find(v=>v.workspace===previous?.workspace)||views.find(v=>!v.capabilities.registration12)||views[0]||null;if(!previous&&current?.role==='trainer')tab='clients';const pref=current?.state.preferences;if(pref){language=['nl','en','de'].indexOf(pref.language);$('#lang').value=String(language);document.documentElement.lang=pref.language;document.body.dataset.theme=pref.theme;$('#theme').value=pref.theme;}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;render();}
+async function refresh({applyPreferences=false}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current;views=j.views;csrf=j.csrf;current=views.find(v=>v.workspace===previous?.workspace)||views.find(v=>!v.capabilities.registration12)||views[0]||null;if(!previous&&current?.role==='trainer')tab='clients';const pref=current?.state.preferences;if(pref&&(applyPreferences||!previous||previous.actor!==current?.actor)){language=['nl','en','de'].indexOf(pref.language);$('#lang').value=String(language);document.documentElement.lang=pref.language;document.body.dataset.theme=pref.theme;$('#theme').value=pref.theme;}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;render();}
 async function submitRequest(payload){
  const epoch=uiSessionEpoch();let settledEpoch=epoch,committed=false;busy=true;
  const noticeBinding=payload.request?.action==='notice_seen'&&payload.workspace===current?.workspace?FMZPanels.noticeBinding(current,payload.request.data?.id,epoch):null;
- try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh();checkUiSession(epoch);
+ const intakeOperation=['intake','build'].includes(payload.request?.action)&&current?.state.route==='B';
+ const intakeBinding=intakeOperation&&payload.workspace===current?.workspace?FMZPanels.intakeBinding(current,epoch):null;
+ try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
   if(payload.request?.action==='notice_seen'){const verified=FMZPanels.noticeConfirmed(noticeBinding,current,epoch);message(FMZPanels.noticeWords[verified?'confirmed':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
+  if(intakeOperation){const verified=FMZPanels.intakeConfirmed(intakeBinding,current,epoch,payload.request.data,payload.request.action);message(FMZPanels.intakeWords[verified?(payload.request.action==='intake'?'saved':'built'):'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   message(t('saved'));return 'confirmed';}
  catch(e){
   settledEpoch=uiFailureEpoch(e,epoch);if(settledEpoch===null)return 'stale';
@@ -309,6 +312,32 @@ function openWorkoutFinish(trigger){
  };
  dialog.showModal();dialog.querySelector('#workout-finish-title').focus();return dialog;
 }
+function openIntakeReview(form,action,trigger){
+ const P=FMZPanels,view=current,epoch=uiSessionEpoch(),binding=P.intakeBinding(view,epoch),w=k=>P.intakeWords[k][language];
+ if(!binding||!form?.isConnected||!views.includes(view)||busy||authInFlight||$('#intake-review-dialog'))return;
+ const entries=[...new FormData(form)],data=P.intakeData(view,entries),raw=JSON.stringify(entries),changed=P.intakeChanges(view,data),first=navigationEdits().fields[0];
+ if(!data){message(w('invalid'),true);first?.focus();return;}
+ if(action==='intake'&&!changed.length){message(w('unchanged'));return;}
+ if(action==='build'&&(changed.length||first)){message(w('saveFirst'),true);first?.focus();return;}
+ if(action==='build'&&view.state.review){message(w('existing'),true);return;}
+ const dialog=document.createElement('dialog');dialog.id='intake-review-dialog';dialog.setAttribute('aria-labelledby','intake-review-title');dialog.innerHTML=P.intakeDialog(view,data,action,language);$('#content').append(dialog);
+ const send=dialog.querySelector('[data-intake-send]'),cancel=dialog.querySelector('[data-intake-cancel]'),status=dialog.querySelector('[data-intake-feedback]');let inFlight=false;
+ const valid=()=>dialog.isConnected&&current===view&&views.includes(view)&&P.intakeCurrent(binding,current,uiSessionEpoch())&&form.isConnected&&JSON.stringify([...new FormData(form)])===raw;
+ dialog.oncancel=e=>{if(inFlight)e.preventDefault();};dialog.onclose=()=>{dialog.remove();if(current===view&&epoch===uiSessionEpoch()){const focus=first?.isConnected?first:trigger?.isConnected?trigger:form.querySelector('button');focus?.focus();}};
+ cancel.onclick=()=>{if(!inFlight)dialog.close();};
+ if(pendingRequest){send.disabled=true;status.textContent=w('unknown');}
+ send.onclick=async()=>{
+  if(inFlight||busy||authInFlight||send.disabled||!dialog.isConnected)return;
+  if(!valid()){send.disabled=true;status.textContent=w('changed');return;}
+  if(pendingRequest){send.disabled=true;status.textContent=w('unknown');return;}
+  inFlight=true;send.disabled=true;cancel.disabled=true;status.textContent=w('sending');let outcome;
+  try{outcome=await act(action,action==='intake'?data:{});}catch(_){outcome='uncertain';}
+  finally{inFlight=false;if(dialog.isConnected)cancel.disabled=false;}
+  if(!valid())return;
+  status.textContent=w(outcome==='uncertain'?'unknown':outcome==='unverified'||outcome==='committed_unread'?'unverified':'failed');cancel.textContent=w('close');
+ };
+ dialog.showModal();dialog.querySelector('#intake-review-title').focus();return dialog;
+}
 function openConsentReview(trigger){
  const view=current,epoch=uiSessionEpoch(),A=FMZAccountCenter;
  if(!trigger?.isConnected||busy||authInFlight||!views.includes(view)||!A.canWithdraw(view)||$('#consent-review-dialog'))return null;
@@ -335,9 +364,9 @@ function openConsentReview(trigger){
  };
  dialog.showModal();dialog.querySelector('#consent-review-title').focus();return dialog;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='revoke'){openConsentReview(b);return;}if(a==='finish12'){openWorkoutFinish(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='build'&&current?.state.route==='B'){openIntakeReview($('#intake-form'),'build',b);return;}if(a==='revoke'){openConsentReview(b);return;}if(a==='finish12'){openWorkoutFinish(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
 $('#tabs').addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(e.key)||!e.target.matches('[role=tab]'))return;e.preventDefault();const tabs=FMZAccountCenter.tabs(current),index=tabs.indexOf(tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;openTab(tabs[next]);});
-$('#content').addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),v=Object.fromEntries(fd),s=current.state;if(f.hasAttribute('data-preferences'))return act('preferences',v);if(f.dataset.record){const r=s.records.find(x=>x.id===f.dataset.record),actual=r.kind==='training'?Object.fromEntries(['load','reps','rir','rpe'].map(k=>[k,v[k]===''?null:Number(v[k])])):{state:v.state,grams:v.state==='missing'?null:v.state==='not_eaten'?0:v.grams===''?null:Number(v.grams)};act('record',{id:r.id,version:r.revision,planVersion:r.planVersion,unit:r.unit,source:r.source,actual});}else if(f.dataset.recovery){const r=s.recovery.rows.find(x=>x.id===f.dataset.recovery);act('recovery',{id:r.id,version:r.version,value:v.value===''?null:Number(v.value)});}else if(f.hasAttribute('data-time'))act('edit',{domain:'time',value:v.at});else if(f.id==='intake-form'){const training=structuredClone(s.pair.training.fixture.intake),nutrition=structuredClone(s.pair.nutrition.fixture.intake);Object.assign(training,{goal:v.goal,experience:v.experience,minutes:Number(v.minutes),frequency:Number(v.frequency),rir:v.rir==='on',rpe:v.rpe==='on',days:fd.getAll('days'),equipment:fd.getAll('equipment'),favorites:fd.getAll('favorites'),excluded:fd.getAll('excluded')});nutrition.allergies={status:v.allergyStatus,value:v.allergyStatus==='known'?v.allergies.split(',').map(x=>x.trim()).filter(Boolean):null};act('intake',{training,nutrition});}});
+$('#content').addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),v=Object.fromEntries(fd),s=current.state;if(f.hasAttribute('data-preferences'))return act('preferences',v);if(f.dataset.record){const r=s.records.find(x=>x.id===f.dataset.record),actual=r.kind==='training'?Object.fromEntries(['load','reps','rir','rpe'].map(k=>[k,v[k]===''?null:Number(v[k])])):{state:v.state,grams:v.state==='missing'?null:v.state==='not_eaten'?0:v.grams===''?null:Number(v.grams)};act('record',{id:r.id,version:r.revision,planVersion:r.planVersion,unit:r.unit,source:r.source,actual});}else if(f.dataset.recovery){const r=s.recovery.rows.find(x=>x.id===f.dataset.recovery);act('recovery',{id:r.id,version:r.version,value:v.value===''?null:Number(v.value)});}else if(f.hasAttribute('data-time'))act('edit',{domain:'time',value:v.at});else if(f.id==='intake-form')openIntakeReview(f,'intake');});
 $('#content').addEventListener('submit',e=>{const f=e.target,s=current.state,v=Object.fromEntries(new FormData(f)),p=s.review?.target||s.active;
 if(f.dataset.exercise){const [session,index]=f.dataset.exercise.split(':').map(Number),old=p.training.sessions[session].exercises[index];act('edit',{domain:'training_exercise',value:{session,index,exercise:v.exercise||old.exercise,sets:Number(v.sets),reps:Number(v.reps),rest:Number(v.rest),rir:v.rir===undefined?old.rir:v.rir===''?null:Number(v.rir),rpe:v.rpe===undefined?old.rpe:v.rpe===''?null:Number(v.rpe)}});}
 else if(f.dataset.portion){const [meal,item]=f.dataset.portion.split(':').map(Number),prior=p.nutrition.meals[meal].items[item];if(v.food){const option=prior.alternatives.find(x=>x.id===v.food);if(!option)return error(Error('food_source'));act('edit',{domain:'nutrition_item',value:{meal,item,food:option.id,foodVersion:option.version,grams:Number(v.grams)}});}else act('edit',{domain:'nutrition_portion',value:{meal,item,grams:Number(v.grams)}});}
