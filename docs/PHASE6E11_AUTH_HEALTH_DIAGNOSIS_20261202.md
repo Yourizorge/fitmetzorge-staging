@@ -150,7 +150,7 @@ Manifest: `health_diagnostic_v1/sources.json`, 12 exacte bronnen, SHA256
 `b4b2d4b3621e5bf30e8d3c0c4af612472ae8d9b86a874d19d47bc7f7d1d01568`.
 Workflow SHA256:
 `9b04495c006f6b30efc3181b28c0700787e848765825c16e309f551f70899f84`.
-**Nieuwe kandidaatcommit: nog door Main te maken en exact te binden; niet verzonnen.**
+**Exacte kandidaatcommit: `350676e1c2f35173fbb47453124033a6b3c09988`.** Alle 12 manifestbronnen zijn onafhankelijk tegen de Git-objecten van deze commit gecontroleerd. De latere rapportcommit verandert deze kandidaatbytes niet.
 
 Uitvoerbare route na die binding en expliciete GO: Main installeert de 12
 manifestbronnen plus manifest en exact de inactieve `workflow.candidate.yml`
@@ -183,3 +183,13 @@ verbruikt. Nieuwe diagnose: niet gestart. Hosted poging: ongebruikt. Private
 workflow volgens bestaande Main-preflight: uitgeschakeld. Echte productintegratie:
 INTEGRATION-PENDING. Real-member AI: NO. Hosted Supabase: NO. Production/APPFMZ/
 website/JARVIS: NO. Externe AI-calls/kosten door Agent1: geen. `READY=false`.
+
+## Definitieve bronbinding en kruisreview
+
+Kandidaat `350676e1c2f35173fbb47453124033a6b3c09988`; manifest-SHA256 `b4b2d4b3621e5bf30e8d3c0c4af612472ae8d9b86a874d19d47bc7f7d1d01568`.
+Main vergeleek elk manifestbestand met zowel de werkboom als het Git-object.
+De productagent controleerde de diagnose op bevoegdheden, retries en bronbinding:
+geen bevinding; exact een health-GET, nul accounts, aparte GO noodzakelijk.
+De publieke workflows zijn uitsluitend handmatig of workflow-call gestuurd;
+de nieuwe workflow staat buiten `.github/workflows` en blijft inactieve bron.
+Er is geen installatie, activering of dispatch verricht.
