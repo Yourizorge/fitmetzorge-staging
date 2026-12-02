@@ -67,7 +67,10 @@ function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidated
 async function refresh(){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current;views=j.views;csrf=j.csrf;current=views.find(v=>v.workspace===previous?.workspace)||views.find(v=>!v.capabilities.registration12)||views[0]||null;if(!previous&&current?.role==='trainer')tab='clients';const pref=current?.state.preferences;if(pref){language=['nl','en','de'].indexOf(pref.language);$('#lang').value=String(language);document.documentElement.lang=pref.language;document.body.dataset.theme=pref.theme;$('#theme').value=pref.theme;}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;render();}
 async function submitRequest(payload){
  const epoch=uiSessionEpoch();let settledEpoch=epoch,committed=false;busy=true;
- try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh();checkUiSession(epoch);message(t('saved'));return 'confirmed';}
+ const noticeBinding=payload.request?.action==='notice_seen'&&payload.workspace===current?.workspace?FMZPanels.noticeBinding(current,payload.request.data?.id,epoch):null;
+ try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh();checkUiSession(epoch);
+  if(payload.request?.action==='notice_seen'){const verified=FMZPanels.noticeConfirmed(noticeBinding,current,epoch);message(FMZPanels.noticeWords[verified?'confirmed':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
+  message(t('saved'));return 'confirmed';}
  catch(e){
   settledEpoch=uiFailureEpoch(e,epoch);if(settledEpoch===null)return 'stale';
   if(e.invalidatedSession){if(committed)message(t('savedReadFailed'),true);return 'auth';}
@@ -134,7 +137,7 @@ if(tab==='training')html+=`<h2>${t('facts')}</h2>`+(s.reflections||[]).map(refle
 if(tab==='review')html+=planEditor(s);
 if(current.role==='member')html=FMZPanels.panel(s,current,tab,{esc,t,label,num,language,views,weight})??html;
 if(tab==='nutrition')html='<div id="meal-moment-host">'+FMZPanels.momentPanel(mealMoment.bind(current,uiSessionEpoch()),language)+'</div>'+html;
-if(tab==='today'&&current.role==='member')html=`<h2>${t('notices')}</h2>${(current.notices||[]).map(n=>`<article><p>${esc(t(n.kind))}</p><p class="small">${esc(t(n.status))}</p>${n.status==='pending'?`<button data-notice="${esc(n.id)}">${t('markseen')}</button>`:''}</article>`).join('')}`+html;
+if(tab==='today'&&current.role==='member')html=FMZPanels.noticeList(current,language)+html;
 if(tab==='today'&&current.role==='member')html+=`<h2>${extraWords.compare[language]}</h2><p>${extraWords.comparisonNote[language]}</p><button data-compare>${extraWords.compare[language]}</button>`;
 if(tab==='recovery'&&current.planning?.status==='planned')html+=`<p>${esc(current.planning.occurrence.date)} ${esc(current.planning.occurrence.at)} ${esc(current.planning.occurrence.zone)} · ${t('version')} ${current.planning.occurrence.source_version}</p>`;
 html=`<details><summary>${extraWords.guide[language]} ${guide+1}/${guideSteps.length}</summary><p>${guideSteps[guide][language]}</p><div class="row"><button data-guide="-1" ${guide===0?'disabled':''}>${extraWords.previous[language]}</button><button data-guide="1" ${guide===guideSteps.length-1?'disabled':''}>${extraWords.next[language]}</button></div></details>`+html;
@@ -168,7 +171,38 @@ async function handleMealMoment(button){
 }
 $('#content').addEventListener('click',e=>{const button=e.target.closest('[data-meal-moment]');if(button)void handleMealMoment(button);});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-compare'))act('compare_window',{bundle:current.state.comparisonExample});if(b.dataset.guide){guide=Math.max(0,Math.min(guideSteps.length-1,guide+Number(b.dataset.guide)));render();}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-notice]');if(b)act('notice_seen',{id:b.dataset.notice});});
+async function openNoticeReview(trigger){
+ const P=FMZPanels,view=current,epoch=uiSessionEpoch(),id=trigger?.dataset.notice;
+ if(!trigger?.isConnected||busy||authInFlight||!views.includes(view)||$('#notice-review-dialog'))return;
+ const binding=P.noticeBinding(view,id,epoch);if(!binding)return;
+ const dialog=document.createElement('dialog');dialog.id='notice-review-dialog';dialog.setAttribute('aria-labelledby','notice-review-title');dialog.innerHTML=P.noticeDialog(view,id,language);$('#content').append(dialog);
+ const mark=dialog.querySelector('[data-notice-mark]'),close=dialog.querySelector('[data-notice-close]'),feedback=dialog.querySelector('[data-notice-feedback]'),host=dialog.querySelector('[data-notice-target]');
+ const w=k=>P.noticeWords[k][language],valid=()=>dialog.isConnected&&current===view&&views.includes(view)&&P.noticeCurrent(binding,current,uiSessionEpoch());let inFlight=false;
+ dialog.oncancel=e=>{if(inFlight)e.preventDefault();};dialog.onclose=()=>{dialog.remove();if(current===view&&epoch===uiSessionEpoch()&&trigger.isConnected)trigger.focus();};close.onclick=()=>{if(!inFlight)dialog.close();};
+ dialog.showModal();dialog.querySelector('#notice-review-title').focus();
+ const target=await P.noticeTarget(view,id);if(!valid())return;
+ host.innerHTML=target==='facts'?P.noticeFacts(view,language):target==='review'?`<button type="button" data-notice-proposal>${w('proposal')}</button>`:`<p>${w('historical')}</p>`;
+ const proposal=host.querySelector('[data-notice-proposal]');if(proposal)proposal.onclick=()=>{if(!valid()||busy||authInFlight)return;dialog.close();requestNavigation(()=>{if(current===view&&views.includes(view)&&P.noticeCurrent(binding,current,uiSessionEpoch())){tab='review';render();$('#tab-review')?.focus();}},trigger);};
+ const n=P.noticeRows(view).find(n=>n.id===id);
+ mark.hidden=n.status!=='pending'||!target;mark.disabled=mark.hidden||!!pendingRequest;
+ if(pendingRequest)feedback.textContent=w('pendingRequest');
+ mark.onclick=async()=>{
+  if(inFlight||busy||authInFlight||mark.disabled||!valid())return;
+  if(pendingRequest){mark.disabled=true;feedback.textContent=w('pendingRequest');return;}
+  // Expiry/source can change while a dialog is open. Check again before dispatch.
+  inFlight=true;mark.disabled=true;const latest=await P.noticeTarget(view,id);
+  if(!valid()){inFlight=false;return;}
+  if(!latest){inFlight=false;feedback.textContent=w('changed');return;}
+  if(busy||authInFlight||pendingRequest){inFlight=false;feedback.textContent=w('pendingRequest');return;}
+  close.disabled=true;feedback.textContent=w('sending');let outcome;
+  try{outcome=await act('notice_seen',{id});}catch(_){outcome='uncertain';}
+  finally{inFlight=false;if(dialog.isConnected)close.disabled=false;}
+  if(!valid())return;
+  feedback.textContent=w(outcome==='uncertain'?'pendingRequest':outcome==='unverified'||outcome==='committed_unread'?'unverified':'failed');
+  // No hidden retry or optimistic status; close and read again after rejection.
+ };
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-notice]');if(b)void openNoticeReview(b);});
 function renderRegistration(){
  const s=current.state;$('#title').textContent=t('training');$('#boundary').textContent=t('boundary');$('#logout').textContent=t('logout');
  $('#status').textContent='6E-12 · '+t('version')+' '+current.version;

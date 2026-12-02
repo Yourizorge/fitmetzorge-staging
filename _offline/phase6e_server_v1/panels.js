@@ -1,5 +1,70 @@
 'use strict';
 const FMZPanels=(()=>{
+const noticeWords={
+ title:['Melding bekijken','Review notification','Mitteilung ansehen'],open:['Bekijken','Review','Ansehen'],close:['Sluiten','Close','Schließen'],
+ empty:['Geen meldingen in deze werkruimte.','No notifications in this workspace.','Keine Mitteilungen in diesem Arbeitsbereich.'],
+ unavailable:['Meldingsgegevens ontbreken of zijn niet geldig. Vernieuw om opnieuw te controleren.','Notification data is missing or invalid. Refresh to check again.','Mitteilungsdaten fehlen oder sind ungültig. Zum Prüfen neu laden.'],
+ boundary:['Bekijken verandert geen plan en bevestigt geen voorstel. Alleen de aparte knop markeert deze melding als bekeken.','Reading changes no plan and approves no proposal. Only the separate button marks this notification as seen.','Ansehen ändert keinen Plan und bestätigt keinen Vorschlag. Nur die separate Schaltfläche markiert diese Mitteilung als gesehen.'],
+ pending:['Nog niet bekeken','Not yet seen','Noch nicht gesehen'],seen:['Bekeken','Seen','Gesehen'],expired:['Verlopen','Expired','Abgelaufen'],superseded:['Vervangen','Superseded','Ersetzt'],withdrawn:['Toestemming ingetrokken','Consent withdrawn','Einwilligung widerrufen'],declined:['Afgewezen','Declined','Abgelehnt'],applied:['Toegepast','Applied','Angewendet'],
+ records_changed:['Registraties bijgewerkt','Records updated','Einträge aktualisiert'],proposal_pending:['Voorstel beschikbaar','Proposal available','Vorschlag verfügbar'],
+ details:['Brondetails (technisch)','Source details (technical)','Quelldetails (technisch)'],workspace:['Werkruimte','Workspace','Arbeitsbereich'],version:['Gelezen werkruimteversie','Read workspace version','Gelesene Arbeitsbereichsversion'],source:['Technische bronverwijzing','Technical source reference','Technischer Quellenverweis'],expires:['Geldig tot (serverwaarde)','Expires at (server value)','Gültig bis (Serverwert)'],
+ sleep:['Slaap (minuten)','Sleep (minutes)','Schlaf (Minuten)'],recovery:['Herstelregistratie','Recovery record','Erholungseintrag'],
+ loading:['Bronverband controleren…','Checking source linkage…','Quellenbezug wird geprüft…'],
+ historical:['Geen koppeling naar actuele feiten of een actueel voorstel: status, geldigheid of bron past niet. Deze melding blijft alleen leesbaar.','No link to current facts or a current proposal: status, validity or source does not match. This notification remains read-only.','Kein Link zu aktuellen Fakten oder einem aktuellen Vorschlag: Status, Gültigkeit oder Quelle stimmt nicht überein. Diese Mitteilung bleibt schreibgeschützt.'],
+ facts:['Feiten uit dezelfde gelezen bron','Facts from the same read source','Fakten aus derselben gelesenen Quelle'],noFacts:['Deze bron bevat geen vergelijkbare feiten. Er worden geen waarden aangevuld.','This source contains no comparable facts. No values are filled in.','Diese Quelle enthält keine vergleichbaren Fakten. Es werden keine Werte ergänzt.'],
+ proposal:['Exact bijbehorend voorstel openen','Open the exact matching proposal','Genau zugehörigen Vorschlag öffnen'],mark:['Afzonderlijk markeren als bekeken','Explicitly mark as seen','Separat als gesehen markieren'],
+ sending:['Markering versturen…','Sending seen marker…','Gesehen-Markierung wird gesendet…'],confirmed:['Deze melding is als bekeken teruggelezen. Het plan is niet gewijzigd.','This notification was read back as seen. The plan was not changed.','Diese Mitteilung wurde als gesehen zurückgelesen. Der Plan wurde nicht geändert.'],
+ unverified:['Bekeken-status niet bevestigd door passende readback. Vernieuw expliciet en controleer; er is geen automatische herhaling.','Seen status was not confirmed by matching readback. Refresh explicitly and check; there is no automatic retry.','Gesehen-Status nicht durch passende Rücklesung bestätigt. Explizit neu laden und prüfen; keine automatische Wiederholung.'],
+ failed:['Niet bevestigd. De melding blijft zichtbaar; sluit en controleer opnieuw.','Not confirmed. The notification remains visible; close and check again.','Nicht bestätigt. Die Mitteilung bleibt sichtbar; schließen und erneut prüfen.'],
+ pendingRequest:['Een eerdere aanvraag heeft nog geen zekere uitkomst. Die aanvraag blijft behouden; er wordt geen nieuwe markering verstuurd.','An earlier request has an uncertain outcome. That request is retained; no new marker is sent.','Ein früherer Auftrag hat ein ungewisses Ergebnis. Er bleibt erhalten; keine neue Markierung wird gesendet.'],
+ changed:['De gelezen werkruimte of sessie is veranderd. Open de melding opnieuw.','The read workspace or session changed. Open the notification again.','Der gelesene Arbeitsbereich oder die Sitzung hat sich geändert. Mitteilung erneut öffnen.']
+};
+const noticeEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const noticeHex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+function noticeRows(view){
+ if(view?.role!=='member'||!Array.isArray(view.notices))return null;
+ const rows=view.notices,ids=new Set();
+ for(const n of rows){if(!n||!noticeHex(n.id)||!noticeHex(n.source)||!['records_changed','proposal_pending'].includes(n.kind)||!['pending','seen','expired','superseded','withdrawn','declined','applied'].includes(n.status)||typeof n.expires_at!=='string'||!Number.isFinite(Date.parse(n.expires_at))||!Array.isArray(n.history)||ids.has(n.id))return null;ids.add(n.id);}
+ return rows;
+}
+function noticeList(view,language){
+ const w=k=>noticeWords[k][language],rows=noticeRows(view);
+ return `<section id="notification-inbox" aria-labelledby="notification-inbox-title"><h2 id="notification-inbox-title">${w('title')}</h2><p class="small">${w('boundary')}</p>${rows===null?`<p class="warning">${w('unavailable')}</p>`:!rows.length?`<p>${w('empty')}</p>`:rows.map(n=>`<article data-notice-card="${n.id}"><h3>${w(n.kind)}</h3><p data-notice-status="${n.id}">${w(n.status)}</p><button type="button" data-notice="${n.id}">${w('open')}</button></article>`).join('')}</section>`;
+}
+function noticeBinding(view,id,epoch){
+ const n=noticeRows(view)?.find(n=>n.id===id);
+ if(!n||typeof view.actor!=='string'||!view.actor||typeof view.workspace!=='string'||!view.workspace||!Number.isSafeInteger(view.version)||view.version<0||!view.state)return null;
+ return {actor:view.actor,workspace:view.workspace,version:view.version,epoch,id,kind:n.kind,source:n.source,expires:n.expires_at,state:JSON.stringify(view.state),raw:JSON.stringify(view)};
+}
+function noticeCurrent(binding,view,epoch){return !!binding&&binding.epoch===epoch&&view?.actor===binding.actor&&view.workspace===binding.workspace&&JSON.stringify(view)===binding.raw;}
+function noticeConfirmed(binding,view,epoch){
+ const n=noticeRows(view)?.find(n=>n.id===binding?.id);
+ return !!binding&&binding.epoch===epoch&&view?.actor===binding.actor&&view.workspace===binding.workspace&&view.version===binding.version&&JSON.stringify(view.state)===binding.state&&n?.status==='seen'&&n.kind===binding.kind&&n.source===binding.source&&n.expires_at===binding.expires;
+}
+// Matches outbox.key's sorted JSON + ensure_ascii, not a new server authority.
+// Unsupported numeric encodings fail closed instead of guessing Python floats.
+async function noticeEventKey(review){
+ const sort=value=>{if(typeof value==='number'&&!Number.isSafeInteger(value))throw Error('notice_numeric_encoding');if(Array.isArray(value))return value.map(sort);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,sort(value[k])]));return value;};
+ const raw=JSON.stringify(sort({source:review.source,kind:review.kind,target:review.target,base:review.base})).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ return [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function noticeTarget(view,id,now=Date.now()){
+ const n=noticeRows(view)?.find(n=>n.id===id),s=view?.state;
+ if(!n||!['pending','seen'].includes(n.status)||!Number.isFinite(now)||Date.parse(n.expires_at)<=now||s?.consent!==true||s.sourceHash!==n.source)return null;
+ if(n.kind==='records_changed')return Array.isArray(s.notices)&&s.notices.some(x=>x.id===n.id&&x.status==='current')&&Array.isArray(s.facts)?'facts':null;
+ const r=s.review;if(!r||r.source!==n.source||r.base!==s.active?.version)return null;
+ try{return await noticeEventKey(r)===n.id?'review':null;}catch(_){return null;}
+}
+function noticeDialog(view,id,language){
+ const n=noticeRows(view)?.find(n=>n.id===id);if(!n)return '';
+ const w=k=>noticeWords[k][language],e=noticeEsc;
+ return `<h2 id="notice-review-title" tabindex="-1">${w(n.kind)}</h2><p>${w('boundary')}</p><p data-notice-detail-status>${w(n.status)}</p><div data-notice-target><p>${w('loading')}</p></div><details data-notice-source><summary>${w('details')}</summary><dl>${[['workspace',view.workspace],['version',view.version],['source',n.source],['expires',n.expires_at]].map(([k,v])=>`<dt>${w(k)}</dt><dd>${e(v)}</dd>`).join('')}</dl></details><p data-notice-feedback role="status" aria-live="polite"></p><div class="actions"><button type="button" data-notice-mark disabled>${w('mark')}</button><button type="button" data-notice-close>${w('close')}</button></div>`;
+}
+function noticeFacts(view,language){
+ const w=k=>noticeWords[k][language],e=noticeEsc,rows=view.state.facts;
+ const valid=x=>x&&typeof x.metric==='string'&&typeof x.unit==='string'&&[x.previous?.sum,x.previous?.divisor,x.current?.sum,x.current?.divisor,x.delta?.numerator,x.delta?.divisor].every(Number.isFinite)&&x.previous.divisor>0&&x.current.divisor>0&&x.delta.divisor>0;
+ return `<h3>${w('facts')}</h3>${rows.length&&rows.every(valid)?rows.map(f=>`<p>${e(noticeWords[f.metric]?.[language]||words[f.metric]?.[language]||f.metric)}: ${f.previous.sum}/${f.previous.divisor} → ${f.current.sum}/${f.current.divisor}; Δ ${f.delta.numerator}/${f.delta.divisor} ${e(f.unit)}</p>`).join(''):`<p>${w('noFacts')}</p>`}`;
+}
 const words={nutrition_moment:['Eetmoment eerste maaltijd','First meal time','Essenszeit der ersten Mahlzeit'],progress:['Voortgang','Progress','Fortschritt'],settings:['Instellingen','Settings','Einstellungen'],
  historical:['Historische workout registreren','Record historical workout','Historisches Training erfassen'],start12:['Workout starten / corrigeren','Start / correct workout','Training starten / korrigieren'],finish12:['Workout expliciet afronden','Explicitly finish workout','Training ausdrücklich abschließen'],
  ready:['Nog niet gestart','Not started','Noch nicht gestartet'],started:['Gestart; nog niet afgerond','Started; not finished','Gestartet; nicht abgeschlossen'],finished:['Afgerond','Finished','Abgeschlossen'],
@@ -266,5 +331,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts};})();
 if(typeof module!=='undefined')module.exports=FMZPanels;

@@ -243,3 +243,40 @@ Provider processing additionally needs the accepted consent/DPA/DPIA/ZDR/EU-rout
 and cost conditions. None is activated by this integration register.
 
 External AI calls/cost:0 / EUR0.00. Real-member AI enabled:NO. Production touched:NO.
+
+## Selected executable composition — 2026-12-02, product base 6c93f20
+
+The seven product features retain their previous INTEGRATION-PENDING status.
+A new selected runner now implements the shared server action sequence without
+calling the broad `ci.py` / `database_tests.run(full_day21=True)` or old Auth
+bootstrap. Source: `selected_integration_runner.py`,
+`selected_integration_backend.py`, `selected_integration_browser.cjs` and
+`test_selected_integration_runner.py` under `_offline/phase6e_server_v1/`.
+
+| Increment | Executable selected scope | Release/integration state |
+|---|---|---|
+| I0–I1 | Original-proof/source/register/budget gates; exact context identity callback | BLOCKED: new bounded admission and current-source PG17/Auth/47-build proof |
+| I2 | Six owned synthetic workspaces, exact transactional inserts and original revisions | PREPARED: four registered local actors/subjects and independent control required |
+| I3–I4 | Same-source Route A/B HTTP actions, separate registration12/workout12, refresh/relogin/history and bounded read-only browser navigation | PREPARED: actual context and independent Auth/terminal witness missing |
+| I5 | Existing domain transitions, exact denials, scoped audit/IO checks and RLS query paths | OFFLINE CONTROL TESTED ONLY: real expiry/revocation/concurrency/uncertain-commit matrix remains a mandatory external gate |
+| I6 | Stop, scoped application deletes with retained audit, postmeasurement and bounded closeout | PREPARED: Auth deletion, subject cleanup, independent absence/control/WAL/private readback still require real proof |
+
+The explicit full register has 142 steps; every step needs a proven positive
+cost bound and reserved safe closure. No fake test allocation is an execution
+budget. App audit does not establish Auth/background write coverage. An absent
+original witness, pair, known-cost bound, safe cleanup or source binding blocks
+the corresponding execution. Existing internal-network and loopback constraints
+remain unchanged; the narrow context/Auth bridge is not silently implemented by
+reusing the old ten-health-poll bootstrap.
+
+Detailed orchestration, real/fake distinction and remaining gate interfaces are
+in `PRODUCT_COHESION_INTEGRATION_20261202.md`. There was no actual stack start,
+CI dispatch, hosted access, migration, commit/push or Pages publication.
+Package 21 remains disabled. READY=false.
+
+Selected-runner offline verification: 63/63 PASS (46 new checks plus 17 existing
+protocol regressions), unchanged bound source, no real stack/browser execution.
+Private ignored receipt: `supabase/.temp/selected-integration-agent4-20261202/review-r4/receipt.json`.
+Its source-bound plan remains PREPARED_NOT_EXECUTED. App cleanup authority is
+granted only after the current run's fixture insert pair is durably validated;
+an existing fixture collision never becomes permission to delete old evidence.

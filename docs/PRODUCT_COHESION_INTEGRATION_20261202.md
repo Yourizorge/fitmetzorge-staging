@@ -281,3 +281,153 @@ blijven voor echte actuele backendintegratie `INTEGRATION-PENDING`; `READY=false
 
 External AI calls/cost: 0 / EUR 0.00. Real-member AI: NO. Hosted Supabase: NO.
 Production / APPFMZ / website / JARVIS: NO. `READY=false`.
+
+## Aanvulling: uitvoerbare geselecteerde serverrunner op productbron 6c93f20
+
+De eerdere 104-bestandenplanning en 96/96-inventarisreceipt hierboven blijven
+historisch bewijs van die bron. Deze aanvulling voegt een aparte uitvoerbare
+kandidaat toe; geen bestaande brede CI-run of bootstrap wordt gestart.
+
+Nieuwe bestanden in `_offline/phase6e_server_v1/`:
+
+- `selected_integration_runner.py`: vast 142-stappenregister, toelating,
+  fase-/stapbudgetten, cleanupreserve, afzonderlijke cleanupdeadline, duurzame
+  meetparen en gesloten foutafhandeling. CLI biedt alleen `--plan`.
+- `selected_integration_backend.py`: echte bestaande `Store`,
+  `RegistrationStore`, `ComposedStore`, `Application`, HTTP-client en
+  transactiemeter. Geen vervangende productregels of eigen Auth-autoriteit.
+- `selected_integration_browser.cjs`: afzonderlijke latere echte browsercontrole
+  tegen de toegelaten loopbackapp; NL/EN/DE, licht/donker, 390/1280 px,
+  toetsenbord, herladen en logout. Applicatie-POSTs worden vóór verzending
+  geblokkeerd. Precies één login en één logout; geen browser-/Auth-retry.
+- `test_selected_integration_runner.py`: offline controles van de orkestratie,
+  echte adaptermethoden met expliciete fakes, en de acties tegen de bestaande
+  deterministische domeinregels. Geen fake resultaten als PG/Auth-bewijs.
+
+### Wat werkelijk uitvoerbaar is en wat de omvattende adapter nog moet leveren
+
+| Stap | Uitvoerbare kandidaat | Nog vereiste echte context/bewijs |
+|---|---|---|
+| I0 | Bron-/register-/budgetbinding, controle originele gate-receipts, default-off toelating | Nieuwe afzonderlijke uitvoeringsmachtiging; private originele receipts; actuele commit/manifest; alle kosten begrensd |
+| I1 | Geselecteerde identity-stap met scoped meting | Omvattende gate moet exact PG17, systeemidentiteit, gepinde images, schone 47-opbouw, rechten en lege lokale dry-run werkelijk verifiëren |
+| I2 | Zes unieke rungebonden werkruimtes en oorspronkelijke revisies in één gebonden transactie; vooraf exacte insert-intent | Vier exact geregistreerde synthetische Auth-identiteiten/subjects en onafhankelijke control-workspace vooraf door toegelaten context |
+| I3 | Route A/B via echte HTTP-handler, bestaande serverselectie, aparte registratie12/workout12; brongebonden edits, reflectie, goedkeuring, toepassing, afwijzing en nieuwe herstelversie | Echte lokale PG/Auth-context en begrensde Auth-requestmeter; geen browserrollen |
+| I4 | Herlezing/herlogin, oorspronkelijke historie, afzonderlijke browseringang; directe scoped before/after/audit-witness per stap | Auth-writebinding en onafhankelijke terminal-/IO-/clock-witness; geen oude browserrun herlabelen |
+| I5 | Exacte afwijsreden per grens, verkeerd account/trainer, ontbrekende goedkeuring, replay versus gewijzigde payload, stale versie, injectie na head/revision/receipt/outbox, missing bron, gezondheid en consent; echte RLS-querypaden | Omvattende `security`-poort moet onder meer echte verlopen/ingetrokken sessies, gelijktijdige CAS en onzekere commit/verloren antwoord bewijzen; deze aanvullende matrix is nog niet uitgevoerd of door een callback-PASS bewezen |
+| I6 | Producerstop, exacte scoped deletes, blijvende auditrijen, onafhankelijke nameting, bron-/eindcontrole en begrensde veiligheidsafsluiting | Omvattende adapter verwijdert uitsluitend eigen Auth-subjects/accounts/sessies en bewijst afwezigheid, WAL/IO, private readback en controlbehoud; geen volledige cleanupclaim uit alleen app-deletes |
+
+Het register bevat 1 I1-, 1 I2-, 70 I3-, 5 I4-, 62 I5- en 3 I6-stappen.
+I0 is de toelating vóór de eerste stap. Negatieve controles zijn tussen normale
+acties ingevoegd op de toestand waarvoor hun verwachte afwijzing geldig is.
+`registration12` krijgt uitsluitend register/revoke; start/finish horen expliciet
+bij `workout12(journey=True)`. De primaire Store krijgt altijd
+`full_day21=False`; drie 21-acties worden afzonderlijk afgewezen.
+
+### Context- en bootstrapgrens
+
+Gebruik `execute(admission, LocalBackend(ctx, gate), journal,
+actual_sources=manifest)` alleen in een later toegelaten omvattende runner.
+`LocalBackend` maakt geen context aan. Het oude `ci_auth.environment` heeft een
+vaste openbare-repobinding, tien healthpolls en loopbackroutes; deze worden niet
+hergebruikt als toestemming, versoepeld of stilzwijgend binnengehaald. De nieuwe
+private proef behoudt haar interne netwerkgrens. Een passende narrow adapter en
+bewezen Auth-clientroute ontbreken nog en zijn expliciete afhankelijkheden.
+
+De ctx levert alleen server-side `dsn`, bestaande geverifieerde `auth`, gemeten
+`protocol.Session`-admin, claims/tokens/accounts voor `a`, `b`, `trainer`,
+`outsider` en reeds toegelaten Playwright-pad. De huidige LocalBackend accepteert
+alleen de bestaande LocalAuth-/verify-full-loopbackroute. Er wordt geen nieuwe
+interne URL, host, portforward of credentialroute verzonnen.
+
+De gate moet originele receipts verifiëren, de volledige externe kostenmeter
+aansluiten, scoped Auth-before/after leveren, bron-/PG-/migratiebinding toetsen,
+IO/WAL en beschermde control waarnemen, een databaseklok leveren, protocolterminals
+controleren, de resterende beveiligingsmatrix uitvoeren en uitsluitend eigen
+Auth-lifecycle/producercleanup afsluiten. De browserpoort controleert vooraf de
+exacte script-/dependencybytes, login/logoutkosten en producerafsluiting; hij
+installeert niets. Een ontbrekende methode of onvolledig bewijs stopt uitvoering.
+Attach zelf mag geen ongeboekte dispatch doen; de meter weigert een dispatch
+zonder actieve geregistreerde stap. Finish is uitsluitend verificatie: nieuwe
+writes buiten de laatste geregistreerde stap zijn niet toegestaan.
+
+### Bewijs en grenzen van de nieuwe meetmethode
+
+Voor iedere stap worden intent en before duurzaam opgeslagen vóór dispatch.
+Na een actiefout wordt een nameting geprobeerd. Wanneer ook die meting faalt,
+blijft de actiefout primair en wordt uitsluitend de klasse/fase van de nameting
+als secundaire metadata bewaard. Geen exceptiontekst, SQL-parameters, tokens
+of credentials worden geëxporteerd. Cleanupfouten vervangen de eerste fout niet.
+Ontbrekende nameting blokkeert volgende acties en fixturedelete; stop/close
+blijft als afzonderlijke begrensde veiligheidsroute beschikbaar.
+
+De scoping leest uitsluitend de zes toegelaten synthetische workspace-ID's,
+maximaal 1.024 rijen per app-tabel. Auditmetadata wordt vanaf de vóór-cursor
+onafhankelijk gelezen, zonder requestfilter dat extra writes zou verbergen,
+maximaal 2.048 regels. Exacte tabel/bewerking/rijhash/actor/workspace/request en
+één transactie moeten overeenkomen; dubbele regels tellen mee. Deletevolgorde is
+een multiset, geen aanname over PostgreSQL-rijvolgorde. Opgeslagen intent wordt
+bij nameting niet opnieuw geordend of veranderd. Auditrijen worden niet gewist.
+
+De scopehash bevat versies, sleutels, statehashes, receipts en de geordende
+semantische outboxhistorie. Outbox-`at`-tijdstippen worden niet als voorspelde
+timestamps verzonnen: werkelijke klok-/tijdgrenzen moeten afzonderlijk door de
+omvattende witness worden gecontroleerd. De private app-audit ziet geen volledige
+Auth-/subject-/achtergrondschrijfdekking; die wordt niet afgeleid uit nul appwrites.
+Daarom zijn afzonderlijke Auth-, protected-control-, IO/WAL- en eindpoorten vereist.
+
+Elke geregistreerde stap moet een positief onderbouwd commandoplafond krijgen;
+onbekend is geen nul. Normale route plus extra veiligheidsreserve moeten passen,
+evenals ieder faseplafond. Iedere dispatch wordt vooraf geteld, ook als hij faalt.
+Cleanup heeft een eigen, niet-verlengbare deadline van maximaal 120 seconden.
+De tests gebruiken fictieve budgetten om de meter te testen; dit zijn geen
+gemeten kosten, geen voorgesteld componentbudget en geen verhoging van 2.349.
+Een geblokkeerde gate geeft geen extra componentpoging.
+
+Status: **SELECTED RUNNER PREPARED / REAL INTEGRATION UNVERIFIED / READY=false**.
+Geen echte PG/Auth-, container-, CI-, hosted- of browseruitvoering uitgevoerd.
+Geen nieuwe uitvoeringsmachtiging, owneracceptatie, freeze, commit of publicatie.
+
+### Definitieve lokale controle van de geselecteerde kandidaat
+
+**63/63 PASS, exit 0, 31,047 s; alle zes gebonden test-/runnerbestanden vóór en
+na gelijk.** Dit zijn 46 nieuwe runner/backend-controles en 17 bestaande
+protocolregressies; geen PG/Auth- of browseruitvoering. De browserconfigvalidator
+is uitgevoerd zonder Playwright te laden. De volledige geselecteerde
+actiereeks is daarnaast tegen de bestaande pure domeinregels getest met
+uitdrukkelijk gesimuleerde opslag/receipts.
+
+Receipt: `supabase/.temp/selected-integration-agent4-20261202/review-r4/receipt.json`.
+SHA256: `6cdd023c3fed88004206710fe91c96debd649e0ca41c3dd346e2d7ab7e3f37af`.
+De eerdere 59-, 61- en 62-testreceipts blijven afzonderlijk bestaan en worden niet
+opgeteld. Een tussentijdse gerichte 45-testcontrole had 44 PASS en één ERROR door
+ontbrekende `run_id` in een nieuwe testfixture; dat blijft een mislukte controle.
+De testfixture is daarna gecorrigeerd, niet de vereiste runbinding versoepeld.
+
+Bronhashes van de nieuwe bestanden:
+
+- runner: `368170bfe4ced19d926e6f03019d9cfafb3ddcb05d7a0e50a8124259ccba4211`;
+- backend: `e5f6bf5f9a2015736ced9100ee3c097c529e72f710aeb45a18d8697f35e8d06e`;
+- browseringang: `349fa6f9a362f3b9b87a00549ac0d03d425e70677e3636695f2ff1d6a472fb05`;
+- testmodule: `ec1cb9022b9a6e8e61f0ba57f9d0bac776a54f440e97f96ae68b07f4339d2b23`.
+
+Laatste planexport zonder uitvoering:
+`supabase/.temp/selected-integration-agent4-20261202/selected-plan-r2/plan.json`.
+142 stappen, 148 bronbestanden; bronlijst-SHA256
+`4386d2edba417f9fb00a42e27ce227967802ee45752774ebb54aacef1398b159`,
+export-SHA256 `2132b9dc98b45103615ba760587352589bb6c07d83a3a9ebec6a2e50f8a50471`.
+Dit is een momentopname van de gedeelde kandidaat, geen toekomstige commit- of
+CI-binding; Main moet na integratie en inventarisaanpassing opnieuw binden.
+
+Aanvullende behoudsguards: de echte ctx moet exact overeenkomen met de vier
+vooraf geregistreerde actor-UUID's; de uitvoeringsmachtiging bindt óók het budget,
+register, actorlijst en fixtureverval. Een bestaande fixturecollision geeft nooit
+opruimbevoegdheid. Die ontstaat alleen na duurzame validatie van het eigen
+insertmeetpaar. Als de HTTP-thread niet is gestart, wordt niet op
+`BaseServer.shutdown()` gewacht. Bij stopfout blijft de afzonderlijke gate-close
+bereikbaar met fixturedelete uit. De omvattende adapter moet zijn eigen
+blokkerende operaties/producerafsluiting binnen de opgegeven deadline afdwingen;
+de dispatcher verstrekt geen onbeperkte cleanupbevoegdheid.
+
+Voor Main: neem de vier nieuwe bestanden op in de CI-/release-inventarissen en
+roep de nieuwe testmodule aan. Agent 4 heeft die gedeelde inventarissen niet
+gewijzigd. De nieuwe runner wordt niet door oude brede CI automatisch toegelaten.

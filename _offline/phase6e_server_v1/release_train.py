@@ -70,13 +70,16 @@ COMMON = (
     'workout_finish.test.cjs', 'workout_finish_browser.cjs',
     'navigation_review.test.cjs', 'navigation_review_browser.cjs',
     'product_cohesion_contract.test.cjs', 'test_product_cohesion_contract.py',
+    'notification_review.test.cjs', 'notification_review_browser.cjs', 'cohesion_route_a.test.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
     'connection_status.test.cjs', 'connection_status_browser.cjs',
     'draft_review_real.cjs', 'draft_review_real.py', 'draft_review_real.test.cjs', 'test_draft_review_real.py',
 )
 TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py',
-           'workday_release.py', 'registration_scope.py')
+           'workday_release.py', 'registration_scope.py',
+           'selected_integration_runner.py', 'selected_integration_backend.py',
+           'selected_integration_browser.cjs', 'test_selected_integration_runner.py')
 RELEASE_BLOCKERS = (
     'fresh_same_source_composed_endchain_and_app_ci_not_attested_here',
     'complete_hosted_6e11_and_required_review_not_attested_here',
