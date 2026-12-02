@@ -2,37 +2,46 @@
 // Interactive existing UI; synthetic HTTP/Auth and process-memory domain state only.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const D=require('./domain.cjs'),{FILES,previewHtml}=require('./trainer_directory_preview.cjs');
+const R=require('./registration12.cjs');
 const root=path.resolve(__dirname,'../..'),uid=n=>'15000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const ACCOUNTS=['member','member2','existing','blocked','empty','trainer','routea'];
-function createModel(){
+function createModel(profile='meal'){
+ if(!['meal','consent'].includes(profile))throw Error('fixture_profile');
+ const accounts=profile==='consent'?[...ACCOUNTS,'combined',...Array.from({length:6},(_,i)=>['consent'+(i+1),'uncertain'+(i+1),'unread'+(i+1)]).flat()]:ACCOUNTS;
  const states=new Map(),receipts=new Map();
- for(const name of ACCOUNTS){let s=D.initial(['trainer','routea'].includes(name)?'A':'B');
+ for(const name of accounts){let s=D.initial(['trainer','routea'].includes(name)?'A':'B');
   if(name==='existing')s=D.transition(s,{action:'edit',data:{domain:'nutrition_moment',value:'20:00'}},'member');
   if(name==='blocked')s=D.transition(s,{action:'revoke',data:{}},'member');
   // Explicit read-only unavailable-option fixture, not a valid backend transition.
   if(name==='empty')s.pair.nutrition.fixture.intake.moments.value=['08:00','13:00','19:00'];
   states.set(name,s);receipts.set(name,new Map());
  }
- function view(name){if(!states.has(name))throw Error('login_required');const i=ACCOUNTS.indexOf(name);
+ let historical;
+ if(profile==='consent'){historical=R.initial();for(let i=0;i<2;i++){const input=structuredClone(R.view(historical).draft);input.sets[0].load.value=50+i;historical=R.transition(historical,{action:'register12',data:{input}});}receipts.set('combined-history',new Map());}
+ function view(name){if(!states.has(name))throw Error('login_required');const i=accounts.indexOf(name);
   return {actor:uid(i+1),workspace:uid(i+101),role:name==='trainer'?'trainer':'member',version:states.get(name).revision,state:D.view(states.get(name)),notices:[],capabilities:{registration12:false,full_day21:false},durable:false,hosted:false};
  }
+ function views(name){const primary=view(name);return name==='combined'&&profile==='consent'?[primary,{actor:primary.actor,workspace:uid(900),role:'member',version:historical.revision,state:R.view(historical),capabilities:{registration12:true,journey12:false,full_day21:false},durable:false,hosted:false}]:[primary];}
  function execute(name,body){
-  const v=view(name),exact=(x,keys)=>x&&JSON.stringify(Object.keys(x).sort())===JSON.stringify(keys.sort());
+  const v=views(name).find(v=>v.workspace===body?.workspace),exact=(x,keys)=>x&&JSON.stringify(Object.keys(x).sort())===JSON.stringify(keys.sort());
+  if(!v)throw Error('fixture_request');const history=v.capabilities.registration12,receiptKey=history?'combined-history':name;
   if(!exact(body,['workspace','request_id','version','request'])||body.workspace!==v.workspace||!Number.isSafeInteger(body.version)||typeof body.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(body.request_id))throw Error('fixture_request');
   const request=body.request;
-  if(!exact(request,['action','data'])||!['edit','confirm','apply','reject'].includes(request.action)||request.action==='edit'&&(request.data?.domain!=='nutrition_moment'||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
-  const raw=JSON.stringify(body),prior=receipts.get(name).get(body.request_id);
+  const allowed=history?['revoke','register12']:profile==='consent'?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
+  if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(request.data?.domain!=='nutrition_moment'||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
+  const raw=JSON.stringify(body),prior=receipts.get(receiptKey).get(body.request_id);
   if(prior){if(prior.raw!==raw)throw Error('duplicate_conflict');return {version:prior.version,idempotent:true};}
   if(body.version!==v.version)throw Error('version_conflict');
-  const next=D.transition(states.get(name),request,v.role);states.set(name,next);receipts.get(name).set(body.request_id,{raw,version:next.revision});return {version:next.revision,idempotent:false};
+  const next=history?R.transition(historical,request):D.transition(states.get(name),request,v.role);
+  if(history)historical=next;else states.set(name,next);receipts.get(receiptKey).set(body.request_id,{raw,version:next.revision});return {version:next.revision,idempotent:false};
  }
- return {view,execute};
+ return {view,views,execute,accounts};
 }
 const assets=new Map(FILES.map(name=>['/'+name,path.join(__dirname,name)]));
 assets.set('/',path.join(__dirname,'ui.html'));assets.set('/workout-model.js',path.join(root,'assets/training-workout-model.js'));assets.set('/brand.png',path.join(root,'assets/fit-met-zorge-logo-cropped.png'));
 function html(raw){return previewHtml(raw).replace('trainer@example.invalid','member@example.invalid').replace('geen database, geen opslag.','alleen servergeheugen, geen database of duurzame opslag.').replace('no database, no saving.','server memory only, no database or durable saving.').replace('keine Datenbank, keine Speicherung.','nur Serverspeicher, keine Datenbank oder dauerhafte Speicherung.').replace('</body>',`<script>words.saved=['Simulatie verwerkt in servergeheugen; geen database.','Simulation processed in server memory; no database.','Simulation im Serverspeicher verarbeitet; keine Datenbank.'];</script></body>`);}
-function createServer(){
- const model=createModel();
+function createServer(profile='meal'){
+ const model=createModel(profile);
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(JSON.stringify(value));};
   try{
@@ -42,15 +51,15 @@ function createServer(){
    if(req.method==='POST'){let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)return reply(400,{code:'fixture_size'});}body=JSON.parse(raw);}
    if(req.url==='/api/login'){
     if(req.method!=='POST')return reply(405,{code:'fixture_method'});
-    const account=ACCOUNTS.find(name=>body.email===name+'@example.invalid');
+    const account=model.accounts.find(name=>body.email===name+'@example.invalid');
     if(!account||body.password!=='fixture-only')return reply(401,{code:'login_required'});
     return reply(200,{}, {'Set-Cookie':'meal_fixture='+account+'; Path=/; HttpOnly; SameSite=Strict'});
    }
    if(req.url==='/api/logout')return req.method==='POST'?reply(200,{}, {'Set-Cookie':'meal_fixture=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict'}):reply(405,{code:'fixture_method'});
    const account=/(?:^|; )meal_fixture=([a-z0-9]+)(?:;|$)/.exec(req.headers.cookie||'')?.[1];
-   if(req.url==='/api/today')return req.method!=='GET'?reply(405,{code:'fixture_method'}):ACCOUNTS.includes(account)?reply(200,{csrf:'synthetic-meal-csrf',views:[model.view(account)]}):reply(401,{code:'login_required'});
+   if(req.url==='/api/today')return req.method!=='GET'?reply(405,{code:'fixture_method'}):model.accounts.includes(account)?reply(200,{csrf:'synthetic-meal-csrf',views:model.views(account)}):reply(401,{code:'login_required'});
    if(req.url==='/api/action'){
-    if(req.method!=='POST'||!ACCOUNTS.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
+    if(req.method!=='POST'||!model.accounts.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
     return reply(200,model.execute(account,body));
    }
    if(req.method!=='GET')return reply(405,{code:'fixture_method'});
@@ -62,9 +71,9 @@ function createServer(){
 }
 module.exports={createModel,createServer,html,ACCOUNTS};
 if(require.main===module){
- const args=process.argv.slice(2),match=args.length===1&&/^--port=(\d+)$/.exec(args[0]),port=match?Number(match[1]):NaN;
+ const args=process.argv.slice(2),profile=args[1]==='--profile=consent'?'consent':'meal',match=(args.length===1||args.length===2&&profile==='consent')&&/^--port=(\d+)$/.exec(args[0]),port=match?Number(match[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const server=createServer();server.requestTimeout=5000;server.headersTimeout=5000;server.on('error',()=>{console.error('preview_start_failed');process.exitCode=1;});
+ const server=createServer(profile);server.requestTimeout=5000;server.headersTimeout=5000;server.on('error',()=>{console.error('preview_start_failed');process.exitCode=1;});
  server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,scope:'synthetic_HTTP_Auth_process_memory',database:false,durable:false,stop:'Ctrl+C'})));
  const stop=()=>{server.close();server.closeAllConnections();};process.once('SIGINT',stop);process.once('SIGTERM',stop);
 }

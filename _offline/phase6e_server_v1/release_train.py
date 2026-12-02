@@ -66,6 +66,7 @@ COMMON = (
     'trainer_directory.test.cjs', 'trainer_directory_preview.cjs', 'trainer_directory_browser.cjs',
     'registration_history.test.cjs', 'registration_history_preview.cjs', 'registration_history_browser.cjs',
     'meal_moment.test.cjs', 'meal_moment_preview.cjs', 'meal_moment_browser.cjs',
+    'consent_review.test.cjs', 'consent_review_browser.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
     'connection_status.test.cjs', 'connection_status_browser.cjs',

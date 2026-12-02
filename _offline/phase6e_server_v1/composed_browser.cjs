@@ -120,7 +120,7 @@ try{
  await page.locator('[data-tab=intake]').click();
  await page.locator('[data-action=build]').click();await page.waitForFunction(()=>!busy);ok((await state()).find(v=>v.workspace===main.workspace).state.review===null,'unknown_allergy_no_plan');
  stage='queued_consent';await page.locator('[data-tab=recovery]').click();const recovery=page.locator('[data-recovery]').first();await recovery.locator('[name=value]').fill('420');await context.setOffline(true);await recovery.locator('button').click();await page.waitForFunction(()=>!busy&&pendingRequest!==null);await context.setOffline(false);
- await page.locator('[data-tab=intake]').click();await click(page.locator('[data-action=revoke]'));await page.locator('[data-queue-submit]').waitFor();
+ await page.locator('[data-tab=intake]').click();await page.locator('[data-action=revoke]').click();await page.locator('#consent-review-dialog').waitFor();await click(page.locator('[data-consent-confirm]'));await page.locator('[data-queue-submit]').waitFor();
  ok(await page.locator('[data-queue-submit]').isDisabled(),'revocation_blocks_queued_processing');
  const revokedVersion=(await state()).find(v=>v.workspace===main.workspace).version;await page.locator('[data-queue-discard]').click();await page.waitForFunction(()=>!busy);
  ok((await state()).find(v=>v.workspace===main.workspace).version===revokedVersion,'discard_not_database_mutation');

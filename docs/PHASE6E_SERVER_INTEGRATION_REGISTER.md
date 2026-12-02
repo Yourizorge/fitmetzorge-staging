@@ -1,4 +1,59 @@
 # Phase 6E Server Integration Register
+## Actuele productkandidaat — 2 december 2026
+
+Deze aanvulling gebruikt het bestaande register. De oudere secties hieronder
+blijven historisch; hun bewijs is geen actuele integratieverklaring. Productbasis:
+`d13f5db664f78f88745998866411bf0f344e700a`, branch `product-parallel-next`.
+
+| Functie | UI klaar | Opslagvorm in huidig bewijs | Echte Auth/DB voor actuele bron | Open afhankelijkheid |
+| --- | --- | --- | --- | --- |
+| Herstelconcept opnieuw beoordelen | Edge/IndexedDB UI-PASS, zie `PRODUCT_PARALLEL_DRAFT_REVIEW_20261129.md` | Echte IndexedDB voor lokaal concept; gesimuleerde HTTP/Auth en serverstaat in UI-proef | Nee | Bestaande echte serverroute + voorbereide directe DB-asserties nog op dezelfde actuele bron uitvoeren |
+| Expliciete verbindingshercontrole | UI-PASS, zie `PRODUCT_CONNECTION_AND_INTEGRATION_20261201.md` | Alleen actuele browserstatus; geen durable verbindingsclaim; HTTP/Auth gesimuleerd | Nee | Bereikbaarheid van echte toegestane app/Auth in actuele integratieproef |
+| Trainerwerkruimtes zoeken/filteren | UI-PASS, zie `PRODUCT_TRAINER_DIRECTORY_20261202.md` | Filters in sessiegeheugen; toegewezen-workspaceprojectie via gesimuleerde HTTP/Auth | Nee | Actuele servertoewijzing, rolcontrole en RLS opnieuw brongebonden bewijzen |
+| Registratiehistorie bekijken | BROWSER-PASS, zie `PRODUCT_REGISTRATION_HISTORY_20261202.md` | Alleen gelezen snapshot; fixturewaarden uit bestaande pure domeintransities, geen nieuwe opslag | Nee | Bestaande registratiebackend aanwezig; actuele Auth/DB-herlezing nog pending |
+| Eerste geplande eetmoment wijzigen | BROWSER-PASS, zie `PRODUCT_MEAL_MOMENT_20261202.md` | Echte pure domeintransities, maar servertoestand/idempotencyregister alleen in previewprocesgeheugen | Nee | Echte bestaande `edit`/`confirm`/`apply`-routes nog op actuele bron uitvoeren |
+| Werkruimtetoestemming intrekken met gevolgencontrole | Functioneel en visueel Edge-PASS; 132 pure tests en 250 browserchecks, zie `PRODUCT_WORKSPACE_CONSENT_20261202.md` | Gesimuleerde HTTP/Auth; echte pure domeintransities in procesgeheugen; bestaand concept in echte IndexedDB behouden | Nee | Bestaande `revoke`-route met actuele Auth/DB, duurzame herlezing en accountisolatie nog uitvoeren |
+
+Historische echte PG17/GoTrue-appintegratie bestaat voor **oudere** bron
+`5c6ca4aa57621a15c71afde006c90b0063eac138`, run `41474475311`, beschreven in
+`PHASE6E_PARALLEL_RESULT_20261102.md:171`. Zij geldt niet automatisch voor de
+bovenstaande gewijzigde code. Geen rij hierboven claimt actuele echte integratie.
+Echte productintegratie blijft **INTEGRATION-PENDING**, 6E-21 en real-member AI uit.
+
+### Geselecteerde volgende gebruikershandeling — vóór implementatie
+
+**Toestemming voor de huidige werkruimte vanuit Account intrekken, met
+gevolgencontrole en bevestigde eindstatus.** Masterplanbron:
+`MASTER_BUILD_PLAN.md:1158` (Account & Privacy, privacy/toestemmingen).
+
+Op de productbasis toont `account_center.js`, functie `panel`, alleen de
+toestemmingsstatus. Er is daar geen intrekhandeling. Bestaande `revoke`-knoppen
+elders in `ui.js` verzenden direct; zij bieden geen gevolgen-/werkruimtecontrole
+en geen annulering vóór verzenden. De bestaande domeinactie is wel beschikbaar
+in `domain.cjs` en `registration12.cjs`.
+
+De nieuwe flow voegt de Account-ingang en een gemeenschappelijke controle vóór
+de bestaande intrekactie toe. Annuleren/openen bewaart invoer; alleen expliciete
+bevestiging verzendt. Historie en lokale concepten blijven behouden. Een verloren
+antwoord of mislukte herlezing wordt niet als bevestigde intrekking gepresenteerd.
+De functie is werkruimtegebonden, geen nieuwe Health-/AI-/foto-/trainerconsent,
+geen accountverwijdering, algemene uitlogactie of heractivering.
+
+Opslag: de bestaande backendroute blijft verantwoordelijk. De lokale review
+gebruikt de bestaande loopbackpreview met duidelijk gesimuleerde HTTP/Auth en
+toestand in procesgeheugen; echte IndexedDB alleen waar bestaande concepten
+worden gecontroleerd. Geen nieuwe backend of opslagautoriteit. Nieuwe logs
+uitsluitend in genegeerd `supabase/.temp/agent-product-consent-20261202/`;
+reviewpoort **18778**, bestaande previews blijven onaangeraakt.
+
+Afgerond: Account-ingang en alle bestaande intrekknoppen delen dezelfde controle.
+Main bevestigde functionele én visuele browsercontrole op de gecorrigeerde bron:
+250 checks inclusief 10 korte regressiechecks en 35 geometriechecks. De eerdere
+215-checkrun blijft functioneel PASS / visueel FAIL; 131/215 zijn geen extra tests.
+Actuele echte backendintegratie blijft INTEGRATION-PENDING.
+
+---
+
 2026-10-12. Current staging integration addendum, not a new product package.
 
 The owner has lifted the support-answer dependency for SU-487979. Historical
