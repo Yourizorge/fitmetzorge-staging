@@ -22,6 +22,8 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'meal_moment.test.cjs','meal_moment_preview.cjs','meal_moment_browser.cjs',
      'consent_review.test.cjs','consent_review_browser.cjs',
      'workout_finish.test.cjs','workout_finish_browser.cjs',
+     'navigation_review.test.cjs','navigation_review_browser.cjs',
+     'product_cohesion_contract.test.cjs','test_product_cohesion_contract.py',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
      'stream_size_fixture.json','stream_size_pg17.py','capacity_proposal.py','test_capacity_proposal.py',
@@ -225,6 +227,9 @@ class Gate(previous.Gate):
         self.command('meal-moment-regression',['node','--test',str(folder/'meal_moment.test.cjs')])
         self.command('consent-review-regression',['node','--test',str(folder/'consent_review.test.cjs')])
         self.command('workout-finish-regression',['node','--test',str(folder/'workout_finish.test.cjs')])
+        self.command('navigation-review-regression',['node','--test',str(folder/'navigation_review.test.cjs')])
+        self.command('product-cohesion-contract',['node','--test',str(folder/'product_cohesion_contract.test.cjs')])
+        self.command('product-cohesion-handlers',[sys.executable,'-B',str(folder/'test_product_cohesion_contract.py')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])
         self.command('ui-session-regression',['node','--test',str(folder/'ui_session.test.cjs')])

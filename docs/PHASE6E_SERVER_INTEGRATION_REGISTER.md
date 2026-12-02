@@ -1,4 +1,60 @@
 # Phase 6E Server Integration Register
+## Gezamenlijke productreview en integratievoorbereiding — 2 december 2026
+
+Actuele basis `ff7b85f85110ad8a9eac5915c3475740b3c97eb9`,
+`product-parallel-next`; onderstaande oudere secties blijven historisch.
+Nieuwe gebruikersflow: bewust blijven of verlaten bij onopgeslagen invoer tijdens
+tab-, werkruimtekeuze- of taalwisseling. Geen autosave, automatische bevestiging
+of grotere backendbevoegdheid. Selectie/masterplan en UI-bewijs staan in
+`PRODUCT_COHESION_20261202.md`; één gezamenlijke integratievoorbereiding en
+onafhankelijke contractreview in `PRODUCT_COHESION_INTEGRATION_20261202.md`.
+
+| Onderdeel | Bereikbaar via normale navigatie | Opslagvorm in huidig bewijs | Bestaande backendroute | Actuele integratiestatus |
+| --- | --- | --- | --- | --- |
+| Herstelconcept en conflictvergelijking | Herstel → opslaan; na bevestigd conflict de bestaande conceptbalk → opnieuw beoordelen | Echte IndexedDB voor concept; serverstaat in fixturegeheugen | `GET /api/today`; `POST /api/action` recovery; herbeoordelen/rebasen is eerst lokaal, versturen afzonderlijk | UI/pure contractbewijs; actuele echte PG/Auth pending |
+| Verbindingsstatus | Bovenbalk → Verbinding controleren | Alleen browserstatus; concept blijft IndexedDB | `GET /api/today`, nooit automatische action-POST | HTTP gesimuleerd; actuele echte connectie/sessie pending |
+| Trainerzoeken en filters | Trainer → Cliëntwerkruimtes → zoeken/fase/openen | Filters in aanmeldsessie; alleen ontvangen workspaceprojectie | `GET /api/today` met serverselectie; geen nieuwe zoek- of bevoegdheden-API | UI-filterbewijs; echte toewijzing/RLS op actuele bron pending |
+| Registratiehistorie | Historische 6E-12-werkruimte → Training → historie/versie | Gelezen snapshots uit echte pure registration-transities in previewgeheugen | `GET /api/today` → `RegistrationStore.read`; geen schrijfroute voor alleen bekijken | Oude snapshots lokaal gecontroleerd; actuele duurzame herlezing pending |
+| Eetmomentvoorstel | Route B → Voeding → eetmoment kiezen/controleren → voorstel; Review → bevestigen/toepassen | Pure domeintransities, fixturegeheugen en fixture-receipts | `POST /api/action` edit `{domain:nutrition_moment,value}`, daarna afzonderlijk confirm/apply | Geen gegeten-registratie of echt serverbewijs; integratie pending |
+| Toestemming bekijken/intrekken | Account → huidige werkruimte → gevolgencontrole → apart intrekken | Fixturegeheugen; historie en bestaande lokale concepten behouden | `POST /api/action` revoke; daarna expliciete today-herlezing | Workspacegebonden, geen accountbrede intrekking; echte Auth/DB pending |
+| Workout controleren/afronden | Historische 6E-12-werkruimte → Training → opslaan → afrondingsreview → bevestigen | Pure workout12-transities/closures in fixturegeheugen | `POST /api/action` start12/register12/finish12 → journey-enabled RegistrationStore | Alleen bestaande historische lifecycle; minimale hosted slice bevat finish12 niet; integratie pending |
+
+De gezamenlijke preview gebruikt bestaande appcomponenten en normaal navigeerbare
+werkruimtes. Refresh behoudt fixtureprocesstaat zolang het proces leeft; dat is
+geen duurzame databaseopslag. Auth/cookies blijven expliciet gesimuleerd. Nieuwe
+navigatie bewaart geen onopgeslagen velden als nieuw IndexedDB-concept.
+
+De routes delen Host/Origin/CSRF/sessiegrenzen, servergemonteerde werkruimtes en
+request-ID/verwachte versie. Beide echte adapters controleren consent vóór
+idempotency-replay en live sessie vóór workspacewrites. Toestemming in de ene
+werkruimte is niet automatisch toestemming/intrekking in de andere.
+
+Onafhankelijke tests: **27 Python-handler/adaptercontracttests + 8 pure
+kruiscontracttests PASS**, niet opgeteld bij historische of overlappende suites.
+Geen socket, PG, Auth-stack of hosted test gestart. Database/RLS/commit/cleanup-
+bewijs blijft open. Main heeft `test_product_cohesion_contract.py` en
+`product_cohesion_contract.test.cjs` opgenomen in de definitieve
+`ci.py`/`release_train.py`-bronbinding en testuitvoering.
+
+Definitieve lokale inventaris-/contractcontrole na herstel van oorspronkelijke
+LF in uitsluitend beide inventarisbestanden: **96/96 PASS**, bron vóór/na gelijk.
+De eerdere 65/66-meting met veranderende bron en 95/96-meting met lang temp-pad
+blijven historisch afgewezen. Finale receipt en het opnieuw gegenereerde
+104-bestandenplan staan in `PRODUCT_COHESION_INTEGRATION_20261202.md`.
+Geen echte PG/Auth-proef uitgevoerd en geen backendtoelating afgeleid.
+
+Aanvullende lokale review: de protocoladapter kon de primaire SQL-/domeinfout
+vervangen door een observer- of closefout. Minimaal hersteld in `protocol.py`;
+**17 protocoltests PASS**, inclusief interrupt, rollback- en closefouten,
+onbekende commituitkomst en gesanitiseerde secundaire metadata. Dit is lokaal
+foutafhandelingsbewijs, geen bewijs van een echte databasetransactie.
+
+Concrete vervolgrens: één geselecteerde, brongebonden echte productproef op een
+toegelaten wegwerpstack met `full_day21=False`. De oudere brede
+`database_tests.run` zet deze vlag aan en is niet ongewijzigd geschikt. Geen
+componentpoging, budget of 6E-21-acceptatie wordt door dit register verleend.
+**Alle zeven functies: INTEGRATION-PENDING. 6E-11 READY=false.**
+
 ## Volgende producthandeling — selectie vóór bouw, 2 december 2026
 
 Basis `db42c36365b96bc777c3eb12c5f2d3822d31877f`, schone productwerkboom.

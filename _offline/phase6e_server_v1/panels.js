@@ -81,6 +81,28 @@ function historyDialog(view,revision,language){
  const records=historyRows(view)||[],w=k=>historyWord(k,language);
  return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
 }
+const navigationWords={
+ title:['Je hebt nog open invoer','You have unfinished input','Du hast noch offene Eingaben'],
+ intro:['Wil je dit scherm verlaten? Er wordt niets automatisch opgeslagen of verzonden.','Leave this screen? Nothing is saved or submitted automatically.','Diese Ansicht verlassen? Nichts wird automatisch gespeichert oder gesendet.'],
+ fields:['Gewijzigde velden die nog niet zijn opgeslagen','Changed fields not yet saved','Geänderte, noch nicht gespeicherte Felder'],
+ meal:['Je nog niet verzonden eetmomentkeuze wordt bij doorgaan gesloten. Een al verzonden voorstel blijft behouden.','Continuing closes your unsubmitted meal-time choice. An already submitted proposal is kept.','Beim Fortfahren wird deine noch nicht gesendete Essenszeitauswahl geschlossen. Ein bereits gesendeter Vorschlag bleibt erhalten.'],
+ persistent:['Bewaarde lokale concepten, opgeslagen historie en verzonden voorstellen worden niet verwijderd. Dit venster slaat je scherminvoer niet als concept op.','Saved local drafts, recorded history and submitted proposals are not deleted. This window does not save your screen input as a draft.','Gespeicherte lokale Entwürfe, Verlauf und gesendete Vorschläge werden nicht gelöscht. Dieses Fenster speichert deine Bildschirmeingaben nicht als Entwurf.'],
+ uncertain:['Er is een aanvraag met onbekende uitkomst. Navigeren bevestigt of annuleert deze niet. Controleer dezelfde aanvraag in de oorspronkelijke werkruimte voordat je opnieuw wijzigt.','A request has an unknown outcome. Navigation neither confirms nor cancels it. Check the same request in its original workspace before making another change.','Das Ergebnis einer Anfrage ist unbekannt. Navigation bestätigt oder storniert sie nicht. Dieselbe Anfrage im ursprünglichen Arbeitsbereich prüfen, bevor du erneut etwas änderst.'],
+ stay:['Blijven · invoer behouden','Stay · keep input','Bleiben · Eingaben behalten'],
+ leave:['Doorgaan zonder scherminvoer op te slaan','Continue without saving screen input','Ohne Speichern der Bildschirmeingaben fortfahren'],
+ changed:['De bron of sessie is veranderd. Deze oude navigatiekeuze wordt niet uitgevoerd. Sluit dit venster en controleer het huidige scherm.','The source or session changed. This old navigation choice will not run. Close this window and check the current screen.','Quelle oder Sitzung geändert. Diese alte Navigationsauswahl wird nicht ausgeführt. Fenster schließen und aktuelle Ansicht prüfen.']};
+function navigationFieldChanged(field){
+ if(!field||field.disabled||field.readOnly)return false;
+ if(['checkbox','radio'].includes(field.type))return field.checked!==field.defaultChecked;
+ if(field.type==='select-one'||field.type==='select-multiple')return JSON.stringify(field.selected)!==JSON.stringify(field.original);
+ return field.value!==field.defaultValue||field.invalid===true;
+}
+function navigationBinding(view,epoch,tab){return {actor:view.actor,workspace:view.workspace,epoch,tab,raw:JSON.stringify(view)};}
+function navigationCurrent(binding,view,epoch,tab){return !!binding&&!!view&&binding.actor===view.actor&&binding.workspace===view.workspace&&binding.epoch===epoch&&binding.tab===tab&&binding.raw===JSON.stringify(view);}
+function navigationDialog(fields,meal,pending,language){
+ const w=k=>navigationWords[k]?.[language]||navigationWords[k]?.[0];
+ return `<h2 id="navigation-review-title" tabindex="-1">${w('title')}</h2><p>${w('intro')}</p>${fields?`<p>${w('fields')}: <strong>${fields}</strong></p>`:''}${meal?`<p>${w('meal')}</p>`:''}${pending?`<p class="warning" data-navigation-unknown>${w('uncertain')}</p>`:''}<p>${w('persistent')}</p><p data-navigation-status role="status" aria-live="polite"></p><div class="actions"><button type="button" data-navigation-stay>${w('stay')}</button><button type="button" data-navigation-leave>${w('leave')}</button></div>`;
+}
 const finishWords={
  title:['Workoutregistratie afronden','Finish workout record','Trainingseintrag abschließen'],
  scope:['Je rondt de opgeslagen registratie van deze oorspronkelijke sessie af. Dit start geen huidige workout en slaat onopgeslagen velden niet op.','Finish the saved record of this original session. This does not start a current workout or save unsaved fields.','Den gespeicherten Eintrag dieser ursprünglichen Sitzung abschließen. Das startet kein aktuelles Training und speichert keine ungespeicherten Felder.'],
@@ -244,5 +266,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog};})();
 if(typeof module!=='undefined')module.exports=FMZPanels;

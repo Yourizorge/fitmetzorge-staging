@@ -14,7 +14,7 @@ function create(online=true){
   finish(ticket,responded){if(ticket.generation!==generation||ticket.sequence!==sequence)return;publish(!online?'offline':responded===true?'responded':'unavailable');}
  });
 }
-function mount(connection,{document,window,checkConnection}){
+function mount(connection,{document,window,checkConnection,reviewNavigation}){
  const node=document.querySelector('#connection-status'),button=document.querySelector('#connection-check'),lang=document.querySelector('#lang');
  if(!node||!button||!lang)return;
  const words={
@@ -30,7 +30,8 @@ function mount(connection,{document,window,checkConnection}){
  function paint(){const index=['0','1','2'].includes(lang.value)?Number(lang.value):0,state=connection.state();node.textContent=words[state][index]+(deferred?' '+words.wait[index]:'');button.hidden=false;button.textContent=words.check[index];button.disabled=checking||state==='checking'||state==='offline';}
  connection.subscribe(paint);lang.addEventListener('change',paint);
  for(const [event,value] of [['offline',false],['online',true]])window.addEventListener(event,()=>{deferred=false;connection.network(value);});
- button.onclick=async()=>{if(button.disabled||checking)return;checking=true;deferred=false;paint();try{deferred=await checkConnection()===false;}catch(_){/* Original request/session handling owns the failure. */}finally{checking=false;paint();}};
+ const check=async()=>{if(button.disabled||checking)return;checking=true;deferred=false;paint();try{deferred=await checkConnection()===false;}catch(_){/* Original request/session handling owns the failure. */}finally{checking=false;paint();}};
+ button.onclick=()=>{if(button.disabled||checking)return;if(reviewNavigation)return reviewNavigation(check,button);return check();};
 }
-if(typeof module==='object')module.exports={create,mount};else{root.FMZConnection=create(navigator.onLine!==false);mount(root.FMZConnection,{document,window,checkConnection:()=>root.FMZCheckConnection()});}
+if(typeof module==='object')module.exports={create,mount};else{root.FMZConnection=create(navigator.onLine!==false);mount(root.FMZConnection,{document,window,checkConnection:()=>root.FMZCheckConnection(),reviewNavigation:(proceed,trigger)=>root.requestNavigation(proceed,trigger)});}
 })(globalThis);

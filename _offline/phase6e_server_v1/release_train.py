@@ -68,6 +68,8 @@ COMMON = (
     'meal_moment.test.cjs', 'meal_moment_preview.cjs', 'meal_moment_browser.cjs',
     'consent_review.test.cjs', 'consent_review_browser.cjs',
     'workout_finish.test.cjs', 'workout_finish_browser.cjs',
+    'navigation_review.test.cjs', 'navigation_review_browser.cjs',
+    'product_cohesion_contract.test.cjs', 'test_product_cohesion_contract.py',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
     'connection_status.test.cjs', 'connection_status_browser.cjs',

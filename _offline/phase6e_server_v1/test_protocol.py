@@ -1,5 +1,5 @@
 import unittest
-from protocol import transaction
+from protocol import transaction,Session,secondary_failures
 
 class Connection:
     def __init__(self,fail=()):self.calls=[];self.fail=fail;self.closed=False
@@ -41,5 +41,134 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'original'):
             with transaction(lambda:db,events.append,'execute'):raise ValueError('original')
         self.assertFalse(events[-1]['confirmed']);self.assertTrue(db.closed)
+
+class PreservePrimary(unittest.TestCase):
+    class DB:
+        def __init__(self,fail=None,close_error=None):
+            self.fail=fail or {};self.close_error=close_error;self.calls=[];self.closes=0
+        def execute(self,query,parameters=None):
+            self.calls.append(query)
+            if query in self.fail:raise self.fail[query]
+            return object()
+        def close(self):
+            self.closes+=1
+            if self.close_error:raise self.close_error
+
+    def test_domain_failure_survives_rollback_and_close_failures(self):
+        original=ValueError('private primary text')
+        db=self.DB({'ROLLBACK':RuntimeError('private rollback')},OSError('private close'))
+        with self.assertRaises(ValueError) as caught:
+            with transaction(lambda:db,None,'fixture'):raise original
+        self.assertIs(caught.exception,original)
+        self.assertEqual(db.calls,['BEGIN','ROLLBACK']);self.assertEqual(db.closes,1)
+        self.assertEqual(secondary_failures(original),(
+            {'phase':'rollback','class':'RuntimeError'},
+            {'phase':'connection_close','class':'OSError'}))
+        self.assertNotIn('private',str(secondary_failures(original)))
+
+    def test_sql_failure_survives_completed_observer_failure(self):
+        original=ValueError('private SQL failure');events=[]
+        db=self.DB({'select fault':original})
+        def observer(e):
+            events.append(e)
+            if e['phase']=='completed':raise RuntimeError('private observer')
+        with self.assertRaises(ValueError) as caught:
+            Session(db,observer,'fixture').execute('select fault',['private value'])
+        self.assertIs(caught.exception,original)
+        self.assertEqual(db.calls,['select fault'])
+        self.assertEqual(secondary_failures(original),({'phase':'observer_completed','class':'RuntimeError'},))
+        self.assertFalse(events[-1]['confirmed']);self.assertNotIn('private',str(events))
+
+    def test_successful_query_failed_observer_is_still_failure_not_silent_success(self):
+        failure=RuntimeError('observer');db=self.DB()
+        def observer(e):
+            if e['phase']=='completed':raise failure
+        with self.assertRaises(RuntimeError) as caught:
+            Session(db,observer,'fixture').execute('select harmless')
+        self.assertIs(caught.exception,failure)
+        self.assertEqual(db.calls,['select harmless'])
+
+    def test_started_observer_failure_prevents_query_dispatch(self):
+        failure=RuntimeError('observer');db=self.DB()
+        def observer(e):raise failure
+        with self.assertRaises(RuntimeError) as caught:
+            Session(db,observer,'fixture').execute('select forbidden')
+        self.assertIs(caught.exception,failure);self.assertEqual(db.calls,[])
+
+    def test_successful_commit_close_failure_is_error_and_never_replayed(self):
+        close_error=OSError('unknown close');db=self.DB(close_error=close_error)
+        with self.assertRaises(OSError) as caught:
+            with transaction(lambda:db,None,'fixture') as session:session.execute('update synthetic')
+        self.assertIs(caught.exception,close_error)
+        self.assertEqual(db.calls,['BEGIN','update synthetic','COMMIT'])
+        self.assertEqual(db.closes,1);self.assertEqual(secondary_failures(close_error),())
+
+    def test_commit_failure_remains_primary_without_assuming_no_commit(self):
+        primary=TimeoutError('commit outcome unknown')
+        db=self.DB({'COMMIT':primary,'ROLLBACK':OSError('rollback')},RuntimeError('close'))
+        with self.assertRaises(TimeoutError) as caught:
+            with transaction(lambda:db,None,'fixture'):pass
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(db.calls,['BEGIN','COMMIT','ROLLBACK']);self.assertEqual(db.closes,1)
+        self.assertEqual([x['phase'] for x in secondary_failures(primary)],['rollback','connection_close'])
+
+    def test_session_transaction_preserves_failure_and_does_not_close_borrowed_connection(self):
+        primary=ValueError('domain');db=self.DB({'ROLLBACK':OSError('rollback')})
+        with self.assertRaises(ValueError) as caught:
+            with Session(db,None,'fixture').transaction():raise primary
+        self.assertIs(caught.exception,primary);self.assertEqual(db.closes,0)
+        self.assertEqual(db.calls,['BEGIN','ROLLBACK'])
+        self.assertEqual(secondary_failures(primary),({'phase':'rollback','class':'OSError'},))
+
+    def test_interrupt_rolls_back_and_closes_without_replacing_primary(self):
+        for error in (KeyboardInterrupt(),SystemExit(3)):
+            db=self.DB({'ROLLBACK':RuntimeError('rollback')},OSError('close'))
+            with self.subTest(error=type(error).__name__),self.assertRaises(type(error)) as caught:
+                with transaction(lambda:db,None,'fixture'):raise error
+            self.assertIs(caught.exception,error)
+            self.assertEqual(db.calls,['BEGIN','ROLLBACK']);self.assertEqual(db.closes,1)
+
+    def test_query_interrupt_survives_observer_interrupt(self):
+        primary=KeyboardInterrupt();db=self.DB({'select fault':primary})
+        def observer(e):
+            if e['phase']=='completed':raise SystemExit(4)
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            Session(db,observer,'fixture').execute('select fault')
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(secondary_failures(primary),({'phase':'observer_completed','class':'SystemExit'},))
+
+    def test_readonly_exception_metadata_keeps_identity_and_sanitized_secondary(self):
+        class ReadonlyError(Exception):
+            def __setattr__(self,key,value):
+                # Python/contextlib must still maintain the native traceback.
+                if key=='__traceback__':return super().__setattr__(key,value)
+                raise RuntimeError('readonly')
+        primary=ReadonlyError('sensitive');db=self.DB(close_error=OSError('sensitive'))
+        with self.assertRaises(ReadonlyError) as caught:
+            with transaction(lambda:db,None,'fixture'):raise primary
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(secondary_failures(primary),({'phase':'connection_close','class':'OSError'},))
+
+    def test_begin_failure_and_session_interrupt_keep_primary(self):
+        primary=TimeoutError('begin outcome unknown')
+        db=self.DB({'BEGIN':primary},OSError('close'))
+        with self.assertRaises(TimeoutError) as caught:
+            with transaction(lambda:db,None,'fixture'):self.fail('body entered')
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(db.calls,['BEGIN','ROLLBACK']);self.assertEqual(db.closes,1)
+        interrupt=KeyboardInterrupt();db=self.DB({'ROLLBACK':OSError('rollback')})
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            with Session(db,None,'fixture').transaction():raise interrupt
+        self.assertIs(caught.exception,interrupt);self.assertEqual(db.closes,0)
+        self.assertEqual(secondary_failures(interrupt),({'phase':'rollback','class':'OSError'},))
+
+    def test_observer_failure_after_commit_remains_unconfirmed_not_retried(self):
+        primary=RuntimeError('receipt failed');db=self.DB()
+        def observer(e):
+            if e['ordinal']==2 and e['phase']=='completed':raise primary
+        with self.assertRaises(RuntimeError) as caught:
+            with transaction(lambda:db,observer,'fixture'):pass
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(db.calls,['BEGIN','COMMIT','ROLLBACK']);self.assertEqual(db.closes,1)
 
 if __name__=='__main__':unittest.main()
