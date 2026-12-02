@@ -233,4 +233,3 @@ def health_once(expected,docker,reserve_http,checkpoint,*,deadline,clock=time.mo
     # over close/store failure. Direct never catches and replaces that error.
     health.request_health(record['health'],save,connection_factory=factory)
     return record
-

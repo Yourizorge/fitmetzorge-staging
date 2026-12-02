@@ -231,4 +231,3 @@ class TransportTests(unittest.TestCase):
         self.assertNotIn(SECRET,json.dumps(self.h.saved));self.assertEqual(self.w.closed,1)
 
 if __name__=='__main__':unittest.main()
-

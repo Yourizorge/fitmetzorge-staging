@@ -52,4 +52,3 @@ def register():
       'product_LocalAuth_allowlist_changed':False,
       'private_run_assembly_complete':False,
       'READY':False}
-

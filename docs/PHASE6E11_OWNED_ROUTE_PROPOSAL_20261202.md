@@ -80,9 +80,10 @@ De HTTP-I/O-wrapper controleert vóór/na iedere socket-/streamoperatie de reste
 
 Main heeft de adapter onafhankelijk beoordeeld en de 30 lokale tests opnieuw uitgevoerd: PASS, nul skips, alle vier bronhashes vóór/na gelijk. Receipt: `supabase/.temp/completion-20261202/main/owned-route-review/receipt.json`. Dit is uitsluitend doubles-/transportlogica; geen nieuwe Docker-, Auth- of hosted uitvoering. De volledige nieuwe kandidaat wordt afzonderlijk voorbereid en heeft nog geen uitvoeringsvrijgave.
 
+De daaropvolgende diffcontrole vond alleen extra lege eindregels in de nieuwe bestanden. Die zijn verwijderd en de nieuwe manifesthashes zijn opnieuw gebonden; geen logica of historische bron wijzigde. De finale 30/30-PASS met actuele hashes staat in `supabase/.temp/completion-20261202/main/owned-route-final/receipt.json`. De eerste receipt blijft historisch behouden.
+
 Command: vanuit de nieuwe map `python -B -m unittest -v test_owned_route`. Uitvoer staat alleen onder het ignored pad `supabase/.temp/owned-route-20261202/agent2`. Tests bewijzen bron-/transportlogica met doubles, geen echte bereikbaarheid of cleanup in een nieuwe run. De finale receipt bevat testteller, stdout-SHA en alle bronhashes.
 
 Veiligheidsgrenzen: exacte deelnemersset, geen generieke RFC1918-toelating, geen secret- of credentialoverdracht, geen remote URL/proxy/redirect, geen blind hergebruik van oude publieke/private context, geen oude poging opnieuw gebruiken. Main verzorgt onafhankelijke review en eventuele latere integratie. Geen commit/push/dispatch/stack door Agent2.
 
 **Voorwaardelijke beslisvraag voor later:** na samenstelling en review van exacte kandidaatbytes: toestaan van één nieuwe private, nul-account directe-route-healthproef binnen bovenstaande grenzen, met nieuwe pogingidentiteit en90dagen private bewijsbewaring? Dit document voert die proef niet uit en behandelt de brede ontwikkelopdracht niet als vervanging van die expliciete uitvoeringsbeslissing. `READY=false`.
-
