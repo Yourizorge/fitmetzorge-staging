@@ -55,13 +55,13 @@ class FakeBackend:
     simulated=True
     def __init__(self):
         self.calls=[];self.fail_action=None;self.fail_measure=None;self.fail_abort=None;self.fail_attach=None
-        self.bad_pair=None;self.before={'control_sha':'c','scope_sha':'s'}
+        self.bad_pair=None;self.before={'control_sha':R.sha('control'),'scope_sha':R.sha('scope')}
     def attach(self,meter,admission,journal):
         self.meter=meter
         if self.fail_attach:raise self.fail_attach
     def prepare(self,s):
         self.calls.append(('prepare',s.id));self.meter.charge()
-        return dict(self.before),{'writes':[],'after_scope_sha':'s'}
+        return dict(self.before),{'writes':[],'after_scope_sha':self.before['scope_sha']}
     def perform(self,s,intent):
         self.calls.append(('perform',s.id));self.meter.charge()
         if self.fail_action:raise self.fail_action
@@ -153,19 +153,36 @@ class OrchestrationTests(unittest.TestCase):
             a=admission();a[key]=value
             with self.subTest(key=key),self.assertRaises(R.Stop):self.run_fake(a=a)
     def test_exact_write_multiplicity_actor_and_transaction(self):
-        row={'table':'t','operation':'DELETE','key_sha':'a'*64,'actor_sha':'b'*64,'workspace':'w','request_id':'r','xid':'32'}
+        row={'table':R.SCHEMA+'.workspaces','operation':'DELETE','key_sha':'a'*64,'actor_sha':'b'*64,'workspace':RUN,'request_id':RUN,'xid':'32'}
         expected={k:v for k,v in row.items() if k!='xid'}
-        b={'control_sha':'c','scope_sha':'s'};a={**b,'scope_sha':'new','io_complete':True,'own_temp_writes':0,'terminal_confirmed':True}
-        intent={'writes':[expected],'after_scope_sha':'new'}
+        b={'control_sha':R.sha('control'),'scope_sha':R.sha('scope')};a={**b,'scope_sha':R.sha('new'),'io_complete':True,'own_temp_writes':0,'terminal_confirmed':True}
+        intent={'writes':[expected],'after_scope_sha':R.sha('new')}
         self.assertTrue(R.validate_pair(b,a,intent,[row]))
         for rows in ([],[row,row],[{**row,'actor_sha':'wrong'}],[{**row,'xid':''}]):
             with self.subTest(rows=rows),self.assertRaises(R.Stop):R.validate_pair(b,a,intent,rows)
     def test_delete_order_does_not_change_frozen_intent(self):
-        rows=[{'table':'t','operation':'DELETE','key_sha':key,'actor_sha':'b','workspace':'w','request_id':'r','xid':'8'} for key in ('x','y')]
-        intent={'writes':[{k:v for k,v in row.items() if k!='xid'} for row in rows],'after_scope_sha':'new'}
+        rows=[{'table':R.SCHEMA+'.workspaces','operation':'DELETE','key_sha':R.sha(key),'actor_sha':'b'*64,'workspace':RUN,'request_id':RUN,'xid':'8'} for key in ('x','y')]
+        intent={'writes':[{k:v for k,v in row.items() if k!='xid'} for row in rows],'after_scope_sha':R.sha('new')}
         original=copy.deepcopy(intent)
-        R.validate_pair({'control_sha':'c','scope_sha':'old'}, {'control_sha':'c','scope_sha':'new','io_complete':True,'own_temp_writes':0,'terminal_confirmed':True},intent,list(reversed(rows)))
+        R.validate_pair({'control_sha':R.sha('control'),'scope_sha':R.sha('old')}, {'control_sha':R.sha('control'),'scope_sha':R.sha('new'),'io_complete':True,'own_temp_writes':0,'terminal_confirmed':True},intent,list(reversed(rows)))
         self.assertEqual(intent,original)
+
+    def test_incomplete_or_wrongly_typed_measurement_never_admits_next_action(self):
+        for field,value in [('control_sha',None),('scope_sha',''),('io_complete','yes'),
+                            ('terminal_confirmed',1),('own_temp_writes',False),('own_temp_writes',None)]:
+            b=FakeBackend();b.bad_pair={field:value};j=MemoryJournal()
+            with self.subTest(field=field,value=value),self.assertRaises(R.Stop):self.run_fake(b,j)
+            self.assertNotIn(('perform','fixtures'),b.calls)
+            self.assertIn(('abort',False),b.calls)
+            self.assertTrue(j.values['stop']['pair_incomplete'])
+
+    def test_matching_but_malformed_write_identity_is_not_evidence(self):
+        original={'table':R.SCHEMA+'.workspaces','operation':'DELETE','key_sha':'a'*64,'actor_sha':'b'*64,'workspace':RUN,'request_id':RUN,'xid':'32'}
+        before={'control_sha':R.sha('control'),'scope_sha':R.sha('old')}
+        after={**before,'scope_sha':R.sha('new'),'io_complete':True,'own_temp_writes':0,'terminal_confirmed':True}
+        for key,value in [('table','auth.users'),('operation','UPSERT'),('key_sha',''),('actor_sha',None),('workspace','missing'),('request_id',''),('xid','0')]:
+            row={**original,key:value};intent={'writes':[{k:v for k,v in row.items() if k!='xid'}],'after_scope_sha':after['scope_sha']}
+            with self.subTest(key=key),self.assertRaises(R.Stop):R.validate_pair(before,after,intent,[row])
 
 
 class BudgetJournalTests(unittest.TestCase):
@@ -325,11 +342,12 @@ class BackendControlTests(unittest.TestCase):
         self.assertFalse(any(w['table'].endswith('.audit') for w in intent['writes']))
     def test_snapshot_never_uses_unscoped_product_rows(self):
         b=self.backend();b.ids={'B':RUN}
-        b.admin.execute=Mock(side_effect=[types.SimpleNamespace(fetchall=lambda:[]) for _ in range(4)]+[types.SimpleNamespace(fetchone=lambda:{'cursor':0})])
+        b.admin.execute=Mock(side_effect=[types.SimpleNamespace(fetchone=lambda:{'cursor':0})]+[types.SimpleNamespace(fetchall=lambda:[]) for _ in range(4)])
         b.gate.io_before.return_value={'complete':True,'control_sha':'c','reference':'p'}
         raw,receipt=b.snapshot()
         self.assertEqual(receipt['scope_sha'],B.scope_sha(raw))
-        for call in b.admin.execute.call_args_list[:4]:
+        self.assertIn('max(id)',b.admin.execute.call_args_list[0].args[0])
+        for call in b.admin.execute.call_args_list[1:]:
             self.assertIn('=any(%s::uuid[]) limit 1025',call.args[0]);self.assertEqual(call.args[1],[[RUN]])
     def test_native_admin_observer_charges_before_query(self):
         b=self.backend();b.meter=Mock();b.events=[]

@@ -89,6 +89,7 @@ class LocalBackend:
         # Construction has no DB/Auth/network side effect.
         self.ctx=ctx;self.gate=gate;self.http=None;self.thread=None;self.prepared={}
         self.calls={};self.original_admin_observer=None;self.started=False
+        self.admin_observer_installed=False
         self.attached=False
         self.fixtures_confirmed=False
 
@@ -128,6 +129,7 @@ class LocalBackend:
             self.observe(event)
             if self.original_admin_observer:self.original_admin_observer(event)
         self.admin.observer=admin_observer
+        self.admin_observer_installed=True
         self.primary=Store(self.ctx['dsn'],self.ctx['auth'],enabled=True,observer=self.observe,full_day21=False)
         def historical(prefix,journey):
             return RegistrationStore(self.ctx['dsn'],self.ctx['auth'],
@@ -144,6 +146,10 @@ class LocalBackend:
         self.events.append(dict(event))
 
     def snapshot(self):
+        # Open the audit interval before any scoped read. This does not resolve
+        # transactions with an earlier allocated audit ID that commit later;
+        # the independent terminal/control witness remains required.
+        cursor=self.admin.execute('select coalesce(max(id),0) cursor from '+SCHEMA+'.audit').fetchone()['cursor']
         rows={}
         for table in TABLE_COLUMNS:
             column='id' if table=='workspaces' else 'workspace_id'
@@ -151,7 +157,6 @@ class LocalBackend:
                                       [list(self.ids.values())]).fetchall()
             if len(values)>1024:raise Stop('scope_row_bound')
             rows[table]=values
-        cursor=self.admin.execute('select coalesce(max(id),0) cursor from '+SCHEMA+'.audit').fetchone()['cursor']
         # Control baseline/writes outside the audited app tables are not inferred
         # from this schema's audit. A separately admitted witness supplies them.
         protection=self.gate.io_before()
@@ -331,10 +336,24 @@ class LocalBackend:
             self.stop_http();return self.gate.stop_producers()
         if step.kind=='cleanup':
             with self.admin.transaction():
+                # Lock all expected parent rows before checking ownership or
+                # deleting children. A replaced/rebound fixture must never be
+                # deleted merely because it reuses a deterministic workspace ID.
+                expected={workspace:self.claims[name[-1].lower()]['sub']
+                          for name,workspace in self.ids.items()}
+                rows=self.admin.execute('select id,fixture_run,member_id,owner_id from '+SCHEMA+'.workspaces where id=any(%s::uuid[]) order by id for update',
+                                        [sorted(expected)]).fetchall()
+                if (not expected or len(rows)!=len(expected) or
+                    {str(row['id']) for row in rows}!=set(expected) or
+                    any(str(row['fixture_run'])!=self.run_id or
+                        str(row['member_id'])!=expected[str(row['id'])] or
+                        str(row['owner_id'])!=expected[str(row['id'])] for row in rows)):
+                    raise Stop('cleanup_ownership')
                 self._bind(self.admin,step.role,p['request_id'])
                 for table in ('outbox','requests','revisions','workspaces'):
                     key='id' if table=='workspaces' else 'workspace_id'
-                    self.admin.execute('delete from '+SCHEMA+'.'+table+' where '+key+'=any(%s::uuid[])', [list(self.ids.values())])
+                    self.admin.execute('delete from '+SCHEMA+'.'+table+' as target where target.'+key+'=any(%s::uuid[]) and exists(select 1 from '+SCHEMA+'.workspaces w where w.id=target.'+key+' and w.fixture_run=%s and w.member_id=w.owner_id and w.member_id=any(%s::uuid[]))',
+                                       [sorted(expected),self.run_id,sorted(set(expected.values()))])
             return {'ok':True}
         if step.kind=='final':return self.gate.finalize_owned_auth(self.ctx,self.run_id)
         raise Stop('step_kind')
@@ -423,8 +442,15 @@ class LocalBackend:
     def finish(self):
         self.verify_sources(self.admission)
         result=self.gate.closeout(self.ctx,self.ids,self.run_id)
-        self.admin.observer=self.original_admin_observer
+        self._restore_admin_observer()
         return result
+
+    def _restore_admin_observer(self):
+        # attach_budget may fail before this backend installs its wrapper, or
+        # may itself install an outer observer. Neither belongs to this backend.
+        if self.admin_observer_installed:
+            self.admin.observer=self.original_admin_observer
+            self.admin_observer_installed=False
 
     def pair_saved(self,step,receipt_sha):
         if not re.fullmatch('[a-f0-9]{64}',receipt_sha):raise Stop('pair_storage_unconfirmed')
@@ -448,6 +474,6 @@ class LocalBackend:
             if primary is None:primary=error
             else:_secondary(primary,'gate_abort',error)
         finally:
-            if hasattr(self,'admin'):self.admin.observer=self.original_admin_observer
+            self._restore_admin_observer()
         if primary is not None:raise primary
         return result

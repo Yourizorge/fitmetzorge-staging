@@ -161,7 +161,8 @@ def source_manifest(root):
     from workday_release import closure
     prefix = '_offline/phase6e_server_v1/'
     names = ('selected_integration_runner.py', 'selected_integration_backend.py',
-        'test_selected_integration_runner.py', 'server.py', 'store.py', 'protocol.py',
+        'test_selected_integration_runner.py', 'test_selected_integration_backend.py',
+        'server.py', 'store.py', 'protocol.py',
         'registration_store.py', 'composed_store.py', 'release_selection.py',
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
         'registration12.cjs', 'workout12.cjs', 'outbox.py', 'selected_integration_browser.cjs')
@@ -252,19 +253,32 @@ class Budget:
 
 def validate_pair(before, after, intent, observed):
     """Metadata only; compare exact rows/ops, not count-only or endpoint claims."""
+    is_hash=lambda value:isinstance(value,str) and re.fullmatch('[0-9a-f]{64}',value) is not None
+    is_uuid=lambda value:isinstance(value,str) and re.fullmatch('[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',value) is not None
+    if not all(isinstance(value,dict) for value in (before,after,intent)):
+        raise Stop('pair_shape')
+    if not all(is_hash(value.get(key)) for value in (before,after) for key in ('control_sha','scope_sha')) or not is_hash(intent.get('after_scope_sha')):
+        raise Stop('pair_hash_missing')
+    if not isinstance(observed,list) or not isinstance(intent.get('writes'),list):
+        raise Stop('audit_shape')
     required={'table','operation','key_sha','actor_sha','workspace','request_id','xid'}
-    if any(set(w)!=required for w in observed): raise Stop('audit_shape')
+    if any(not isinstance(w,dict) or set(w)!=required for w in observed): raise Stop('audit_shape')
     expected=intent['writes']
+    if any(not isinstance(w,dict) or set(w)!=required-{'xid'} for w in expected): raise Stop('intent_shape')
+    tables={SCHEMA+'.'+name for name in ('workspaces','revisions','requests','outbox')}
+    for w in [*observed,*expected]:
+        if w['table'] not in tables or w['operation'] not in ('INSERT','UPDATE','DELETE') or not all(is_hash(w[k]) for k in ('key_sha','actor_sha')) or not all(is_uuid(w[k]) for k in ('workspace','request_id')):
+            raise Stop('write_identity_shape')
     stripped=[{k:v for k,v in w.items() if k!='xid'} for w in observed]
     # Multisets retain duplicates but do not assume PostgreSQL DELETE ordering.
     if sorted(stripped,key=sha)!=sorted(expected,key=sha): raise Stop('unexpected_or_missing_write')
     if observed and len({w['xid'] for w in observed})!=1: raise Stop('transaction_binding')
-    if any(not isinstance(w['xid'],str) or not w['xid'].isdigit() for w in observed): raise Stop('transaction_identity')
+    if any(not isinstance(w['xid'],str) or re.fullmatch('[1-9][0-9]*',w['xid']) is None for w in observed): raise Stop('transaction_identity')
     if before['control_sha']!=after['control_sha']: raise Stop('protected_drift')
     if after['scope_sha']!=intent['after_scope_sha']: raise Stop('scope_postcondition')
     if not expected and before['scope_sha']!=after['scope_sha']: raise Stop('denial_changed_state')
-    if after['own_temp_writes']!=0 or not after['io_complete']: raise Stop('io_unverified')
-    if not after['terminal_confirmed']: raise Stop('terminal_unverified')
+    if type(after.get('own_temp_writes')) is not int or after['own_temp_writes']!=0 or after.get('io_complete') is not True: raise Stop('io_unverified')
+    if after.get('terminal_confirmed') is not True: raise Stop('terminal_unverified')
     return True
 
 

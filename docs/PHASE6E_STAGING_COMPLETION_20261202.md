@@ -66,11 +66,46 @@ en 348 echte browserchecks zijn geslaagd; de browser gebruikt gesimuleerde
 HTTP/Auth en procesgeheugen. Het gevonden zoomprobleem is hersteld. Dit is geen
 duurzaamheids- of backendbewijs. Zie `PRODUCT_NOTIFICATIONS_20261202.md`.
 
+Daarna is de Route B-intakereis afgemaakt: wijzigingen controleren, invoer behouden,
+apart bewaren, een brongebonden voorstel maken, bevestigen en afzonderlijk toepassen.
+De UI controleert passende readback. Een ongewijzigde checkboxselectie wordt niet
+meer door andere DOM-volgorde als wijziging behandeld. Taal/thema blijven na een
+GET behouden, met expliciete Instellingen als voorrang. De preview initialiseert
+alleen de gevraagde eigen fictieve werkruimte. 243 gerichte pure tests en 345
+browserchecks slagen; de meldingen-/gedeelde Route A-regressie slaagt opnieuw met
+348 browserchecks. Zie `PRODUCT_INTAKE_JOURNEY_20261202.md`.
+
 De geselecteerde integratierunner heeft 142 expliciete stappen, bewaakt
-registratie12/workout12 afzonderlijk en houdt 6E21 uit. Zijn 63 lokale tests
-bewijzen de orchestratie en foutafhandeling met doubles, niet PostgreSQL/Auth.
-De volledige oorspronkelijke gate-adapter, toelating en echte uitvoering
-blijven nodig. Nieuwe voorbereidende securityonderdelen veranderen dat niet.
+registratie12/workout12 afzonderlijk en houdt 6E21 uit. Verkeerd getypeerde
+bewijsvelden blokkeren nu, cleanup vergrendelt de exacte eigen workspace en een
+gedeeltelijke aansluiting wist geen bestaande observer. De securitymatrix
+registreert een onzekere expiry-wijziging vóór dispatch en behoudt de oorspronkelijke
+CAS-/commitfout. Originele bestanden en numerieke IO-delta's zijn met de bestaande
+lezers verbonden. Dit is lokale code-/controlvalidation, geen PostgreSQL/Auth-PASS.
+De volledige oorspronkelijke gate-adapter, toelating en echte uitvoering blijven nodig.
+
+De finale technische selectie bevat 232 unieke controles: 231 slagen in de
+gezamenlijke run; één gedownloade-layoutsubprocess overschrijdt 30 seconden en
+slaagt daarna afzonderlijk op exact dezelfde bron in 24,516 seconden, zonder
+verhoogde limiet. De rode gezamenlijke run blijft rood. Dit is scoped lokaal
+testbewijs, geen nieuwe CI- of volledige integratie-PASS. Windows-verlengde paden
+en bronverpakking zijn gericht hersteld; geen bestaande SQL/migration aangepast.
+
+## Concrete resterende uitvoeringsgrenzen
+
+1. De laatst uitgevoerde private diagnose is verbruikt en blijft INCOMPLETE.
+   De nieuwe exact-eigen-containerroute is alleen offline bewezen. Kandidaat
+   `a12faac82fdfb8829102d55d3822a40c8bb79bb1` met 32 kandidaatcontroles en
+   Actions-validatie is klaar; een afzonderlijke expliciete pogingbeslissing is
+   gevraagd. Er is geen nieuwe private installatie, dispatch of Auth-proef gedaan.
+2. Een eventuele health-PASS bewijst nog geen accountflow. De geselecteerde
+   actuele PG17/Auth/47-migrationcompositie vereist echte originele Auth-,
+   terminal-, writeset-, cleanup-, kosten- en WAL-bewijzen. De lokale security- en
+   meetdoubles leveren die oorspronkelijke gebeurtenissen niet. Onbekend blijft onbekend.
+3. Daarna volgen alleen de afzonderlijk toegelaten staging-slices en fysieke review.
+   Er is geen main-merge, Pages-runtimewijziging, hosted verbinding, migration,
+   owner-testvenster of owneracceptatie verricht. De eerdere echte CI-resultaten
+   blijven uitsluitend bewijs voor hun eigen historische broncommits.
 
 **ACTIEF — NIET AFGEROND.** Hosted en ownertelefoontest blijven NO-GO totdat de
 vereiste echte integratie- en veiligheidsbewijzen gesloten zijn. Afhankelijke

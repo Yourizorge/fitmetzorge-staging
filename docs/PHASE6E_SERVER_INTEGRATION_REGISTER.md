@@ -280,3 +280,25 @@ Private ignored receipt: `supabase/.temp/selected-integration-agent4-20261202/re
 Its source-bound plan remains PREPARED_NOT_EXECUTED. App cleanup authority is
 granted only after the current run's fixture insert pair is durably validated;
 an existing fixture collision never becomes permission to delete old evidence.
+
+## Current product follow-up — 2026-12-02
+
+The same candidate now connects notification review, the shared Route A view and
+the Route B intake/save/build/confirm/apply journey. Source corrections invalidate
+old approvals; saved source order, active plan and previous history are retained.
+Browser checks use explicit synthetic HTTP/Auth and process-memory state. They
+are working UI paths, not a new complete backend integration.
+
+I5 now has an executable selected security matrix for scoped/foreign access,
+expiry/revocation, concurrent CAS, unknown commit and owned cleanup. Its original
+file reader uses the existing immutable-byte and numeric-IO readers. Real producer,
+Auth-delete, protected-control, terminal and WAL gates remain unverified and
+fail closed. The selected cleanup now costs one additional metered ownership-lock
+SELECT; no existing execution budget has been enlarged.
+
+See `PHASE6E_STAGING_COMPLETION_20261202.md` for the current work register and
+`PRODUCT_COHESION_INTEGRATION_20261202.md` for the latest scoped test outcomes,
+including the retained timeout and its separate same-source successful replay.
+No current-source CI, hosted release, main merge, Pages change or owneracceptance
+is implied. Current-candidate fields in `work_register.json` now make this
+distinction explicit while retaining the historical CI information.

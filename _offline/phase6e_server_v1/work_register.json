@@ -925,8 +925,12 @@
     "status_evidence": "docs/PHASE6E11_PARALLEL_RUN_AUTHORIZATION_20261018.md"
   },
   "current_candidate": {
-    "status": "APP_CI40354972820_PASS_AT_06b9ac0_ONLY",
-    "source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
+    "status": "ACTIVE_LOCAL_PRODUCT_CANDIDATE_INTEGRATION_PENDING",
+    "source_ci": "CURRENT_COMPOSITION_NOT_EXECUTED_ON_PG17_GOTRUE",
+    "historical_source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
+    "current_work_register": "docs/PHASE6E_STAGING_COMPLETION_20261202.md",
+    "selected_integration": "142_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "preview_scope": "SYNTHETIC_HTTP_AUTH_AND_PROCESS_MEMORY; BROWSER_DRAFT_STORAGE_IS_NOT_SERVER_PERSISTENCE",
     "historical_implementation_preserved": true,
     "hosted_admitted": false,
     "owner_accepted": false,

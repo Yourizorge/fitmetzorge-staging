@@ -431,3 +431,85 @@ de dispatcher verstrekt geen onbeperkte cleanupbevoegdheid.
 Voor Main: neem de vier nieuwe bestanden op in de CI-/release-inventarissen en
 roep de nieuwe testmodule aan. Agent 4 heeft die gedeelde inventarissen niet
 gewijzigd. De nieuwe runner wordt niet door oude brede CI automatisch toegelaten.
+
+### Onafhankelijke Main-aanscherping van meetparen
+
+De bronnen zijn opgenomen in de CI-/release-inventaris. Main vond vervolgens
+dat een verkeerd getypeerde meetwaarde, zoals `io_complete="yes"` of
+`own_temp_writes=false`, door Python-truthiness als voldoende kon gelden.
+De meetpaarvalidator vereist nu exact boolean `true`, een integer nul voor
+eigen tempwrites, volledige SHA256-waarden, canonieke UUID-vormen en de vier
+expliciete app-tabellen met INSERT/UPDATE/DELETE. Ook wanneer twee verkeerd
+gevormde beschrijvingen onderling overeenkomen, worden ze niet als bewijs
+toegelaten. Auth-schrijfbewijs blijft een afzonderlijke gate.
+
+**65/65 lokale controles PASS**, nul skips, 31,203 seconden: 48 runnercontroles
+plus 17 protocolregressies. Receipt:
+`supabase/.temp/notices-main-20261202/pair-types-r1/receipt.json`.
+Runner-SHA256 `71875deccbce6e58bcec2ceaba65bc29ce09bb917023bc866318b9be3df31a5d`;
+test-SHA256 `5e215ac66256037ed27b2dae0580b7abfd59bce0b88df3517d2a07755b70f088`.
+Bronhashes vóór/na gelijk. De eerdere 63-testuitslag blijft historisch geldig
+voor haar eigen bron; de aantallen worden niet opgeteld. Geen echte stack of
+Auth-sessie uitgevoerd en nog steeds `READY=false`.
+
+### Afgesloten lokale foutpaden — vervolgcheckpoint
+
+Een onafhankelijke review vond nog drie fouten in de daadwerkelijke backendadapter:
+bij gedeeltelijke aansluiting kon de bestaande SQL-observer worden gewist;
+cleanup controleerde alleen workspace-ID's; de auditcursor werd pas na de
+voormeting gelezen. Die fouten zijn gericht hersteld. Alleen een werkelijk
+geïnstalleerde eigen observer wordt teruggezet. Cleanup vergrendelt de exacte
+workspace/run/member/owner binnen dezelfde transactie vóór deletes. De cursor
+staat vóór de scoped reads. Dat laatste bewijst op zichzelf niets over eerder
+gestarte transacties die later committen: de onafhankelijke terminal-/controlepoort
+blijft verplicht.
+
+Mains finale gerichte runner/backend/protocolselectie: **78/78 PASS**, nul skips,
+137,000 seconden; alle Pythonbronhashes vóór/na gelijk. Originele lokale receipt:
+`supabase/.temp/notices-main-20261202/runner-r2/receipt.json`.
+De cleanup bevat één extra gemeterde SELECT. Deze extra kosten moeten in de
+latere concrete toelating passen; er is geen uitvoeringsbudget verhoogd.
+
+De afzonderlijke securitymatrix en oorspronkelijke-bestandslezer zijn eveneens
+onafhankelijk getest: **88/88 PASS**, nul skips, 7,157 seconden; bronhashes gelijk.
+Receipt `supabase/.temp/notices-main-20261202/security-r1/receipt.json`.
+Deze selectie omvat de 17 protocoltests ook; tel beide selecties dus niet op als
+unieke tests. Zie `SELECTED_SECURITY_MATRIX_20261202.md` en
+`SELECTED_SECURITY_WITNESS_ADAPTER_20261202.md` voor sessie-/CAS-/deletebewijs,
+de concrete oorspronkelijke-bestandskoppeling en de resterende live gates.
+
+Geen van deze tests startte PostgreSQL, GoTrue, een private componentrun of een
+hosted verbinding. Het bewijst uitvoerbare code en foutafhandeling met expliciete
+doubles en pure domeintransities. De actuele kandidaat heeft nog geen volledige
+duurzame backendintegratie-PASS. `READY=false`; 6E-21 blijft uit.
+
+### Definitieve samengevoegde lokale controle
+
+De verpakkingscontrole vond daarnaast een Windows-padfout: `disk()` voegde
+opnieuw `\\?\` toe aan een reeds verlengd pad. Dat is idempotent gemaakt, met
+drie echte Windows-regressies voor exact lezen en paden boven 260 tekens.
+De bronregels, hashes en afwijzing van afwijkende frozen bestanden blijven intact.
+De bestaande gepinde dependencies pglast 7.20 en psycopg 3.2.10 zijn uitsluitend
+uit de aanwezige lokale opslag gebruikt; geen installatie of databaseverbinding.
+
+De samengevoegde selectie bevat **232 unieke controles** uit negen modules.
+`final-python-r1`: **231 PASS, één subprocess-timeout**, nul skips, 300,235 s.
+De fout was uitsluitend de 30-secondenlimiet van de gedownloade-layoutcontrole,
+tijdens parallelle browserbelasting. De geïsoleerde hercontrole van exact die
+ene test op dezelfde Pythonbronnen slaagde in **24,516 s**, met dezelfde
+30-secondenlimiet. Dit ondersteunt belastinggevoeligheid, bewijst niet dat dit
+de enige mogelijke oorzaak is. Geen timer verruimd en geen databasecode daarvoor
+gewijzigd. De oorspronkelijke gecombineerde run blijft rood; zij wordt niet
+achteraf als één volledige PASS gelabeld. Geen volledige suite blind herhaald.
+
+Receipts onder `supabase/.temp/notices-main-20261202/`:
+`final-python-r1/receipt.json` en `layout-isolated-r1/receipt.json`.
+Beide hebben ongewijzigde bronhashes vóór/na en dezelfde Pythonbronset.
+Eerdere infrastructuur-/dependency-/padfouten in `inventory-r2/r3` blijven
+historisch zichtbaar. De definitieve selectie omvat ook de private SQL-/RLS-
+broncontroles en negen frozen contracten, zonder PostgreSQL of Auth te starten.
+
+De nieuwe dynamische original-readerafhankelijkheden staan expliciet in de
+release-inventaris. Daardoor telt de bronbinding ook die bestaande modules mee.
+Een gezonde healthroute, echte Auth-sessie, volledig WAL-bewijs en originele
+producerstop-/cleanupbewijzen worden hierdoor niet vervangen of toegelaten.

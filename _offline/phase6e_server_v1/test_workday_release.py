@@ -2,11 +2,58 @@
 import copy
 import io
 import json
+import os
+import pathlib
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import workday_release as p
+
+
+@unittest.skipUnless(os.name == 'nt', 'Windows extended-path filesystem regression')
+class WindowsDiskTests(unittest.TestCase):
+    def setUp(self):
+        # Construct the fixture independently of the helper under test. Keeping
+        # the tempfile root extended also bounds its own long-path cleanup.
+        base=str(pathlib.Path(tempfile.gettempdir()).resolve())
+        if not base.startswith('\\\\?\\'):base='\\\\?\\'+base
+        self.folder=tempfile.TemporaryDirectory(dir=base)
+        self.addCleanup(self.folder.cleanup)
+        self.root=pathlib.Path(self.folder.name)
+        self.assertTrue(str(self.root).startswith('\\\\?\\'))
+
+    def test_extended_disk_is_idempotent_and_reads_exact_bytes(self):
+        path=self.root/'body.js';data=b'const synthetic = true;\r\n'
+        path.write_bytes(data)
+        normal=pathlib.Path(str(path)[4:])
+        self.assertEqual(p.disk(normal),path.resolve())
+        self.assertEqual(p.disk(path),path.resolve())
+        self.assertEqual(p.disk(p.disk(path)),p.disk(path))
+        self.assertEqual(p.raw(normal),data)
+        self.assertEqual(p.raw(path),data)
+
+    def test_extended_root_safe_file_and_closure_keep_source_hashes(self):
+        (self.root/'nested').mkdir()
+        entry=b"require('./nested/body.js');\n";body=b'module.exports = 0;\n'
+        (self.root/'entry.cjs').write_bytes(entry)
+        (self.root/'nested/body.js').write_bytes(body)
+        self.assertEqual(p.raw(p.safe_file(self.root,'nested/body.js')),body)
+        self.assertEqual(p.closure(self.root,['entry.cjs']),
+                         {'entry.cjs':p.digest(entry),'nested/body.js':p.digest(body)})
+        with self.assertRaisesRegex(ValueError,'source_path'):p.safe_file(self.root,'../escape.js')
+        with self.assertRaisesRegex(ValueError,'source_missing'):p.safe_file(self.root,'absent.js')
+
+    def test_actual_nested_path_over_max_path_remains_readable(self):
+        relative='/'.join(['long_component_'+('x'*40)]*4+['body.js'])
+        path=self.root/pathlib.PurePosixPath(relative)
+        self.assertGreater(len(str(path)),260)
+        path.parent.mkdir(parents=True)
+        data='synthetic-only — exact bytes\r\n'.encode('utf-8');path.write_bytes(data)
+        self.assertEqual(p.disk(p.disk(path)),path.resolve())
+        self.assertEqual(p.raw(p.safe_file(self.root,relative)),data)
+        self.assertEqual(p.closure(self.root,[relative]),{relative:p.digest(data)})
 
 
 class Tests(unittest.TestCase):

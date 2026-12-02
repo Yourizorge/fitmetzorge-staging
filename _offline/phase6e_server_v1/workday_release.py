@@ -34,7 +34,9 @@ TOOLING = ('workday_release.py', 'test_workday_release.py', 'release_selection.p
 
 def disk(path):
     path = pathlib.Path(path).resolve()
-    return pathlib.Path('\\\\?\\' + str(path)) if os.name == 'nt' else path
+    # resolve() preserves an existing Windows extended-length prefix. Adding it
+    # again produces an invalid path, even when the underlying file exists.
+    return pathlib.Path('\\\\?\\' + str(path)) if os.name == 'nt' and not str(path).startswith('\\\\?\\') else path
 
 
 def raw(path):
