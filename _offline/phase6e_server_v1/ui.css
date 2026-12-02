@@ -9,6 +9,7 @@ fieldset{border:0;border-bottom:1px solid var(--line);padding:12px 0;margin:12px
 .workspace-list{list-style:none;padding:0;margin:0}.workspace-list>li{border-bottom:1px solid var(--line);padding:12px 0 20px}.workspace-list h3{overflow-wrap:anywhere}.workspace-list .actions{margin-bottom:0}
 .account-access,.account-notifications{padding:4px 0 16px;border-bottom:1px solid var(--line)}.account-identity,.account-access dl{grid-template-columns:minmax(120px,1fr) minmax(0,2fr)}.account-identity dd,.account-access dd{overflow-wrap:anywhere}
 #content:focus-visible{outline:3px solid #ce8f34;outline-offset:4px}#tabs button{overflow-wrap:anywhere}
+.client-filters{padding:12px 0;border-bottom:1px solid var(--line)}.client-filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:16px}.client-filters .actions{margin-bottom:8px}#client-results[aria-busy=true]{border-left:3px solid var(--green);padding-left:12px}
 body{font-size:1rem}h1{font-size:1.75rem}h2{font-size:1.3125rem}h3{font-size:1.0625rem}
 label,.small,.boundary{font-size:.8125rem}header strong{font-size:1.375rem}
 header{flex-wrap:wrap}header>div{min-width:0}.brand strong{overflow-wrap:anywhere}

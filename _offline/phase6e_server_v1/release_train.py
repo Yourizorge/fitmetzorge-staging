@@ -63,6 +63,7 @@ COMMON = (
     'release_matrix.py', 'ui.html', 'ui.js', 'ui.css', 'panels.js', 'display.js',
     'draft_queue.js', 'draft_review.js','connection_status.js', 'queue_ui.js', 'sync_contract.cjs', 'account_center.cjs',
     'account_center.test.cjs', 'account_center_browser.cjs',
+    'trainer_directory.test.cjs', 'trainer_directory_preview.cjs', 'trainer_directory_browser.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
     'connection_status.test.cjs', 'connection_status_browser.cjs',

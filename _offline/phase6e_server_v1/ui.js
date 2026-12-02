@@ -43,6 +43,7 @@ const t=k=>words[k]?.[language]||extraWords[k]?.[language]||k, label=x=>FMZDispl
 function weight(value,unit){const pref=views.find(v=>!v.capabilities.registration12)?.state.preferences?.units||'metric';return FMZDisplay.text(value,unit,pref,t('missing'));}
 Object.assign(words,FMZPanels.words);
 Object.assign(words,FMZAccountCenter.words);
+const clientFilter=FMZAccountCenter.createClientFilter();
 const reason=k=>extraWords[k]?.[language]||words[k]?.[language]||t('none');
 Object.assign(words,{notices:['Meldingen','Notifications','Mitteilungen'],seen:['Bekeken','Seen','Gesehen'],declined:['Afgewezen','Declined','Abgelehnt'],superseded:['Vervangen door nieuwere gegevens','Replaced by newer records','Durch neuere Daten ersetzt'],expired:['Verlopen','Expired','Abgelaufen'],applied:['Toegepast','Applied','Angewendet'],withdrawn:['Toestemming ingetrokken','Consent withdrawn','Einwilligung widerrufen'],records_changed:['Je registraties zijn bijgewerkt. Bekijk de feiten.','Your records changed. Review the facts.','Deine Einträge wurden geändert. Prüfe die Fakten.'],proposal_pending:['Er staat een voorstel klaar om te bekijken.','A proposal is ready to review.','Ein Vorschlag kann geprüft werden.'],markseen:['Markeren als bekeken','Mark as seen','Als gesehen markieren'],full_day21_disabled:['De volledige dagregistratie is hier nog niet ingeschakeld.','Full day recording is not enabled here yet.','Die vollständige Tageserfassung ist hier noch nicht aktiviert.']});
 function message(text,error=false){$('#message').textContent=text;$('#message').className=error?'error':'';}
@@ -86,7 +87,7 @@ function records(s,kind){const rows=s.records.filter(x=>x.kind===kind);return ro
 return `${start?`<h2>${esc(group)} ${esc(r.day||r.moment)}</h2>`:''}<form class="record" data-record="${esc(r.id)}"><h3>${esc(label(r.label))}${kind==='training'?' · '+t('set')+' '+r.index:''}</h3><p class="small">${t('planned')}: ${kind==='training'?`${r.planned.load??t('missing')} ${r.unit}, ${r.planned.reps.min}–${r.planned.reps.max} reps`:`${r.planned.grams} g · ${r.planned.food} v${r.planned.foodVersion}`} · ${t('version')} ${r.planVersion}/${r.revision}</p><div class="${kind==='training'?'fields':'food-fields'}">${kind==='training'?num('load',r.actual.load,'min="0" step="any"')+num('reps',r.actual.reps,'min="0" step="1"')+num('rir',r.actual.rir,'min="0" max="10"')+num('rpe',r.actual.rpe,'min="1" max="10" step="0.5"'):`<label>${t('status')}<select name="state">${[['missing','missing'],['eaten','eaten'],['not_eaten','notEaten']].map(([v,k])=>`<option value="${v}" ${v===r.actual.state?'selected':''}>${t(k)}</option>`).join('')}</select></label>${num('grams',r.actual.grams,'min="0" step="1"')}`}<button type="submit">${t('save')}</button></div></form>${kind==='training'&&(!rows[i+1]||rows[i+1].workout!==group)?button('finish_workout','finish',`data-workout="${esc(group)}"`):''}`;}).join('');}
 function navigation(){const tabs=FMZAccountCenter.tabs(current);if(!tabs.includes(tab))tab=tabs[0];$('#tabs').setAttribute('role','tablist');$('#tabs').setAttribute('aria-label',t('navigation'));$('#tabs').innerHTML=tabs.map(k=>`<button type="button" id="tab-${k}" data-tab="${k}" role="tab" aria-controls="content" aria-selected="${k===tab}" tabindex="${k===tab?0:-1}">${esc(t(k))}</button>`).join('');$('#content').setAttribute('role','tabpanel');$('#content').setAttribute('aria-labelledby','tab-'+tab);$('#content').tabIndex=0;}
 function openTab(next){if(!FMZAccountCenter.tabs(current).includes(next))return;tab=next;render();$('#tab-'+tab)?.focus();}
-function render(){navigation();$('#boundary').textContent=t('boundary');$('#logout').textContent=t('logout');$('#theme').options[0].text=t('light');$('#theme').options[1].text=t('dark');$('#lang').setAttribute('aria-label',t('language'));$('#theme').setAttribute('aria-label',t('theme'));workspaceOptions();const account=FMZAccountCenter.panel(current,views,tab,language,t);if(account!==null){$('#title').textContent=t(tab);$('#status').textContent=current?FMZAccountCenter.workspaceLabel(current,language,t):t('noWorkspaces');$('#content').innerHTML=account;return;}if(!current)return;if(current.capabilities?.registration12)return renderRegistration();const s=current.state;$('#title').textContent=t('today');$('#status').innerHTML=source(s);let html='';
+function render(){navigation();$('#boundary').textContent=t('boundary');$('#logout').textContent=t('logout');$('#theme').options[0].text=t('light');$('#theme').options[1].text=t('dark');$('#lang').setAttribute('aria-label',t('language'));$('#theme').setAttribute('aria-label',t('theme'));workspaceOptions();clientFilter.bind(current,uiSessionEpoch());const account=FMZAccountCenter.panel(current,views,tab,language,t,clientFilter.snapshot());if(account!==null){$('#title').textContent=t(tab);$('#status').textContent=current?FMZAccountCenter.workspaceLabel(current,language,t):t('noWorkspaces');$('#content').innerHTML=account;return;}if(!current)return;if(current.capabilities?.registration12)return renderRegistration();const s=current.state;$('#title').textContent=t('today');$('#status').innerHTML=source(s);let html='';
 if(tab==='today'){html=`${s.healthLatch?`<p class="warning">${t('safety')}</p>`:''}${s.consent===false?`<p class="warning">${t('consent')}</p>`:''}<div class="summary"><div>${t('training')}<strong>${s.active.training?.sessions?.length||0}</strong></div><div>${t('nutrition')}<strong>${s.active.nutrition?.meals?.length??'—'}</strong></div><div>${t('version')}<strong>${s.active.version}</strong></div></div><h2>${t('planned')}</h2>${planSummary(s.active)}<h2>${t('review')}</h2><p>${s.review?t('pending'):t('none')}</p><p>${esc(reason(s.reason||'none'))}</p><h2>${t('facts')}</h2>${(s.facts||[]).map(f=>`<p>${esc(f.metric)}: ${f.previous.sum}/${f.previous.divisor} → ${f.current.sum}/${f.current.divisor}; Δ ${f.delta.numerator}/${f.delta.divisor} ${esc(f.unit)}</p>`).join('')}<p class="small">${t('note')}</p>`;}
 if(tab==='training')html=records(s,'training')+`<h2>${t('history')}</h2>${(s.workoutClosures||[]).map(c=>`<p>${esc(c.id)} · ${esc(c.summary.workout)} · ${c.summary.recorded}/${c.summary.total} · ${t('version')} ${c.plan.version}</p>`).join('')}`;
 if(tab==='nutrition'){const f=s.foodSummary;html=`<p>${f.recorded}/${f.total} ${t('recorded')}</p><p>${t('partial')}</p><p>${t('total')}: ${f.totals?Object.entries(f.totals).map(([k,v])=>`${esc(k)} ${v/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing')}</p>${f.delta?`<p>Δ ${Object.entries(f.delta).map(([k,v])=>esc(k)+' '+v/1000).join(' · ')}</p>`:''}${records(s,'nutrition')}${button('finish_day','finishday')}`;}
@@ -132,7 +133,7 @@ document.addEventListener('submit',e=>{if(!e.target.hasAttribute('data-registrat
 $('#lang').onchange=e=>{language=Number(e.target.value);document.documentElement.lang=['nl','en','de'][language];$('#boundary').textContent=t('boundary');$('#login h1').textContent=t('login');$('#login button').textContent=t('login');render();};$('#theme').onchange=e=>document.body.dataset.theme=e.target.value;$('#workspace').onchange=e=>{const next=views.find(v=>v.workspace===e.target.value);if(next){current=next;render();}};
 $('#login').onsubmit=async e=>{
  e.preventDefault();if(authInFlight||busy)return;
- const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;
+ const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;clientFilter.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   // The queue wrapper changes the generation synchronously for authentication.
@@ -142,7 +143,7 @@ $('#login').onsubmit=async e=>{
  finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
 };
 $('#logout').onclick=async()=>{
- if(authInFlight||busy)return;authInFlight=true;busy=true;
+ if(authInFlight||busy)return;authInFlight=true;busy=true;clientFilter.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   const request=api('logout',{});epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
@@ -158,6 +159,29 @@ if(f.dataset.exercise){const [session,index]=f.dataset.exercise.split(':').map(N
 else if(f.dataset.portion){const [meal,item]=f.dataset.portion.split(':').map(Number),prior=p.nutrition.meals[meal].items[item];if(v.food){const option=prior.alternatives.find(x=>x.id===v.food);if(!option)return error(Error('food_source'));act('edit',{domain:'nutrition_item',value:{meal,item,food:option.id,foodVersion:option.version,grams:Number(v.grams)}});}else act('edit',{domain:'nutrition_portion',value:{meal,item,grams:Number(v.grams)}});}
 else if(f.dataset.session!==undefined)act('edit',{domain:'training_session',value:{session:Number(f.dataset.session),day:v.day}});});
 function workspaceOptions(){$('#workspace').setAttribute('aria-label',t(current?.role==='trainer'?'clients':'workspace'));$('#workspace').disabled=views.length===0;$('#workspace').innerHTML=views.length?views.map(v=>`<option value="${esc(v.workspace)}" ${v===current?'selected':''}>${esc(FMZAccountCenter.workspaceLabel(v,language,t))}</option>`).join(''):`<option>${esc(t('noWorkspaces'))}</option>`;}
+
+// Directory controls operate on the already fetched projection; only the
+// explicit refresh button reads again. No approval or automatic POST here.
+function updateClientDirectory(){
+ if(tab!=='clients'||current?.role!=='trainer')return;
+ clientFilter.bind(current,uiSessionEpoch());const state=clientFilter.snapshot(),results=$('#client-results');if(!results)return;
+ results.innerHTML=FMZAccountCenter.clientResults(views,current,language,t,state);results.setAttribute('aria-busy',String(state.phase==='loading'));
+ const status=$('#client-read-status');status.textContent=t(state.phase==='loading'?'clientLoading':state.phase==='failed'?'clientFailed':state.phase==='loaded'?'clientLoaded':'clientSource');status.className=state.phase==='failed'?'warning':'small';
+ $('[data-client-refresh]').disabled=state.phase==='loading';
+}
+$('#content').addEventListener('input',e=>{if(e.target.id!=='client-search'||tab!=='clients')return;clientFilter.bind(current,uiSessionEpoch());clientFilter.edit({query:e.target.value});updateClientDirectory();});
+$('#content').addEventListener('change',e=>{if(e.target.id!=='client-phase'||tab!=='clients')return;clientFilter.bind(current,uiSessionEpoch());clientFilter.edit({stage:e.target.value});updateClientDirectory();});
+async function refreshClientDirectory(){
+ if(tab!=='clients'||current?.role!=='trainer'||busy||authInFlight)return;
+ const epoch=uiSessionEpoch();clientFilter.bind(current,epoch);clientFilter.status('loading');busy=true;updateClientDirectory();
+ try{await refresh();checkUiSession(epoch);clientFilter.status('loaded');}
+ catch(e){if(epoch===uiSessionEpoch()&&!e.staleSession)clientFilter.status('failed');}
+ finally{if(epoch===uiSessionEpoch()){busy=false;updateClientDirectory();}}
+}
+$('#content').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||tab!=='clients'||current?.role!=='trainer')return;
+ if(b.hasAttribute('data-client-clear')){clientFilter.edit({query:'',stage:'all'});$('#client-search').value='';$('#client-phase').value='all';updateClientDirectory();$('#client-search').focus();}
+ if(b.hasAttribute('data-client-refresh'))void refreshClientDirectory();
+});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-workspace]');if(b){const next=views.find(v=>v.workspace===b.dataset.workspace);if(!next)return;current=next;tab=b.dataset.destination||tab;render();$('#tab-'+tab)?.focus();}});
 $('#boundary').textContent=t('boundary');
 document.addEventListener('DOMContentLoaded',()=>{void refresh().catch(()=>{});},{once:true});

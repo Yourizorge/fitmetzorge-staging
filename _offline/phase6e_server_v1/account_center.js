@@ -50,7 +50,19 @@ const FMZAccountCenter = (() => {
     sourceRole: ['Rol in deze werkruimte', 'Role in this workspace', 'Rolle in diesem Arbeitsbereich'],
     historicalWorkspace: ['Historische workout', 'Historical workout', 'Historisches Training'],
     navigation: ['Account- en werkruimtenavigatie', 'Account and workspace navigation', 'Konto- und Bereichsnavigation'],
-    currentWorkspace: ['Huidige werkruimte', 'Current workspace', 'Aktueller Arbeitsbereich']
+    currentWorkspace: ['Huidige werkruimte', 'Current workspace', 'Aktueller Arbeitsbereich'],
+    clientSearch: ['Zoek op werkruimte-ID', 'Search by workspace ID', 'Nach Arbeitsbereich-ID suchen'],
+    clientPhase: ['Beoordelingsfase', 'Review stage', 'Prüfungsphase'],
+    clientAll: ['Alle fasen', 'All stages', 'Alle Phasen'],
+    clientUnknown: ['Beoordelingsfase onbekend', 'Review stage unknown', 'Prüfungsphase unbekannt'],
+    clientResults: ['Getoonde werkruimtes', 'Workspaces shown', 'Angezeigte Arbeitsbereiche'],
+    clientNoMatch: ['Geen werkruimtes passen bij je zoekopdracht en fase. Wis de filters om alles te bekijken.', 'No workspaces match your search and stage. Clear the filters to see all.', 'Keine Arbeitsbereiche passen zur Suche und Phase. Filter zurücksetzen, um alle anzuzeigen.'],
+    clientClear: ['Filters wissen', 'Clear filters', 'Filter zurücksetzen'],
+    clientRefresh: ['Overzicht vernieuwen', 'Refresh overview', 'Übersicht aktualisieren'],
+    clientLoading: ['Overzicht wordt opgehaald. Je filters blijven behouden.', 'Fetching overview. Your filters are kept.', 'Übersicht wird geladen. Deine Filter bleiben erhalten.'],
+    clientLoaded: ['Overzicht opnieuw opgehaald. De aantallen komen uit deze bron.', 'Overview fetched again. Counts reflect this source.', 'Übersicht erneut geladen. Die Zahlen stammen aus dieser Quelle.'],
+    clientFailed: ['Vernieuwen mislukt. Je filters en het vorige overzicht zijn behouden; de getoonde fase kan verouderd zijn. Probeer zelf opnieuw.', 'Refresh failed. Your filters and the previous overview were kept; the displayed stage may be outdated. Retry explicitly.', 'Aktualisierung fehlgeschlagen. Filter und vorige Übersicht bleiben erhalten; die angezeigte Phase kann veraltet sein. Erneut versuchen.'],
+    clientSource: ['Alleen toegewezen werkruimtes uit het opgehaalde overzicht. Zoeken, filteren en openen keuren niets goed. Zoekfilters blijven alleen binnen deze aanmeldsessie bewaard.', 'Only assigned workspaces from the fetched overview. Search, filters and opening approve nothing. Search filters are kept only within this sign-in session.', 'Nur zugewiesene Arbeitsbereiche aus der geladenen Übersicht. Suchen, Filtern und Öffnen erteilen keine Freigabe. Suchfilter bleiben nur während dieser Anmeldung erhalten.']
   };
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const w = (key, language) => words[key]?.[language] || key;
@@ -109,13 +121,59 @@ const FMZAccountCenter = (() => {
     return 'separateApply';
   }
 
+  const clientStages = ['all', 'trainerReview', 'memberReview', 'separateApply', 'noProposal', 'clientUnknown'];
+  function clientStage(view) {
+    const state = view.state, review = state?.review;
+    if (review === null) return 'noProposal';
+    if (!review || !['A', 'B'].includes(state.route) || typeof review.member !== 'boolean' ||
+        state.route === 'A' && typeof review.trainer !== 'boolean') return 'clientUnknown';
+    return reviewStatus(view);
+  }
+  function createClientFilter() {
+    let owner = null, generation = null, query = '', stage = 'all', phase = 'idle';
+    return {
+      clear() { owner = null; generation = null; query = ''; stage = 'all'; phase = 'idle'; },
+      bind(view, epoch) {
+        const actor = view?.role === 'trainer' && typeof view.actor === 'string' && view.actor ? view.actor : null;
+        if (actor !== owner || epoch !== generation) { query = ''; stage = 'all'; phase = 'idle'; }
+        owner = actor; generation = epoch;
+      },
+      edit(next) {
+        if (!owner) return;
+        if (typeof next.query === 'string') query = next.query.slice(0, 120);
+        if (clientStages.includes(next.stage)) stage = next.stage;
+      },
+      status(next) { if (['idle', 'loading', 'loaded', 'failed'].includes(next)) phase = next; },
+      snapshot() { return {query, stage, phase}; }
+    };
+  }
+  function clientSelection(views, current, filter = {}) {
+    const list = current?.role === 'trainer' && typeof current.actor === 'string' && current.actor ?
+      views.filter(v => v.actor === current.actor && v.role === 'trainer' && !v.capabilities?.registration12) : [];
+    const query = typeof filter.query === 'string' ? filter.query.trim().toLowerCase().slice(0, 120) : '';
+    const stage = clientStages.includes(filter.stage) ? filter.stage : 'all';
+    const counts = Object.fromEntries(clientStages.map(key => [key, key === 'all' ? list.length : list.filter(v => clientStage(v) === key).length]));
+    const matches = list.filter(v => String(v.workspace).toLowerCase().includes(query) && (stage === 'all' || clientStage(v) === stage));
+    return {list, matches, counts};
+  }
+  function clientResults(views, current, language, t, filter = {}) {
+    const {list, matches} = clientSelection(views, current, filter), text = key => w(key, language);
+    return `<p id="client-result-count" role="status" aria-live="polite" aria-atomic="true">${text('clientResults')}: ${matches.length} / ${list.length}</p>` +
+      (!list.length ? `<p data-no-workspaces>${text('noClients')}</p>` : !matches.length ? `<p data-client-no-match>${text('clientNoMatch')}</p>` : directory(matches, current, language, t, true));
+  }
+  function trainerDirectory(views, current, language, t, filter = {}) {
+    const text = key => w(key, language), selection = clientSelection(views, current, filter);
+    const status = filter.phase === 'loading' ? 'clientLoading' : filter.phase === 'failed' ? 'clientFailed' : filter.phase === 'loaded' ? 'clientLoaded' : 'clientSource';
+    return `<section class="client-filters" aria-label="${text('clients')}"><p>${text('clientSource')}</p><div class="client-filter-fields"><label for="client-search">${text('clientSearch')}<input id="client-search" type="search" maxlength="120" autocomplete="off" value="${escape(filter.query || '')}" aria-controls="client-results"></label><label for="client-phase">${text('clientPhase')}<select id="client-phase" aria-controls="client-results">${clientStages.map(key => `<option value="${key}" ${key === (filter.stage || 'all') ? 'selected' : ''}>${text(key === 'all' ? 'clientAll' : key)} (${selection.counts[key]})</option>`).join('')}</select></label></div><div class="actions"><button type="button" data-client-clear>${text('clientClear')}</button><button type="button" data-client-refresh ${filter.phase === 'loading' ? 'disabled' : ''} aria-describedby="client-read-status">${text('clientRefresh')}</button></div><p id="client-read-status" role="status" aria-live="polite" class="${filter.phase === 'failed' ? 'warning' : 'small'}">${text(status)}</p></section><div id="client-results" aria-busy="${filter.phase === 'loading'}">${clientResults(views, current, language, t, filter)}</div>`;
+  }
+
   function directory(views, current, language, t, trainerOnly = false) {
     const list = views.filter(v => !trainerOnly || v.role === 'trainer' && !v.capabilities?.registration12);
     const text = key => w(key, language);
     if (!list.length) return `<p data-no-workspaces>${text(trainerOnly ? 'noClients' : 'noWorkspaces')}</p>`;
     return `<ul class="workspace-list">${list.map(view => {
       const s = view.state || {}, historical = view.capabilities?.registration12;
-      return `<li><h3>${escape(workspaceLabel(view, language, t))}</h3>${view.workspace === current?.workspace ? `<p class="small">${text('currentWorkspace')}</p>` : ''}<p>${t('version')} ${escape(view.version)}${historical ? '' : ' · ' + text(reviewStatus(view))}</p>${s.consent === false ? `<p class="warning">${t('consent')}</p>` : ''}${s.healthLatch ? `<p class="warning">${t('safety')}</p>` : ''}<div class="actions"><button type="button" data-workspace="${escape(view.workspace)}" data-destination="${historical ? 'training' : 'today'}">${text('openWorkspace')}</button>${!historical && s.review ? `<button type="button" data-workspace="${escape(view.workspace)}" data-destination="review">${text('openProposal')}</button>` : ''}</div></li>`;
+      return `<li><h3>${escape(workspaceLabel(view, language, t))}</h3>${view.workspace === current?.workspace ? `<p class="small">${text('currentWorkspace')}</p>` : ''}<p>${t('version')} ${escape(view.version)}${historical ? '' : ' · ' + text(trainerOnly ? clientStage(view) : reviewStatus(view))}</p>${s.consent === false ? `<p class="warning">${t('consent')}</p>` : ''}${s.healthLatch ? `<p class="warning">${t('safety')}</p>` : ''}<div class="actions"><button type="button" data-workspace="${escape(view.workspace)}" data-destination="${historical ? 'training' : 'today'}">${text('openWorkspace')}</button>${!historical && s.review && (!trainerOnly || clientStage(view) !== 'clientUnknown') ? `<button type="button" data-workspace="${escape(view.workspace)}" data-destination="review">${text('openProposal')}</button>` : ''}</div></li>`;
     }).join('')}</ul>`;
   }
 
@@ -124,8 +182,8 @@ const FMZAccountCenter = (() => {
     return `<section class="account-notifications"><h2>${text('notificationDelivery')}</h2><p>${text('inAppOnly')}</p><p class="small">${text('notificationPreferences')}</p><p>${text('pendingNotices')}: ${(current.notices || []).filter(n => n.status === 'pending').length}</p><button type="button" data-account-tab="today">${text('openToday')}</button></section>`;
   }
 
-  function panel(current, views, tab, language, t) {
-    if (tab === 'clients') return directory(views, current, language, t, true);
+  function panel(current, views, tab, language, t, clientFilter) {
+    if (tab === 'clients') return trainerDirectory(views, current, language, t, clientFilter);
     if (tab !== 'account') return null;
     const text = key => w(key, language);
     if (!current) return `<p data-no-workspaces>${text('noWorkspaces')}</p>${accessPanel(null, language)}`;
@@ -141,6 +199,7 @@ const FMZAccountCenter = (() => {
     return current.role === 'trainer' ? ['clients','today','review','account'] : ['today','review','account'];
   }
 
-  return {words, accessStatus, accessPanel, workspaceLabel, reviewStatus, directory, notifications, panel, tabs};
+  return {words, accessStatus, accessPanel, workspaceLabel, reviewStatus, directory, notifications, panel, tabs,
+    clientStages, clientStage, createClientFilter, clientSelection, clientResults, trainerDirectory};
 })();
 if (typeof module !== 'undefined') module.exports = FMZAccountCenter;
