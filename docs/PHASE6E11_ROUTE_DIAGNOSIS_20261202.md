@@ -1,5 +1,7 @@
 # 6E-11 â€” voorstel voor Ã©Ã©n private routediagnose, 2 december 2026
 
+> Uitvoeringsupdate: Main voerde deze kandidaat eenmaal uit in run `46937560674`. Uitkomst **INCOMPLETE**, interne health 200, effectieve runnerpoortpublicatie ontbreekt; cleanup en private bewaring bevestigd. De poging is verbruikt en de workflow uitgeschakeld. Zie [het uitvoeringsrapport](PHASE6E11_ROUTE_EXECUTION_RESULT_20261202.md). Onderstaande tekst blijft het oorspronkelijke voorstel en de vooraf bekende beperkingen.
+
 Status: offline kandidaat; geen diagnose door Agent 2 uitgevoerd. Historische oorzaak blijft **CAUSE_UNDETERMINED**. Bronbasis: proofcommit `80a65db2eb8a06ff495753cc0346d44ec3eedf42`. Main bindt de nieuwe commit na onafhankelijke review; hier staat geen verzonnen uitvoeringscommit. `READY=false`; volledige SQL/WAL-bovengrens en productintegratie blijven onbewezen.
 
 ## Route en concrete bronbevinding
