@@ -19,7 +19,68 @@ const words={progress:['Voortgang','Progress','Fortschritt'],settings:['Instelli
  plannedTotal:['Gepland totaal, geen gegeten hoeveelheid','Planned total, not consumed amount','Geplante Summe, keine verzehrte Menge'],
  uncertain:['Opslag nog niet bevestigd. Controleer dezelfde aanvraag; maak geen tweede wijziging.','Save not confirmed. Check the same request; do not create a second change.','Speicherung nicht bestätigt. Dieselbe Anfrage prüfen; keine zweite Änderung erstellen.'],
  retry:['Dezelfde aanvraag controleren','Check same request','Dieselbe Anfrage prüfen'],
- savedReadFailed:['Opgeslagen; het bijgewerkte overzicht kon niet worden geladen.','Saved; the updated overview could not be loaded.','Gespeichert; die aktualisierte Übersicht konnte nicht geladen werden.']};
+ savedReadFailed:['Opgeslagen; het bijgewerkte overzicht kon niet worden geladen.','Saved; the updated overview could not be loaded.','Gespeichert; die aktualisierte Übersicht konnte nicht geladen werden.'],
+ recordHistory:['Registratiehistorie','Registration history','Eintragsverlauf'],
+ historyOpen:['Details bekijken','View details','Details ansehen'],historyClose:['Sluiten · invoer behouden','Close · keep input','Schließen · Eingaben behalten'],
+ historyReadOnly:['Alleen-lezen registratie uit de oorspronkelijke sessiesnapshot. Dit wijzigt je invoer of plan niet en bewijst niet dat de workout is afgerond.','Read-only record from the original session snapshot. This does not change your input or plan and does not prove that the workout was finished.','Schreibgeschützter Eintrag aus dem ursprünglichen Sitzungssnapshot. Eingaben und Plan bleiben unverändert; dies ist kein Nachweis eines abgeschlossenen Trainings.'],
+ historyEmpty:['Nog geen opgeslagen registratieversies voor deze sessie.','No saved registration versions for this session yet.','Noch keine gespeicherten Eintragsversionen für diese Sitzung.'],
+ historyUnavailable:['Deze registratie past niet bij de beschikbare oorspronkelijke bron. Details kunnen niet betrouwbaar worden getoond. Je huidige invoer blijft behouden.','This record does not match the available original source. Details cannot be shown reliably. Your current input is kept.','Dieser Eintrag passt nicht zur verfügbaren ursprünglichen Quelle. Details können nicht zuverlässig angezeigt werden. Aktuelle Eingaben bleiben erhalten.'],
+ historyVersion:['Registratieversie','Registration version','Eintragsversion'],historyPlan:['Oorspronkelijke planversie','Original plan version','Ursprüngliche Planversion'],
+ historyPlanned:['Oorspronkelijk gepland','Originally planned','Ursprünglich geplant'],historyActual:['Vastgelegde waarden','Recorded values','Erfasste Werte'],
+ historyMarked:['Als geregistreerd gemarkeerd','Marked as recorded','Als erfasst markiert'],historyUnmarked:['Niet als geregistreerd gemarkeerd','Not marked as recorded','Nicht als erfasst markiert'],
+ historyAbsent:['Deze set ontbreekt in deze registratieversie.','This set is absent from this registration version.','Dieser Satz fehlt in dieser Eintragsversion.'],
+ historyConfirmed:['Bevestigde invoer volgens bron','Confirmed input according to source','Bestätigte Eingabe laut Quelle'],historyDisputed:['Betwiste invoer volgens bron','Disputed input according to source','Umstrittene Eingabe laut Quelle'],
+ historyMissing:['Ontbreekt','Missing','Fehlt'],historySet:['Set','Set','Satz'],historyWeight:['Gewicht','Weight','Gewicht'],historyReps:['Herhalingen','Repetitions','Wiederholungen']};
+const historyEscape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const historyWord=(key,language)=>words[key]?.[language]||words[key]?.[0]||key;
+function historyRows(view){
+ if(view?.role!=='member'||!view.actor||view.capabilities?.registration12!==true||view.state?.slice!=='registration12'||!Array.isArray(view.state.registrations))return null;
+ const records=view.state.registrations,seen=new Set();
+ for(const r of records){if(!r||!Number.isSafeInteger(r.revision)||r.revision<1||seen.has(r.revision)||!Array.isArray(r.sets))return null;seen.add(r.revision);}
+ return records;
+}
+function historyIndex(view,language){
+ const records=historyRows(view),w=k=>historyWord(k,language),e=historyEscape;
+ const title=`<section data-registration-history><h2>${w('recordHistory')}</h2>`;
+ if(!records)return title+`<p class="warning" role="status">${w('historyUnavailable')}</p></section>`;
+ if(!records.length)return title+`<p data-history-empty>${w('historyEmpty')}</p></section>`;
+ return title+`<p>${w('historyReadOnly')}</p><ul class="history-version-list">${records.map(r=>`<li><button type="button" data-history-revision="${r.revision}" aria-haspopup="dialog" aria-controls="registration-history-dialog">${w('historyOpen')} · ${w('historyVersion')} ${e(r.revision)}</button></li>`).join('')}</ul><dialog id="registration-history-dialog" aria-labelledby="registration-history-title"></dialog></section>`;
+}
+function historyDetail(view,revision,language){
+ const w=k=>historyWord(k,language),e=historyEscape,unavailable=()=>({ok:false,html:`<p class="warning" data-history-unavailable>${w('historyUnavailable')}</p>`});
+ try{
+  const records=historyRows(view),s=view.state,snap=s.snapshot,r=records?.find(row=>row.revision===revision);
+  if(!r||!snap||!Array.isArray(snap.exercises)||!snap.exercises.length||!s.draft||
+     r.source_hash!==s.source||typeof s.source!=='string'||!/^[a-f0-9]{64}$/.test(s.source)||
+     r.snapshot_id!==snap.id||r.session_id!==snap.session_id||r.subject_id!==snap.subject_id||
+     r.snapshot_hash!==s.draft.snapshot_hash||r.workspace_id!==s.draft.workspace_id||
+     !/^[a-f0-9]{64}$/.test(r.snapshot_hash)||!Number.isSafeInteger(snap.plan_ref?.revision))return unavailable();
+  const planned=new Map(),actual=new Map(),nullable=n=>n===null||typeof n==='number'&&Number.isFinite(n)&&n>=0;
+  for(const exercise of snap.exercises){
+   if(typeof exercise.exercise_id!=='string'||!Array.isArray(exercise.sets))return unavailable();
+   for(const set of exercise.sets){const key=JSON.stringify([exercise.exercise_id,set.index]);
+    if(planned.has(key)||!Number.isSafeInteger(set.index)||set.index<1||!['kg','lb'].includes(set.load?.unit)||!nullable(set.load.value)||!Number.isSafeInteger(set.reps?.min)||!Number.isSafeInteger(set.reps?.max)||set.reps.min<0||set.reps.max<set.reps.min||!nullable(set.rir)||!nullable(set.rpe))return unavailable();
+    planned.set(key,{exercise:exercise.exercise_id,set});
+   }
+  }
+  if(!planned.size)return unavailable();
+  for(const set of r.sets){const key=JSON.stringify([set.exercise_id,set.set_index]),p=planned.get(key);
+   if(!p||actual.has(key)||set.subject_id!==snap.subject_id||set.session_id!==snap.session_id||set.snapshot_id!==snap.id||typeof set.completed!=='boolean'||!['confirmed','disputed'].includes(set.quality)||set.load?.unit!==p.set.load.unit||!nullable(set.load.value)||!nullable(set.reps)||set.reps!==null&&!Number.isSafeInteger(set.reps)||!nullable(set.rir)||!nullable(set.rpe))return unavailable();
+   actual.set(key,set);
+  }
+  const value=n=>n===null?w('historyMissing'):e(n),caption=id=>({'syn-squat':['Squat','Squat','Kniebeuge'],'syn-row':['Roeien','Row','Rudern'],'syn-press':['Drukken','Press','Drücken']})[id]?.[language]||id;
+  const measurements=(set,isPlan)=>`<dl><dt>${w('historyWeight')}</dt><dd>${value(set.load.value)} ${e(set.load.unit)}</dd><dt>${w('historyReps')}</dt><dd>${isPlan?`${e(set.reps.min)}–${e(set.reps.max)}`:value(set.reps)}</dd><dt>RIR</dt><dd>${value(set.rir)}</dd><dt>RPE</dt><dd>${value(set.rpe)}</dd></dl>`;
+  const marked=r.sets.filter(set=>set.completed).length;
+  const html=`<p data-history-summary>${w('historyVersion')} ${e(r.revision)} · ${marked}/${planned.size} ${w('historyMarked')}</p><p class="small">${w('historyPlan')} ${e(snap.plan_ref.revision)} · ${e(snap.workout_id)}</p>`+[...planned].map(([key,p])=>{
+   const a=actual.get(key);return `<article data-history-set><h3>${e(caption(p.exercise))} · ${w('historySet')} ${e(p.set.index)}</h3><div class="history-measurements"><section><h4>${w('historyPlanned')}</h4>${measurements(p.set,true)}</section><section><h4>${w('historyActual')}</h4>${a?`${measurements(a,false)}<p>${w(a.completed?'historyMarked':'historyUnmarked')}</p><p class="small">${w(a.quality==='confirmed'?'historyConfirmed':'historyDisputed')}</p>`:`<p>${w('historyAbsent')}</p>`}</section></div></article>`;
+  }).join('');
+  return {ok:true,html};
+ }catch(_){return unavailable();}
+}
+function historyDialog(view,revision,language){
+ const records=historyRows(view)||[],w=k=>historyWord(k,language);
+ return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
+}
 function panel(s,current,tab,h){
  const {esc,t,label,num,language,views}=h,w=k=>words[k]?.[language]||t(k),p=s.review?.target||s.active;
  const totals=v=>v?Object.entries(v).map(([k,n])=>`${esc(k)}: ${n/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing');
@@ -54,4 +115,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog};})();
+if(typeof module!=='undefined')module.exports=FMZPanels;

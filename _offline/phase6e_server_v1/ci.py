@@ -18,6 +18,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'draft_review_real.cjs','draft_review_real.py','draft_review_real.test.cjs','test_draft_review_real.py',
      'account_center.cjs','account_center.js','account_center.test.cjs','account_center_browser.cjs','account_center_fixture_browser.cjs',
      'trainer_directory.test.cjs','trainer_directory_preview.cjs','trainer_directory_browser.cjs',
+     'registration_history.test.cjs','registration_history_preview.cjs','registration_history_browser.cjs',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
      'stream_size_fixture.json','stream_size_pg17.py','capacity_proposal.py','test_capacity_proposal.py',
@@ -217,6 +218,7 @@ class Gate(previous.Gate):
         # Like release_train, this pure closure test needs the verified full checkout.
         self.command('real-draft-source-preparation',[sys.executable,'-B',str(ROOT/'_offline/phase6e_server_v1/test_draft_review_real.py')])
         self.command('account-center-regression',['node','--test',str(folder/'account_center.test.cjs'),str(folder/'trainer_directory.test.cjs')])
+        self.command('registration-history-regression',['node','--test',str(folder/'registration_history.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])
         self.command('ui-session-regression',['node','--test',str(folder/'ui_session.test.cjs')])

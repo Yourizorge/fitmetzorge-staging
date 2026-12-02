@@ -114,7 +114,8 @@ function renderRegistration(){
  $('#content').innerHTML=`<h2>${t('original')}</h2><p>${t('note')}</p><form data-registration12>${draft.sets.map((row,i)=>{
  const planned=s.snapshot.exercises.find(e=>e.exercise_id===row.exercise_id).sets.find(e=>e.index===row.set_index),actual=latest?.sets.find(e=>e.id===row.id);
  return `<article><h3>${esc(({ 'syn-squat':['Squat','Squat','Kniebeuge'],'syn-row':['Roeien','Row','Rudern'],'syn-press':['Drukken','Press','Drücken'] })[row.exercise_id]?.[language]||row.exercise_id)} · ${t('set')} ${row.set_index}</h3><p>${t('planned')}: ${planned.load.value} ${esc(planned.load.unit)} · ${planned.reps.min}–${planned.reps.max} reps</p><p>${t('recorded')}: ${actual?`${actual.load.value??t('missing')} ${esc(actual.load.unit)} · ${actual.reps??t('missing')} reps`:t('missing')}</p><div class="fields">${num('load'+i,actual?.load.value??null,'min="0" step="any"')}${num('reps'+i,actual?.reps??null,'min="0" step="1"')}${num('rir'+i,actual?.rir??null,'min="0" max="10"')}${num('rpe'+i,actual?.rpe??null,'min="1" max="10" step="0.5"')}</div><label><input type="checkbox" name="done${i}" ${actual?.completed?'checked':''}>${t('recorded')}</label></article>`;
- }).join('')}<button ${s.consent?'':'disabled'}>${t('save')}</button></form><h2>${t('history')}</h2>${s.registrations.map(r=>`<p>${t('version')} ${r.revision} · ${r.sets.filter(x=>x.completed).length}/${r.sets.length} ${t('recorded')}</p>`).join('')}${s.consent?button('revoke','revoke'):`<p>${t('consent')}</p>`}`;
+ }).join('')}<button ${s.consent?'':'disabled'}>${t('save')}</button></form>${FMZPanels.historyIndex(current,language)}${s.consent?button('revoke','revoke'):`<p>${t('consent')}</p>`}`;
+ bindRegistrationHistory(current,$('#registration-history-dialog'));
  for(const [i,row] of draft.sets.entries()){
   const plan=s.snapshot.exercises.find(e=>e.exercise_id===row.exercise_id).sets.find(e=>e.index===row.set_index);
   const article=$('[name=load'+i+']').closest('article'),paragraph=document.createElement('p');
@@ -128,6 +129,32 @@ function renderRegistration(){
   const facts=document.createElement('section');facts.innerHTML=`<h2>${t('facts')}</h2>${phase.closures.map(c=>`<p>${t('version')} ${c.registration_revision}: ${c.completed}/${c.total} ${t('recorded')} · ${c.completed<c.total?t('partialWorkout'):t('finished')}</p>`).join('')}`;$('#content').append(facts);
  }
 }
+const registrationHistoryContexts=new WeakMap();
+function bindRegistrationHistory(view,dialog){
+ if(!dialog)return;
+ // Technical binding to the rendered response, not an authorization decision.
+ // Auth actor/workspace UUIDs differ from frozen domain subject/workspace IDs.
+ const epoch=uiSessionEpoch(),actor=view.actor,workspace=view.workspace,state=view.state,source=JSON.stringify(state);
+ registrationHistoryContexts.set(dialog,()=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&dialog.isConnected&&view.role==='member'&&view.capabilities?.registration12===true&&typeof actor==='string'&&actor.length>0&&typeof workspace==='string'&&workspace.length>0&&view.actor===actor&&view.workspace===workspace&&view.state===state&&JSON.stringify(state)===source);
+}
+function openRegistrationHistory(button){
+ const view=current,dialog=$('#registration-history-dialog'),valid=registrationHistoryContexts.get(dialog);
+ if(!button?.isConnected||!dialog?.isConnected||dialog.open||!valid||!valid())return;
+ const revision=Number(button.dataset.historyRevision);
+ dialog.innerHTML=FMZPanels.historyDialog(view,revision,language);
+ const paint=value=>{
+  if(!valid()){if(dialog.open)dialog.close();dialog.replaceChildren();return;}
+  const detail=FMZPanels.historyDetail(view,value,language);
+  dialog.querySelector('[data-history-body]').innerHTML=detail.html;
+  dialog.querySelector('[data-history-status]').textContent=detail.ok?t('historyVersion')+' '+value:t('historyUnavailable');
+ };
+ dialog.querySelector('[data-history-close]').onclick=()=>dialog.close();
+ dialog.querySelector('#history-revision-select').onchange=e=>paint(Number(e.target.value));
+ dialog.onclose=()=>{dialog.replaceChildren();if(valid()&&button.isConnected)button.focus();};
+ paint(revision);dialog.showModal();dialog.querySelector('#registration-history-title').focus();
+}
+$('#content').addEventListener('click',e=>{const b=e.target.closest('[data-history-revision]');if(b)openRegistrationHistory(b);});
+
 document.addEventListener('submit',e=>{if(!e.target.hasAttribute('data-registration12'))return;e.preventDefault();const values=Object.fromEntries(new FormData(e.target)),input=structuredClone(current.state.draft);
  input.sets.forEach((r,i)=>{r.load.value=values['load'+i]===''?null:Number(values['load'+i]);for(const k of ['reps','rir','rpe'])r[k]=values[k+i]===''?null:Number(values[k+i]);r.completed=values['done'+i]==='on';});act('register12',{input});});
 $('#lang').onchange=e=>{language=Number(e.target.value);document.documentElement.lang=['nl','en','de'][language];$('#boundary').textContent=t('boundary');$('#login h1').textContent=t('login');$('#login button').textContent=t('login');render();};$('#theme').onchange=e=>document.body.dataset.theme=e.target.value;$('#workspace').onchange=e=>{const next=views.find(v=>v.workspace===e.target.value);if(next){current=next;render();}};
