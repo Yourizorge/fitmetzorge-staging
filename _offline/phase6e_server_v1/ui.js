@@ -207,6 +207,37 @@ $('#logout').onclick=async()=>{
  }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null)error(err);}
  finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
 };
+function workoutFinishInputs(view){
+ const form=$('[data-registration12]');if(!form||!Array.isArray(view?.state?.draft?.sets))return null;
+ return view.state.draft.sets.map((row,i)=>{const values={id:row.id};for(const k of ['load','reps','rir','rpe']){const el=form.querySelector(`[name="${k}${i}"]`);values[k]=!el||!el.validity.valid?NaN:el.value===''?null:Number(el.value);}const done=form.querySelector(`[name="done${i}"]`);values.done=done?done.checked:null;return values;});
+}
+function openWorkoutFinish(trigger){
+ const P=FMZPanels,view=current;
+ if(!trigger?.isConnected||busy||authInFlight||!views.includes(view)||view?.role!=='member'||view.capabilities?.journey12!==true||view.capabilities?.registration12!==true||view.capabilities?.full_day21!==false||$('#workout-finish-dialog'))return;
+ const epoch=uiSessionEpoch(),binding=P.finishBinding(view,epoch),text=k=>P.finishWords[k][language],source=P.finishSource(view),dirty=!P.finishInputsMatch(source,workoutFinishInputs(view));
+ const dialog=document.createElement('dialog');dialog.id='workout-finish-dialog';dialog.setAttribute('aria-labelledby','workout-finish-title');dialog.innerHTML=P.finishDialog(view,language,dirty);$('#content').append(dialog);
+ const back=dialog.querySelector('[data-finish-back]'),confirm=dialog.querySelector('[data-finish-confirm]'),status=dialog.querySelector('[data-finish-status]');let inFlight=false;
+ const sameAccount=()=>P.finishCurrent(binding,current,uiSessionEpoch())&&views.includes(current);
+ const show=k=>{if(dialog.isConnected&&sameAccount())status.textContent=text(k);};
+ dialog.oncancel=e=>{if(inFlight)e.preventDefault();};dialog.onclose=()=>{dialog.remove();if(sameAccount()&&current===view&&trigger.isConnected)trigger.focus();};back.onclick=()=>{if(!inFlight)dialog.close();};
+ if(pendingRequest){confirm.disabled=true;show('uncertain');}
+ confirm.onclick=async()=>{
+  if(inFlight||busy||authInFlight||pendingRequest||confirm.disabled||!dialog.isConnected)return;
+  if(current!==view||!P.finishDispatch(binding,current,uiSessionEpoch())){confirm.disabled=true;show('changed');return;}
+  if(!P.finishInputsMatch(source,workoutFinishInputs(view))){confirm.disabled=true;show('dirty');return;}
+  inFlight=true;confirm.disabled=true;back.disabled=true;show('sending');let outcome;
+  try{outcome=await act('finish12');}catch(_){outcome='uncertain';}finally{inFlight=false;if(dialog.isConnected)back.disabled=false;}
+  if(!sameAccount())return;
+  if(outcome==='confirmed'){
+   const confirmedView=current,verified=await P.finishConfirmed(binding,confirmedView,uiSessionEpoch());
+   if(!sameAccount()||current!==confirmedView)return;
+   if(verified){if(dialog.isConnected)dialog.close();message(text('confirmed'));return;}
+  }
+  const reason=['rejected','uncertain','committed_unread'].includes(outcome)?outcome:'changed';show(reason);
+  if(dialog.isConnected){back.textContent=text('close');confirm.disabled=reason!=='rejected'||pendingRequest||current!==view||!P.finishDispatch(binding,current,uiSessionEpoch());}
+ };
+ dialog.showModal();dialog.querySelector('#workout-finish-title').focus();return dialog;
+}
 function openConsentReview(trigger){
  const view=current,epoch=uiSessionEpoch(),A=FMZAccountCenter;
  if(!trigger?.isConnected||busy||authInFlight||!views.includes(view)||!A.canWithdraw(view)||$('#consent-review-dialog'))return null;
@@ -233,7 +264,7 @@ function openConsentReview(trigger){
  };
  dialog.showModal();dialog.querySelector('#consent-review-title').focus();return dialog;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='revoke'){openConsentReview(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='revoke'){openConsentReview(b);return;}if(a==='finish12'){openWorkoutFinish(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
 $('#tabs').addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(e.key)||!e.target.matches('[role=tab]'))return;e.preventDefault();const tabs=FMZAccountCenter.tabs(current),index=tabs.indexOf(tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;openTab(tabs[next]);});
 $('#content').addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),v=Object.fromEntries(fd),s=current.state;if(f.hasAttribute('data-preferences'))return act('preferences',v);if(f.dataset.record){const r=s.records.find(x=>x.id===f.dataset.record),actual=r.kind==='training'?Object.fromEntries(['load','reps','rir','rpe'].map(k=>[k,v[k]===''?null:Number(v[k])])):{state:v.state,grams:v.state==='missing'?null:v.state==='not_eaten'?0:v.grams===''?null:Number(v.grams)};act('record',{id:r.id,version:r.revision,planVersion:r.planVersion,unit:r.unit,source:r.source,actual});}else if(f.dataset.recovery){const r=s.recovery.rows.find(x=>x.id===f.dataset.recovery);act('recovery',{id:r.id,version:r.version,value:v.value===''?null:Number(v.value)});}else if(f.hasAttribute('data-time'))act('edit',{domain:'time',value:v.at});else if(f.id==='intake-form'){const training=structuredClone(s.pair.training.fixture.intake),nutrition=structuredClone(s.pair.nutrition.fixture.intake);Object.assign(training,{goal:v.goal,experience:v.experience,minutes:Number(v.minutes),frequency:Number(v.frequency),rir:v.rir==='on',rpe:v.rpe==='on',days:fd.getAll('days'),equipment:fd.getAll('equipment'),favorites:fd.getAll('favorites'),excluded:fd.getAll('excluded')});nutrition.allergies={status:v.allergyStatus,value:v.allergyStatus==='known'?v.allergies.split(',').map(x=>x.trim()).filter(Boolean):null};act('intake',{training,nutrition});}});
 $('#content').addEventListener('submit',e=>{const f=e.target,s=current.state,v=Object.fromEntries(new FormData(f)),p=s.review?.target||s.active;

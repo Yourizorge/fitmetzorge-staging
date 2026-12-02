@@ -1,4 +1,36 @@
 # Phase 6E Server Integration Register
+## Volgende producthandeling — selectie vóór bouw, 2 december 2026
+
+Basis `db42c36365b96bc777c3eb12c5f2d3822d31877f`, schone productwerkboom.
+Keuze: **de bestaande 6E-12 workoutregistratie bewust afronden na controle van
+opgeslagen sets en onopgeslagen invoer**. Masterplan `MASTER_BUILD_PLAN.md:1004–1025`
+(Training Engine: workout completion, setregistratie en offline-safe gedrag).
+`ui.js::renderRegistration` biedt al start/opslaan/afronden, maar de generieke
+actiehandler verstuurt `finish12` direct. Daardoor ontbreekt de controle op
+onopgeslagen velden en de uitleg dat gedeeltelijke registratie geen volledig
+uitgevoerde workout bewijst. `workout12.cjs::transition` en `registration_store.py`
+bieden de bestaande opslag-/afrondingsroute; deze blijven ongewijzigd.
+
+De nieuwe UI laat vóór afronden de opgeslagen aantallen zien, blokkeert afronden
+bij onopgeslagen invoer, bewaart invoer bij terugkeer/fouten en bevestigt alleen
+een passende herlezen closure. Geen automatische save, start of afronding.
+Scope uitsluitend `journey12`/`finish12`; algemene `finish_workout`, `record` en
+`finish_day` blijven uitgesloten 6E-21. Geen huidige-plansessie of trainerbevoegdheid
+wordt verzonnen. Bestaande vijf verbeteringen en consent blijven behouden.
+
+Review hergebruikt de bestaande preview met een expliciet workoutprofiel op
+poort **18780**: HTTP/Auth gesimuleerd, echte pure bestaande 6E-12 transities in
+procesgeheugen. Duurzame actuele PG/Auth-integratie blijft INTEGRATION-PENDING.
+Nieuwe logs alleen `supabase/.temp/product-next-health-20261202/`.
+
+Implementatie bronbevroren voor Main: **261 pure tests PASS, 0 fouten/skips**,
+**281 echte Edge-browserchecks PASS**, zes combinaties en zeven screenshots;
+Main's visuele inspectie PASS: NL mobiel en DE donker desktop, leesbaar zonder
+overflow. Rapport `PRODUCT_WORKOUT_FINISH_20261202.md` bevat
+de begrensde gebruikersroute, de exacte hashcontrole en de opslaggrenzen.
+Geen volledige-workoutclaim uit gedeeltelijke registratie; actuele echte
+Auth/DB-integratie blijft INTEGRATION-PENDING.
+
 ## Actuele productkandidaat — 2 december 2026
 
 Deze aanvulling gebruikt het bestaande register. De oudere secties hieronder

@@ -81,6 +81,61 @@ function historyDialog(view,revision,language){
  const records=historyRows(view)||[],w=k=>historyWord(k,language);
  return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
 }
+const finishWords={
+ title:['Workoutregistratie afronden','Finish workout record','Trainingseintrag abschließen'],
+ scope:['Je rondt de opgeslagen registratie van deze oorspronkelijke sessie af. Dit start geen huidige workout en slaat onopgeslagen velden niet op.','Finish the saved record of this original session. This does not start a current workout or save unsaved fields.','Den gespeicherten Eintrag dieser ursprünglichen Sitzung abschließen. Das startet kein aktuelles Training und speichert keine ungespeicherten Felder.'],
+ saved:['Opgeslagen als geregistreerd','Saved as recorded','Als erfasst gespeichert'],total:['Sets in opgeslagen registratie','Sets in saved record','Sätze im gespeicherten Eintrag'],
+ partial:['Gedeeltelijke registratie. Ontbrekende sets worden niet ingevuld of als uitgevoerd gemarkeerd.','Partial record. Missing sets are not filled in or marked as performed.','Teilweiser Eintrag. Fehlende Sätze werden weder ergänzt noch als ausgeführt markiert.'],
+ facts:['Afronden bewaart de registratie; het is geen bewijs dat alle geplande sets zijn uitgevoerd.','Finishing preserves the record; it is not proof that every planned set was performed.','Abschließen bewahrt den Eintrag; es beweist nicht, dass alle geplanten Sätze ausgeführt wurden.'],
+ dirty:['Er staan onopgeslagen wijzigingen in je setvelden. Ga terug en sla ze bewust op voordat je afrondt. Er is niets verzonden.','Your set fields contain unsaved changes. Go back and save them explicitly before finishing. Nothing was sent.','Deine Satzfelder enthalten ungespeicherte Änderungen. Zurückgehen und ausdrücklich speichern, bevor du abschließt. Nichts wurde gesendet.'],
+ empty:['Sla eerst minstens één als geregistreerd gemarkeerde set op. Er is nog niets af te ronden.','First save at least one set marked as recorded. There is nothing to finish yet.','Zuerst mindestens einen als erfasst markierten Satz speichern. Es gibt noch nichts abzuschließen.'],
+ unavailable:['De oorspronkelijke registratiebron is niet volledig beschikbaar. Afronden is niet mogelijk; je invoer blijft behouden.','The original record source is incomplete. Finishing is unavailable; your input is kept.','Die ursprüngliche Eintragsquelle ist unvollständig. Abschließen ist nicht möglich; deine Eingaben bleiben erhalten.'],
+ already:['Deze registratie is al afgerond. Er wordt geen tweede afsluiting gemaakt.','This record has already been finished. No second closure will be created.','Dieser Eintrag ist bereits abgeschlossen. Es wird kein zweiter Abschluss erstellt.'],
+ back:['Terug · invoer behouden','Back · keep input','Zurück · Eingaben behalten'],send:['Opgeslagen registratie afronden','Finish saved record','Gespeicherten Eintrag abschließen'],close:['Sluiten','Close','Schließen'],
+ sending:['Afronding wordt verzonden. Wacht op bevestiging.','Submitting completion. Await confirmation.','Abschluss wird gesendet. Bestätigung abwarten.'],
+ rejected:['De aanvraag is afgewezen. Je invoer blijft behouden; er is geen afronding bevestigd.','The request was rejected. Your input is kept; completion is not confirmed.','Die Anfrage wurde abgelehnt. Eingaben bleiben erhalten; kein Abschluss bestätigt.'],
+ uncertain:['De uitkomst is onbekend. Sluit dit venster en controleer uitsluitend dezelfde aanvraag via de bestaande melding.','The outcome is unknown. Close this window and check only the same request using the existing message.','Das Ergebnis ist unbekannt. Dieses Fenster schließen und ausschließlich dieselbe Anfrage über die vorhandene Meldung prüfen.'],
+ committed_unread:['De aanvraag is verwerkt, maar de nieuwe registratie kon niet worden opgehaald. Controleer het overzicht; afronding is hier nog niet bevestigd.','The request was processed but the updated record could not be fetched. Check the overview; completion is not confirmed here yet.','Die Anfrage wurde verarbeitet, der aktualisierte Eintrag konnte jedoch nicht geladen werden. Übersicht prüfen; der Abschluss ist hier noch nicht bestätigt.'],
+ changed:['De bron of sessie is veranderd. Sluit deze controle en bekijk het actuele overzicht.','The source or session changed. Close this review and check the current overview.','Quelle oder Sitzung geändert. Diese Prüfung schließen und aktuelle Übersicht ansehen.'],
+ confirmed:['De opgehaalde registratie bevestigt de afronding. Opgeslagen sets en oorspronkelijke historie zijn behouden.','The fetched record confirms completion. Saved sets and original history are preserved.','Der geladene Eintrag bestätigt den Abschluss. Gespeicherte Sätze und ursprünglicher Verlauf bleiben erhalten.']};
+function finishSource(view){
+ try{
+  if(view?.role!=='member'||view.capabilities?.registration12!==true||view.capabilities?.journey12!==true||view.capabilities?.full_day21!==false||typeof view.actor!=='string'||!view.actor||typeof view.workspace!=='string'||!view.workspace||!Number.isSafeInteger(view.version))return null;
+  const s=view.state,phase=s.session12,rows=historyRows(view),draft=s.draft;
+  if(s.consent!==true||s.full_day21!==false||!rows||!['ready','started','finished'].includes(phase?.status)||!Array.isArray(phase.closures)||!Array.isArray(draft?.sets)||!draft.sets.length||new Set(draft.sets.map(r=>r.id)).size!==draft.sets.length)return null;
+  const last=rows.at(-1);
+  if(last&&!historyDetail(view,last.revision,0).ok)return null;
+  const expected=draft.sets.map(row=>{const a=last?.sets.find(x=>x.id===row.id);return {id:row.id,load:a?.load.value??null,reps:a?.reps??null,rir:a?.rir??null,rpe:a?.rpe??null,done:a?.completed===true};});
+  if(last&&(last.sets.length!==draft.sets.length||last.sets.some(r=>!draft.sets.some(d=>d.id===r.id))))return null;
+  const saved=last?.sets.filter(x=>x.completed).length||0,total=last?.sets.length||draft.sets.length;
+  const already=phase.status==='finished'||!!last&&phase.closures.some(c=>c.registration_revision===last.revision);
+  return {saved,total,expected,revision:last?.revision??null,phase:phase.status,already,canFinish:phase.status==='started'&&saved>0&&!already};
+ }catch(_){return null;}
+}
+function finishInputsMatch(source,inputs){
+ if(!source||!Array.isArray(inputs)||inputs.length!==source.expected.length)return false;
+ return inputs.every((r,i)=>{const a=source.expected[i];return r.id===a.id&&typeof r.done==='boolean'&&r.done===a.done&&['load','reps','rir','rpe'].every(k=>{const v=r[k];return v!==undefined&&v!==null&&typeof v!=='number'?false:v===a[k];});});
+}
+function finishBinding(view,epoch){return {actor:view.actor,workspace:view.workspace,version:view.version,epoch,raw:JSON.stringify(view)};}
+function finishCurrent(binding,view,epoch){return !!binding&&view?.role==='member'&&view.actor===binding.actor&&view.workspace===binding.workspace&&epoch===binding.epoch;}
+function finishDispatch(binding,view,epoch){return finishCurrent(binding,view,epoch)&&view.version===binding.version&&JSON.stringify(view)===binding.raw&&finishSource(view)?.canFinish===true;}
+async function finishConfirmed(binding,view,epoch){
+ try{
+  if(!finishCurrent(binding,view,epoch)||view.version!==binding.version+1||view.state?.session12?.status!=='finished'||view.state.consent!==true)return false;
+  const raw=JSON.stringify(view),before=JSON.parse(binding.raw),source=finishSource(before),s=view.state,prior=before.state.session12.closures,closures=s.session12.closures,last=closures.at(-1);
+  if(!(source?.canFinish&&finishSource(view)&&closures.length===prior.length+1&&JSON.stringify(closures.slice(0,-1))===JSON.stringify(prior)&&JSON.stringify(s.registrations)===JSON.stringify(before.state.registrations)&&JSON.stringify(s.snapshot)===JSON.stringify(before.state.snapshot)&&s.source===before.state.source&&last.source===s.source&&last.snapshot_hash===s.draft.snapshot_hash&&/^[a-f0-9]{64}$/.test(last.registration_hash)&&last.registration_revision===source.revision&&last.completed===source.saved&&last.total===source.total&&last.physical_advice_authorized===false))return false;
+  // Reuse the existing canonical JSON + WebCrypto SHA-256 implementation.
+  // This checks response consistency, not server authority or physical execution.
+  const queue=typeof module!=='undefined'?require('./draft_queue.js'):globalThis.FMZDraftQueue;
+  if(typeof queue?.fingerprint!=='function')return false;
+  const expected=await queue.fingerprint(before.state.registrations.at(-1));
+  return last.registration_hash===expected&&JSON.stringify(view)===raw;
+ }catch(_){return false;}
+}
+function finishDialog(view,language,dirty){
+ const w=k=>finishWords[k]?.[language]||finishWords[k]?.[0],source=finishSource(view),reason=!source?'unavailable':source.already?'already':dirty?'dirty':!source.canFinish?'empty':null,e=historyEscape;
+ return `<h2 id="workout-finish-title" tabindex="-1">${w('title')}</h2><p>${w('scope')}</p><p class="small">${e(view.workspace)}</p>${source?`<dl><dt>${w('saved')}</dt><dd>${source.saved}</dd><dt>${w('total')}</dt><dd>${source.total}</dd></dl><p>${w(source.saved<source.total?'partial':'facts')}</p>`:''}<p data-finish-status role="status" aria-live="polite" class="warning">${reason?w(reason):''}</p><div class="actions"><button type="button" data-finish-back>${w('back')}</button><button type="button" data-finish-confirm ${reason?'disabled':''}>${w('send')}</button></div>`;
+}
 const momentWords={
  title:['Eetmoment eerste geplande maaltijd','Time of the first planned meal','Zeit der ersten geplanten Mahlzeit'],
  boundary:['Dit wijzigt alleen het tijdstip van maaltijd 1 in dit plan. Je maakt eerst een voorstel; bevestigen en toepassen blijven afzonderlijke stappen. Dit is geen registratie van gegeten voeding of herinnering.','This changes only the time of meal 1 in this plan. First create a proposal; confirmation and application remain separate steps. This does not log food eaten or set a reminder.','Dies ändert nur die Uhrzeit von Mahlzeit 1 in diesem Plan. Zuerst wird ein Vorschlag erstellt; Bestätigung und Anwendung bleiben separate Schritte. Kein Verzehrprotokoll und keine Erinnerung.'],
@@ -189,5 +244,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog};})();
 if(typeof module!=='undefined')module.exports=FMZPanels;

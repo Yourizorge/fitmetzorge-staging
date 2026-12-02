@@ -71,6 +71,6 @@ async function replace(previous,replacement){
  });}finally{store.close();}
  return next;
 }
-const api={create,checked,inspect,put,get,remove,replace};
+const api={create,checked,inspect,put,get,remove,replace,fingerprint:hash};
 if(typeof module==='object')module.exports=api;else root.FMZDraftQueue=api;
 })(globalThis);

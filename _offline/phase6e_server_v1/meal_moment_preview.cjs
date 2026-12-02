@@ -3,11 +3,12 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const D=require('./domain.cjs'),{FILES,previewHtml}=require('./trainer_directory_preview.cjs');
 const R=require('./registration12.cjs');
+const W=require('./workout12.cjs');
 const root=path.resolve(__dirname,'../..'),uid=n=>'15000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const ACCOUNTS=['member','member2','existing','blocked','empty','trainer','routea'];
 function createModel(profile='meal'){
- if(!['meal','consent'].includes(profile))throw Error('fixture_profile');
- const accounts=profile==='consent'?[...ACCOUNTS,'combined',...Array.from({length:6},(_,i)=>['consent'+(i+1),'uncertain'+(i+1),'unread'+(i+1)]).flat()]:ACCOUNTS;
+ if(!['meal','consent','workout'].includes(profile))throw Error('fixture_profile');
+ const accounts=profile==='consent'?[...ACCOUNTS,'combined',...Array.from({length:6},(_,i)=>['consent'+(i+1),'uncertain'+(i+1),'unread'+(i+1)]).flat()]:profile==='workout'?[...ACCOUNTS,...Array.from({length:6},(_,i)=>['workout'+(i+1),'lostworkout'+(i+1),'unreadworkout'+(i+1),'emptyworkout'+(i+1)]).flat()]:ACCOUNTS;
  const states=new Map(),receipts=new Map();
  for(const name of accounts){let s=D.initial(['trainer','routea'].includes(name)?'A':'B');
   if(name==='existing')s=D.transition(s,{action:'edit',data:{domain:'nutrition_moment',value:'20:00'}},'member');
@@ -18,22 +19,29 @@ function createModel(profile='meal'){
  }
  let historical;
  if(profile==='consent'){historical=R.initial();for(let i=0;i<2;i++){const input=structuredClone(R.view(historical).draft);input.sets[0].load.value=50+i;historical=R.transition(historical,{action:'register12',data:{input}});}receipts.set('combined-history',new Map());}
+ const workoutStates=new Map();
+ if(profile==='workout')for(const name of accounts.filter(n=>n!=='trainer')){
+  let state=W.transition(R.initial(),{action:'start12',data:{}});
+  if(!name.startsWith('emptyworkout')){const input=structuredClone(W.view(state).draft);for(const row of input.sets){row.load.value=null;row.reps=null;row.rir=null;row.rpe=null;row.completed=false;}Object.assign(input.sets[0],{reps:8,rir:0,completed:true});input.sets[0].load.value=0;state=W.transition(state,{action:'register12',data:{input}});}
+  if(name==='blocked')state=W.transition(state,{action:'revoke',data:{}});
+  workoutStates.set(name,state);receipts.set(name+'-workout',new Map());
+ }
  function view(name){if(!states.has(name))throw Error('login_required');const i=accounts.indexOf(name);
   return {actor:uid(i+1),workspace:uid(i+101),role:name==='trainer'?'trainer':'member',version:states.get(name).revision,state:D.view(states.get(name)),notices:[],capabilities:{registration12:false,full_day21:false},durable:false,hosted:false};
  }
- function views(name){const primary=view(name);return name==='combined'&&profile==='consent'?[primary,{actor:primary.actor,workspace:uid(900),role:'member',version:historical.revision,state:R.view(historical),capabilities:{registration12:true,journey12:false,full_day21:false},durable:false,hosted:false}]:[primary];}
+ function views(name){const primary=view(name);if(profile==='workout'&&workoutStates.has(name)){const state=workoutStates.get(name);return [primary,{actor:primary.actor,workspace:uid(901+accounts.indexOf(name)),role:'member',version:state.revision,state:W.view(state),capabilities:{registration12:true,journey12:true,full_day21:false},durable:false,hosted:false}];}return name==='combined'&&profile==='consent'?[primary,{actor:primary.actor,workspace:uid(900),role:'member',version:historical.revision,state:R.view(historical),capabilities:{registration12:true,journey12:false,full_day21:false},durable:false,hosted:false}]:[primary];}
  function execute(name,body){
   const v=views(name).find(v=>v.workspace===body?.workspace),exact=(x,keys)=>x&&JSON.stringify(Object.keys(x).sort())===JSON.stringify(keys.sort());
-  if(!v)throw Error('fixture_request');const history=v.capabilities.registration12,receiptKey=history?'combined-history':name;
+  if(!v)throw Error('fixture_request');const history=v.capabilities.registration12,journey=v.capabilities.journey12,receiptKey=journey?name+'-workout':history?'combined-history':name;
   if(!exact(body,['workspace','request_id','version','request'])||body.workspace!==v.workspace||!Number.isSafeInteger(body.version)||typeof body.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(body.request_id))throw Error('fixture_request');
   const request=body.request;
-  const allowed=history?['revoke','register12']:profile==='consent'?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
+  const allowed=journey?['start12','register12','finish12','revoke']:history?['revoke','register12']:profile==='consent'?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
   if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(request.data?.domain!=='nutrition_moment'||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
   const raw=JSON.stringify(body),prior=receipts.get(receiptKey).get(body.request_id);
   if(prior){if(prior.raw!==raw)throw Error('duplicate_conflict');return {version:prior.version,idempotent:true};}
   if(body.version!==v.version)throw Error('version_conflict');
-  const next=history?R.transition(historical,request):D.transition(states.get(name),request,v.role);
-  if(history)historical=next;else states.set(name,next);receipts.get(receiptKey).set(body.request_id,{raw,version:next.revision});return {version:next.revision,idempotent:false};
+  const next=journey?W.transition(workoutStates.get(name),request):history?R.transition(historical,request):D.transition(states.get(name),request,v.role);
+  if(journey)workoutStates.set(name,next);else if(history)historical=next;else states.set(name,next);receipts.get(receiptKey).set(body.request_id,{raw,version:next.revision});return {version:next.revision,idempotent:false};
  }
  return {view,views,execute,accounts};
 }
@@ -71,7 +79,7 @@ function createServer(profile='meal'){
 }
 module.exports={createModel,createServer,html,ACCOUNTS};
 if(require.main===module){
- const args=process.argv.slice(2),profile=args[1]==='--profile=consent'?'consent':'meal',match=(args.length===1||args.length===2&&profile==='consent')&&/^--port=(\d+)$/.exec(args[0]),port=match?Number(match[1]):NaN;
+ const args=process.argv.slice(2),profile=args[1]==='--profile=consent'?'consent':args[1]==='--profile=workout'?'workout':'meal',match=(args.length===1||args.length===2&&profile!=='meal')&&/^--port=(\d+)$/.exec(args[0]),port=match?Number(match[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
  const server=createServer(profile);server.requestTimeout=5000;server.headersTimeout=5000;server.on('error',()=>{console.error('preview_start_failed');process.exitCode=1;});
  server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,scope:'synthetic_HTTP_Auth_process_memory',database:false,durable:false,stop:'Ctrl+C'})));
