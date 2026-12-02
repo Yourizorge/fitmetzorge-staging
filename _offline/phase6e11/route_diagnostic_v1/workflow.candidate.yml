@@ -1,0 +1,107 @@
+# INACTIVE CANDIDATE. Main copies exact reviewed bytes ONLY after specific GO to
+# Yourizorge/fitmetzorge-staging-evidence/.github/workflows/phase6e-route-diagnostic.yml.
+# No change to public component guards, GITHUB_SHA or frozen admission sources.
+name: One private route diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      owner_go:
+        required: true
+        type: string
+      source_commit:
+        required: true
+        type: string
+      source_manifest_sha256:
+        required: true
+        type: string
+      workflow_sha256:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase6e11-route-diagnostic-20261202
+  cancel-in-progress: false
+jobs:
+  measurement:
+    if: github.repository == 'Yourizorge/fitmetzorge-staging-evidence' && github.repository_id == '1479036277' && github.event.repository.private == true && github.ref == 'refs/heads/main' && github.actor == 'Yourizorge' && github.triggering_actor == 'Yourizorge' && github.run_attempt == 1 && inputs.owner_go == 'APPROVE_ONE_PRIVATE_ROUTE_DIAGNOSTIC_UNKNOWN_INTERNAL_COSTS'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OWNER_GO: ${{ inputs.owner_go }}
+      SOURCE_COMMIT: ${{ inputs.source_commit }}
+      SOURCE_MANIFEST_SHA256: ${{ inputs.source_manifest_sha256 }}
+      WORKFLOW_SHA256: ${{ inputs.workflow_sha256 }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact private identity public source bytes and unused attempt
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          python3 -B _offline/phase6e11/route_diagnostic_v1/admission.py preflight
+      - name: Persist original attempt intent before any container creation
+        id: intent
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phase6e11-route-diagnostic-20261202-intent
+          path: ${{ runner.temp }}/fmz-route-diagnostic-intent/intent.json
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Retrieve and verify exact durable intent
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.intent.outputs.artifact-id }}
+        run: python3 -B _offline/phase6e11/route_diagnostic_v1/admission.py read-intent
+      - name: One measurement including reserved physical closure
+        id: measure
+        timeout-minutes: 8
+        env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-route-diagnostic-work
+        # Program normal deadline 300s; independent cleanup deadline 120s.
+        # SIGTERM enters cleanup; runner loss / SIGKILL remains unproven closure.
+        run: |
+          umask 077
+          timeout --signal=TERM --kill-after=125s 300s python3 -B _offline/phase6e11/route_diagnostic_v1/measure.py
+      - name: Validate closed metadata export even after measurement failure
+        id: export
+        if: always() && steps.measure.outcome != 'skipped'
+        timeout-minutes: 1
+        env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-route-diagnostic-work
+        run: python3 -B _offline/phase6e11/route_diagnostic_v1/admission.py check-export
+      - name: Private originals only no raw logs credentials or SQL text
+        id: originals
+        if: always() && steps.export.outcome == 'success'
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phase6e11-route-diagnostic-20261202-metadata
+          path: ${{ runner.temp }}/fmz-route-diagnostic-work/export/*.json
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Verify native archive digest original members expiry and anon denial
+        if: always() && steps.originals.outcome == 'success'
+        timeout-minutes: 1
+        env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-route-diagnostic-work
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.originals.outputs.artifact-id }}
+        run: python3 -B _offline/phase6e11/route_diagnostic_v1/admission.py read-export
+# No workflow retry. Main retires this workflow after the one accepted dispatch,
+# including preflight failure; artifact lookup cannot protect after expiration.
+# Native action/registry transport HTTP internals are UNKNOWN, not zero.
