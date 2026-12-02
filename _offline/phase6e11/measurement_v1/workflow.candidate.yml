@@ -33,7 +33,6 @@ jobs:
       SOURCE_COMMIT: ${{ inputs.source_commit }}
       SOURCE_MANIFEST_SHA256: ${{ inputs.source_manifest_sha256 }}
       WORKFLOW_SHA256: ${{ inputs.workflow_sha256 }}
-      MEASURE_WORK: ${{ runner.temp }}/fmz-measure-work
       PYTHONDONTWRITEBYTECODE: '1'
     defaults:
       run:
@@ -70,6 +69,8 @@ jobs:
       - name: One measurement including reserved physical closure
         id: measure
         timeout-minutes: 8
+        env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-measure-work
         # Program normal deadline 300s; independent cleanup deadline 120s.
         # SIGTERM enters cleanup; runner loss / SIGKILL remains unproven closure.
         run: |
@@ -79,6 +80,8 @@ jobs:
         id: export
         if: always() && steps.measure.outcome != 'skipped'
         timeout-minutes: 1
+        env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-measure-work
         run: python3 -B _offline/phase6e11/measurement_v1/admission.py check-export
       - name: Private originals only no raw logs credentials or SQL text
         id: originals
@@ -95,6 +98,7 @@ jobs:
         if: always() && steps.originals.outcome == 'success'
         timeout-minutes: 1
         env:
+          MEASURE_WORK: ${{ runner.temp }}/fmz-measure-work
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.originals.outputs.artifact-id }}
         run: python3 -B _offline/phase6e11/measurement_v1/admission.py read-export
