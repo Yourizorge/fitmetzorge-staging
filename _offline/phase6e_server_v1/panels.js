@@ -1,6 +1,6 @@
 'use strict';
 const FMZPanels=(()=>{
-const words={progress:['Voortgang','Progress','Fortschritt'],settings:['Instellingen','Settings','Einstellungen'],
+const words={nutrition_moment:['Eetmoment eerste maaltijd','First meal time','Essenszeit der ersten Mahlzeit'],progress:['Voortgang','Progress','Fortschritt'],settings:['Instellingen','Settings','Einstellungen'],
  historical:['Historische workout registreren','Record historical workout','Historisches Training erfassen'],start12:['Workout starten / corrigeren','Start / correct workout','Training starten / korrigieren'],finish12:['Workout expliciet afronden','Explicitly finish workout','Training ausdrücklich abschließen'],
  ready:['Nog niet gestart','Not started','Noch nicht gestartet'],started:['Gestart; nog niet afgerond','Started; not finished','Gestartet; nicht abgeschlossen'],finished:['Afgerond','Finished','Abgeschlossen'],
  partialWorkout:['Gedeeltelijk geregistreerd; geen bewijs van een volledig uitgevoerde workout.','Partially recorded; not evidence of a fully performed workout.','Teilweise erfasst; kein Nachweis eines vollständig ausgeführten Trainings.'],
@@ -81,6 +81,80 @@ function historyDialog(view,revision,language){
  const records=historyRows(view)||[],w=k=>historyWord(k,language);
  return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
 }
+const momentWords={
+ title:['Eetmoment eerste geplande maaltijd','Time of the first planned meal','Zeit der ersten geplanten Mahlzeit'],
+ boundary:['Dit wijzigt alleen het tijdstip van maaltijd 1 in dit plan. Je maakt eerst een voorstel; bevestigen en toepassen blijven afzonderlijke stappen. Dit is geen registratie van gegeten voeding of herinnering.','This changes only the time of meal 1 in this plan. First create a proposal; confirmation and application remain separate steps. This does not log food eaten or set a reminder.','Dies ändert nur die Uhrzeit von Mahlzeit 1 in diesem Plan. Zuerst wird ein Vorschlag erstellt; Bestätigung und Anwendung bleiben separate Schritte. Kein Verzehrprotokoll und keine Erinnerung.'],
+ current:['Actief tijdstip','Active time','Aktuelle Zeit'],choose:['Ander beschikbaar tijdstip','Another available time','Andere verfügbare Zeit'],
+ edit:['Eetmoment wijzigen','Change meal time','Essenszeit ändern'],check:['Wijziging controleren','Review change','Änderung prüfen'],send:['Voorstel verzenden','Submit proposal','Vorschlag senden'],back:['Keuze aanpassen','Edit choice','Auswahl ändern'],cancel:['Annuleren · actief plan behouden','Cancel · keep active plan','Abbrechen · aktiven Plan behalten'],
+ review:['Te controleren: eerste maaltijd','Review: first meal','Prüfen: erste Mahlzeit'],from:['Van','From','Von'],to:['Naar','To','Zu'],
+ unchanged:['De andere eetmomenten, producten en hoeveelheden blijven gelijk. Voedingswaarden worden uitsluitend door de bestaande serverregels berekend.','Other meal times, foods and quantities stay the same. Nutrition values are calculated only by the existing server rules.','Andere Essenszeiten, Lebensmittel und Mengen bleiben unverändert. Nährwerte berechnen ausschließlich die bestehenden Serverregeln.'],
+ source:['Alleen tijdstippen uit de huidige bron; tijden die een andere maaltijd al gebruikt zijn niet beschikbaar.','Only times from the current source; times used by another meal are unavailable.','Nur Zeiten aus der aktuellen Quelle; bereits durch andere Mahlzeiten belegte Zeiten sind nicht verfügbar.'],
+ cancelled:['Geannuleerd. Er is niets verzonden; het actieve plan is behouden.','Cancelled. Nothing was sent; the active plan is unchanged.','Abgebrochen. Nichts gesendet; der aktive Plan bleibt unverändert.'],
+ invalid:['Kies een ander beschikbaar tijdstip voordat je verdergaat.','Choose a different available time before continuing.','Vor dem Fortfahren eine andere verfügbare Zeit auswählen.'],
+ sending:['Voorstel wordt verzonden. Je keuze blijft zichtbaar.','Submitting proposal. Your choice remains visible.','Vorschlag wird gesendet. Deine Auswahl bleibt sichtbar.'],
+ success:['Het opgehaalde overzicht bevat het voorstel. Het actieve plan is nog niet gewijzigd. Bekijk het voorstel voordat je afzonderlijk bevestigt en toepast.','The fetched overview contains the proposal. The active plan has not changed. Review it before confirming and applying separately.','Die geladene Übersicht enthält den Vorschlag. Der aktive Plan ist unverändert. Vor separater Bestätigung und Anwendung den Vorschlag prüfen.'],
+ failed:['De server heeft het verzoek afgewezen. Je keuze is behouden. Controleer de melding en je keuze; er wordt niet automatisch opnieuw verzonden.','The server rejected the request. Your choice is kept. Check the message and your choice; no automatic retry is made.','Der Server hat die Anfrage abgelehnt. Die Auswahl bleibt erhalten. Meldung und Auswahl prüfen; kein automatischer erneuter Versand.'],
+ unknown:['De uitkomst is onzeker. Je keuze blijft behouden. Gebruik alleen de bestaande knop Opnieuw controleren bij de melding; die controleert dezelfde aanvraag. Niet opnieuw als nieuw voorstel verzenden.','The outcome is uncertain. Your choice is kept. Use only the existing retry control in the message to check the same request. Do not send it again as a new proposal.','Das Ergebnis ist ungewiss. Die Auswahl bleibt erhalten. Nur die bestehende Wiederholen-Schaltfläche in der Meldung verwenden, um dieselbe Anfrage zu prüfen. Nicht als neuen Vorschlag senden.'],
+ unread:['De server bevestigde het verzoek, maar het nieuwe overzicht ontbreekt. Je keuze blijft behouden. Haal het overzicht zelf opnieuw op; verzend niet opnieuw.','The server confirmed the request, but the updated overview is missing. Your choice is kept. Fetch the overview explicitly; do not resubmit.','Der Server hat die Anfrage bestätigt, aber die neue Übersicht fehlt. Die Auswahl bleibt erhalten. Übersicht ausdrücklich neu laden; nicht erneut senden.'],
+ stale:['De bron is gewijzigd. Je keuze is bewaard maar kan niet meer vanuit deze controle worden verzonden. Bekijk het huidige voorstel of begin opnieuw vanuit de actuele bron.','The source changed. Your choice is kept but cannot be sent from this review. View the current proposal or start again from the current source.','Die Quelle wurde geändert. Die Auswahl bleibt erhalten, kann aber nicht aus dieser Prüfung gesendet werden. Aktuellen Vorschlag ansehen oder mit der aktuellen Quelle neu beginnen.'],
+ blocked:['Een nieuw eetmoment kan nu niet worden voorgesteld: brongegevens ontbreken, toestemming is ingetrokken of er geldt een veiligheidsblokkade.','A new meal time cannot be proposed now: source data is missing, consent is withdrawn or a safety restriction applies.','Eine neue Essenszeit kann derzeit nicht vorgeschlagen werden: Quelldaten fehlen, die Einwilligung wurde widerrufen oder eine Sicherheitssperre gilt.'],
+ existing:['Er staat al een voorstel klaar. Bekijk dit eerst; deze keuze overschrijft geen bestaand voorstel.','A proposal already exists. Review it first; this control does not overwrite an existing proposal.','Ein Vorschlag liegt bereits vor. Zuerst prüfen; diese Auswahl überschreibt keinen bestehenden Vorschlag.'],
+ noTimes:['Er is geen ander vrij tijdstip in de huidige bron. Het actieve plan blijft behouden.','The current source contains no other free time. The active plan is unchanged.','Die aktuelle Quelle enthält keine andere freie Zeit. Der aktive Plan bleibt unverändert.'],
+ open:['Voorstel bekijken','View proposal','Vorschlag ansehen'],refresh:['Overzicht ophalen','Fetch overview','Übersicht laden'],selected:['Behouden keuze','Retained choice','Beibehaltene Auswahl']};
+function momentSource(view){
+ if(view?.role!=='member'||view.capabilities?.registration12||view.state?.route!=='B'||view.capabilities?.full_day21!==false)return null;
+ const s=view.state,meals=s.active?.nutrition?.meals,m=s.pair?.nutrition?.fixture?.intake?.moments,time=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+ const blocked={reason:'blocked',current:'',times:[],existing:!!s.review};
+ if(!view.actor||!view.workspace||!Number.isSafeInteger(view.version)||!Number.isSafeInteger(s.active?.version)||!Array.isArray(meals)||!meals.length||!meals.every(x=>time(x.moment))||new Set(meals.map(x=>x.moment)).size!==meals.length||m?.status!=='known'||!Array.isArray(m.value)||!m.value.every(time)||new Set(m.value).size!==m.value.length||!meals.every(x=>m.value.includes(x.moment)))return blocked;
+ const times=m.value.filter(x=>!meals.slice(1).some(y=>y.moment===x)),current=meals[0].moment;
+ const expiry=[s.pair?.link?.expires,s.pair?.training?.expires,s.pair?.nutrition?.expires,s.recovery?.sources?.expires];
+ const reason=s.consent!==true||s.healthLatch!==false||!Number.isFinite(s.clock)||!expiry.every(Number.isFinite)||s.clock>=Math.min(...expiry)?'blocked':s.review?'existing':times.length<2?'noTimes':null;
+ return {reason,current,times,existing:!!s.review,version:view.version,plan:s.active.version,review:s.review?{kind:s.review.kind,base:s.review.base,moment:s.review.target?.nutrition?.meals?.[0]?.moment}:null};
+}
+function createMealMoment(){
+ let key=null,stamp=null,latestStamp=null,source=null,phase='idle',value='',attempt=null;
+ const clear=()=>{key=null;stamp=null;source=null;phase='idle';value='';attempt=null;};
+ const bind=(view,epoch)=>{
+  const next=momentSource(view);if(!next){clear();return null;}
+  const k=JSON.stringify([view.actor,view.workspace,epoch]),signature=JSON.stringify(view);
+  if(k!==key){clear();key=k;stamp=signature;value=next.current;}
+  else if(signature!==stamp){if(['idle','cancelled'].includes(phase)){stamp=signature;value=next.current;}else if(phase!=='sending')phase='stale';}
+  latestStamp=signature;source=next;return snapshot();
+ };
+ const snapshot=()=>source?{source:structuredClone(source),phase,value}:null;
+ const change=v=>{if(!source||source.reason||!['editing','review','failed','invalid'].includes(phase))return false;value=String(v);phase='editing';return true;};
+ const begin=()=>{if(!source||source.reason||!['idle','cancelled'].includes(phase))return false;phase='editing';return true;};
+ const check=()=>{if(!source||source.reason||!['editing','failed','invalid'].includes(phase))return false;phase=source.times.includes(value)&&value!==source.current?'review':'invalid';return phase==='review';};
+ const cancel=()=>{if(!source||['sending','unknown','unread'].includes(phase))return false;stamp=latestStamp;value=source.current;phase='cancelled';attempt=null;return true;};
+ const send=()=>{
+  if(!source||source.reason||phase!=='review'||!source.times.includes(value)||value===source.current)return null;
+  attempt={key,value,version:source.version,plan:source.plan,request:{action:'edit',data:{domain:'nutrition_moment',value}}};phase='sending';return attempt;
+ };
+ const finish=(token,outcome)=>{if(token!==attempt||token.key!==key)return false;
+  const observed=source.reason==='existing'&&source.version===token.version+1&&source.plan===token.plan&&source.review?.kind==='nutrition_moment'&&source.review.base===token.plan&&source.review.moment===token.value;
+  phase=outcome==='confirmed'?(observed?'success':'stale'):({rejected:'failed',uncertain:'unknown',committed_unread:'unread'})[outcome]||'stale';
+  if(phase==='success')stamp=latestStamp;attempt=null;return true;
+ };
+ return {bind,snapshot,begin,change,check,cancel,send,finish,clear};
+}
+function momentPanel(state,language){
+ if(!state)return '';
+ const w=k=>momentWords[k]?.[language]||momentWords[k]?.[0]||k,e=historyEscape,{source:s,phase,value}=state;
+ const button=(action,key,disabled=false)=>`<button type="button" data-meal-moment="${action}" ${disabled?'disabled':''}>${w(key)}</button>`;
+ let html=`<section class="meal-moment" aria-labelledby="meal-moment-title"><h2 id="meal-moment-title" tabindex="-1">${w('title')}</h2><p>${w('boundary')}</p><p>${w('current')}: <strong>${e(s.current||'—')}</strong></p>`;
+ const pending=['sending','unknown','unread'].includes(phase);
+ if(['editing','review','failed','invalid','sending','unknown','unread','stale'].includes(phase)){
+  html+=`<label for="meal-moment-choice">${w('choose')}<select id="meal-moment-choice" ${phase==='review'||pending||phase==='stale'?'disabled':''}>${[...new Set([...s.times,value])].map(x=>`<option value="${e(x)}" ${x===value?'selected':''}>${e(x)}</option>`).join('')}</select></label><p class="small">${w('source')}</p>`;
+  if(phase==='review')html+=`<h3>${w('review')}</h3><dl class="meal-moment-comparison"><dt>${w('from')}</dt><dd>${e(s.current)}</dd><dt>${w('to')}</dt><dd>${e(value)}</dd></dl><p>${w('unchanged')}</p><div class="actions">${button('send','send')}${button('back','back')}${button('cancel','cancel')}</div>`;
+  else if(!pending)html+=`<div class="actions">${phase==='stale'?'':button('check','check',!!s.reason)}${button('cancel','cancel')}</div>`;
+ }
+ if(['idle','cancelled'].includes(phase)&&!s.reason)html+=button('begin','edit');
+ html+=`<p id="meal-moment-status" role="status" aria-live="polite" class="${['failed','invalid','unknown','unread','stale'].includes(phase)?'warning':'small'}">${momentWords[phase]?w(phase):''}</p>`;
+ if(s.reason)html+=`<p class="${s.reason==='existing'?'small':'warning'}">${w(s.reason)}</p>`;
+ if(s.existing)html+=`<button type="button" data-tab="review">${w('open')}</button>`;
+ if(phase==='unread')html+=button('refresh','refresh');
+ return html+'</section>';
+}
 function panel(s,current,tab,h){
  const {esc,t,label,num,language,views}=h,w=k=>words[k]?.[language]||t(k),p=s.review?.target||s.active;
  const totals=v=>v?Object.entries(v).map(([k,n])=>`${esc(k)}: ${n/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing');
@@ -115,5 +189,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel};})();
 if(typeof module!=='undefined')module.exports=FMZPanels;

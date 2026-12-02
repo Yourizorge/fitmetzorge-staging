@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>
 let language=0,tab='today',views=[],current=null,csrf='',busy=false,guide=0;
 let pendingRequest=null;
 let authInFlight=false;
+const mealMoment=FMZPanels.createMealMoment();
 const guideSteps=[
  ['Controleer route, planversie en geplande waarden. Dit zijn geen uitgevoerde registraties.','Check route, plan version and planned values. These are not actual records.','Route, Planversion und Sollwerte prüfen. Dies sind keine Istwerte.'],
  ['Sla een herstelregistratie op. Een relevante wijziging geeft feiten en een melding, zonder chatvraag.','Save a recovery record. A relevant change shows facts and a notice without a chat question.','Erholungseintrag speichern. Relevante Änderungen zeigen Fakten und einen Hinweis ohne Chatfrage.'],
@@ -62,20 +63,20 @@ globalThis.FMZCheckConnection=async function(){
 function error(e){const code=e.message;message(words[code]?t(code):code.includes('consent')?t('consent'):code.includes('safety')?t('safety'):code.includes('conflict')?t('conflict'):code.includes('login')||code.includes('auth')?t('noAuth'):t('failure'),true);}
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
-function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
+function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
 async function refresh(){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current;views=j.views;csrf=j.csrf;current=views.find(v=>v.workspace===previous?.workspace)||views.find(v=>!v.capabilities.registration12)||views[0]||null;if(!previous&&current?.role==='trainer')tab='clients';const pref=current?.state.preferences;if(pref){language=['nl','en','de'].indexOf(pref.language);$('#lang').value=String(language);document.documentElement.lang=pref.language;document.body.dataset.theme=pref.theme;$('#theme').value=pref.theme;}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;render();}
 async function submitRequest(payload){
  const epoch=uiSessionEpoch();let settledEpoch=epoch,committed=false;busy=true;
- try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh();checkUiSession(epoch);message(t('saved'));}
+ try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;await refresh();checkUiSession(epoch);message(t('saved'));return 'confirmed';}
  catch(e){
-  settledEpoch=uiFailureEpoch(e,epoch);if(settledEpoch===null)return;
-  if(e.invalidatedSession){if(committed)message(t('savedReadFailed'),true);return;}
-  if(committed)message(t('savedReadFailed'),true);
-  else if(e.confirmed){pendingRequest=null;error(e);}
-  else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace)submitRequest(pendingRequest);};$('#message').append(b);}
+  settledEpoch=uiFailureEpoch(e,epoch);if(settledEpoch===null)return 'stale';
+  if(e.invalidatedSession){if(committed)message(t('savedReadFailed'),true);return 'auth';}
+  if(committed){message(t('savedReadFailed'),true);return 'committed_unread';}
+  else if(e.confirmed){pendingRequest=null;error(e);return 'rejected';}
+  else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace)submitRequest(pendingRequest);};$('#message').append(b);return 'uncertain';}
  }finally{if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
 }
-async function act(action,data={}){if(busy||pendingRequest||!current)return;await submitRequest({workspace:current.workspace,request_id:crypto.randomUUID(),version:current.version,request:{action,data}});}
+async function act(action,data={}){if(busy||pendingRequest||!current)return;return submitRequest({workspace:current.workspace,request_id:crypto.randomUUID(),version:current.version,request:{action,data}});}
 const button=(a,k,attrs='')=>`<button type="button" data-action="${a}" ${attrs}>${esc(t(k))}</button>`;
 const num=(name,value,attrs='')=>`<label>${esc(words[name.replace(/\d+$/,'')]?t(name.replace(/\d+$/,'')):name.replace(/\d+$/,'').toUpperCase())}<input type="number" name="${name}" value="${value??''}" ${attrs}></label>`;
 function source(s){return `<p class="small">${t('version')} ${s.active.version} · ${esc(s.route)} · ${esc(t(current.role))} · ${t('recorded')} ${current.version}</p>`;}
@@ -98,12 +99,40 @@ if(tab==='history')html=s.history.map(p=>`<article><h2>${t('version')} ${p.versi
 if(tab==='training')html+=`<h2>${t('facts')}</h2>`+(s.reflections||[]).map(reflection).join('');
 if(tab==='review')html+=planEditor(s);
 if(current.role==='member')html=FMZPanels.panel(s,current,tab,{esc,t,label,num,language,views,weight})??html;
+if(tab==='nutrition')html='<div id="meal-moment-host">'+FMZPanels.momentPanel(mealMoment.bind(current,uiSessionEpoch()),language)+'</div>'+html;
 if(tab==='today'&&current.role==='member')html=`<h2>${t('notices')}</h2>${(current.notices||[]).map(n=>`<article><p>${esc(t(n.kind))}</p><p class="small">${esc(t(n.status))}</p>${n.status==='pending'?`<button data-notice="${esc(n.id)}">${t('markseen')}</button>`:''}</article>`).join('')}`+html;
 if(tab==='today'&&current.role==='member')html+=`<h2>${extraWords.compare[language]}</h2><p>${extraWords.comparisonNote[language]}</p><button data-compare>${extraWords.compare[language]}</button>`;
 if(tab==='recovery'&&current.planning?.status==='planned')html+=`<p>${esc(current.planning.occurrence.date)} ${esc(current.planning.occurrence.at)} ${esc(current.planning.occurrence.zone)} · ${t('version')} ${current.planning.occurrence.source_version}</p>`;
 html=`<details><summary>${extraWords.guide[language]} ${guide+1}/${guideSteps.length}</summary><p>${guideSteps[guide][language]}</p><div class="row"><button data-guide="-1" ${guide===0?'disabled':''}>${extraWords.previous[language]}</button><button data-guide="1" ${guide===guideSteps.length-1?'disabled':''}>${extraWords.next[language]}</button></div></details>`+html;
 $('#content').innerHTML=html;$('#title').textContent=t(tab);}
 
+function paintMealMoment(focus){
+ const host=$('#meal-moment-host');if(tab!=='nutrition'||!host)return;
+ host.innerHTML=FMZPanels.momentPanel(mealMoment.bind(current,uiSessionEpoch()),language);
+ const target=focus==='choice'?host.querySelector('#meal-moment-choice'):host.querySelector('#meal-moment-title');
+ target?.focus();
+}
+$('#content').addEventListener('change',e=>{
+ if(e.target.id!=='meal-moment-choice'||!e.target.isConnected||tab!=='nutrition'||busy||authInFlight||pendingRequest)return;
+ mealMoment.bind(current,uiSessionEpoch());if(mealMoment.change(e.target.value))paintMealMoment('choice');
+});
+async function handleMealMoment(button){
+ if(!button?.isConnected||tab!=='nutrition'||button.closest('#meal-moment-host')!==$('#meal-moment-host')||busy||authInFlight)return;
+ const action=button.dataset.mealMoment;mealMoment.bind(current,uiSessionEpoch());
+ if(action==='refresh'){const epoch=uiSessionEpoch();try{await globalThis.FMZCheckConnection();}catch(e){if(uiFailureEpoch(e,epoch)!==null)error(e);}return;}
+ if(pendingRequest)return;
+ if(action==='begin')mealMoment.begin();
+ else if(action==='check')mealMoment.check();
+ else if(action==='back')mealMoment.change(mealMoment.snapshot()?.value);
+ else if(action==='cancel')mealMoment.cancel();
+ else if(action==='send'){
+  const token=mealMoment.send();if(!token)return paintMealMoment();
+  paintMealMoment();const outcome=await act(token.request.action,token.request.data);mealMoment.bind(current,uiSessionEpoch());
+  if(mealMoment.finish(token,outcome))paintMealMoment();return;
+ }
+ paintMealMoment(['begin','back'].includes(action)?'choice':undefined);
+}
+$('#content').addEventListener('click',e=>{const button=e.target.closest('[data-meal-moment]');if(button)void handleMealMoment(button);});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-compare'))act('compare_window',{bundle:current.state.comparisonExample});if(b.dataset.guide){guide=Math.max(0,Math.min(guideSteps.length-1,guide+Number(b.dataset.guide)));render();}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-notice]');if(b)act('notice_seen',{id:b.dataset.notice});});
 function renderRegistration(){
@@ -160,7 +189,7 @@ document.addEventListener('submit',e=>{if(!e.target.hasAttribute('data-registrat
 $('#lang').onchange=e=>{language=Number(e.target.value);document.documentElement.lang=['nl','en','de'][language];$('#boundary').textContent=t('boundary');$('#login h1').textContent=t('login');$('#login button').textContent=t('login');render();};$('#theme').onchange=e=>document.body.dataset.theme=e.target.value;$('#workspace').onchange=e=>{const next=views.find(v=>v.workspace===e.target.value);if(next){current=next;render();}};
 $('#login').onsubmit=async e=>{
  e.preventDefault();if(authInFlight||busy)return;
- const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;clientFilter.clear();
+ const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;clientFilter.clear();mealMoment.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   // The queue wrapper changes the generation synchronously for authentication.
@@ -170,7 +199,7 @@ $('#login').onsubmit=async e=>{
  finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
 };
 $('#logout').onclick=async()=>{
- if(authInFlight||busy)return;authInFlight=true;busy=true;clientFilter.clear();
+ if(authInFlight||busy)return;authInFlight=true;busy=true;clientFilter.clear();mealMoment.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   const request=api('logout',{});epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
