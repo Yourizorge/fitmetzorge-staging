@@ -28,6 +28,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'intake_journey.test.cjs','intake_journey_browser.cjs','presentation_session.test.cjs',
      'recovery_review.test.cjs','recovery_review_browser.cjs','login_language_browser.cjs',
      'plan_effort_review.test.cjs','plan_effort_fixture.test.cjs','plan_effort_browser.cjs',
+     'nutrition_plan_review.test.cjs','nutrition_plan_fixture.test.cjs','nutrition_plan_review_browser.cjs',
      'preview_lazy.test.cjs',
      'selected_integration_runner.py','selected_integration_backend.py','selected_integration_browser.cjs','test_selected_integration_runner.py',
      'test_selected_integration_backend.py',
@@ -248,6 +249,7 @@ class Gate(previous.Gate):
         self.command('intake-and-presentation-regression',['node','--test',str(folder/'intake_journey.test.cjs'),str(folder/'presentation_session.test.cjs'),str(folder/'preview_lazy.test.cjs')])
         self.command('recovery-review-regression',['node','--test',str(folder/'recovery_review.test.cjs')])
         self.command('plan-effort-review-regression',['node','--test',str(folder/'plan_effort_review.test.cjs'),str(folder/'plan_effort_fixture.test.cjs')])
+        self.command('nutrition-plan-review-regression',['node','--test',str(folder/'nutrition_plan_review.test.cjs'),str(folder/'nutrition_plan_fixture.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])
         self.command('ui-session-regression',['node','--test',str(folder/'ui_session.test.cjs')])

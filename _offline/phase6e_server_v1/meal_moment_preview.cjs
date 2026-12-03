@@ -85,7 +85,7 @@ function createModel(profile='meal'){
   const memberRouteB=profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B';
   if(memberRouteB)allowed.push('intake','build','preferences','restore');
   const sharedRouteA=profile==='cohesion'&&!history&&v.state.route==='A';if(sharedRouteA)allowed.push('approve','block','restore');
-  const editDomains=sharedRouteA?['time']:memberRouteB?['nutrition_moment','training_exercise']:['nutrition_moment'];
+  const editDomains=sharedRouteA?['time']:memberRouteB?['nutrition_moment','training_exercise','nutrition_item','nutrition_portion']:['nutrition_moment'];
   if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(!editDomains.includes(request.data?.domain)||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
   const raw=JSON.stringify(body),prior=receipts.get(receiptKey).get(body.request_id);
   if(prior){if(prior.raw!==raw||prior.actor!==name)throw Error('duplicate_conflict');return {version:prior.version,idempotent:true};}

@@ -435,6 +435,111 @@ function momentPanel(state,language){
  if(phase==='unread')html+=button('refresh','refresh');
  return html+'</section>';
 }
+const nutritionPlanWords={
+ active:['Actief voedingsplan','Active nutrition plan','Aktiver Ernährungsplan'],pending:['Voorstel · nog niet actief','Proposal · not active yet','Vorschlag · noch nicht aktiv'],
+ boundary:['Dit zijn geplande waarden, niet wat je hebt gegeten. Totalen zijn ontvangen van de server; deze pagina berekent geen nieuw voedingsdoel.','These are planned values, not what you ate. Totals were received from the server; this page calculates no new nutrition target.','Dies sind Planwerte, nicht das Gegessene. Summen wurden vom Server empfangen; diese Seite berechnet kein neues Ernährungsziel.'],
+ editActive:['Bewerk het actieve plan tot een apart voorstel.','Edit the active plan to create a separate proposal.','Den aktiven Plan bearbeiten, um einen separaten Vorschlag zu erstellen.'],
+ editPending:['Je bewerkt het bestaande voorstel, niet het actieve plan. Eerdere bevestigingen vervallen.','You are editing the existing proposal, not the active plan. Earlier confirmations expire.','Du bearbeitest den bestehenden Vorschlag, nicht den aktiven Plan. Frühere Bestätigungen verfallen.'],
+ open:['Voorstel apart bekijken, bevestigen en toepassen','Review, confirm and apply the proposal separately','Vorschlag separat prüfen, bestätigen und anwenden'],
+ title:['Product en portie controleren','Review food and portion','Lebensmittel und Portion prüfen'],
+ before:['Huidige bewerkingsbron','Current editing source','Aktuelle Bearbeitungsquelle'],after:['Jouw wijziging','Your change','Deine Änderung'],
+ send:['Voorstel aanvragen','Request proposal','Vorschlag anfordern'],cancel:['Terug · invoer behouden','Back · keep input','Zurück · Eingabe behalten'],
+ note:['Versturen wijzigt het actieve plan en gegeten registraties niet. De server controleert de bestaande regels en levert het voorstel met totalen. Bevestigen en toepassen blijven aparte stappen.','Sending does not change the active plan or eaten records. The server checks the existing rules and returns the proposal with totals. Confirmation and application remain separate steps.','Senden ändert weder den aktiven Plan noch Essenseinträge. Der Server prüft die bestehenden Regeln und liefert den Vorschlag mit Summen. Bestätigen und Anwenden bleiben separate Schritte.'],
+ invalid:['Kies een beschikbaar product en een heel aantal gram binnen de getoonde grenzen. Leeg is geen nul; je invoer blijft staan.','Choose an available food and whole grams within the displayed bounds. Empty is not zero; your input is retained.','Ein verfügbares Lebensmittel und ganze Gramm innerhalb der angezeigten Grenzen wählen. Leer ist nicht Null; die Eingabe bleibt erhalten.'],
+ unavailable:['De bewerkingsbron is niet beschikbaar of past niet meer. Lees opnieuw; er is niets verstuurd.','The editing source is unavailable or no longer matches. Read again; nothing was sent.','Die Bearbeitungsquelle fehlt oder passt nicht mehr. Erneut lesen; nichts wurde gesendet.'],
+ changed:['De bron, sessie of invoer is veranderd. Sluit deze controle en lees de huidige gegevens.','The source, session or input changed. Close this review and read the current data.','Quelle, Sitzung oder Eingabe geändert. Diese Prüfung schließen und aktuelle Daten lesen.'],
+ unchanged:['Product en portie zijn ongewijzigd; niets verstuurd.','Food and portion are unchanged; nothing sent.','Lebensmittel und Portion unverändert; nichts gesendet.'],
+ otherEdits:['Andere onbewaarde velden worden niet meegestuurd.','Other unsaved fields will not be sent.','Andere ungespeicherte Felder werden nicht gesendet.'],
+ discard:['De overige onbewaarde wijzigingen na geldige herlezing verwerpen','Discard other unsaved changes after a valid readback','Andere ungespeicherte Änderungen nach gültigem Rücklesen verwerfen'],
+ pendingRequest:['Een eerder verzoek heeft nog geen zekere uitkomst. Bewaar dit verzoek; er volgt geen nieuwe verzending.','An earlier request has an uncertain outcome. Keep that request; no new request is sent.','Der Ausgang einer früheren Anfrage ist ungewiss. Diese Anfrage behalten; keine neue wird gesendet.'],
+ sending:['Voorstel wordt aangevraagd…','Requesting proposal…','Vorschlag wird angefordert…'],
+ unverified:['Dit antwoord bevestigt het aangevraagde voorstel niet. Je invoer blijft behouden; geen automatische herhaling.','This response does not confirm the requested proposal. Your input is retained; no automatic retry.','Diese Antwort bestätigt den angeforderten Vorschlag nicht. Die Eingabe bleibt erhalten; keine automatische Wiederholung.'],
+ saved:['Het passende voorstel is teruggelezen. Het actieve plan en registraties zijn ongewijzigd. Bekijk en bevestig het voorstel apart.','The matching proposal was read back. The active plan and records are unchanged. Review and confirm the proposal separately.','Der passende Vorschlag wurde zurückgelesen. Aktiver Plan und Einträge sind unverändert. Den Vorschlag separat prüfen und bestätigen.'],
+ details:['Brondetails','Source details','Quelldetails'],version:['Versie','Version','Version'],bounds:['Toegestane portie','Allowed portion','Erlaubte Portion'],step:['stap','step','Schritt'],food:['Product','Food','Lebensmittel'],missing:['Ontbreekt','Missing','Fehlt'],
+ difference:['Ontvangen verschil met het bestaande doel · geen automatische correctie','Received difference from the existing target · no automatic adjustment','Empfangene Abweichung vom bestehenden Ziel · keine automatische Anpassung'],target:['Bestaande doelbron','Existing target source','Bestehende Zielquelle'],
+ energy:['Energie','Energy','Energie'],protein:['Eiwit','Protein','Eiweiß'],carb:['Koolhydraten','Carbohydrates','Kohlenhydrate'],fat:['Vet','Fat','Fett']
+};
+const nutritionSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function nutritionPlanBinding(view,meal,item,epoch){
+ const s=view?.state,p=s?.review?.target||s?.active,n=p?.nutrition,c=s?.pair?.nutrition?.fixture?.catalog,row=n?.meals?.[meal]?.items?.[item];
+ if(view?.role!=='member'||view.capabilities?.full_day21!==false||view.capabilities?.registration12||s?.route!=='B'||s.consent!==true||s.healthLatch||!view.actor||!view.workspace||!Number.isSafeInteger(view.version)||!Number.isSafeInteger(meal)||!Number.isSafeInteger(item)||meal<0||item<0||!row||!Array.isArray(s.history)||!Array.isArray(s.records)||!Array.isArray(c?.foods)||!Array.isArray(c.rules)||!Number.isFinite(s.clock))return null;
+ const expires=[c.expires,s.pair?.link?.expires,s.pair?.training?.expires,s.pair?.nutrition?.expires,s.recovery?.sources?.expires];
+ if(expires.some(x=>!Number.isFinite(x)||x<=s.clock)||c.effective>s.clock||n.catalogId!==c.id||n.catalogVersion!==c.version||n.source!==JSON.stringify(c)||n.intake!==JSON.stringify(s.pair.nutrition.fixture.intake))return null;
+ if(s.review&&(s.review.base!==s.active?.version||s.review.source!==s.sourceHash||s.review.sourceRevision!==s.sourceRevision))return null;
+ const rules=c.rules.filter(r=>r.id===n.ruleId&&r.version===n.ruleVersion);if(rules.length!==1||!Array.isArray(row.alternatives))return null;
+ const rule=rules[0],choices=[];
+ for(const a of row.alternatives){
+  const found=c.foods.filter(f=>f.id===a.id&&f.version===a.version);if(found.length!==1||choices.some(f=>f.id===a.id))return null;
+  const f=found[0],category=rule.categories?.[item],b=rule.portions?.[f.category];
+  if(f.category!==category||!rule.substitutions?.[category]?.includes(f.id)||!b||![b.min,b.max,b.step].every(Number.isSafeInteger)||b.min<1||b.max<b.min||b.step<1||f.unit!=='g')return null;
+  choices.push({...structuredClone(f),bounds:structuredClone(b)});
+ }
+ const chosen=choices.find(f=>f.id===row.food&&f.version===row.foodVersion);
+ if(!chosen||!nutritionSame(chosen.bounds,row.bounds)||!Number.isSafeInteger(row.grams))return null;
+ return {actor:view.actor,workspace:view.workspace,version:view.version,epoch,meal,item,raw:JSON.stringify(view),state:structuredClone(s),row:structuredClone(row),choices};
+}
+function nutritionPlanInput(b,food,raw,domain='nutrition_item'){
+ const f=b?.choices.find(f=>f.id===food),grams=typeof raw==='string'&&raw.trim()!==''?Number(raw):NaN;
+ if(!f||!Number.isSafeInteger(grams)||grams<f.bounds.min||grams>f.bounds.max||(grams-f.bounds.min)%f.bounds.step!==0)return null;
+ if(domain==='nutrition_portion')return food===b.row.food?{domain,value:{meal:b.meal,item:b.item,grams}}:null;
+ if(domain!=='nutrition_item')return null;
+ return {domain:'nutrition_item',value:{meal:b.meal,item:b.item,food:f.id,foodVersion:f.version,grams}};
+}
+function nutritionPlanCurrent(b,view,epoch){return !!b&&epoch===b.epoch&&view?.actor===b.actor&&view.workspace===b.workspace&&JSON.stringify(view)===b.raw;}
+function nutritionTotalsValid(v){return !!v&&['energy','protein','carb','fat'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)&&Object.keys(v).length===4;}
+// Verify only received facts with frozen 17 amount/sum/difference semantics.
+// No generated target, replacement totals, rounding, or dietary recommendation.
+function nutritionReceivedMatches(n){
+ const keys=['energy','protein','carb','fat'],sum=rows=>{
+  if(!Array.isArray(rows)||!rows.every(nutritionTotalsValid))return null;
+  const total={energy:0,protein:0,carb:0,fat:0};
+  for(const row of rows)for(const k of keys){total[k]+=row[k];if(!Number.isSafeInteger(total[k]))return null;}
+  return total;
+ };
+ if(!n||!Array.isArray(n.meals)||!nutritionTotalsValid(n.total)||!nutritionTotalsValid(n.target?.totals))return false;
+ for(const m of n.meals){
+  if(!Array.isArray(m?.items)||!nutritionTotalsValid(m.totals))return false;
+  for(const row of m.items){
+   if(!row||!Number.isSafeInteger(row.grams)||row.grams<0||!nutritionTotalsValid(row.per100)||!nutritionTotalsValid(row.nutrients))return false;
+   for(const k of keys){const product=row.per100[k]*row.grams;if(!Number.isSafeInteger(product)||product%100!==0||row.nutrients[k]!==product/100)return false;}
+  }
+  if(!nutritionSame(sum(m.items.map(i=>i.nutrients)),m.totals))return false;
+ }
+ return nutritionSame(sum(n.meals.map(m=>m.totals)),n.total)&&!!n.difference&&Object.keys(n.difference).length===4&&keys.every(k=>Number.isSafeInteger(n.difference[k])&&n.difference[k]===n.total[k]-n.target.totals[k]);
+}
+function nutritionPlanConfirmed(b,view,epoch,data){
+ const s=view?.state,o=b?.state,d=data?.value,r=s?.review,n=r?.target?.nutrition,prior=o?.review?.target||o?.active,food=data?.domain==='nutrition_portion'?b?.row.food:d?.food;
+ if(!b||epoch!==b.epoch||view?.actor!==b.actor||view.workspace!==b.workspace||view.role!=='member'||view.version!==b.version+1||s?.consent!==true||!nutritionSame(nutritionPlanInput(b,food,String(d?.grams),data?.domain),data)||!r||r.kind!==data.domain||r.base!==o.active.version||r.source!==s.sourceHash||r.sourceRevision!==s.sourceRevision||r.member!==false||r.trainer!==false||r.restores!==null||!nutritionReceivedMatches(n))return false;
+ const changed=new Set(['review','sourceRevision','sourceHash','revision','status','reason','proposal','member','trainer','comparison','facts','notices','audit','progress','unresolvedComparisons','editorOptions']);
+ if([...new Set([...Object.keys(o),...Object.keys(s)])].some(k=>!changed.has(k)&&!nutritionSame(o[k],s[k])))return false;
+ if(s.revision!==o.revision+1||s.sourceRevision!==o.sourceRevision+1||s.status!=='pending'||s.reason!==data.domain||s.proposal!==null||s.member!==false||s.trainer!==false||s.comparison!==null||!nutritionSame(s.facts,[])||typeof s.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(s.sourceHash)||!nutritionSame(s.audit,[...o.audit,{revision:s.revision,action:'edit',role:'member',source:s.sourceHash,plan:s.active.version}]))return false;
+ const expectedRule={training:o.pair.training.fixture.catalog.id,trainingVersion:o.pair.training.fixture.catalog.version,nutrition:o.pair.nutrition.fixture.catalog.id,nutritionVersion:o.pair.nutrition.fixture.catalog.version};
+ if(!nutritionSame(r.rule,expectedRule)||!nutritionSame({...r.target,nutrition:null},{...prior,nutrition:null})||!n||!nutritionTotalsValid(n.total)||!nutritionSame({...n,meals:null,total:null,difference:null},{...prior.nutrition,meals:null,total:null,difference:null})||!n.difference||Object.keys(n.difference).length!==4||!['energy','protein','carb','fat'].every(k=>Number.isSafeInteger(n.difference[k]))||!Array.isArray(n.meals)||n.meals.length!==prior.nutrition.meals.length)return false;
+ const f=b.choices.find(x=>x.id===food&&(data.domain==='nutrition_portion'?x.version===b.row.foodVersion:x.version===d.foodVersion));
+ return n.meals.every((m,mi)=>{
+  const old=prior.nutrition.meals[mi];if(mi!==b.meal)return nutritionSame(m,old);
+  if(!m||!nutritionSame({...m,items:null,totals:null},{...old,items:null,totals:null})||!nutritionTotalsValid(m.totals)||!Array.isArray(m.items)||m.items.length!==old.items.length)return false;
+  return m.items.every((x,ii)=>ii!==b.item?nutritionSame(x,old.items[ii]):nutritionTotalsValid(x.nutrients)&&nutritionSame(x,{...b.row,food:f.id,foodVersion:f.version,name:f.name,grams:d.grams,per100:f.nutrients,nutrients:x.nutrients,allergens:f.allergens,mayContain:f.mayContain,bounds:f.bounds}));
+ });
+}
+function nutritionTotalsHTML(v,language,signed=false,attribute='data-nutrition-total'){const w=k=>nutritionPlanWords[k][language],e=noticeEsc;return ['energy','protein','carb','fat'].map(k=>{const valid=Number.isSafeInteger(v?.[k])&&(signed||v[k]>=0);return `<span ${attribute}="${k}"${valid?` data-value="${v[k]}"`:''}>${w(k)}: ${valid?e(v[k]/1000)+' '+(k==='energy'?'kcal':'g'):w('missing')}</span>`;}).join(' · ');}
+function nutritionPlanDialog(b,data,language){
+ const w=k=>nutritionPlanWords[k][language],e=noticeEsc,f=b.choices.find(f=>f.id===data.value.food),label=n=>Array.isArray(n)?n[language]:n;
+ return `<h2 id="nutrition-plan-review-title" tabindex="-1">${w('title')}</h2><p>${w('note')}</p><p>${w(b.state.review?'editPending':'editActive')}</p><dl><dt>${w('before')}</dt><dd>${e(label(b.row.name))} · ${b.row.grams} g<br>${e(b.row.food)} v${b.row.foodVersion}</dd><dt>${w('after')}</dt><dd>${e(label(f.name))} · ${data.value.grams} g<br>${e(f.id)} v${f.version}</dd><dt>${w('bounds')}</dt><dd>${f.bounds.min}–${f.bounds.max} g · ${w('step')} ${f.bounds.step} g</dd></dl><details><summary>${w('details')}</summary><p>${e(b.workspace)} · ${w('version')} ${b.version} · ${e(b.state.sourceHash)} · ${e(b.state.active.nutrition.catalogId)} v${b.state.active.nutrition.catalogVersion}</p></details><p data-nutrition-plan-feedback role="status" aria-live="polite"></p><div class="actions"><button type="button" data-nutrition-plan-send>${w('send')}</button><button type="button" data-nutrition-plan-cancel>${w('cancel')}</button></div>`;
+}
+function nutritionPlanPanel(view,language){
+ const s=view.state,w=k=>nutritionPlanWords[k][language],e=noticeEsc,label=n=>Array.isArray(n)?n[language]:n;
+ const section=(plan,pending)=>{const n=plan?.nutrition;if(!n)return `<p>${w('missing')}</p>`;
+ return `<section data-nutrition-plan-${pending?'pending':'active'}><h2>${w(pending?'pending':'active')}</h2><p>${w('version')} ${e(pending?s.review.base:plan.version)}${pending?' · '+e(s.review.sourceRevision):''}</p><p>${nutritionTotalsHTML(n.total,language)}</p><p>${w('difference')}: ${nutritionTotalsHTML(n.difference,language,true,'data-nutrition-difference')}</p><details><summary>${w('details')}</summary><p>${e(n.catalogId)} v${e(n.catalogVersion)} · ${e(n.ruleId)} v${e(n.ruleVersion)}</p>${n.target?`<p>${w('target')}: ${e(n.target.id)} v${e(n.target.version)}</p><p>${nutritionTotalsHTML(n.target.totals,language,false,'data-nutrition-target')}</p>`:''}</details>${(n.meals||[]).map(m=>`<article><h3>${e(m.moment)} · ${e(label(m.name))}</h3><p>${nutritionTotalsHTML(m.totals,language,false,'data-nutrition-meal-total')}</p><ul>${m.items.map(i=>`<li>${e(label(i.name))} · ${e(i.grams??w('missing'))} g · ${e(i.food)} v${e(i.foodVersion)}<p>${nutritionTotalsHTML(i.nutrients,language,false,'data-nutrition-item-total')}</p></li>`).join('')}</ul></article>`).join('')}</section>`;};
+ let html=`<p>${w('boundary')}</p>`+section(s.active,false);
+ if(s.review)html+=section(s.review.target,true)+`<p><button type="button" data-tab="review">${w('open')}</button></p>`;
+ const base=s.review?.target||s.active;html+=`<p>${w(s.review?'editPending':'editActive')}</p>`;
+ for(const [mi,m]of (base?.nutrition?.meals||[]).entries())for(const [ii,i]of m.items.entries()){
+  const b=nutritionPlanBinding(view,mi,ii,0);if(!b){if(s.route==='B')html+=`<p data-nutrition-plan-unavailable>${w('unavailable')}</p>`;continue;}
+  html+=`<form data-portion="${mi}:${ii}" class="nutrition-plan-editor"><h3>${e(m.moment)} · ${e(label(i.name))}</h3><div class="row"><label>${w('food')}<select name="food">${b.choices.map(f=>`<option value="${e(f.id)}"${f.id===i.food?' selected':''}>${e(label(f.name))}</option>`).join('')}</select></label><label>g<input name="grams" type="number" value="${e(i.grams)}" min="${i.bounds.min}" max="${i.bounds.max}" step="${i.bounds.step}" required></label><button>${w('title')}</button></div><p data-nutrition-plan-bounds>${w('bounds')}: ${i.bounds.min}–${i.bounds.max} g · ${w('step')} ${i.bounds.step} g</p></form>`;
+ }
+ return html;
+}
 function panel(s,current,tab,h){
  const {esc,t,label,num,language,views}=h,w=k=>words[k]?.[language]||t(k),p=s.review?.target||s.active;
  const totals=v=>v?Object.entries(v).map(([k,n])=>`${esc(k)}: ${n/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing');
@@ -457,8 +562,7 @@ function panel(s,current,tab,h){
   return html;
  }
  if(tab==='nutrition'&&!current.capabilities.full_day21){
-  const n=p.nutrition;if(!n)return `<p>${t('missing')}</p>`;
-  return `<h2>${w('plannedTotal')}</h2><p>${totals(n.total)}</p><p>Δ ${totals(n.difference)}</p><p class="small">${esc(n.ruleId)} v${n.ruleVersion} · ${t('note')}</p>`+n.meals.map((m,mi)=>`<section><h2>${esc(m.moment)} · ${esc(label(m.name))}</h2><p>${totals(m.totals)}</p>${m.items.map((i,ii)=>`<article><h3>${esc(label(i.name))}</h3><p>${i.grams} g · ${esc(i.food)} v${i.foodVersion}</p><p>${totals(i.nutrients)}</p>${s.route==='B'?`<form data-portion="${mi}:${ii}"><div class="row">${select('food',i.alternatives.map(a=>[a.id,s.pair.nutrition.fixture.catalog.foods.find(f=>f.id===a.id)?.name||a.id]),i.food)}${num('grams',i.grams,`min="${i.bounds.min}" max="${i.bounds.max}" step="${i.bounds.step}"`)}<button>${t('review')}</button></div></form>`:''}</article>`).join('')}</section>`).join('');
+  return nutritionPlanPanel(current,language);
  }
  if(tab==='intake'&&s.route==='B'){
   const f=s.pair.training.fixture,i=f.intake,n=s.pair.nutrition.fixture.intake;
@@ -469,5 +573,5 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm};})();
+return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm,nutritionPlanWords,nutritionPlanBinding,nutritionPlanInput,nutritionPlanCurrent,nutritionPlanConfirmed,nutritionPlanDialog,nutritionPlanPanel,nutritionTotalsHTML};})();
 if(typeof module!=='undefined')module.exports=FMZPanels;

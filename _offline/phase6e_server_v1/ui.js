@@ -64,7 +64,9 @@ function error(e){const code=e.message;message(words[code]?t(code):code.includes
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
 function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
-async function refresh({applyPreferences=false,recoveryReadback=null}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+ if(nutritionReadback&&!acceptRecoveryReadAccess(j,nutritionReadback.binding||previous))return 'access_lost';
+ if(nutritionReadback&&!FMZPanels.nutritionPlanConfirmed(nutritionReadback.binding,next,epoch,nutritionReadback.data))return false;
  if(recoveryReadback&&!acceptRecoveryReadAccess(j,recoveryReadback.binding||previous))return 'access_lost';
  if(recoveryReadback&&!FMZPanels.recoveryConfirmed(recoveryReadback.binding,next,epoch,recoveryReadback.data))return false;
  views=j.views;csrf=j.csrf;current=next;if(!previous&&current?.role==='trainer')tab='clients';const pref=current?.state.preferences;if(pref&&(applyPreferences||!previous||previous.actor!==current?.actor)){language=['nl','en','de'].indexOf(pref.language);$('#lang').value=String(language);document.documentElement.lang=pref.language;document.body.dataset.theme=pref.theme;$('#theme').value=pref.theme;}$('#login').hidden=true;$('#app').hidden=false;$('#logout').hidden=false;render();}
@@ -75,7 +77,10 @@ async function submitRequest(payload){
  const intakeBinding=intakeOperation&&payload.workspace===current?.workspace?FMZPanels.intakeBinding(current,epoch):null;
  const recoveryOperation=payload.request?.action==='recovery';
  const recoveryBinding=recoveryOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.recoveryBinding(current,payload.request.data?.id,epoch):null;
- try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;const refreshed=recoveryOperation?await refresh({recoveryReadback:{binding:recoveryBinding,data:payload.request.data}}):await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
+ const nutritionOperation=payload.request?.action==='edit'&&['nutrition_item','nutrition_portion'].includes(payload.request.data?.domain);
+ const nutritionBinding=nutritionOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.nutritionPlanBinding(current,payload.request.data?.value?.meal,payload.request.data?.value?.item,epoch):null;
+ try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;const refreshed=nutritionOperation?await refresh({nutritionReadback:{binding:nutritionBinding,data:payload.request.data}}):recoveryOperation?await refresh({recoveryReadback:{binding:recoveryBinding,data:payload.request.data}}):await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
+  if(nutritionOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZPanels.nutritionPlanConfirmed(nutritionBinding,current,epoch,payload.request.data);message(FMZPanels.nutritionPlanWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(payload.request?.action==='notice_seen'){const verified=FMZPanels.noticeConfirmed(noticeBinding,current,epoch);message(FMZPanels.noticeWords[verified?'confirmed':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(intakeOperation){const verified=FMZPanels.intakeConfirmed(intakeBinding,current,epoch,payload.request.data,payload.request.action);message(FMZPanels.intakeWords[verified?(payload.request.action==='intake'?'saved':'built'):'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(recoveryOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZPanels.recoveryConfirmed(recoveryBinding,current,epoch,payload.request.data);message(FMZPanels.recoveryWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
@@ -323,6 +328,39 @@ function openWorkoutFinish(trigger){
  };
  dialog.showModal();dialog.querySelector('#workout-finish-title').focus();return dialog;
 }
+function updateNutritionBounds(form){
+ const input=form?.querySelector('[name=grams]'),food=form?.querySelector('[name=food]');if(!input||!food||!form.isConnected)return;
+ const [meal,item]=form.dataset.portion.split(':').map(Number),b=FMZPanels.nutritionPlanBinding(current,meal,item,uiSessionEpoch()),choice=b?.choices.find(f=>f.id===food.value),status=form.querySelector('[data-nutrition-plan-bounds]'),w=k=>FMZPanels.nutritionPlanWords[k][language];
+ input.setCustomValidity(choice?'':w('unavailable'));
+ if(choice){for(const k of ['min','max','step'])input[k]=String(choice.bounds[k]);if(status)status.textContent=`${w('bounds')}: ${choice.bounds.min}–${choice.bounds.max} g · ${w('step')} ${choice.bounds.step} g`;}
+ else if(status)status.textContent=w('unavailable');
+}
+function openNutritionPlanReview(form){
+ const P=FMZPanels,view=current,epoch=uiSessionEpoch(),w=k=>P.nutritionPlanWords[k][language],input=form?.querySelector('[name=grams]'),select=form?.querySelector('[name=food]');
+ if(!form?.isConnected||!input||!views.includes(view)||busy||authInFlight||$('#nutrition-plan-review-dialog'))return;
+ const [meal,item]=form.dataset.portion.split(':').map(Number),binding=P.nutritionPlanBinding(view,meal,item,epoch),raw=input.value,food=select?.value||binding?.row.food,data=P.nutritionPlanInput(binding,food,raw);
+ if(!binding){message(w('unavailable'),true);return;}
+ if(!data||input.validity?.badInput){message(w('invalid'),true);input.focus();return;}
+ if(data.value.food===binding.row.food&&data.value.grams===binding.row.grams){message(w('unchanged'));input.focus();return;}
+ const edits=()=>navigationEdits().fields.filter(el=>el.form!==form),other=edits(),values=()=>JSON.stringify(other.map(el=>[el.value,el.checked])),otherRaw=values();
+ const dialog=document.createElement('dialog');dialog.id='nutrition-plan-review-dialog';dialog.setAttribute('aria-labelledby','nutrition-plan-review-title');dialog.innerHTML=P.nutritionPlanDialog(binding,data,language);$('#content').append(dialog);
+ if(other.length){const warning=document.createElement('section');warning.innerHTML=`<p>${w('otherEdits')} (${other.length})</p><label class="check"><input type="checkbox" data-nutrition-plan-discard> ${w('discard')}</label>`;dialog.querySelector('[data-nutrition-plan-feedback]').before(warning);}
+ const send=dialog.querySelector('[data-nutrition-plan-send]'),cancel=dialog.querySelector('[data-nutrition-plan-cancel]'),status=dialog.querySelector('[data-nutrition-plan-feedback]'),discard=other.length?dialog.querySelector('[data-nutrition-plan-discard]'):null;let inFlight=false;
+ if(discard){send.disabled=true;discard.onchange=()=>{send.disabled=!discard.checked||!!pendingRequest;};}
+ const valid=()=>dialog.isConnected&&form.isConnected&&current===view&&views.includes(view)&&input.value===raw&&(select?.value||binding.row.food)===food&&P.nutritionPlanCurrent(binding,current,uiSessionEpoch())&&other.every(el=>el.isConnected)&&values()===otherRaw&&edits().length===other.length&&edits().every((el,i)=>el===other[i]);
+ dialog.oncancel=e=>{if(inFlight)e.preventDefault();};dialog.onclose=()=>{dialog.remove();if(current===view&&epoch===uiSessionEpoch()&&input.isConnected)input.focus();};cancel.onclick=()=>{if(!inFlight)dialog.close();};
+ if(pendingRequest){send.disabled=true;status.textContent=w('pendingRequest');}
+ send.onclick=async()=>{
+  if(inFlight||busy||authInFlight||send.disabled||!dialog.isConnected||discard&&!discard.checked)return;
+  if(!valid()){send.disabled=true;status.textContent=w('changed');return;}
+  if(pendingRequest){send.disabled=true;status.textContent=w('pendingRequest');return;}
+  inFlight=true;send.disabled=true;cancel.disabled=true;status.textContent=w('sending');
+  try{await act('edit',data);}catch(_){ }
+  finally{inFlight=false;if(dialog.isConnected)cancel.disabled=false;}
+  if(!valid())return;status.textContent=w(pendingRequest?'pendingRequest':'unverified');
+ };
+ dialog.showModal();dialog.querySelector('#nutrition-plan-review-title').focus();return dialog;
+}
 function openRecoveryReview(form){
  const P=FMZPanels,view=current,epoch=uiSessionEpoch(),w=k=>P.recoveryWords[k][language],input=form?.querySelector('[name=value]');
  if(!form?.isConnected||!input||!views.includes(view)||busy||authInFlight||$('#recovery-review-dialog'))return;
@@ -407,7 +445,7 @@ $('#tabs').addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)retu
 $('#content').addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),v=Object.fromEntries(fd),s=current.state;if(f.hasAttribute('data-preferences'))return act('preferences',v);if(f.dataset.record){const r=s.records.find(x=>x.id===f.dataset.record),actual=r.kind==='training'?Object.fromEntries(['load','reps','rir','rpe'].map(k=>[k,v[k]===''?null:Number(v[k])])):{state:v.state,grams:v.state==='missing'?null:v.state==='not_eaten'?0:v.grams===''?null:Number(v.grams)};act('record',{id:r.id,version:r.revision,planVersion:r.planVersion,unit:r.unit,source:r.source,actual});}else if(f.dataset.recovery)openRecoveryReview(f);else if(f.hasAttribute('data-time'))act('edit',{domain:'time',value:v.at});else if(f.id==='intake-form')openIntakeReview(f,'intake');});
 $('#content').addEventListener('submit',e=>{const f=e.target,s=current.state,v=Object.fromEntries(new FormData(f)),p=s.review?.target||s.active;
 if(f.dataset.exercise){const [session,index]=f.dataset.exercise.split(':').map(Number),old=p.training.sessions[session].exercises[index];act('edit',{domain:'training_exercise',value:{session,index,exercise:v.exercise||old.exercise,sets:Number(v.sets),reps:Number(v.reps),rest:Number(v.rest),rir:v.rir===undefined?old.rir:v.rir===''?null:Number(v.rir),rpe:v.rpe===undefined?old.rpe:v.rpe===''?null:Number(v.rpe)}});}
-else if(f.dataset.portion){const [meal,item]=f.dataset.portion.split(':').map(Number),prior=p.nutrition.meals[meal].items[item];if(v.food){const option=prior.alternatives.find(x=>x.id===v.food);if(!option)return error(Error('food_source'));act('edit',{domain:'nutrition_item',value:{meal,item,food:option.id,foodVersion:option.version,grams:Number(v.grams)}});}else act('edit',{domain:'nutrition_portion',value:{meal,item,grams:Number(v.grams)}});}
+else if(f.dataset.portion)openNutritionPlanReview(f);
 else if(f.dataset.session!==undefined)act('edit',{domain:'training_session',value:{session:Number(f.dataset.session),day:v.day}});});
 function workspaceOptions(){$('#workspace').setAttribute('aria-label',t(current?.role==='trainer'?'clients':'workspace'));$('#workspace').disabled=views.length===0;$('#workspace').innerHTML=views.length?views.map(v=>`<option value="${esc(v.workspace)}" ${v===current?'selected':''}>${esc(FMZAccountCenter.workspaceLabel(v,language,t))}</option>`).join(''):`<option>${esc(t('noWorkspaces'))}</option>`;}
 
@@ -422,6 +460,7 @@ function updateClientDirectory(){
 }
 $('#content').addEventListener('input',e=>{if(e.target.id!=='client-search'||tab!=='clients')return;clientFilter.bind(current,uiSessionEpoch());clientFilter.edit({query:e.target.value});updateClientDirectory();});
 $('#content').addEventListener('change',e=>{if(e.target.id!=='client-phase'||tab!=='clients')return;clientFilter.bind(current,uiSessionEpoch());clientFilter.edit({stage:e.target.value});updateClientDirectory();});
+$('#content').addEventListener('change',e=>{const form=e.target.closest('form[data-portion]');if(form&&e.target.name==='food')updateNutritionBounds(form);});
 async function refreshClientDirectory(){
  if(tab!=='clients'||current?.role!=='trainer'||busy||authInFlight)return;
  const epoch=uiSessionEpoch();clientFilter.bind(current,epoch);clientFilter.status('loading');busy=true;updateClientDirectory();

@@ -59,7 +59,10 @@
         "composed_browser.cjs",
         "plan_effort_review.test.cjs",
         "plan_effort_fixture.test.cjs",
-        "plan_effort_browser.cjs"
+        "plan_effort_browser.cjs",
+        "nutrition_plan_review.test.cjs",
+        "nutrition_plan_fixture.test.cjs",
+        "nutrition_plan_review_browser.cjs"
       ],
       "depends": [
         "auth"
@@ -93,6 +96,26 @@
         "implemented": "separate source RIR/RPE visible in active/proposed/historical plan; existing Route B edit/confirm/apply/restore preview",
         "report": "docs/PRODUCT_PLAN_EFFORT_REVIEW_20261203.md",
         "real_stack": "INTEGRATION_PENDING"
+      },
+      "nutrition_candidate": {
+        "status": "LOCAL_SYNTHETIC_UI_PASS_REAL_STACK_PENDING",
+        "implemented": "Explicit existing-catalogue food/portion review; active and pending plans distinguished; unchanged records until separate confirm/apply; original-version restore.",
+        "contract_report": "docs/PRODUCT_NUTRITION_REVIEW_CASES_20261203.md",
+        "integration_gap": "docs/PRODUCT_NUTRITION_INTEGRATION_GAP_20261203.md",
+        "real_stack": "INTEGRATION_PENDING",
+        "budget": "UNMEASURED; no extra dispatch authorized",
+        "server_rules": "Existing frozen17/18 validators unchanged; UI readback is not proof of live source authority",
+        "report": "docs/PRODUCT_NUTRITION_MAIN_REVIEW_20261203.md",
+        "local_evidence": {
+          "pure_selection": 695,
+          "nutrition_browser": 509,
+          "recovery_browser": 337,
+          "shared_route_notifications_browser": 348,
+          "inventory": 63,
+          "actual_pg_auth": false,
+          "browser_scope": "synthetic_HTTP_Auth_process_memory; no durable DB claim",
+          "counts_not_a_feature_completion_percentage": true
+        }
       }
     },
     {
