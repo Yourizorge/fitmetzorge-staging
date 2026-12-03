@@ -400,7 +400,7 @@ class DomainScheduleTests(unittest.TestCase):
         states={name:domain('initial',route=name) if name in ('A','B') else
                 domain('registration_initial',scenario='normal' if name.endswith('A') else 'no_trainer') for name in B.MOUNTS}
         import outbox
-        receipts={};old={};backend=B.LocalBackend({},None)
+        receipts={};old={};backend=B.LocalBackend({},None);nutrition_baseline=None
         notices={name:[] for name in B.MOUNTS}
         now=datetime.datetime(2026,12,3,tzinfo=datetime.timezone.utc)
         expires=now+datetime.timedelta(minutes=10)
@@ -408,9 +408,12 @@ class DomainScheduleTests(unittest.TestCase):
             if s.kind!='action':continue
             with self.subTest(step=s.id):
                 state=states[s.mount];historical=s.mount not in ('A','B')
+                if s.id=='B_nutrition_item':
+                    from selected_nutrition_contract import capture
+                    nutrition_baseline=capture(state)
                 view={'state':domain('workout12_view' if s.slice=='workout12' else 'registration_view',state=state) if historical else domain('view',state=state)}
                 request={'action':s.action,'data':B.notice_data(s.data,notices[s.mount],s.mount)
-                         if s.action=='notice_seen' else B.data_for(s.data,view)};version=state['revision'];key=s.id
+                         if s.action=='notice_seen' else B.data_for(s.data,view,nutrition_baseline)};version=state['revision'];key=s.id
                 if s.repeat:
                     prior=old[s.repeat];version=prior['version']
                     if s.outcome!='stale':key=s.repeat
@@ -444,7 +447,12 @@ class DomainScheduleTests(unittest.TestCase):
                     code='release_slice_denied' if isinstance(error,SelectionDenied) else str(error)
                     self.assertIn(s.outcome,('denied','stale','injected'))
                     self.assertEqual(code,R.denial_code(s))
-        for route in ('A','B'):self.assertEqual(states[route]['active']['version'],4)
+                finally:
+                    from selected_nutrition_contract import relevant, check
+                    if relevant(s):check(s,state,states[s.mount],nutrition_baseline,request)
+        self.assertEqual(states['A']['active']['version'],4)
+        self.assertEqual(states['B']['active']['version'],nutrition_baseline['active']['version']+2)
+        self.assertEqual(states['B']['active']['nutrition'],nutrition_baseline['active']['nutrition'])
         for name in B.MOUNTS:
             if name not in ('A','B'):
                 self.assertEqual(len(states[name]['records']),2)

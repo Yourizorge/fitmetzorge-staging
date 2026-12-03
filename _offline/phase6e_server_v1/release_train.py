@@ -87,6 +87,7 @@ TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py'
            'selected_integration_browser.cjs', 'test_selected_integration_runner.py',
            'test_selected_integration_backend.py',
            'selected_notice_contract.py', 'test_selected_notices.py',
+           'selected_nutrition_contract.py', 'test_selected_nutrition.py',
            'selected_security.py', 'test_selected_security.py',
            'selected_security_witness.py', 'test_selected_security_witness.py')
 # Dynamic original-byte reader imports are fixed and bound explicitly; the

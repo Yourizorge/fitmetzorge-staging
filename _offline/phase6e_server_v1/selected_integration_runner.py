@@ -57,6 +57,8 @@ def denial_code(step):
     if step.outcome=='stale':return 'version_conflict'
     if step.kind=='read' and step.outcome=='denied':return 'workspace_denied'
     name=step.id
+    if name=='B_nutrition_wrong_version':return 'food_source'
+    if name=='B_nutrition_item_altered':return 'duplicate_conflict'
     if name.endswith(('_notice_missing','_notice_closed')):return 'notice_unavailable'
     if name.endswith('_notice_trainer'):return 'release_slice_denied' if step.mount=='A' else 'workspace_denied'
     if name.endswith(('_wrong_approver','_no_trainer','_no_start','_no_finish')) or '_21_' in name:return 'release_slice_denied'
@@ -152,10 +154,25 @@ def steps():
     result += [Step('cross_member', 'I5', 'read', 'A', 'b', outcome='denied'),
         Step('cross_trainer', 'I5', 'read', 'B', 'trainer', outcome='denied'),
         Step('control_denied', 'I5', 'read', 'A', 'outsider', outcome='denied'),
-        Step('B_compare', 'I3', 'action', slice='signals13_14', action='compare_window', data='comparison'),
-        Step('B_missing', 'I5', 'action', slice='signals13_14', action='compare_window', data='incomplete_comparison', outcome='denied'),
+        Step('B_nutrition_item', 'I3', 'action', slice='plans16_17', action='edit', data='nutrition_item'),
+        Step('B_nutrition_item_replay', 'I5', 'action', slice='plans16_17', action='edit', data='nutrition_item', repeat='B_nutrition_item', outcome='replay'),
+        Step('B_nutrition_item_altered', 'I5', 'action', slice='plans16_17', action='edit', data='nutrition_altered', repeat='B_nutrition_item', outcome='denied'),
+        Step('B_nutrition_item_stale', 'I5', 'action', slice='plans16_17', action='edit', data='nutrition_item', repeat='B_nutrition_item', outcome='stale'),
+        Step('B_nutrition_wrong_version', 'I5', 'action', slice='plans16_17', action='edit', data='nutrition_wrong_version', outcome='denied'),
+        Step('B_nutrition_confirm', 'I3', 'action', action='confirm'),
         Step('B_nutrition', 'I3', 'action', slice='plans16_17', action='edit', data='nutrition'),
         Step('B_invalidated', 'I5', 'action', action='apply', outcome='denied'),
+        Step('B_nutrition_confirm2', 'I3', 'action', action='confirm'),
+        *[Step('B_nutrition_fault_'+fault, 'I5', 'action', action='apply', outcome='injected', fault=fault)
+          for fault in ('after_head', 'after_revision', 'after_receipt', 'after_outbox')],
+        Step('B_nutrition_apply', 'I3', 'action', action='apply'),
+        Step('B_nutrition_apply_replay', 'I5', 'action', action='apply', repeat='B_nutrition_apply', outcome='replay'),
+        Step('B_nutrition_restore', 'I3', 'action', action='restore', data='nutrition_restore'),
+        Step('B_nutrition_restore_unconfirmed', 'I5', 'action', action='apply', outcome='denied'),
+        Step('B_nutrition_restore_confirm', 'I3', 'action', action='confirm'),
+        Step('B_nutrition_restore_apply', 'I3', 'action', action='apply'),
+        Step('B_compare', 'I3', 'action', slice='signals13_14', action='compare_window', data='comparison'),
+        Step('B_missing', 'I5', 'action', slice='signals13_14', action='compare_window', data='incomplete_comparison', outcome='denied'),
         Step('B_intake', 'I3', 'action', slice='intake15', action='intake', data='intake'),
         Step('B_build', 'I3', 'action', slice='intake15', action='build'),
         Step('B_health', 'I5', 'action', slice='signals13_14', action='health', data='health'),
@@ -175,6 +192,7 @@ def source_manifest(root):
     names = ('selected_integration_runner.py', 'selected_integration_backend.py',
         'test_selected_integration_runner.py', 'test_selected_integration_backend.py',
         'selected_notice_contract.py', 'test_selected_notices.py',
+        'selected_nutrition_contract.py', 'test_selected_nutrition.py',
         'server.py', 'store.py', 'protocol.py',
         'registration_store.py', 'composed_store.py', 'release_selection.py',
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
@@ -188,11 +206,13 @@ def source_manifest(root):
 
 def plan(root):
     from selected_notice_contract import register
+    from selected_nutrition_contract import register as nutrition_register
     manifest = source_manifest(pathlib.Path(root))
     return {'status': 'PREPARED_NOT_EXECUTED', 'READY': False, 'full_day21': False,
         'sources': manifest, 'source_sha256': sha(manifest),
         'steps': [asdict(s) for s in steps()], 'slices': list(SLICES),
         'notice_cost_register':register(steps()),
+        'nutrition_contract':nutrition_register(steps()),
         'gates': list(REQUIRED_GATES), 'bootstrap': 'NOT_CALLED; admitted ctx required',
         'unknown_internal_sql_is_zero': False, 'new_execution_authorization': False,
         'budget': 'Each step needs a proven positive bound plus suffix cleanup/closure reserves; no default grant',

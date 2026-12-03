@@ -94,3 +94,7 @@ ongewijzigd:
 Dit zijn review-snapshotbindingen, geen claim over een later samengestelde of
 uitgevoerde kandidaat. Er is bij het vastleggen van deze notitie geen test rerun
 of nieuwe uitvoeringsreceipt gemaakt.
+
+## Latere voorbereiding
+
+De bovenstaande read-only bronreview blijft historisch behouden. De daarna gebouwde 173-stappenreeks met 19 voedingsstappen en haar lokale contracttests staan in [de integratievoorbereiding](PRODUCT_NUTRITION_INTEGRATION_PREPARATION_20261203.md). Dit sluit de adaptervoorbereiding, niet de echte PG/Auth-, kosten- of WAL-bewijspoorten.

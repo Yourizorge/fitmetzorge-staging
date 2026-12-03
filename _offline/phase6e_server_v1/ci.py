@@ -33,6 +33,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'selected_integration_runner.py','selected_integration_backend.py','selected_integration_browser.cjs','test_selected_integration_runner.py',
      'test_selected_integration_backend.py',
      'selected_notice_contract.py','test_selected_notices.py',
+     'selected_nutrition_contract.py','test_selected_nutrition.py',
      'selected_security.py','test_selected_security.py','selected_security_witness.py','test_selected_security_witness.py',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
@@ -244,6 +245,7 @@ class Gate(previous.Gate):
         self.command('selected-integration-orchestration',[sys.executable,'-B',str(folder/'test_selected_integration_runner.py')])
         self.command('selected-backend-failure-regression',[sys.executable,'-B',str(folder/'test_selected_integration_backend.py')])
         self.command('selected-notice-regression',[sys.executable,'-B',str(folder/'test_selected_notices.py')])
+        self.command('selected-nutrition-regression',[sys.executable,'-B',str(folder/'test_selected_nutrition.py')])
         self.command('selected-security-orchestration',[sys.executable,'-B',str(folder/'test_selected_security.py')])
         self.command('selected-original-witness-replay',[sys.executable,'-B',str(folder/'test_selected_security_witness.py')])
         self.command('intake-and-presentation-regression',['node','--test',str(folder/'intake_journey.test.cjs'),str(folder/'presentation_session.test.cjs'),str(folder/'preview_lazy.test.cjs')])

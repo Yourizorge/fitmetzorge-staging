@@ -115,7 +115,11 @@
           "actual_pg_auth": false,
           "browser_scope": "synthetic_HTTP_Auth_process_memory; no durable DB claim",
           "counts_not_a_feature_completion_percentage": true
-        }
+        },
+        "integration_preparation": "docs/PRODUCT_NUTRITION_INTEGRATION_PREPARATION_20261203.md",
+        "prepared_nutrition_steps": 19,
+        "prepared_total_steps": 173,
+        "integration_execution_authorized": false
       }
     },
     {
@@ -985,12 +989,13 @@
     "source_ci": "CURRENT_COMPOSITION_NOT_EXECUTED_ON_PG17_GOTRUE",
     "historical_source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
     "current_work_register": "docs/PHASE6E_STAGING_COMPLETION_20261202.md",
-    "selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "selected_integration": "173_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 19_NUTRITION_AND_14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "preview_scope": "SYNTHETIC_HTTP_AUTH_AND_PROCESS_MEMORY; BROWSER_DRAFT_STORAGE_IS_NOT_SERVER_PERSISTENCE",
     "historical_implementation_preserved": true,
     "hosted_admitted": false,
     "owner_accepted": false,
-    "full_day21": false
+    "full_day21": false,
+    "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED"
   },
   "implementation_evidence_scope": "Feature state/built and historical local_ci statuses retain their original implementation evidence. Current app-CI fields refer only to CI40354972820 at commit 06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4 and current_source_binding's exact candidate/archive. They do not establish current or later HEAD PASS, full-chain PASS, hosted admission or owner acceptance.",
   "current_ci_receipt": "_offline/phase6e_server_v1/receipts/ci-40354972820/result.json"
