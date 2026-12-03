@@ -9,8 +9,8 @@ import json
 import pathlib
 
 PINS={
- '_offline/phase6e_server_v1/domain.cjs':'cc9647a2beab3fdf8c0fa9e25746a70e93ee2a4f91f8d56930d1c183d08ddd11',
- '_offline/phase6e_server_v1/worker.cjs':'377cb2032b92c0df7f1f67cc72bca2b8612c2904ca38fa2f3a88a59d39a2928c',
+ '_offline/phase6e_server_v1/domain.cjs':'903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a',
+ '_offline/phase6e_server_v1/worker.cjs':'e5bdf7c5a0f90ab752e47ba9693aac4de33fb1d87c476b2f1f18709805d13f32',
  'recovery-checkin-demo/model.js':'7a6d700ec1c91727d9666f5a8f3795b4b07dfba7bcf07199311868d3b93f0505',
 }
 NAMES=('missing_record','missing','complete','replay','again','correct','corrected','restore_record','restored')

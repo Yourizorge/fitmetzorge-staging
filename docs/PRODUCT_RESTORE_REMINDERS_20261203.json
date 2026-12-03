@@ -1,0 +1,263 @@
+{
+  "format": "product-restore-reminders-local-v1",
+  "base_product_commit": "aff61578d6b88a1067d43f5bce9e828a6e7a3f64",
+  "status": "LOCAL_SYNTHETIC_PASS_INTEGRATION_PENDING",
+  "READY": false,
+  "owner_product_direction": "ACCEPTED_20261203",
+  "implementation_owner_accepted": false,
+  "actual_current_app_pg_auth": false,
+  "hosted": false,
+  "full_day21": false,
+  "tests": {
+    "node_group1": {
+      "status": "PASS",
+      "checks": 968,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-ui-final-split1/receipt.json",
+      "receipt_sha256": "423d2ed1a0090f2c9bcc48338265bda3f5d770b56dbf35236a0d7012f40a4c14",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 63.438
+    },
+    "node_group2": {
+      "status": "PASS",
+      "checks": 562,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-ui-final-split2/receipt.json",
+      "receipt_sha256": "a33aa7208198e8370cdd8a5f25109802dd78aa3653e280284ae8bbd6889c21c6",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 12.016
+    },
+    "contracts": {
+      "status": "PASS",
+      "checks": 293,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-contracts-final-r1/receipt.json",
+      "receipt_sha256": "a642e513e861fe14efd4eec51da1c5e1fd9b997a3c31ff52a0b9af65e97e8097",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 141.172
+    },
+    "inventory": {
+      "status": "PASS",
+      "checks": 83,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-inventory-final-r2/receipt.json",
+      "receipt_sha256": "8ab96c69ee4c7d78e748ab95a99363de904e1575a85f5c7df6088e082221abf5",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 44.375
+    },
+    "default_off": {
+      "status": "PASS",
+      "checks": 12,
+      "receipt_path": "supabase/.temp/reminder-admission-20261203/tests-r1.json",
+      "receipt_sha256": "ec72c64825749308246dd65062baa2d4ddcdab36a19daae292723177b187c7ed",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 1.7190000000409782
+    },
+    "reminder_browser": {
+      "status": "PASS",
+      "checks": 378,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-browser-final-r2/receipt.json",
+      "receipt_sha256": "300d8da5c4984ee23f2315a1f7f67a8620c0a8131b79a843c43c5fbf129f3066",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 113.828,
+      "cases": [
+        {
+          "language": "0",
+          "theme": "light",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "0",
+          "theme": "dark",
+          "width": 1440,
+          "status": "PASS"
+        },
+        {
+          "language": "1",
+          "theme": "light",
+          "width": 1440,
+          "status": "PASS"
+        },
+        {
+          "language": "1",
+          "theme": "dark",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "2",
+          "theme": "light",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "2",
+          "theme": "dark",
+          "width": 1440,
+          "status": "PASS"
+        }
+      ],
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "own_preview_stopped": true
+    },
+    "restore_browser": {
+      "status": "PASS",
+      "checks": 504,
+      "receipt_path": "supabase/.temp/product-continuation-20261203/restore-browser-final-r2/receipt.json",
+      "receipt_sha256": "e6f8189846dfc999bce02a095bca1d0a0be1c0e8a49c80b5f5abe62e46d012f3",
+      "sources_unchanged": true,
+      "actual_pg_auth": false,
+      "seconds": 62.109,
+      "cases": [
+        {
+          "language": "0",
+          "theme": "light",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "0",
+          "theme": "dark",
+          "width": 1440,
+          "status": "PASS"
+        },
+        {
+          "language": "1",
+          "theme": "light",
+          "width": 1440,
+          "status": "PASS"
+        },
+        {
+          "language": "1",
+          "theme": "dark",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "2",
+          "theme": "light",
+          "width": 375,
+          "status": "PASS"
+        },
+        {
+          "language": "2",
+          "theme": "dark",
+          "width": 1440,
+          "status": "PASS"
+        }
+      ],
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "own_preview_stopped": true
+    }
+  },
+  "nonoverlapping_node_total": 1530,
+  "no_sum_of_overlapping_tests": true,
+  "compatibility": {
+    "receipt_sha256": "cd1d655a35972ada7950db89d59d31bd8b0341eb503666e3bdf77212b19ad0c0",
+    "status": "EXACT_REVERSIBLE_SOURCE_PROJECTION_PASS",
+    "baseline_commit": "aff61578d6b88a1067d43f5bce9e828a6e7a3f64",
+    "files": {
+      "domain.cjs": {
+        "current_sha256": "903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a",
+        "entire_baseline_exact_bytes": true,
+        "eol_normalization": false,
+        "exact_delta_count": 6,
+        "git_baseline_sha256": "cc9647a2beab3fdf8c0fa9e25746a70e93ee2a4f91f8d56930d1c183d08ddd11",
+        "old_branch_mutation_rejected": true,
+        "partial_delta_rejected": true,
+        "projected_sha256": "cc9647a2beab3fdf8c0fa9e25746a70e93ee2a4f91f8d56930d1c183d08ddd11",
+        "projection_reversible_exact_bytes": true
+      },
+      "worker.cjs": {
+        "current_sha256": "e5bdf7c5a0f90ab752e47ba9693aac4de33fb1d87c476b2f1f18709805d13f32",
+        "entire_baseline_exact_bytes": true,
+        "eol_normalization": false,
+        "exact_delta_count": 1,
+        "git_baseline_sha256": "377cb2032b92c0df7f1f67cc72bca2b8612c2904ca38fa2f3a88a59d39a2928c",
+        "old_branch_mutation_rejected": true,
+        "partial_delta_rejected": true,
+        "projected_sha256": "377cb2032b92c0df7f1f67cc72bca2b8612c2904ca38fa2f3a88a59d39a2928c",
+        "projection_reversible_exact_bytes": true
+      }
+    },
+    "not_execution_or_cost_proof": true
+  },
+  "preservation": {
+    "receipt_path": "supabase/.temp/product-continuation-20261203/reminder-preservation-before-commit.json",
+    "receipt_sha256": "cc04977aad30124e4c887019cae51fe977099732cb8dd352fb8d4bbc59b61f72",
+    "assets_each_worktree": 152,
+    "five_original_changes_preserved": true,
+    "historical_receipts_preserved": 40
+  },
+  "sources_sha256": {
+    "_offline/phase6e_server_v1/checkin_time_review.test.cjs": "490673fa8ba135e822e4c277a2ebd5854c61326060a6f7d06828965e415e068d",
+    "_offline/phase6e_server_v1/ci.py": "54c8245ec20647884030339032c28787f50ecf11fa22cf81546967b1af247cea",
+    "_offline/phase6e_server_v1/domain.cjs": "903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a",
+    "_offline/phase6e_server_v1/meal_moment_preview.cjs": "46a58c59e3519e9456b0db85bd134945e30b76b95f13a2529aa1bde42b280fcc",
+    "_offline/phase6e_server_v1/presentation_session.test.cjs": "04c94d812d65d810bc381a7c40afa34013c5489a57e510ccd419fd29e07d3b0b",
+    "_offline/phase6e_server_v1/release_train.py": "016f30b09d2855c7010b3631372493c5a29471b1c634623bb0bdb6d64a77142f",
+    "_offline/phase6e_server_v1/reminder_adapter.cjs": "46b96787f1e815dfc7362dc593bd828fefc1f131b6b08afaf99fb2cb9a4197e0",
+    "_offline/phase6e_server_v1/reminder_browser.cjs": "fe7993f5e4c72c556f0c42093e7a0d4103f4e1d0ac267d93e62f5c97f922b8b0",
+    "_offline/phase6e_server_v1/reminder_fixture.cjs": "b1b059d30ca7fdc99097e7f46cb3be4eb9baa8ce894e38b87489b048173acd3b",
+    "_offline/phase6e_server_v1/reminder_fixture.test.cjs": "f47bc51a3842360dc2104fca4c8b60ac9cc010ef758aacb2aa8f3f03915be886",
+    "_offline/phase6e_server_v1/reminder_fixture_http.test.cjs": "9534c8b72a97fcc97a3e1042184eb1398e96d4aa4a92d8f0c855ec441d54c870",
+    "_offline/phase6e_server_v1/reminder_policy.cjs": "7de750b1bd536471a48dba6fa510ae2913f2c3c806c664a45d760c0af616819b",
+    "_offline/phase6e_server_v1/reminder_policy.test.cjs": "a0f8dcbe4b5738caa431c3ea3b2e51e41066bc0b19ff30c008905711874e6d2c",
+    "_offline/phase6e_server_v1/reminder_projection.js": "261fbf4f3bcb3774e94d2aa584bf6ed8551129193fbc909e124c83a471f7024d",
+    "_offline/phase6e_server_v1/reminder_projection.test.cjs": "1b0c294ade8dd6c62673fd09a482d7b98f602fdf4cc7d542bcc20e363552400b",
+    "_offline/phase6e_server_v1/reminder_review.js": "bd7e5682916fa25f84d83bfa0ec2eac9eb0383ed49b140ad9aec699ab2f846c4",
+    "_offline/phase6e_server_v1/reminder_review.test.cjs": "4339d1dc09c9549fff14f7eff697fec40e9fc0235d9fb32410fe9fa0e918a4e8",
+    "_offline/phase6e_server_v1/reminder_ui.js": "eba89128ea9a22b9c9943946b278747eb132a38b5e785ac79f97d36632730bb6",
+    "_offline/phase6e_server_v1/reminder_ui.test.cjs": "27aa92efa691300e87f9a99e035f40f807f0363c4db70f886db07e87f4725d0a",
+    "_offline/phase6e_server_v1/restore_browser.cjs": "a52fc7fb92b505d35ac3191ca2ddec63b7531249bb4cdd00ee7912dd834a747a",
+    "_offline/phase6e_server_v1/restore_review.js": "18938a83693e0c58d0c261d60b24f4cca783d85a3f2ddbd2e58ed05ebb1ec3e5",
+    "_offline/phase6e_server_v1/restore_review.test.cjs": "277fbe3fe88bcb51656891e863c63e4f3ed05816df207dcc9dfd97a64b4ab825",
+    "_offline/phase6e_server_v1/restore_ui.js": "cfa8c8a52d0f5f110a3cde9c6f8979caacd438625099975fd953c9dc62e63596",
+    "_offline/phase6e_server_v1/selected_checkin_contract.py": "76e59b1f363b1dfd58ebcbec1aa67c643acbf25dead44116333bedddbca81def",
+    "_offline/phase6e_server_v1/selected_nutrition_negative_contract.py": "e79cb384f910d41dafe837463ff02b6794ba55163ca9609df344290af0d81328",
+    "_offline/phase6e_server_v1/server.py": "ab7de6abf3be592a2cc88bcd8dd4a0d3f02d21a5a1160df2102563ab3f4f7021",
+    "_offline/phase6e_server_v1/store.py": "ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7",
+    "_offline/phase6e_server_v1/test_reminder_admission.py": "5ea3668f406419ec0822086d990afddf7c49066a002957445c3a8133539efd7e",
+    "_offline/phase6e_server_v1/trainer_directory_preview.cjs": "9ecfda587bafa9d57f9a0e9247745a00d830bbf8d75c2307a0574638f8f39d62",
+    "_offline/phase6e_server_v1/training_edit_review.test.cjs": "40d459a5517242a80572381a5fb2ebcbec0a87f3d9b2c1b0856ad430b76cc7fa",
+    "_offline/phase6e_server_v1/ui.html": "c780fa217e42c85dfb62a2130cf3c359dc67e6358b536ec7bbe92398752b9f82",
+    "_offline/phase6e_server_v1/ui.js": "b923dc46ea009db53162bce83ebabe8c09bd89e2444eefa5e9bb18b3ddd0f746",
+    "_offline/phase6e_server_v1/work_register.json": "c873772f0698ca3c148f10568320362157a50d596fc37d7c87f1fa23b73642d6",
+    "_offline/phase6e_server_v1/workday_release.py": "790ec8635970ff48bd869f987484a084db60893eebe9c35fdf7bd7c126b37d07",
+    "_offline/phase6e_server_v1/worker.cjs": "e5bdf7c5a0f90ab752e47ba9693aac4de33fb1d87c476b2f1f18709805d13f32",
+    "docs/OWNER_DECISIONS_20261203.md": "b273202395eb5a9ad44168eccb7ac0856d58f2bcf19216fd3b7e88bd73a03940",
+    "docs/PRODUCT_REMINDER_UI_20261203.md": "d3e20062b3a7a77df78fb849f295aee3c2f261fb5309ab0e51fd7591cb5014a3",
+    "docs/PRODUCT_RESTORE_REMINDERS_20261203.md": "e4c721408d7452ea6171675c1dbcbc0d347874162fca449a74baebd374a0b760"
+  },
+  "historical_nonpass": [
+    "reminder-ui-final-r1:9 failures retained",
+    "reminder-ui-final-r3:10 old harness/presentation expectations fail; retained",
+    "reminder-ui-final-r4:120-second deadline; incomplete",
+    "reminder-inventory-agent2-20261203/r1:83 tests pass but source changed; not final admission"
+  ],
+  "private_probe": {
+    "run": 47133974075,
+    "source_commit": "e246deb82ae1234d7d35cd750980afa6cd97dec6",
+    "report_commit": "c3c270b19f5d8d4b0bf34b4b7e81616f1ae06018",
+    "status": "OBSERVATIONS_ONLY",
+    "attempt_consumed": true,
+    "workflow_disabled": true,
+    "current_app_not_executed": true,
+    "additional_47_cost_posts_fully_closed": 0
+  },
+  "limits": {
+    "product_pg_auth_integration": "NOT_EXECUTED",
+    "full_internal_sql": "UNVERIFIED",
+    "full_wal": "UNVERIFIED",
+    "remaining_hosted_budget": 2349,
+    "new_dispatch_authorized": false,
+    "reminders_server_default": false,
+    "paid_cost_eur": 0,
+    "external_ai_calls": 0,
+    "real_member_ai": false,
+    "production_touched": false
+  }
+}

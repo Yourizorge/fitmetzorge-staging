@@ -31,7 +31,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'nutrition_plan_review.test.cjs','nutrition_plan_fixture.test.cjs','nutrition_plan_review_browser.cjs',
      'checkin_complete.test.cjs','checkin_complete_fixture.test.cjs','checkin_complete_browser.cjs',
      'preferences_review.test.cjs','preferences_fixture.test.cjs','preferences_review_browser.cjs',
-     'candidate_assets.cjs','progress_view.js','progress_view.test.cjs','progress_view_browser.cjs','training_edit_review.js','training_edit_ui.js','training_edit_review.test.cjs','training_edit_ui.test.cjs','training_edit_browser.cjs',
+     'candidate_assets.cjs','progress_view.js','progress_view.test.cjs','progress_view_browser.cjs','training_edit_review.js','training_edit_ui.js','restore_review.js','restore_ui.js','restore_review.test.cjs','restore_browser.cjs','reminder_policy.cjs','reminder_adapter.cjs','reminder_fixture.cjs','reminder_ui.js','reminder_projection.js','reminder_review.js','reminder_policy.test.cjs','reminder_fixture.test.cjs','reminder_ui.test.cjs','reminder_projection.test.cjs','reminder_fixture_http.test.cjs','reminder_review.test.cjs','reminder_browser.cjs','training_edit_review.test.cjs','training_edit_ui.test.cjs','training_edit_browser.cjs',
      'checkin_time_review.test.cjs','checkin_time_fixture.test.cjs','checkin_time_review_browser.cjs','progress_fixture_http.test.cjs',
      'preview_lazy.test.cjs',
      'selected_integration_runner.py','selected_integration_backend.py','selected_integration_browser.cjs','test_selected_integration_runner.py',
@@ -39,7 +39,7 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'selected_notice_contract.py','test_selected_notices.py',
      'selected_nutrition_contract.py','test_selected_nutrition.py',
      'selected_nutrition_negative_contract.py','test_selected_nutrition_negative.py',
-     'selected_checkin_contract.py','test_selected_checkin.py',
+     'selected_checkin_contract.py','test_selected_checkin.py','test_reminder_admission.py',
      'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
      'native_observation.py','test_native_observation.py',
      'selected_security.py','test_selected_security.py','selected_security_witness.py','test_selected_security_witness.py',
@@ -267,6 +267,9 @@ class Gate(previous.Gate):
         self.command('nutrition-plan-review-regression',['node','--test',str(folder/'nutrition_plan_review.test.cjs'),str(folder/'nutrition_plan_fixture.test.cjs')])
         self.command('checkin-time-review-regression',['node','--test',str(folder/'checkin_time_review.test.cjs'),str(folder/'checkin_time_fixture.test.cjs')])
         self.command('preferences-review-regression',['node','--test',str(folder/'preferences_review.test.cjs'),str(folder/'preferences_fixture.test.cjs')])
+        self.command('restore-review-regression',['node','--test',str(folder/'restore_review.test.cjs')])
+        self.command('reminder-admission-regression',[sys.executable,'-B',str(folder/'test_reminder_admission.py')])
+        self.command('reminder-regression',['node','--test',*[str(folder/name) for name in ('reminder_policy.test.cjs','reminder_fixture.test.cjs','reminder_fixture_http.test.cjs','reminder_ui.test.cjs','reminder_projection.test.cjs','reminder_review.test.cjs')]])
         self.command('training-edit-regression',['node','--test',str(folder/'training_edit_review.test.cjs'),str(folder/'training_edit_ui.test.cjs')])
         self.command('progress-view-regression',['node','--test',str(folder/'progress_view.test.cjs'),str(folder/'progress_fixture_http.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])

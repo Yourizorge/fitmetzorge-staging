@@ -81,8 +81,10 @@ class LocalAuth:
 
 
 class Store:
-    def __init__(self,dsn,auth,enabled=False,observer=None,full_day21=False,*,lifecycle_observer=None):
+    def __init__(self,dsn,auth,enabled=False,observer=None,full_day21=False,*,lifecycle_observer=None,reminders_enabled=False):
         if enabled is not True:raise Denied('feature_disabled')
+        if type(reminders_enabled) is not bool:raise Denied('reminder_configuration')
+        self.reminders_enabled=reminders_enabled
         settings=conninfo_to_dict(dsn)
         if settings.get('host') not in ('127.0.0.1','localhost') or settings.get('sslmode')!='verify-full':
             raise Denied('local_database_boundary')
@@ -129,10 +131,13 @@ class Store:
                     'capabilities':{'full_day21':self.full_day21},
                     'access':domain('access',source=state.get('accessSource'),now=int(row['server_now'].timestamp()*1000)) if role=='member' else None,
                     'notices':[outbox.visible(e,row['server_now']) for e in events],
-                    'planning':planning.from_state(state) if role=='member' else None}
+                    'planning':planning.from_state(state) if role=='member' else None,
+                    'reminders':domain('reminders',state=state) if role=='member' and self.reminders_enabled else None}
     def execute(self,workspace,token,request_id,expected,request,fault=None):
         if type(request) is not dict or set(request)!={'action','data'} or type(request['action']) is not str or type(request['data']) is not dict:
             raise Denied('payload')
+        if request['action'] in ('reminder_preferences','reminder_seen') and not self.reminders_enabled:
+            raise Denied('reminders_disabled')
         if not self.full_day21 and isinstance(request,dict) and request.get('action') in ('record','finish_workout','finish_day'):
             raise Denied('full_day21_disabled')
         identifier(workspace);identifier(request_id);claims=self.auth.verify(token)

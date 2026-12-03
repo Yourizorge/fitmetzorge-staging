@@ -32,7 +32,7 @@ test('frozen rules, catalog, safety registry and domain pins unchanged',()=>{
   '../../training-rules-demo/catalog.js':'450c25900acb8fe7594e2d02ace169d46f527065a73a4b50777d85540b633ee3',
   '../../independent-intake-demo/data.js':'c757bfffde8d88644c5dd9730028cda86acb8edcba3b9bc9ae8db63e8fb2f9bc',
   '../../coach-review-demo/catalog.js':'e5c30f57e88edcb3b4e8205dbfd8b90ca0397e2bb9117fc4db348bbc1fe83479',
-  './domain.cjs':'cc9647a2beab3fdf8c0fa9e25746a70e93ee2a4f91f8d56930d1c183d08ddd11'};
+  './domain.cjs':'903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a'};
  for(const [p,hash]of Object.entries(pins))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,p))).digest('hex'),hash);
 });
 for(const select of [exercise,session])test(select.domain+' accepted existing domain target, no active-plan apply',async()=>{

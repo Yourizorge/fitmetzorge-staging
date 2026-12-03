@@ -7,6 +7,8 @@ const P=require('../../combined-plan-demo/model.js');
 const R=require('../../recovery-checkin-demo/model.js');
 const W=require('./windows.cjs');
 const UI=require('./presentation.cjs');
+let reminderAdapter;
+const reminderApi=()=>reminderAdapter||(reminderAdapter=require('./reminder_adapter.cjs'));
 const clone=structuredClone;
 const fail=code=>{throw new Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&
@@ -18,7 +20,7 @@ const hash=x=>crypto.createHash('sha256').update(canonical(x)).digest('hex');
 const equal=(a,b)=>hash(a)===hash(b);
 const physical=p=>({training:p.training,nutrition:p.nutrition});
 const allowed=new Set(['intake','build','record','finish_workout','finish_day','recovery',
- 'complete','edit','confirm','approve','apply','reject','block','restore','health','revoke','compare_window','preferences']);
+ 'complete','edit','confirm','approve','apply','reject','block','restore','health','revoke','compare_window','preferences','reminder_preferences','reminder_seen']);
 
 function initial(route){
  const source=C.base(route),s=C.create(source).view();
@@ -88,10 +90,15 @@ function transition(input,request,role){
   typeof request.data!=='object'||Array.isArray(request.data))fail('payload');
  const {action,data}=request,s=clone(input),trainer=['approve','block'].includes(action);
  if(role!==(trainer?'trainer':'member')||trainer&&s.route!=='A')fail('actor');
- if(!['intake','record','finish_workout','recovery','edit','restore','health','compare_window','preferences'].includes(action)&&!exact(data,[]))fail('payload');
+ if(!['intake','record','finish_workout','recovery','edit','restore','health','compare_window','preferences','reminder_preferences','reminder_seen'].includes(action)&&!exact(data,[]))fail('payload');
  access(s);
  if(s.revision>=250)fail('synthetic_capacity');
- if(action==='preferences'){
+ if(action==='reminder_preferences'||action==='reminder_seen'){
+  const before=reminderState(s);
+  const next=action==='reminder_preferences'?reminderApi().preferences(before,data):reminderApi().shown(before,data);
+  if(equal(before.reminders,next))return clone(input);
+  s.reminders=next;
+ }else if(action==='preferences'){
   const value=UI.preferences(data);
   if(equal(s.preferences||UI.defaults,value))return clone(input);
   s.preferences=value;
@@ -281,4 +288,6 @@ function view(s){
                         {metric:'nutrition',reason:'complete_comparable_multi_day_window_missing'}],
   records:s.records.map(row=>({...clone(row),source:hash({planned:row.planned,planVersion:row.planVersion,unit:row.unit})}))};
 }
-module.exports={initial,transition,view,hash,canonical,validateActual};
+function reminderState(s){return Object.hasOwn(s,'reminders')?s:{...s,reminders:reminderApi().init(s)};}
+function reminders(s){return reminderApi().view(reminderState(s),{entitlementSource:s.accessSource||null});}
+module.exports={initial,transition,view,hash,canonical,validateActual,reminders};

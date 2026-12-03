@@ -1,0 +1,48 @@
+'use strict';
+// Real browser against declared process-memory HTTP/Auth fixtures, not PG/Auth integration.
+const a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),D=require('./domain.cjs');
+const {COMBOS}=require('./trainer_directory_browser.cjs');
+const sources=()=>Object.fromEntries(['reminder_browser.cjs','reminder_ui.js','reminder_projection.js','reminder_review.js','reminder_policy.cjs','reminder_adapter.cjs','reminder_fixture.cjs','ui.js','ui.html','domain.cjs','meal_moment_preview.cjs'].map(p=>[p,crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,p))).digest('hex')]));
+async function run(url,playwright,output,channel='msedge'){
+ const u=new URL(url);a.ok(u.origin===url&&u.protocol==='http:'&&u.hostname==='127.0.0.1'&&!u.username&&!u.password);
+ const before=sources(),browser=await require(playwright).chromium.launch({headless:true,channel});let checks=0,primary;const cases=[],images=[];const ok=(v,k)=>{a.ok(v,k);checks++},same=(x,y)=>D.canonical(x)===D.canonical(y);
+ try{for(const [i,[language,theme,width]]of COMBOS.entries()){
+  const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await ctx.newPage();page.setDefaultTimeout(10000);const posts=[],errors=[];let mode='normal',tamper=false,phase='start';
+  page.on('pageerror',()=>errors.push('page_exception'));
+  await ctx.route('**/*',async r=>{const q=r.request(),target=new URL(q.url());if(target.origin!==url)return r.abort();
+   if(target.pathname==='/api/action'){const p=q.postDataJSON();posts.push(p);if(p.request.action.startsWith('reminder_')){
+    if(mode==='conflict'){mode='normal';return r.fulfill({status:409,json:{code:'version_conflict'}})}
+    if(mode==='lost'){mode='normal';const reply=await r.fetch();a.equal(reply.status(),200);return r.abort('failed')}
+    if(mode==='tamper'){mode='normal';tamper=true}
+   }}
+   if(target.pathname==='/api/today'&&tamper){tamper=false;const response=await r.fetch(),j=await response.json();const v=j.views.find(x=>!x.capabilities.registration12);v.state.active.version+=50;return r.fulfill({response,json:j})}return r.continue();});
+  const settle=()=>page.waitForFunction(()=>!busy&&!authInFlight),snapshot=()=>page.evaluate(()=>structuredClone(current));
+  const login=async name=>{await page.locator('[name=email]').fill(name+'@example.invalid');await page.locator('[name=password]').fill('fixture-only');await page.locator('#login button').click();await page.locator('#app').waitFor();await settle();await page.locator('#lang').selectOption(language);await page.locator('#theme').selectOption(theme)};
+  const logout=async()=>{await settle();await page.locator('#logout').click();await page.locator('#login').waitFor();await settle()};
+  const recovery=async()=>{await page.locator('#tab-recovery').click();await page.locator('[data-reminder-form]').waitFor()};
+  const form=page.locator('[data-reminder-form]'),dialog=page.locator('#reminder-review-dialog'),send=page.locator('[data-reminder-send]'),cancel=page.locator('[data-reminder-cancel]');
+  const fill=async(zone='Europe/Amsterdam')=>{await form.locator('[data-reminder-zone]').fill(zone);for(const kind of ['training','nutrition','checkin'])await form.locator(`[data-reminder-kind=${kind}]`).check()};
+  const open=async()=>{await form.locator('[data-reminder-review]').click();await dialog.waitFor()};
+  const close=async()=>{await cancel.click();await dialog.waitFor({state:'detached'})};
+  const saved=async()=>{const v=await snapshot(),count=posts.length;await send.click();await settle();await dialog.waitFor({state:'detached'});const n=await snapshot();ok(n.version===v.version+1,'exact_revision');ok(posts.length===count+1,'one_write');for(const k of ['active','history','records','sourceHash','review','pair','recovery','preferences'])ok(same(v.state[k],n.state[k]),'preserved_'+k);return n};
+  try{
+   await page.goto(url);await page.locator('#login').waitFor();await page.waitForFunction(()=>FMZQueueSession.epoch()>0);await login('remindertrialfinal'+(i+1));await recovery();
+   const initial=await snapshot();ok(initial.reminders.preferences.zone===null&&!initial.state.reminders,'lazy_default_no_write');for(const kind of ['training','nutrition','checkin'])ok(!await form.locator(`[data-reminder-kind=${kind}]`).isChecked(),'default_off_'+kind);
+   phase='preferences_review';await fill();const count=posts.length;await open();ok(posts.length===count,'review_no_write');ok(await dialog.locator('h2').evaluate(x=>document.activeElement===x),'keyboard_initial_focus');await close();ok(await form.locator('[data-reminder-zone]').inputValue()==='Europe/Amsterdam','cancel_input_retained');await open();await saved();
+   phase='today_and_seen';await page.locator('#tab-today').click();await page.locator('[data-reminder-seen]').first().waitFor();let v=await snapshot();ok(v.reminders.candidates.length===1,'one_dated_available_category');ok(v.reminders.missing.some(x=>x.kind==='nutrition'),'nutrition_not_invented');ok(v.reminders.trial.visible===true,'last_day_trial_visible');ok(await page.locator('[data-reminder-trial-end]').count()===1,'exact_trial_end_visible');
+   const utc=v.reminders.origins.map(x=>x.originalUtc);const key=await page.locator('[data-reminder-seen]').first().getAttribute('data-reminder-key'),c=posts.length;await page.locator('[data-reminder-seen]').first().click();await dialog.waitFor();ok(posts.length===c,'read_no_write');await close();await page.locator('[data-reminder-seen]').first().click();await dialog.waitFor();await saved();v=await snapshot();ok(v.state.reminders.ledger.length===1,'single_seen_ledger');ok(!v.reminders.candidates.some(x=>x.key===key),'seen_deduplicated');
+   fs.mkdirSync(output,{recursive:true});await page.locator('[data-reminder-today]').scrollIntoViewIfNeeded();const image=path.join(output,`reminders-${language}-${theme}-${width}.png`);await page.screenshot({path:image,fullPage:false});images.push(image);ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no_horizontal_scroll');
+   const stored=await snapshot();await page.reload();await page.locator('#app').waitFor();await settle();ok(same((await snapshot()).state,stored.state),'refresh_memory_fixture_persists');await logout();await login('remindertrialfinal'+(i+1));ok(same((await snapshot()).state,stored.state),'relogin_memory_fixture_persists');
+   phase='zone_and_invalid';await recovery();await form.locator('[data-reminder-zone]').fill('America/New_York');await open();await saved();ok(same((await snapshot()).reminders.origins.map(x=>x.originalUtc),utc),'utc_sources_unchanged');
+   await form.locator('[data-reminder-zone]').fill('Invalid/Zone');await open();await send.click();await settle();ok(await dialog.count()===1,'invalid_retains_dialog');await close();ok(await form.locator('[data-reminder-zone]').inputValue()==='Invalid/Zone','invalid_input_retained');await page.reload();await page.locator('#app').waitFor();await settle();await recovery();
+   phase='conflict';await form.locator('[data-reminder-zone]').fill('Europe/Amsterdam');mode='conflict';await open();const old=await snapshot();await send.click();await settle();ok(same((await snapshot()).state,old.state),'conflict_no_adoption');await close();ok(await form.locator('[data-reminder-zone]').inputValue()==='Europe/Amsterdam','conflict_input_retained');
+   phase='lost_reply';mode='lost';await open();await send.click();await settle();ok(await page.evaluate(()=>!!pendingRequest),'pending_original');const original=posts.at(-1);await close();await page.locator('#message button').click();await dialog.waitFor();await send.click();await settle();await dialog.waitFor({state:'detached'});ok(same(posts.at(-1),original),'retry_exact_request');ok((await snapshot()).version===old.version+1,'retry_no_double_write');
+   phase='tampered_readback';await recovery();await form.locator('[data-reminder-kind=nutrition]').uncheck();const bound=await snapshot();mode='tamper';await open();await send.click();await settle();ok(await dialog.count()===1,'tampered_reply_unverified');ok(same((await snapshot()).state,bound.state),'tampered_state_not_adopted');await close();await page.reload();await page.locator('#app').waitFor();await settle();ok((await snapshot()).state.active.version===bound.state.active.version,'actual_plan_intact');
+   phase='account_separation';await logout();await login('reminderdue'+(i+1));ok((await snapshot()).reminders.preferences.zone===null,'other_account_defaults');ok((await snapshot()).reminders.ledger.length===0,'other_account_no_ledger');await logout();await login('coach'+(i+1));ok((await snapshot()).reminders===null,'trainer_no_private_reminders');ok(await page.locator('[data-reminder-settings]').count()===0,'trainer_no_settings');ok(errors.length===0,'no_pageerrors');
+   cases.push({language,theme,width,status:'PASS'});
+  }catch(e){e.fixturePhase=phase;e.combo={language,theme,width};throw e}finally{await ctx.close()}
+ }}catch(e){primary=e}finally{await browser.close()}
+ const result={status:primary?'FAIL':'PASS',checks,cases,images,synthetic_HTTP_Auth:true,process_memory_only:true,actual_PG_Auth:false,hosted:false,sources_before:before,sources_after:sources()};
+ if(primary){result.failure={name:primary.name,message:primary.message,phase:primary.fixturePhase,combo:primary.combo};console.error(JSON.stringify(result));process.exitCode=1}else{a.deepEqual(result.sources_before,result.sources_after);console.log(JSON.stringify(result))}return result;
+}
+if(require.main===module)run(...process.argv.slice(2)).catch(e=>{console.error(JSON.stringify({status:'FAIL',name:e.name,message:e.message}));process.exitCode=1});module.exports={run};

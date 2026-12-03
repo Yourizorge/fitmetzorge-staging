@@ -10,8 +10,8 @@ import pathlib
 
 BASE_COMMIT='03897e383ca9d3f4b9eb0eafbb3bba2776415c9a'
 PINS={
- '_offline/phase6e_server_v1/domain.cjs':'cc9647a2beab3fdf8c0fa9e25746a70e93ee2a4f91f8d56930d1c183d08ddd11',
- '_offline/phase6e_server_v1/worker.cjs':'377cb2032b92c0df7f1f67cc72bca2b8612c2904ca38fa2f3a88a59d39a2928c',
+ '_offline/phase6e_server_v1/domain.cjs':'903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a',
+ '_offline/phase6e_server_v1/worker.cjs':'e5bdf7c5a0f90ab752e47ba9693aac4de33fb1d87c476b2f1f18709805d13f32',
  'nutrition-rules-demo/model.js':'563e8228f6b0cc6f29252a33535d45ba48f8d4955fdfdb40841b9b06ce148d88',
  'nutrition-rules-demo/catalog.js':'bca6cc1ea0716e8a943c28e5178f7340860cee2afa93f12ff437fe135dd467c5',
  'nutrition-rules-demo/fixtures.js':'bf30c336f8deb49243c01d2c3c059858c890eb8738ac3e05510bd56559ca66b5',
