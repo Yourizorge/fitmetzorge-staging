@@ -3,13 +3,16 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 function setup(api=async()=>({})){
  const nodes=new Map(),calls=[],stored={unchanged:true},events={},messages=[];
  const ctx=vm.createContext({calls,stored,events,messages,console,structuredClone,crypto,WeakSet,
-  current:null,views:[],csrf:'verified-test-csrf',busy:false,pendingRequest:null,language:1,
-  $:id=>{if(!nodes.has(id))nodes.set(id,{hidden:true,children:[],replaceChildren(){this.children=[];},reset(){},append(node){this.children.push(node);}});return nodes.get(id);},
+  current:null,views:[],csrf:'verified-test-csrf',busy:false,authInFlight:false,pendingRequest:null,language:1,FMZPanels:require('./panels.js'),navigationEdits:()=>({fields:[],meal:false,pending:false}),
+  $:id=>{if(id==='#navigation-review-dialog')return null;if(!nodes.has(id))nodes.set(id,{hidden:true,children:[],replaceChildren(){this.children=[];},reset(){},append(node){this.children.push(node);}});return nodes.get(id);},
   document:{createElement:()=>({append(){},dataset:{},setAttribute(){}})},window:{addEventListener(name,fn){events[name]=fn;}},
   t:x=>x,message(text){messages.push(text);},error(err){messages.push('error:'+err.message);},render(){},refresh:async()=>{},api,submitRequest:async()=>{},
   FMZDraftQueue:{get:()=>new Promise(()=>{}),remove:()=>{stored.unchanged=false;}},
  });
  vm.runInContext("async function act(action){if(busy||pendingRequest)return;calls.push(action);}",ctx);
+ const ui=fs.readFileSync(path.join(__dirname,'ui.js'),'utf8');vm.runInContext(ui.slice(ui.indexOf('function requestNavigation('),ui.indexOf('function openTab(')),ctx);
+ vm.runInContext(ui.slice(ui.indexOf('function acceptRecoveryReadAccess('),ui.indexOf('async function refresh(')),ctx);
+ const guard=ctx.requestNavigation;ctx.requestNavigation=(proceed,trigger)=>guard(()=>{ctx.navigationTask=proceed();},trigger);
  vm.runInContext(fs.readFileSync(path.join(__dirname,'queue_ui.js'),'utf8'),ctx);
  vm.runInContext("current={actor:'actor',workspace:'workspace',role:'member'};views=[current];queueVerified.add(current);",ctx);
  return ctx;
@@ -124,11 +127,11 @@ for(const step of ['create','put'])for(const outcome of ['resolve','reject'])tes
  const task=vm.runInContext("act('recovery',payload.request.data)",ctx);await entered.promise;const unchanged=switchSession(ctx,view,payload);
  if(outcome==='resolve')wait.resolve(e);else wait.reject(Error('draft_storage'));await task;unchanged();assert.equal(submits,0);assert.equal(puts,step==='put'?1:0);
 });
-for(const step of ['refresh','inspect'])for(const outcome of ['resolve','reject'])test(`old send ${step} ${outcome} cannot change new login state`,async()=>{
- const {ctx,view,payload}=await recoverySetup(async()=>({})),button=await queueButton(ctx,'queueSubmit'),wait=deferred(),entered=deferred();let submits=0;
+for(const step of ['authRead','inspect'])for(const outcome of ['resolve','reject'])test(`old send ${step} ${outcome} cannot change new login state`,async()=>{
+ let latest;const {ctx,view,payload}=await recoverySetup(async()=>({views:[latest],csrf:'fresh'}));latest=view;const button=await queueButton(ctx,'queueSubmit'),wait=deferred(),entered=deferred();let submits=0;
  ctx.submitRequest=async()=>{submits++;};const stop=()=>{entered.resolve();return wait.promise;};
- if(step==='refresh')ctx.refresh=stop;else ctx.FMZDraftQueue.inspect=stop;
- const task=button.onclick();await entered.promise;const unchanged=switchSession(ctx,view,payload);
+ if(step==='authRead')ctx.api=stop;else ctx.FMZDraftQueue.inspect=stop;
+ button.onclick();const task=ctx.navigationTask;await entered.promise;const unchanged=switchSession(ctx,view,payload);
  if(outcome==='resolve')wait.resolve('pending');else wait.reject(Error('login_required'));await task;unchanged();assert.equal(submits,0);
 });
 for(const outcome of ['resolve','reject'])test(`old discard remove ${outcome} preserves new pending and busy`,async()=>{

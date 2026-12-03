@@ -26,6 +26,14 @@ Object.assign(queueWords,{
  sleepMetric:['Slaap (minuten)','Sleep (minutes)','Schlaf (Minuten)'],
  recoveryMetric:['Herstel (score 1–10)','Recovery (score 1–10)','Erholung (Wert 1–10)']});
 let queueEpoch=0,queueCurrent=null,queueSessionEpoch=0,queueVerified=new WeakSet(),queueCleanupFailed=false,queueConflicts=new Map();
+function acceptRecoveryReadAccess(result,binding){
+ const allowed=Array.isArray(result?.views)?result.views.filter(v=>v?.actor===binding?.actor):[],matched=allowed.find(v=>v.workspace===binding?.workspace);
+ if(matched?.role==='member'&&matched.state?.consent===true)return true;
+ // Access loss from either Auth preflight or final readback always supersedes
+ // dirty input. Keep only the fresh revoked view, or clear a missing editor.
+ views=allowed;csrf=result?.csrf||'';current=matched?.role==='member'&&matched.state?.consent===false?matched:null;
+ if(current)tab='today';render();message(FMZPanels.recoveryWords.unavailable[language],true);return false;
+}
 globalThis.FMZQueueSession=Object.freeze({epoch:()=>queueSessionEpoch});
 function checkQueueSession(epoch){if(epoch!==queueSessionEpoch)throw Object.assign(Error('login_required'),{staleSession:true});}
 function clearQueue(){queueEpoch++;queueCurrent=null;$('#queued').hidden=true;$('#queued').replaceChildren();}
@@ -99,18 +107,26 @@ async function showQueue(){
   const detail=document.createElement('p');detail.className='small';detail.textContent=(e.payload.request.action==='register12'?t('historical'):t('recovery'))+' · '+t('version')+' '+e.payload.version;panel.append(detail);
   queuePreview(e,panel);
   const send=document.createElement('button');send.type='button';send.dataset.queueSubmit='';send.textContent=queueWords.submit[language];send.disabled=state==='consent';
-  send.onclick=async()=>{
+  send.onclick=()=>{
+   if(sessionEpoch!==queueSessionEpoch||busy||current!==view||send.disabled)return;
+   return requestNavigation(async()=>{
    if(sessionEpoch!==queueSessionEpoch||busy||current!==view||send.disabled)return;
    busy=true;
    try{
-    await refresh();checkQueueSession(sessionEpoch);
-    const latest=views.find(v=>v.workspace===e.workspace),status=await FMZDraftQueue.inspect(e,latest);
+    // Keep the original UI/request basis for same-request reconciliation.
+    // This is the existing Auth read, not adoption of a newer UI snapshot.
+    const fresh=await api('today');checkQueueSession(sessionEpoch);
+    if(current!==view)return;
+    if(!acceptRecoveryReadAccess(fresh,e))return;
+    const latest=fresh.views.find(v=>v.workspace===e.workspace),status=await FMZDraftQueue.inspect(e,latest);
     checkQueueSession(sessionEpoch);
     if(status==='consent')throw Error('consent');
-    if(current?.actor!==e.actor||current?.workspace!==e.workspace)return;
+    if(current!==view||current?.actor!==e.actor||current?.workspace!==e.workspace)return;
+    csrf=fresh.csrf;
     pendingRequest=e.payload;await submitRequest(e.payload);
    }catch(err){if(sessionEpoch===queueSessionEpoch)queueError(err);}
    finally{if(sessionEpoch===queueSessionEpoch){busy=false;await showQueue();}}
+   },send);
   };panel.append(send);
   const grant=queueConflicts.get(e.hash);
   if(grant&&state!=='consent'){
@@ -151,6 +167,8 @@ const queueAPI=api;api=async function(path,data){
    checkQueueSession(sessionEpoch);
    // All retries, including the general lost-response button, recheck real Auth.
    const fresh=await api('today'),latest=fresh.views.find(v=>v.workspace===e.workspace);
+   checkQueueSession(sessionEpoch);
+   if(!acceptRecoveryReadAccess(fresh,e))throw Object.assign(Error(latest?.state?.consent===false?'consent':'workspace_denied'),{confirmed:true});
    if(await FMZDraftQueue.inspect(e,latest)==='consent')throw Object.assign(Error('consent'),{confirmed:true});
    checkQueueSession(sessionEpoch);
    if(current?.actor!==actor)throw Error('draft_actor');

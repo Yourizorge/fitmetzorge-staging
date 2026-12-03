@@ -26,9 +26,11 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'product_cohesion_contract.test.cjs','test_product_cohesion_contract.py',
      'notification_review.test.cjs','notification_review_browser.cjs','cohesion_route_a.test.cjs',
      'intake_journey.test.cjs','intake_journey_browser.cjs','presentation_session.test.cjs',
+     'recovery_review.test.cjs','recovery_review_browser.cjs','login_language_browser.cjs',
      'preview_lazy.test.cjs',
      'selected_integration_runner.py','selected_integration_backend.py','selected_integration_browser.cjs','test_selected_integration_runner.py',
      'test_selected_integration_backend.py',
+     'selected_notice_contract.py','test_selected_notices.py',
      'selected_security.py','test_selected_security.py','selected_security_witness.py','test_selected_security_witness.py',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
@@ -239,9 +241,11 @@ class Gate(previous.Gate):
         self.command('notification-and-shared-route-regression',['node','--test',str(folder/'notification_review.test.cjs'),str(folder/'cohesion_route_a.test.cjs')])
         self.command('selected-integration-orchestration',[sys.executable,'-B',str(folder/'test_selected_integration_runner.py')])
         self.command('selected-backend-failure-regression',[sys.executable,'-B',str(folder/'test_selected_integration_backend.py')])
+        self.command('selected-notice-regression',[sys.executable,'-B',str(folder/'test_selected_notices.py')])
         self.command('selected-security-orchestration',[sys.executable,'-B',str(folder/'test_selected_security.py')])
         self.command('selected-original-witness-replay',[sys.executable,'-B',str(folder/'test_selected_security_witness.py')])
         self.command('intake-and-presentation-regression',['node','--test',str(folder/'intake_journey.test.cjs'),str(folder/'presentation_session.test.cjs'),str(folder/'preview_lazy.test.cjs')])
+        self.command('recovery-review-regression',['node','--test',str(folder/'recovery_review.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])
         self.command('ui-session-regression',['node','--test',str(folder/'ui_session.test.cjs')])

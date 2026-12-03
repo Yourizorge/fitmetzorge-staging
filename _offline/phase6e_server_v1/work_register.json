@@ -1,7 +1,9 @@
 {
   "scope": "local_synthetic_candidate",
-  "hosted11": "NO_GO_READONLY_METADATA_WAL_IN_CI40354914899; NEW_6F8C_RUN_UNUSED_2349_CONDITIONAL; OLD_4B_CONSUMED_NO_GO",
-  "current_source_evidence": "CI40354972820 PASS at06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4; private candidate93a6798; real disposable PG17/GoTrue/browser; not hosted admission",
+  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; OWNED_HEALTH47046717001_OBSERVATIONS_ONLY_ATTEMPT_CONSUMED; NO_NEW_DISPATCH_AUTHORIZED",
+  "historical_hosted11_status": "NO_GO_READONLY_METADATA_WAL_IN_CI40354914899; NEW_6F8C_RUN_UNUSED_2349_CONDITIONAL; OLD_4B_CONSUMED_NO_GO",
+  "current_source_evidence": "CURRENT_COMPOSITION_OFFLINE_AND_SYNTHETIC_HTTP_ONLY; NOT_EXECUTED_ON_PG17_GOTRUE",
+  "historical_previous_current_source_evidence": "CI40354972820 PASS at06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4; private candidate93a6798; real disposable PG17/GoTrue/browser; not hosted admission",
   "historical_source_evidence": "CI38746007554 at ec97596: clean46, 124 composed browser checks including durable offline drafts, prior integration groups and synthetic106496-row PG17 PASS; not current-source or hosted admission",
   "full_day21": false,
   "functions": [
@@ -248,12 +250,16 @@
       "sources": [
         "domain.cjs",
         "windows.cjs",
-        "planning.py"
+        "planning.py",
+        "panels.js",
+        "queue_ui.js"
       ],
       "tests": [
         "windows.test.cjs",
         "test_planning.py",
-        "database_tests.py"
+        "database_tests.py",
+        "recovery_review.test.cjs",
+        "recovery_review_browser.cjs"
       ],
       "depends": [
         "auth"
@@ -281,7 +287,14 @@
         "current_source_ci": "PARENT_OWNED; NEW_PACKET_STACK_CI_NOT_CLAIMED"
       },
       "historical_evidence": "CI38739029524 at c0624a2; not hosted",
-      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted"
+      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted",
+      "current_candidate_evidence": {
+        "status": "OFFLINE_UI_AND_SYNTHETIC_HTTP_PASS_NOT_PG_AUTH",
+        "report": "docs/PRODUCT_BUILD_CHECKPOINT_20261203.md",
+        "implemented": "explicit recovery review, access-loss priority, matching readback, preserved draft/request and source-bound facts",
+        "real_stack": "INTEGRATION_PENDING",
+        "historical_fields_preserved": true
+      }
     },
     {
       "id": "today_progress",
@@ -370,11 +383,15 @@
       "behavior": "Lost response: explicit same-request reconciliation; no second application",
       "sources": [
         "ui.js",
-        "store.py"
+        "store.py",
+        "panels.js",
+        "queue_ui.js"
       ],
       "tests": [
         "composed_browser.cjs",
-        "database_tests.py"
+        "database_tests.py",
+        "recovery_review.test.cjs",
+        "recovery_review_browser.cjs"
       ],
       "depends": [
         "auth"
@@ -402,7 +419,14 @@
         "current_source_ci": "PARENT_OWNED; NEW_PACKET_STACK_CI_NOT_CLAIMED"
       },
       "historical_evidence": "CI38739029524 at c0624a2; not hosted",
-      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted"
+      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted",
+      "current_candidate_evidence": {
+        "status": "OFFLINE_UI_AND_SYNTHETIC_HTTP_PASS_NOT_PG_AUTH",
+        "report": "docs/PRODUCT_BUILD_CHECKPOINT_20261203.md",
+        "implemented": "explicit recovery review, access-loss priority, matching readback, preserved draft/request and source-bound facts",
+        "real_stack": "INTEGRATION_PENDING",
+        "historical_fields_preserved": true
+      }
     },
     {
       "id": "offline_sync",
@@ -929,7 +953,7 @@
     "source_ci": "CURRENT_COMPOSITION_NOT_EXECUTED_ON_PG17_GOTRUE",
     "historical_source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
     "current_work_register": "docs/PHASE6E_STAGING_COMPLETION_20261202.md",
-    "selected_integration": "142_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "preview_scope": "SYNTHETIC_HTTP_AUTH_AND_PROCESS_MEMORY; BROWSER_DRAFT_STORAGE_IS_NOT_SERVER_PERSISTENCE",
     "historical_implementation_preserved": true,
     "hosted_admitted": false,

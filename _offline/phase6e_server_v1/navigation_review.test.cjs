@@ -64,7 +64,8 @@ test('failed read after guard does not change input or pending request; old auth
  C.mount(C.create(),{document:{querySelector:get},window:{addEventListener(){}},checkConnection:async()=>{reads++;throw original;},reviewNavigation:(proceed,trigger)=>h.ctx.requestNavigation(proceed,trigger)});
  get('#connection-check').onclick();h.leave().onclick();await new Promise(r=>setImmediate(r));assert.equal(reads,1);assert.equal(h.field.value,'9');assert.equal(h.ctx.pendingRequest,pending);
  const raw=fs.readFileSync(path.join(__dirname,'connection_status.js'),'utf8');assert.ok(raw.includes('reviewNavigation:(proceed,trigger)=>root.requestNavigation(proceed,trigger)'));
- const queue=fs.readFileSync(path.join(__dirname,'queue_ui.js'),'utf8');assert.doesNotMatch(queue,/requestNavigation/);
+ const queue=fs.readFileSync(path.join(__dirname,'queue_ui.js'),'utf8'),lock=queue.slice(queue.indexOf('function lockQueueSession('),queue.indexOf('function queueError('));assert.ok(lock.includes('queueSessionEpoch++'));assert.doesNotMatch(lock,/requestNavigation/);
+ const retry=queue.slice(queue.indexOf('  send.onclick=()=>{'),queue.indexOf('  const grant=',queue.indexOf('  send.onclick=()=>{')));assert.match(retry,/requestNavigation\(async\(\)=>/);assert.match(retry,/api\('today'\)/);assert.doesNotMatch(retry,/await refresh\(/);
 });
 for(const language of [0,1,2])test('localized navigation separates screen input, IndexedDB and unknown request '+language,()=>{
  const html=P.navigationDialog(3,true,true,language);for(const key of ['title','intro','fields','meal','persistent','uncertain','stay','leave'])assert.ok(html.includes(P.navigationWords[key][language]));assert.doesNotMatch(html,/<input|type="submit"|data-action=/);

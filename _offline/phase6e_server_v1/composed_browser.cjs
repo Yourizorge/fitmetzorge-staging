@@ -10,6 +10,7 @@ try{
  async function login(role='b'){await page.goto(c.url);await page.locator('#login').waitFor({state:'visible'});await page.locator('[name=email]').fill(c.accounts[role].email);await page.locator('[name=password]').fill(c.accounts[role].password);await page.locator('#login button').click();await page.locator('#app').waitFor({state:'visible'});}
  async function state(){return page.evaluate(()=>fetch('/api/today').then(r=>r.json()).then(j=>j.views));}
  async function click(locator){const [r]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'),locator.click()]);ok(r.status()===200,'saved_'+stage);await page.waitForFunction(()=>!busy);}
+ async function submitQueued(){ok(await page.evaluate(()=>{const e=navigationEdits();return !e.fields.length&&!e.meal&&!e.pending;}),'reloaded_queue_has_no_unsubmitted_input');await page.locator('[data-queue-submit]').click();ok(await page.locator('#navigation-review-dialog').count()===0,'reloaded_queue_no_unexpected_guard');}
  async function logout(){const [r]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/logout'&&r.request().method()==='POST'),page.locator('#logout').click()]);ok(r.status()===200,'logout_confirmed');await page.waitForFunction(()=>!authInFlight&&!busy);await page.locator('#login').waitFor({state:'visible'});}
  await login();let all=await state();ok(all.length===2,'one_login_two_explicit_sources');
  const main=all.find(v=>!v.capabilities.registration12),historical=all.find(v=>v.capabilities.registration12);
@@ -89,13 +90,13 @@ try{
  ok((await state()).find(v=>v.workspace===historical.workspace).version===draftBefore,'offline_no_partial_write_or_autosync');
  await logout();await login();await page.locator('#workspace').selectOption(historical.workspace);await page.locator('[data-queue-submit]').waitFor();
  const duplicate=await page.evaluate(async()=>{const e=await FMZDraftQueue.get(current.actor,current.workspace);const next=await FMZDraftQueue.create(current,{...e.payload,request_id:crypto.randomUUID()});try{await FMZDraftQueue.put(next);return false;}catch(_){return true;}});
- ok(duplicate,'pending_draft_not_overwritten');await click(page.locator('[data-queue-submit]'));
+ ok(duplicate,'pending_draft_not_overwritten');const [synced]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'),submitQueued()]);ok(synced.status()===200,'saved_'+stage);await page.waitForFunction(()=>!busy);
  ok((await state()).find(v=>v.workspace===historical.workspace).version===draftBefore+1,'explicit_sync_once');
  ok(await page.evaluate(async()=>await FMZDraftQueue.get(current.actor,current.workspace)===null),'confirmed_draft_removed');
  stage='offline_conflict';await page.locator('[name=rir0]').fill('3');await context.setOffline(true);await page.locator('[data-registration12] button').click();await page.waitForFunction(()=>!busy&&pendingRequest!==null);await context.setOffline(false);
  const concurrent=await page.evaluate(async()=>{const p=structuredClone(pendingRequest);p.request_id=crypto.randomUUID();p.request.data.input.sets[0].rir=4;return fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify(p)}).then(r=>r.status);});ok(concurrent===200,'independent_source_correction');
  await page.reload();await page.locator('#app').waitFor({state:'visible'});await page.locator('#workspace').selectOption(historical.workspace);await page.locator('[data-queue-submit]').waitFor();
- const [conflicted]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'),page.locator('[data-queue-submit]').click()]);ok(conflicted.status()===403,'stale_queue_refused');await page.waitForFunction(()=>!busy);
+ const [conflicted]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'),submitQueued()]);ok(conflicted.status()===403,'stale_queue_refused');await page.waitForFunction(()=>!busy);
  ok((await state()).find(v=>v.workspace===historical.workspace).state.registrations.at(-1).sets[0].rir===4,'correction_not_overwritten');
  await page.locator('[data-queue-discard]').click();await page.waitForFunction(()=>!busy);ok(await page.locator('#queued').isHidden(),'only_local_draft_discarded');
  stage='uncertain_commit';await page.locator('#workspace').selectOption(main.workspace);await page.locator('[data-tab=settings]').click();
@@ -119,7 +120,7 @@ try{
  ok((await state()).find(v=>v.workspace===main.workspace).state.facts.length===0,'invalidated_facts_survive_reload');
  await page.locator('[data-tab=intake]').click();
  await page.locator('[data-action=build]').click();await page.waitForFunction(()=>!busy);ok((await state()).find(v=>v.workspace===main.workspace).state.review===null,'unknown_allergy_no_plan');
- stage='queued_consent';await page.locator('[data-tab=recovery]').click();const recovery=page.locator('[data-recovery]').first();await recovery.locator('[name=value]').fill('420');await context.setOffline(true);await recovery.locator('button').click();await page.waitForFunction(()=>!busy&&pendingRequest!==null);await context.setOffline(false);
+ stage='queued_consent';await page.locator('[data-tab=recovery]').click();const recovery=page.locator('[data-recovery]').first();await recovery.locator('[name=value]').fill('420');await context.setOffline(true);await recovery.locator('button').click();await page.locator('#recovery-review-dialog').waitFor();await page.locator('[data-recovery-send]').click();await page.waitForFunction(()=>!busy&&pendingRequest!==null);await page.waitForFunction(()=>!busy&&!authInFlight);if(await page.locator('#recovery-review-dialog').count())await page.locator('[data-recovery-cancel]').click();await context.setOffline(false);
  await page.locator('[data-tab=intake]').click();await page.locator('[data-action=revoke]').click();await page.locator('#consent-review-dialog').waitFor();await click(page.locator('[data-consent-confirm]'));await page.locator('[data-queue-submit]').waitFor();
  ok(await page.locator('[data-queue-submit]').isDisabled(),'revocation_blocks_queued_processing');
  const revokedVersion=(await state()).find(v=>v.workspace===main.workspace).version;await page.locator('[data-queue-discard]').click();await page.waitForFunction(()=>!busy);

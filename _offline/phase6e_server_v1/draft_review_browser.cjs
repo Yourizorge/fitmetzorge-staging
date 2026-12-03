@@ -70,9 +70,10 @@ async function run(playwright,channel='msedge',screenshots,{preview=false,port=0
    await context.route('**/*',r=>new URL(r.request().url()).origin===url?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));
    const login=async()=>{await page.waitForFunction(()=>!authInFlight&&!busy);await page.locator('[name=email]').fill('review@example.invalid');await page.locator('[name=password]').fill('fixture-only');await page.locator('#login button').click();await page.locator('#app').waitFor({state:'visible'});await page.waitForFunction(()=>!authInFlight&&!busy);};
    const stored=()=>page.evaluate(async({actor,workspace})=>FMZDraftQueue.get(actor,workspace),{actor,workspace});
+   const sendQueued=async expectGuard=>{check(await page.evaluate(()=>{const e=navigationEdits();return !!(e.fields.length||e.meal||e.pending);})===expectGuard,'queue_guard_precondition');await page.locator('[data-queue-submit]').click();if(expectGuard){await page.locator('#navigation-review-dialog').waitFor();await page.locator('[data-navigation-leave]').click();await page.locator('#navigation-review-dialog').waitFor({state:'detached'});}else check(await page.locator('#navigation-review-dialog').count()===0,'queue_no_unexpected_guard');};
    try{
     await page.goto(url);await login();await page.locator('[data-tab=recovery]').click();
-    const form=page.locator('[data-recovery="'+row().id+'"]');await form.locator('[name=value]').fill('7');await form.locator('button').click();await page.locator('[data-queue-review]').waitFor();
+    const form=page.locator('[data-recovery="'+row().id+'"]');await form.locator('[name=value]').fill('7');await form.locator('button').click();await page.locator('#recovery-review-dialog').waitFor();await page.locator('[data-recovery-send]').click();await page.locator('[data-queue-review]').waitFor();await page.waitForFunction(()=>!busy&&!authInFlight);if(await page.locator('#recovery-review-dialog').count())await page.locator('[data-recovery-cancel]').click();
     const original=await stored();check(posts.length===1&&original.payload.request.data.value===7,'original retained after rejection');
     await page.locator('[data-queue-review]').click();await page.locator('[data-queue-comparison]').waitFor();
     check(await page.locator('#draft-review-title').evaluate(n=>document.activeElement===n),'comparison focus');
@@ -89,11 +90,11 @@ async function run(playwright,channel='msedge',screenshots,{preview=false,port=0
     const replacement=await stored();check(replacement.payload.request_id!==original.payload.request_id&&replacement.payload.version===2&&posts.length===1,'new draft never auto posts');
     await page.reload();await page.locator('[data-queue-submit]').waitFor();check((await stored()).hash===replacement.hash,'real IndexedDB survives reload');
     await page.locator('#logout').click();await page.locator('#login').waitFor({state:'visible'});await login();await page.locator('[data-queue-submit]').waitFor();check((await stored()).hash===replacement.hash&&posts.length===1,'relogin retains draft without submit');
-    await page.locator('[data-queue-submit]').click();await page.waitForFunction(()=>!busy&&!pendingRequest&&!queueCurrent);await page.locator('#queued').waitFor({state:'hidden'});check(posts.length===2&&requests.size===1&&row().value===7,'explicit save uses existing domain transition');
+    await sendQueued(false);await page.waitForFunction(()=>!busy&&!pendingRequest&&!queueCurrent);await page.locator('#queued').waitFor({state:'hidden'});check(posts.length===2&&requests.size===1&&row().value===7,'explicit save uses existing domain transition');
     // A committed request with lost HTTP reply must retry its original id.
-    await page.locator('[data-tab=recovery]').click();mode='lost_commit';const again=page.locator('[data-recovery="'+row().id+'"]');await again.locator('[name=value]').fill('6');await again.locator('button').click();await page.locator('[data-queue-submit]').waitFor();
+    await page.locator('[data-tab=recovery]').click();mode='lost_commit';const again=page.locator('[data-recovery="'+row().id+'"]');await again.locator('[name=value]').fill('6');await again.locator('button').click();await page.locator('#recovery-review-dialog').waitFor();await page.locator('[data-recovery-send]').click();await page.locator('[data-queue-submit]').waitFor();await page.waitForFunction(()=>!busy&&!authInFlight);if(await page.locator('#recovery-review-dialog').count())await page.locator('[data-recovery-cancel]').click();
     check(await page.locator('[data-queue-review]').count()===0,'lost commit cannot create replacement');
-    const unknown=await stored(),at=version;await page.locator('[data-queue-submit]').click();await page.waitForFunction(()=>!busy&&!pendingRequest&&!queueCurrent);await page.locator('#queued').waitFor({state:'hidden'});
+    const unknown=await stored(),at=version;await sendQueued(true);await page.waitForFunction(()=>!busy&&!pendingRequest&&!queueCurrent);await page.locator('#queued').waitFor({state:'hidden'});
     check(version===at&&posts.at(-1).request_id===unknown.payload.request_id&&requests.size===2,'lost commit replays exact request once');
     check(await stored()===null,'acknowledged draft cleared');
    }catch(error){

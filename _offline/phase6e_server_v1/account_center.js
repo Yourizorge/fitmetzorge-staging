@@ -220,7 +220,22 @@ const FMZAccountCenter = (() => {
   function withdrawDispatch(binding,view,epoch){return canWithdraw(view)&&withdrawCurrent(binding,view,epoch)&&view.version===binding.version&&JSON.stringify(view)===binding.raw;}
   function withdrawConfirmed(binding,view,epoch){return withdrawCurrent(binding,view,epoch)&&view.version===binding.version+1&&view.state?.consent===false;}
   function withdrawDialog(view,language){const text=k=>withdrawWords[k][language];return `<h2 id="consent-review-title" tabindex="-1">${text('title')}</h2><p>${text('scope')}</p><dl><dt>${w('workspace',language)}</dt><dd>${escape(view.workspace)}</dd><dt>${['Versie','Version','Version'][language]}</dt><dd>${view.version}</dd></dl><ul><li>${text('stops')}</li><li>${text('keeps')}</li></ul><p>${text('noRestore')}</p><p data-consent-status role="status" aria-live="polite"></p><div class="actions"><button type="button" data-consent-cancel>${text('cancel')}</button><button type="button" data-consent-confirm>${text('confirm')}</button></div>`;}
-  return {words, accessStatus, accessPanel, workspaceLabel, reviewStatus, directory, notifications, panel, tabs,
+  // Change label text only: never replace controls, clear typed credentials or
+  // dispatch authentication while changing the presentation language.
+  function paintLogin(document, language) {
+    const index = Number.isInteger(language) && language >= 0 && language <= 2 ? language : 0;
+    const labels = {
+      '#login h1': words.login || ['Inloggen', 'Sign in', 'Anmelden'],
+      '#login button': words.login || ['Inloggen', 'Sign in', 'Anmelden'],
+      '[data-login-email]': ['E-mail', 'Email', 'E-Mail'],
+      '[data-login-password]': ['Wachtwoord', 'Password', 'Passwort'],
+    };
+    for (const [selector, text] of Object.entries(labels)) {
+      const node = document.querySelector(selector);
+      if (node) node.textContent = text[index];
+    }
+  }
+  return {words, accessStatus, accessPanel, workspaceLabel, reviewStatus, directory, notifications, panel, tabs, paintLogin,
     withdrawWords,canWithdraw,withdrawBinding,withdrawCurrent,withdrawDispatch,withdrawConfirmed,withdrawDialog,
     clientStages, clientStage, createClientFilter, clientSelection, clientResults, trainerDirectory};
 })();

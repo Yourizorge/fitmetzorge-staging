@@ -28,10 +28,10 @@ van een onbewezen serverintegratie.
 
 ## Parallel werk binnen deze opdracht
 
-1. **Proofwerkboom:** nieuwe routekandidaat voorbereiden voor de waargenomen
-   ontbrekende hostpoortpublicatie op een intern Docker-netwerk. Uitgevoerde
-   diagnosebytes blijven ongewijzigd. Geen nieuwe echte poging zonder concrete
-   toelating; eerdere poging is verbruikt.
+1. **Proofwerkboom:** de afzonderlijk toegestane containerrouteproef is uitgevoerd.
+   De twee healthantwoorden zijn 200, maar de oorspronkelijke producer-readback
+   faalde zonder specifieke foutcode. Originele bytes blijven behouden; een nieuwe
+   offline consumer onderzoekt foutafhandeling zonder een nieuwe uitvoering.
 2. **Productwerkboom / UI:** één volgende volledige bestaande gebruikersflow
    aansluiten op dezelfde kandidaat. Pure en echte browsercontroles met
    expliciet gesimuleerde HTTP/Auth; geen nieuwe losse demonstratieapp.
@@ -75,7 +75,7 @@ alleen de gevraagde eigen fictieve werkruimte. 243 gerichte pure tests en 345
 browserchecks slagen; de meldingen-/gedeelde Route A-regressie slaagt opnieuw met
 348 browserchecks. Zie `PRODUCT_INTAKE_JOURNEY_20261202.md`.
 
-De geselecteerde integratierunner heeft 142 expliciete stappen, bewaakt
+Het vorige gecontroleerde checkpoint had 142 expliciete stappen, bewaakt
 registratie12/workout12 afzonderlijk en houdt 6E21 uit. Verkeerd getypeerde
 bewijsvelden blokkeren nu, cleanup vergrendelt de exacte eigen workspace en een
 gedeeltelijke aansluiting wist geen bestaande observer. De securitymatrix
@@ -93,12 +93,15 @@ en bronverpakking zijn gericht hersteld; geen bestaande SQL/migration aangepast.
 
 ## Concrete resterende uitvoeringsgrenzen
 
-1. De laatst uitgevoerde private diagnose is verbruikt en blijft INCOMPLETE.
-   De nieuwe exact-eigen-containerroute is alleen offline bewezen. Kandidaat
-   `a12faac82fdfb8829102d55d3822a40c8bb79bb1` met 32 kandidaatcontroles en
-   Actions-validatie is klaar; een afzonderlijke expliciete pogingbeslissing is
-   gevraagd. Er is geen nieuwe private installatie, dispatch of Auth-proef gedaan.
-2. Een eventuele health-PASS bewijst nog geen accountflow. De geselecteerde
+1. De afzonderlijk toegestane kandidaat `a12faac82fdfb8829102d55d3822a40c8bb79bb1`
+   is eenmaal uitgevoerd in private run `47046717001`; de poging is verbruikt en
+   de workflow is uitgeschakeld. Twee healthaanvragen geven 200 met de verwachte
+   Authversie, nul accounts, 42/50 werk- en 20/24 cleanupcommando's, fysieke
+   container-/netwerkverwijdering bevestigd. Meetresultaat: OBSERVATIONS_ONLY.
+   GitHub-run: failure door oorspronkelijke read-export; exacte oorzaak UNKNOWN.
+   Latere onafhankelijke archiefcontrole vervangt die ontbrekende producer-PASS niet.
+   [Volledig resultaat](https://github.com/Yourizorge/fitmetzorge-staging/blob/fc1b6983a22a59b55311c44bfe9f4e3d2879e3b4/docs/PHASE6E11_OWNED_ROUTE_RESULT_20261203.md).
+2. De health-200 bewijst geen accountflow. De geselecteerde
    actuele PG17/Auth/47-migrationcompositie vereist echte originele Auth-,
    terminal-, writeset-, cleanup-, kosten- en WAL-bewijzen. De lokale security- en
    meetdoubles leveren die oorspronkelijke gebeurtenissen niet. Onbekend blijft onbekend.
@@ -107,9 +110,20 @@ en bronverpakking zijn gericht hersteld; geen bestaande SQL/migration aangepast.
    owner-testvenster of owneracceptatie verricht. De eerdere echte CI-resultaten
    blijven uitsluitend bewijs voor hun eigen historische broncommits.
 
+De actuele voorbereiding heeft 156 stappen, inclusief 14 controles voor bestaande
+meldingen. Die uitbreiding heeft geen uitvoeringsbudget of CI-toelating: interne
+Auth-, verbindings-, meet- en afsluitkosten blijven onbekend waar onbewezen.
+`SELECTED_NOTICE_INTEGRATION_20261203.md` houdt de exacte grens bij.
+
 **ACTIEF — NIET AFGEROND.** Hosted en ownertelefoontest blijven NO-GO totdat de
 vereiste echte integratie- en veiligheidsbewijzen gesloten zijn. Afhankelijke
 stappen wachten op hun concrete gate; onafhankelijk toegestaan werk gaat door.
 
 External AI calls/cost: 0 / EUR 0.00. Real-member AI enabled: NO.
 Production touched: NO.
+
+## Gecontroleerde voortzetting 3 december 2026
+
+Herstelregistraties hebben nu een expliciete controle- en bewaarstap, passende readback, brongebonden feiten en bescherming van andere invoer. Toegangsverlies wist de editor ook bij een tweede preflight. Loginlabels volgen NL/EN/DE zonder een aanmeldactie bij taalwisseling. Meldingen zijn aangesloten op de 156-stappenvoorbereiding; een inconsistente koprevisie wordt vóór writes geweigerd.
+
+De finale gerichte selectie slaagt met 509 controles; de herstelbrowser met 337. De bestaande intake-, meldingen-, navigatie-, toestemming- en conceptroutes zijn afzonderlijk gecontroleerd. Dit zijn pure/double- en synthetische HTTP-bewijzen, geen actuele PG17/GoTrue-integratie. De oude CI-regels hierboven blijven historische brongebonden resultaten. Zie `PRODUCT_BUILD_CHECKPOINT_20261203.md` voor de volledige uitsplitsing, rode voorgangers, exacte bronhashes en de echte uitvoeringsgrens.

@@ -72,6 +72,7 @@ COMMON = (
     'product_cohesion_contract.test.cjs', 'test_product_cohesion_contract.py',
     'notification_review.test.cjs', 'notification_review_browser.cjs', 'cohesion_route_a.test.cjs',
     'intake_journey.test.cjs', 'intake_journey_browser.cjs', 'presentation_session.test.cjs',
+    'recovery_review.test.cjs', 'recovery_review_browser.cjs', 'login_language_browser.cjs',
     'preview_lazy.test.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
@@ -83,6 +84,7 @@ TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py'
            'selected_integration_runner.py', 'selected_integration_backend.py',
            'selected_integration_browser.cjs', 'test_selected_integration_runner.py',
            'test_selected_integration_backend.py',
+           'selected_notice_contract.py', 'test_selected_notices.py',
            'selected_security.py', 'test_selected_security.py',
            'selected_security_witness.py', 'test_selected_security_witness.py')
 # Dynamic original-byte reader imports are fixed and bound explicitly; the
