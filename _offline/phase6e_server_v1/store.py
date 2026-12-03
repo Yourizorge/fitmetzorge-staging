@@ -31,6 +31,18 @@ def digest(raw):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def checked_head_state(row):
+    """A matching hash alone does not bind JSON revision to its stored head."""
+    text=row.get('state_text');version=row.get('version')
+    if type(text) is not str or type(version) is not int or version<0 or digest(text)!=row.get('state_sha'):
+        raise Denied('state_integrity')
+    try:state=json.loads(text)
+    except (ValueError,TypeError):raise Denied('state_integrity') from None
+    if type(state) is not dict or type(state.get('revision')) is not int or state['revision']!=version:
+        raise Denied('state_integrity')
+    return state
+
+
 def domain(op,**values):
     result=subprocess.run([os.environ.get('FMZ_NODE','node'),str(HERE/'worker.cjs')],
         input=json.dumps({'op':op,**values}),capture_output=True,text=True,timeout=10)
@@ -117,6 +129,8 @@ class Store:
                     'notices':[outbox.visible(e,row['server_now']) for e in events],
                     'planning':planning.from_state(state) if role=='member' else None}
     def execute(self,workspace,token,request_id,expected,request,fault=None):
+        if type(request) is not dict or set(request)!={'action','data'} or type(request['action']) is not str or type(request['data']) is not dict:
+            raise Denied('payload')
         if not self.full_day21 and isinstance(request,dict) and request.get('action') in ('record','finish_workout','finish_day'):
             raise Denied('full_day21_disabled')
         identifier(workspace);identifier(request_id);claims=self.auth.verify(token)
@@ -131,13 +145,12 @@ class Store:
             role='member' if str(row['member_id'])==claims['sub'] else 'trainer' if str(row['trainer_id'])==claims['sub'] else 'owner'
             if role=='owner':raise Denied('owner_read_only')
             if not row['consent']:raise Denied('consent')
+            before=checked_head_state(row)
             prior=db.execute('select actor_id,payload_sha,version from '+SCHEMA+'.requests where workspace_id=%s and request_id=%s',[workspace,request_id]).fetchone()
             if prior:
                 if str(prior['actor_id'])!=claims['sub'] or prior['payload_sha']!=payload_sha:raise Denied('duplicate_conflict')
                 return {'version':prior['version'],'idempotent':True}
             if row['version']!=expected:raise Denied('version_conflict')
-            if digest(row['state_text'])!=row['state_sha']:raise Denied('state_integrity')
-            before=json.loads(row['state_text'])
             notice=request.get('action')=='notice_seen'
             if notice:
                 if role!='member' or set(request)!={'action','data'} or set(request['data'])!={'id'} or not re.fullmatch('[a-f0-9]{64}',str(request['data']['id'])):raise Denied('notice_payload')
@@ -145,7 +158,7 @@ class Store:
             else:after=domain('transition',state=before,request=request,role=role)
             if after['revision'] not in (expected,expected+1):raise Denied('domain_version')
             text=json.dumps(after,separators=(',',':'),ensure_ascii=True)
-            version=after['revision'];changed=version!=expected
+            version=after['revision'];changed=not notice and version!=expected
             if not changed:
                 # A no-op is still bound to an idempotency receipt, not a new plan.
                 text=row['state_text']

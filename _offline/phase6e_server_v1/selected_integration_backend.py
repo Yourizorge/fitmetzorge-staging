@@ -57,6 +57,22 @@ def projection(rows):
 def scope_sha(rows):return sha(projection(rows))
 
 
+def notice_data(selector,rows,workspace):
+    """Select only existing scoped event keys; no Auth/read/network or new event."""
+    scoped=[r for r in rows if str(r['workspace_id'])==workspace]
+    if selector=='notice_missing':
+        key='0'*64
+        if any(r['event_key']==key for r in scoped):raise Stop('notice_fixture_collision')
+        return {'id':key}
+    statuses={'notice_current':('pending','seen'),'notice_closed':('applied',)}
+    if selector not in statuses:raise Stop('unknown_notice_selector')
+    choices=[r['event_key'] for r in scoped if r['status'] in statuses[selector]]
+    if not choices:raise Stop('notice_fixture_missing')
+    if any(not isinstance(key,str) or not re.fullmatch('[a-f0-9]{64}',key) for key in choices):
+        raise Stop('notice_key_invalid')
+    return {'id':sorted(choices)[0]}
+
+
 def data_for(name,view):
     state=view['state']
     if name=='empty':return {}
@@ -176,7 +192,7 @@ class LocalBackend:
             [self.claims[role]['session_id'],json.dumps(self.claims[role]),request_id])
 
     def prepare(self,step):
-        from store import domain,digest
+        from store import domain,digest,checked_head_state,Denied
         import outbox
         request_id=str(uuid.uuid5(uuid.UUID(self.run_id),'request:'+step.id))
         raw,before=self.snapshot();expected=copy.deepcopy(raw);writes=[]
@@ -200,9 +216,12 @@ class LocalBackend:
         elif step.kind=='action':
             workspace=self.ids[step.mount]
             row=next(r for r in raw['workspaces'] if str(r['id'])==workspace)
-            state=json.loads(row['state_text']);historical=step.mount not in ('A','B')
+            try:state=checked_head_state(row)
+            except Denied as error:raise Stop('state_integrity') from error
+            historical=step.mount not in ('A','B')
             view={'state':domain('workout12_view' if step.slice=='workout12' else 'registration_view',state=state) if historical else domain('view',state=state)}
-            request={'action':step.action,'data':data_for(step.data,view)}
+            request={'action':step.action,'data':notice_data(step.data,raw['outbox'],workspace)
+                     if step.action=='notice_seen' else data_for(step.data,view)}
             version=row['version']
             if step.repeat:
                 prior=self.prepared[step.repeat]
@@ -213,9 +232,11 @@ class LocalBackend:
             if step.outcome=='success':
                 role='trainer' if step.role=='trainer' else 'member'
                 op='workout12_transition' if step.slice=='workout12' else 'registration_transition' if historical else 'transition'
-                after=domain(op,state=state,request=request,**({} if historical else {'role':role}))
+                # The actual Store treats notice_seen as receipt/outbox only.
+                # It never invokes a plan transition or creates a new revision.
+                after=state if step.action=='notice_seen' else domain(op,state=state,request=request,**({} if historical else {'role':role}))
                 newtext=json.dumps(after,separators=(',',':'),ensure_ascii=True)
-                changed=after['revision']!=version
+                changed=step.action!='notice_seen' and after['revision']!=version
                 if changed:
                     updated=next(r for r in expected['workspaces'] if str(r['id'])==workspace)
                     updated.update(version=after['revision'],consent=after['consent'],state_text=newtext,state_sha=digest(newtext))
@@ -228,7 +249,8 @@ class LocalBackend:
                 if not historical:
                     events=[r for r in raw['outbox'] if str(r['workspace_id'])==workspace]
                     now=self.gate.database_now()  # fixed witnessed clock, not machine wall clock
-                    for update in outbox.changes(events,after,request['action'],now,row['expires_at'],request_id):
+                    for update in outbox.changes(events,after,request['action'],now,row['expires_at'],request_id,
+                            request['data']['id'] if step.action=='notice_seen' else None):
                         if update['operation']=='INSERT':
                             event={k:v for k,v in update.items() if k!='operation'};event['workspace_id']=workspace
                             expected['outbox'].append(event)

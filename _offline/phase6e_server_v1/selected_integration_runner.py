@@ -57,6 +57,8 @@ def denial_code(step):
     if step.outcome=='stale':return 'version_conflict'
     if step.kind=='read' and step.outcome=='denied':return 'workspace_denied'
     name=step.id
+    if name.endswith(('_notice_missing','_notice_closed')):return 'notice_unavailable'
+    if name.endswith('_notice_trainer'):return 'release_slice_denied' if step.mount=='A' else 'workspace_denied'
     if name.endswith(('_wrong_approver','_no_trainer','_no_start','_no_finish')) or '_21_' in name:return 'release_slice_denied'
     if name.endswith(('_unconfirmed','_trainer_required')) or name=='B_invalidated':return 'approvals'
     if name.endswith('_rebound'):return 'duplicate_conflict'
@@ -78,6 +80,15 @@ def steps():
                                action, data, outcome, repeat, fault))
         add('read', kind='read')
         add('recovery', 'recovery', slice='recovery19_today20', data='recovery')
+        for name,outcome,repeat,actor,fault in (
+            ('notice_fault','injected','',role,'after_outbox'),
+            ('notice_seen','success','',role,''),
+            ('notice_replay','replay',route+'_notice_seen',role,''),
+            ('notice_again','success','',role,''),
+            ('notice_trainer','denied','','trainer',''),
+            ('notice_missing','denied','',role,'')):
+            add(name,'notice_seen',slice='recovery19_today20',data='notice_missing' if name=='notice_missing' else 'notice_current',
+                outcome=outcome,repeat=repeat,actor=actor,fault=fault,phase='I5' if outcome!='success' else 'I3')
         add('unconfirmed', 'apply', outcome='denied')
         add('confirm', 'confirm')
         if route == 'A':
@@ -89,6 +100,7 @@ def steps():
         for fault in ('after_head', 'after_revision', 'after_receipt', 'after_outbox'):
             add('fault_'+fault, 'apply', outcome='injected', fault=fault, phase='I5')
         add('apply', 'apply')
+        add('notice_closed','notice_seen',slice='recovery19_today20',data='notice_closed',outcome='denied',phase='I5')
         add('replay', 'apply', repeat=route+'_apply', outcome='replay', phase='I5')
         add('rebound', 'reject', repeat=route+'_apply', outcome='denied', phase='I5')
         add('stale', 'reject', repeat=route+'_apply', outcome='stale', phase='I5')
@@ -162,6 +174,7 @@ def source_manifest(root):
     prefix = '_offline/phase6e_server_v1/'
     names = ('selected_integration_runner.py', 'selected_integration_backend.py',
         'test_selected_integration_runner.py', 'test_selected_integration_backend.py',
+        'selected_notice_contract.py', 'test_selected_notices.py',
         'server.py', 'store.py', 'protocol.py',
         'registration_store.py', 'composed_store.py', 'release_selection.py',
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
@@ -174,10 +187,12 @@ def source_manifest(root):
 
 
 def plan(root):
+    from selected_notice_contract import register
     manifest = source_manifest(pathlib.Path(root))
     return {'status': 'PREPARED_NOT_EXECUTED', 'READY': False, 'full_day21': False,
         'sources': manifest, 'source_sha256': sha(manifest),
         'steps': [asdict(s) for s in steps()], 'slices': list(SLICES),
+        'notice_cost_register':register(steps()),
         'gates': list(REQUIRED_GATES), 'bootstrap': 'NOT_CALLED; admitted ctx required',
         'unknown_internal_sql_is_zero': False, 'new_execution_authorization': False,
         'budget': 'Each step needs a proven positive bound plus suffix cleanup/closure reserves; no default grant',

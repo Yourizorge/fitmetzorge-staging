@@ -307,8 +307,11 @@ class AdapterOrdering(unittest.TestCase):
                 if query.startswith('select exists(select 1 from auth.sessions'):
                     result = {'live': live}
                 elif 'for update' in query:
+                    state_text = json.dumps({'revision': 7, 'consent': consent})
                     result = {'consent': consent, 'member_id': ident(1),
-                              'trainer_id': None, 'version': 7}
+                              'trainer_id': None, 'version': 7,
+                              'state_text': state_text,
+                              'state_sha': hashlib.sha256(state_text.encode()).hexdigest()}
                 elif 'select actor_id,payload_sha,version' in query:
                     result = {'actor_id': ident(1), 'payload_sha': payload, 'version': 8}
                 else:

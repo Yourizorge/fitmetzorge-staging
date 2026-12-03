@@ -4,6 +4,7 @@ HTTP/admin/gate witnesses below are explicit fakes. The domain schedule uses the
 existing deterministic Node worker, not a second implementation of product rules.
 """
 import copy
+import datetime
 import json
 import pathlib
 import os
@@ -398,19 +399,25 @@ class DomainScheduleTests(unittest.TestCase):
         """Deterministic product rules, fake storage/receipts. Not DB or HTTP PASS."""
         states={name:domain('initial',route=name) if name in ('A','B') else
                 domain('registration_initial',scenario='normal' if name.endswith('A') else 'no_trainer') for name in B.MOUNTS}
+        import outbox
         receipts={};old={};backend=B.LocalBackend({},None)
+        notices={name:[] for name in B.MOUNTS}
+        now=datetime.datetime(2026,12,3,tzinfo=datetime.timezone.utc)
+        expires=now+datetime.timedelta(minutes=10)
         for s in R.steps():
             if s.kind!='action':continue
             with self.subTest(step=s.id):
                 state=states[s.mount];historical=s.mount not in ('A','B')
                 view={'state':domain('workout12_view' if s.slice=='workout12' else 'registration_view',state=state) if historical else domain('view',state=state)}
-                request={'action':s.action,'data':B.data_for(s.data,view)};version=state['revision'];key=s.id
+                request={'action':s.action,'data':B.notice_data(s.data,notices[s.mount],s.mount)
+                         if s.action=='notice_seen' else B.data_for(s.data,view)};version=state['revision'];key=s.id
                 if s.repeat:
                     prior=old[s.repeat];version=prior['version']
                     if s.outcome!='stale':key=s.repeat
                     if s.outcome=='replay':request=copy.deepcopy(prior['request'])
                 old[s.id]={'version':version,'request':copy.deepcopy(request)}
                 try:
+                    if s.id=='B_notice_trainer':raise Denied('workspace_denied')
                     require_action(s.slice,request,role='trainer' if s.role=='trainer' else 'member',
                                    route=None if historical else state['route'],workspace_kind='registration12' if historical else 'primary')
                     if not state['consent']:raise Denied('consent')
@@ -418,11 +425,21 @@ class DomainScheduleTests(unittest.TestCase):
                         if receipts[key]['payload']!=R.sha({'expected':version,'request':request}):raise Denied('duplicate_conflict')
                         self.assertEqual(s.outcome,'replay');continue
                     if version!=state['revision']:raise Denied('version_conflict')
-                    after=domain('workout12_transition' if s.slice=='workout12' else 'registration_transition' if historical else 'transition',
+                    after=state if s.action=='notice_seen' else domain('workout12_transition' if s.slice=='workout12' else 'registration_transition' if historical else 'transition',
                         state=state,request=request,**({} if historical else {'role':'trainer' if s.role=='trainer' else 'member'}))
+                    try:
+                        updates=[] if historical else outbox.changes(notices[s.mount],after,s.action,now,expires,key,
+                            request['data']['id'] if s.action=='notice_seen' else None)
+                    except ValueError as error:raise Denied(str(error)) from None
                     if s.fault:raise Denied('injected_failure')
                     self.assertEqual(s.outcome,'success')
                     states[s.mount]=after;receipts[key]={'payload':R.sha({'expected':version,'request':request})}
+                    for update in updates:
+                        if update['operation']=='INSERT':
+                            notices[s.mount].append({**{k:v for k,v in update.items() if k!='operation'},'workspace_id':s.mount})
+                        else:
+                            row=next(r for r in notices[s.mount] if r['event_key']==update['event_key'])
+                            row.update(status=update['status'],history=update['history'])
                 except (Denied,SelectionDenied) as error:
                     code='release_slice_denied' if isinstance(error,SelectionDenied) else str(error)
                     self.assertIn(s.outcome,('denied','stale','injected'))
