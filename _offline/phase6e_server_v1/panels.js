@@ -540,6 +540,12 @@ function nutritionPlanPanel(view,language){
  }
  return html;
 }
+function progress(view,language){
+ const renderer=typeof FMZProgressView!=='undefined'?FMZProgressView:null;
+ const content=typeof renderer?.render==='function'?renderer.render(view,language):`<p role="status">${['Voortgangsweergave niet beschikbaar.','Progress display unavailable.','Fortschrittsanzeige nicht verfügbar.'][language]}</p>`;
+ const available=view?.role==='member'&&view.state?.consent===true&&view.capabilities?.full_day21===false&&view.capabilities.registration12!==true&&view.state.comparisonExample&&typeof view.state.comparisonExample==='object';
+ return content+(available?`<button type="button" data-compare>${['Vergelijk beschikbare bronregistraties','Compare available source records','Verfügbare Quelleinträge vergleichen'][language]}</button>`:'')+`<button type="button" data-tab="history">${['Historie','History','Verlauf'][language]}</button>`;
+}
 function panel(s,current,tab,h){
  const {esc,t,label,num,language,views}=h,w=k=>words[k]?.[language]||t(k),p=s.review?.target||s.active;
  const totals=v=>v?Object.entries(v).map(([k,n])=>`${esc(k)}: ${n/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing');
@@ -569,8 +575,8 @@ function panel(s,current,tab,h){
   const choices=f.catalog.exercises.map(e=>[e.id,e.label]);
   return intakeJourney(current,language)+`<form id="intake-form"><h2>${w('preferences')}</h2><div class="form-grid">${select('goal',['fitness','strength','muscle'].map(x=>[x,x]),i.goal)}${select('experience',['beginner','experienced'].map(x=>[x,x]),i.experience)}${num('minutes',i.minutes,'min="0" step="1"')}${num('frequency',i.frequency,'min="1" step="1"')}</div>${checks('days',['mon','tue','wed','thu','fri','sat','sun'].map(x=>[x,intakeWords[x][language]]),i.days)}${checks('equipment',[...new Set(f.catalog.exercises.map(x=>x.equipment))].map(x=>[x,x]),i.equipment)}${checks('favorites',choices,i.favorites)}${checks('excluded',choices,i.excluded)}<div class="row"><label class="check"><input type="checkbox" name="rir" ${i.rir?'checked':''}>RIR</label><label class="check"><input type="checkbox" name="rpe" ${i.rpe?'checked':''}>RPE</label></div><fieldset><legend>${w('allergies')}</legend>${select('allergyStatus',[['known',w('known')],['missing',w('unknown')]],n.allergies.status)}<label>${w('allergies')}<input name="allergies" value="${esc((n.allergies.value||[]).join(', '))}"></label></fieldset><button>${intakeWords.check[language]}</button></form><div class="actions"><button data-action="build">${t('build')}</button><button data-action="revoke">${t('revoke')}</button></div>`;
  }
- if(tab==='progress')return `<h2>${w('progress')}</h2><dl>${Object.entries(s.progress).filter(([k,v])=>typeof v==='number').map(([k,v])=>`<dt>${esc(({planVersions:t('history'),planVersion:t('planned'),registrationVersions:t('recorded'),recoveryVersions:t('recovery'),intakeVersions:t('intake')})[k])}</dt><dd>${v}</dd>`).join('')}</dl><h2>${t('facts')}</h2>${s.comparison?s.comparison.facts.map(f=>`<p>${esc(f.metric)} · ${JSON.stringify(f.delta)} ${esc(f.unit)}</p>`).join(''):`<p>${w('missingWindow')}</p>`}<button data-tab="history">${t('history')}</button>`;
- if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${t('save')}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
+ if(tab==='progress')return progress(current,language);
+ if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${FMZPanels.preferencesWords.check[language]}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
 return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm,nutritionPlanWords,nutritionPlanBinding,nutritionPlanInput,nutritionPlanCurrent,nutritionPlanConfirmed,nutritionPlanDialog,nutritionPlanPanel,nutritionTotalsHTML};})();
@@ -637,5 +643,101 @@ Object.assign(FMZPanels,(()=>{
   return `<h2 id="checkin-complete-title" tabindex="-1">${w('title')}</h2><p>${w('boundary')}</p>${b?`<dl><dt>${w('date')}</dt><dd>${e(date)}</dd><dt>${w('value')}</dt><dd>${e(row.value)} · ${P.recoveryWords[row.metric][language]}</dd><dt>${w('version')}</dt><dd>${row.version}</dd></dl><details><summary>${w('details')}</summary><p>${e(b.expected.id)} · ${e(row.id)} · ${e(b.workspace)} · ${e(b.state.sourceHash)} · ${b.state.sourceRevision}</p></details>`:''}<p data-checkin-feedback role="status" aria-live="polite">${w(dirty?'dirty':!b?'unavailable':b.done?'done':'open')}</p><div class="actions"><button type="button" data-checkin-confirm${dirty||!b||b.done?' disabled':''}>${w('confirm')}</button><button type="button" data-checkin-cancel>${w('cancel')}</button></div>`;
  }
  return {checkinWords,checkinBinding,checkinCurrent,checkinConfirmed,checkinPanel,checkinDialog};
+})());
+Object.assign(FMZPanels,(()=>{
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const preferencesWords={
+  title:['Weergavevoorkeuren controleren','Review display preferences','Anzeigeeinstellungen prüfen'],
+  check:['Wijzigingen controleren','Review changes','Änderungen prüfen'],
+  confirm:['Deze voorkeuren opslaan','Save these preferences','Diese Einstellungen speichern'],
+  cancel:['Terug · invoer behouden','Back · keep input','Zurück · Eingabe behalten'],
+  boundary:['Alleen de weergave verandert. Bronwaarden, invoereenheden, registraties en het fysieke plan blijven ongewijzigd. De taal en het thema worden pas na passende teruglezing toegepast.','Only the display changes. Source values, input units, records and the physical plan stay unchanged. Language and theme apply only after matching readback.','Nur die Anzeige ändert sich. Quellwerte, Eingabeeinheiten, Einträge und der physische Plan bleiben unverändert. Sprache und Design werden erst nach passender Rücklesung angewendet.'],
+  language:['Taal','Language','Sprache'],theme:['Thema','Theme','Design'],units:['Weergave-eenheden','Display units','Anzeigeeinheiten'],
+  light:['Licht','Light','Hell'],dark:['Donker','Dark','Dunkel'],metric:['Metrisch','Metric','Metrisch'],imperial:['Imperiaal','Imperial','Imperial'],
+  old:['Opgeslagen','Saved','Gespeichert'],next:['Gekozen','Selected','Ausgewählt'],
+  unchanged:['Deze voorkeuren zijn al opgeslagen; er is niets verstuurd.','These preferences are already saved; nothing was sent.','Diese Einstellungen sind bereits gespeichert; nichts wurde gesendet.'],
+  unavailable:['Voorkeuren of toegang ontbreken. Lees de huidige gegevens opnieuw; er is niets verstuurd.','Preferences or access are unavailable. Read the current data again; nothing was sent.','Einstellungen oder Zugriff nicht verfügbar. Aktuelle Daten erneut lesen; nichts wurde gesendet.'],
+  dirty:['Er staat andere onbewaarde invoer. Bewaar of herstel die eerst; deze actie slaat die velden niet op.','There is other unsaved input. Save or revert it first; this action does not save those fields.','Es gibt weitere ungespeicherte Eingaben. Zuerst speichern oder zurücksetzen; diese Aktion speichert diese Felder nicht.'],
+  pending:['Een eerdere aanvraag is nog onzeker. Controleer die oorspronkelijke aanvraag; er wordt geen nieuwe verstuurd.','An earlier request is still uncertain. Review that original request; no new request is sent.','Eine frühere Anfrage ist noch ungewiss. Die ursprüngliche Anfrage prüfen; keine neue wird gesendet.'],
+  changed:['Invoer, bron of sessie gewijzigd. Sluit deze controle en beoordeel opnieuw.','Input, source or session changed. Close this review and review again.','Eingabe, Quelle oder Sitzung geändert. Diese Prüfung schließen und erneut prüfen.'],
+  sending:['Voorkeuren worden verstuurd…','Sending preferences…','Einstellungen werden gesendet…'],
+  saved:['De juiste voorkeuren zijn teruggelezen en toegepast. Bronwaarden en registraties zijn behouden.','The matching preferences were read back and applied. Source values and records were preserved.','Die passenden Einstellungen wurden zurückgelesen und angewendet. Quellwerte und Einträge blieben erhalten.'],
+  unverified:['Opslag van deze voorkeuren is niet bevestigd. Je invoer en huidige weergave blijven behouden. Geen automatische herhaling.','Saving these preferences is not confirmed. Your input and current display are kept. No automatic retry.','Das Speichern dieser Einstellungen ist nicht bestätigt. Eingaben und aktuelle Anzeige bleiben erhalten. Keine automatische Wiederholung.']
+ };
+ function preferencesInput(value){
+  if(!value||Object.keys(value).sort().join(',')!=='language,theme,units'||!['nl','en','de'].includes(value.language)||!['light','dark'].includes(value.theme)||!['metric','imperial'].includes(value.units))return null;
+  return {language:value.language,theme:value.theme,units:value.units};
+ }
+ function preferencesBinding(view,epoch){
+  try{
+   const s=view?.state,p=preferencesInput(s?.preferences);
+   if(!p||!Number.isSafeInteger(epoch)||view.role!=='member'||view.capabilities?.full_day21!==false||view.capabilities.registration12===true||s.consent!==true||typeof view.actor!=='string'||!view.actor||typeof view.workspace!=='string'||!view.workspace||!Number.isSafeInteger(view.version)||view.version<0||view.version!==s.revision||!Array.isArray(s.audit)||!Number.isSafeInteger(s.active?.version)||typeof s.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(s.sourceHash))return null;
+   if(!Number.isFinite(s.clock)||[s.pair?.link?.expires,s.pair?.training?.expires,s.pair?.nutrition?.expires,s.recovery?.sources?.expires].some(x=>!Number.isFinite(x)||x<=s.clock))return null;
+   return {actor:view.actor,workspace:view.workspace,version:view.version,epoch,raw:JSON.stringify(view),state:structuredClone(s),capabilities:structuredClone(view.capabilities),preferences:p};
+  }catch(_){return null;}
+ }
+ function preferencesCurrent(b,view,epoch){return !!b&&epoch===b.epoch&&JSON.stringify(view)===b.raw&&!!preferencesBinding(view,epoch);}
+ function preferencesConfirmed(b,view,epoch,value){
+  try{
+   const p=preferencesInput(value),s=view?.state,o=b?.state;
+   if(!p||!b||same(p,b.preferences)||epoch!==b.epoch||view?.actor!==b.actor||view.workspace!==b.workspace||view.role!=='member'||!same(view.capabilities,b.capabilities)||s?.consent!==true||view.version!==b.version+1||s.revision!==o.revision+1||!same(s.preferences,p))return false;
+   if([...new Set([...Object.keys(o),...Object.keys(s)])].some(k=>!['preferences','revision','audit'].includes(k)&&!same(o[k],s[k])))return false;
+   return same(s.audit,[...o.audit,{revision:s.revision,action:'preferences',role:'member',source:o.sourceHash,plan:o.active.version}]);
+  }catch(_){return false;}
+ }
+ function preferencesDialog(b,value,language,problem){
+  const w=k=>preferencesWords[k][language],p=preferencesInput(value),caption=(k,v)=>k==='language'?({nl:'Nederlands',en:'English',de:'Deutsch'}[v]||'—'):preferencesWords[v]?.[language]||'—';
+  return `<h2 id="preferences-review-title" tabindex="-1">${w('title')}</h2><p>${w('boundary')}</p>${b&&p?['language','theme','units'].map(k=>`<section class="preferences-change" data-preferences-change="${k}"><h3>${w(k)}</h3><dl><dt>${w('old')}</dt><dd data-preferences-old="${k}">${e(caption(k,b.preferences[k]))}</dd><dt>${w('next')}</dt><dd data-preferences-next="${k}">${e(caption(k,p[k]))}</dd></dl></section>`).join(''):''}<p data-preferences-feedback role="status" aria-live="polite">${w(problem||'check')}</p><div class="actions"><button type="button" data-preferences-confirm${problem?' disabled':''}>${w('confirm')}</button><button type="button" data-preferences-cancel>${w('cancel')}</button></div>`;
+ }
+ return {preferencesWords,preferencesInput,preferencesBinding,preferencesCurrent,preferencesConfirmed,preferencesDialog};
+})());
+Object.assign(FMZPanels,(()=>{
+ const P=FMZPanels,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const checkinTimeWords={
+  title:['Check-inmoment controleren','Review check-in time','Check-in-Zeit prüfen'],
+  boundary:['Je maakt alleen een voorstel voor een toegestaan check-inmoment. Het actieve plan verandert niet. Bevestig en pas het voorstel daarna afzonderlijk toe; Route A vraagt ook trainergoedkeuring. Geen nieuwe agenda of tijdzone wordt ingesteld.','You are only proposing an allowed check-in time. The active plan stays unchanged. Confirm and apply the proposal separately afterwards; Route A also requires trainer approval. No new schedule or time zone is configured.','Du schlägst nur eine zulässige Check-in-Zeit vor. Der aktive Plan bleibt unverändert. Danach separat bestätigen und anwenden; Route A benötigt auch Trainerfreigabe. Kein neuer Zeitplan und keine Zeitzone werden eingerichtet.'],
+  active:['Actief moment','Active time','Aktive Zeit'],pendingTime:['Huidig voorstel','Current proposal','Aktueller Vorschlag'],selected:['Gekozen moment','Selected time','Gewählte Zeit'],
+  confirm:['Dit tijdvoorstel versturen','Send this time proposal','Diesen Zeitvorschlag senden'],cancel:P.preferencesWords.cancel,
+  dirty:['Andere velden zijn nog onbewaard. Ga terug en bewaar of herstel die eerst; een tijdvoorstel slaat ze niet op.','Other fields are unsaved. Go back and save or revert them first; a time proposal does not save them.','Andere Felder sind ungespeichert. Zurückgehen und zuerst speichern oder zurücksetzen; ein Zeitvorschlag speichert sie nicht.'],
+  unavailable:['Geen geldig check-inmoment beschikbaar bij deze bron, registraties of toegang. Er wordt niets verstuurd.','No valid check-in time is available for this source, records or access. Nothing is sent.','Für diese Quelle, Einträge oder diesen Zugriff ist keine gültige Check-in-Zeit verfügbar. Nichts wird gesendet.'],
+  unchanged:['Dit moment staat al in het huidige voorstel of plan. Er wordt niets verstuurd.','This time is already in the current proposal or plan. Nothing is sent.','Diese Zeit steht bereits im aktuellen Vorschlag oder Plan. Nichts wird gesendet.'],
+  pending:P.preferencesWords.pending,changed:P.preferencesWords.changed,sending:['Tijdvoorstel versturen…','Sending time proposal…','Zeitvorschlag wird gesendet…'],
+  saved:['Het juiste tijdvoorstel is teruggelezen. Het actieve plan is nog ongewijzigd; beoordeel, bevestig en pas apart toe.','The matching time proposal was read back. The active plan is still unchanged; review, confirm and apply separately.','Der passende Zeitvorschlag wurde zurückgelesen. Der aktive Plan bleibt unverändert; separat prüfen, bestätigen und anwenden.'],
+  unverified:['Dit tijdvoorstel is niet bevestigd. Je invoer blijft staan; geen automatische herhaling of toepassing.','This time proposal is not confirmed. Your input is kept; no automatic retry or application.','Dieser Zeitvorschlag ist nicht bestätigt. Deine Eingaben bleiben erhalten; keine automatische Wiederholung oder Anwendung.'],
+  review:['Bekijk het afzonderlijke voorstel','Review the separate proposal','Separaten Vorschlag prüfen'],details:P.checkinWords.details
+ };
+ function checkinTimeBinding(view,epoch){
+  const b=P.preferencesBinding(view,epoch),s=b?.state,rows=s?.recovery?.rows,times=s?.recovery?.agenda?.allowedTimes,q=s?.recovery?.rule;
+  if(!b||s.healthLatch!==false||!Number.isSafeInteger(s.sourceRevision)||!Number.isSafeInteger(s.sourceGeneration)||!Array.isArray(rows)||rows.length!==12||new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!['sleep','recovery'].includes(r.metric)||!Number.isSafeInteger(r.value)||r.coverage!=='complete'||r.quality!=='confirmed')||!Array.isArray(times)||!times.length||new Set(times).size!==times.length||times.some(t=>typeof t!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||q?.status!=='active'||typeof q.option!=='string'||!q.option||!Number.isFinite(q.at)||q.at>s.clock||!Number.isFinite(q.expires)||q.expires<=s.clock)return null;
+  return {...b,times:structuredClone(times),target:structuredClone(s.review?.target||s.active),option:q.option};
+ }
+ function checkinTimeInput(b,value){return b&&typeof value==='string'&&b.times.includes(value)?{domain:'time',value}:null;}
+ function checkinTimeCurrent(b,v,epoch){return P.preferencesCurrent(b,v,epoch)&&!!checkinTimeBinding(v,epoch);}
+ async function checkinTimeConfirmed(b,v,epoch,data){
+  try{
+   const snapshot=JSON.stringify([b,v,data]),s=v?.state,o=b?.state;
+   if(!b||!same(checkinTimeInput(b,data?.value),data)||v?.actor!==b.actor||v.workspace!==b.workspace||v.role!=='member'||epoch!==b.epoch||s?.consent!==true||!same(v.capabilities,b.capabilities)||v.version!==b.version+1||s.revision!==o.revision+1)return false;
+   const changed=new Set(['sourceRevision','sourceHash','review','proposal','member','trainer','comparison','facts','notices','status','reason','revision','audit','progress','unresolvedComparisons','comparisonExample']);
+   if([...new Set([...Object.keys(s),...Object.keys(o)])].some(k=>!changed.has(k)&&!same(s[k],o[k])))return false;
+   const target={...structuredClone(b.target),cadence:{option:b.option,at:data.value}};
+   if(!same(s.review,{target,base:o.active.version,source:s.sourceHash,sourceRevision:o.sourceRevision+1,kind:'time',rule:o.recovery.rule,restores:null,member:false,trainer:false})||s.sourceRevision!==o.sourceRevision+1||s.proposal!==null||s.member!==false||s.trainer!==false||s.comparison!==null||!same(s.facts,[])||s.status!=='pending'||s.reason!=='time')return false;
+   if(!same(s.notices,o.notices.map(n=>n.status==='current'?{...n,status:'superseded'}:n))||!same(s.audit,[...o.audit,{revision:s.revision,action:'edit',role:'member',source:s.sourceHash,plan:o.active.version}]))return false;
+   if(!same(s.progress,{...o.progress,comparison:null,missingWindows:['training','nutrition']})||!same(s.unresolvedComparisons,[{metric:'training',reason:'complete_comparable_multi_day_window_missing'},{metric:'nutrition',reason:'complete_comparable_multi_day_window_missing'}])||!same(s.comparisonExample,{...o.comparisonExample,revision:(o.comparisonHistory.at(-1)?.revision||0)+1}))return false;
+   const queue=typeof module!=='undefined'?require('./draft_queue.js'):globalThis.FMZDraftQueue;if(typeof queue?.fingerprint!=='function')return false;
+   const original=structuredClone(o),records=[];
+   for(const {source,...row}of original.records){if(source!==await queue.fingerprint({planned:row.planned,planVersion:row.planVersion,unit:row.unit}))return false;records.push(row);}
+   const expected=await queue.fingerprint({pair:original.pair,recovery:original.recovery,records,health:original.healthLatch});
+   return s.sourceHash===expected&&JSON.stringify([b,v,data])===snapshot;
+  }catch(_){return false;}
+ }
+ function checkinTimeForm(view,language){
+  const s=view?.state,b=checkinTimeBinding(view,0),w=k=>checkinTimeWords[k][language],selected=(s?.review?.target||s?.active)?.cadence?.at,times=b?.times||[];
+  return `<section class="checkin-time"><h2>${w('title')}</h2><p>${w('boundary')}</p><p data-checkin-time-active>${w('active')}: ${esc(s?.active?.cadence?.at||'—')}</p>${s?.review?`<p data-checkin-time-pending>${w('pendingTime')}: ${esc(s.review.target?.cadence?.at||'—')}</p>`:''}${!b?`<p role="status">${w('unavailable')}</p>`:''}<form data-time><label>${w('selected')}<select name="at"${!b?' disabled':''}>${times.map(t=>`<option value="${esc(t)}"${t===selected?' selected':''}>${esc(t)}</option>`).join('')}</select></label><button type="submit"${!b?' disabled':''}>${w('title')}</button></form></section>`;
+ }
+ function checkinTimeDialog(b,data,l,problem){
+  const w=k=>checkinTimeWords[k][l];
+  return `<h2 id="checkin-time-review-title" tabindex="-1">${w('title')}</h2><p>${w('boundary')}</p>${b?`<dl><dt>${w('active')}</dt><dd>${esc(b.state.active.cadence.at)}</dd>${b.state.review?`<dt>${w('pendingTime')}</dt><dd>${esc(b.target.cadence.at)}</dd>`:''}<dt>${w('selected')}</dt><dd>${esc(data?.value||'—')}</dd></dl><details><summary>${w('details')}</summary><p>${esc(b.workspace)} · ${b.version} · ${esc(b.state.recovery.rule.id)} v${b.state.recovery.rule.version} · ${esc(b.state.sourceHash)} · ${b.state.sourceRevision}</p></details>`:''}<p data-checkin-time-feedback role="status" aria-live="polite">${w(problem||'title')}</p><div class="actions"><button type="button" data-checkin-time-send${problem?' disabled':''}>${w('confirm')}</button><button type="button" data-checkin-time-cancel>${w('cancel')}</button></div>`;
+ }
+ return {checkinTimeWords,checkinTimeBinding,checkinTimeInput,checkinTimeCurrent,checkinTimeConfirmed,checkinTimeForm,checkinTimeDialog};
 })());
 if(typeof module!=='undefined')module.exports=FMZPanels;

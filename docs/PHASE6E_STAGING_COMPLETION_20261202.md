@@ -135,3 +135,7 @@ Daarna is een tweede concrete gebruikershandeling voltooid: brongebonden RIR/RPE
 De eerdere 156/173-stappenstanden hierboven zijn historische checkpoints. De huidige kandidaat bevat 186 voorbereide stappen, waaronder 13 nieuwe negatieve voedingsstappen, en een opt-in native lifecyclelezer. Beide blijven zonder echte uitvoerings-/kosten-/WAL-toelating.
 
 Een lid kan nu de exact opgeslagen herstelrij bewust als check-in afronden, met behoud van invoer, passende teruglezing en bescherming tegen gemanipuleerde bronhashes. Finale lokale selectie: 790 UI, 241 contract/security/protocol en 63 inventariscontroles PASS; browser afzonderlijk check-in 494, voeding 509 en herstel 337 PASS. Dit zijn pure/double- en synthetische HTTP/Auth-controles; geen actuele PostgreSQL/Auth- of hosted-PASS. Zie `PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md`.
+
+## Actuele voortzetting: gedeelde instellingen, training, check-inmoment en voortgang
+
+De 186-stappenstand hierboven is historisch. De huidige voorbereiding telt 205 stappen; native SQL/lifecycleobservatie is optioneel aangesloten zonder admissionclaim. Vier concrete lokale gebruikershandelingen zijn afgebouwd en bronstabiel getest. Zie [actuele uitvoering](PRODUCT_MASTERPLAN_EXECUTION_20261203.md) en [resterend masterplanwerk](MASTERPLAN_REMAINING_EXECUTABLE_20261203.md). Geen nieuwe PG/Auth-run, main-merge, Pages- of hosted-publicatie.

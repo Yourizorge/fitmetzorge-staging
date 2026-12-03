@@ -1002,16 +1002,17 @@
     "source_ci": "CURRENT_COMPOSITION_NOT_EXECUTED_ON_PG17_GOTRUE",
     "historical_source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
     "current_work_register": "docs/PHASE6E_STAGING_COMPLETION_20261202.md",
-    "selected_integration": "186_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 19_NUTRITION_13_NEGATIVE_NUTRITION_AND_14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "selected_integration": "205_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; ORIGINAL_186_PREFIX_PRESERVED_PLUS_19_CHECKIN_STEPS; TOTAL_INTERNAL_SQL_AUTH_WAL_COST_UNKNOWN; ORIGINAL_AUTH_IO_TERMINAL_CLEANUP_WITNESSES_REQUIRED",
     "preview_scope": "SYNTHETIC_HTTP_AUTH_AND_PROCESS_MEMORY; BROWSER_DRAFT_STORAGE_IS_NOT_SERVER_PERSISTENCE",
     "historical_implementation_preserved": true,
     "hosted_admitted": false,
     "owner_accepted": false,
     "full_day21": false,
     "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
-    "native_lifecycle": "OPT_IN_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; FULL_GATE_WIRING_PENDING",
-    "latest_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
-    "local_verification": {
+    "native_lifecycle": "OPT_IN_STORE_REGISTRATION_SCOPED_MEASUREMENT_AND_BACKEND_CALLBACK_WIRED; DURABLE_METADATA_READER_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; AUTHENTIC_PRODUCER_TERMINAL_AUTH_IO_CLEANUP_ADMISSION_PENDING",
+    "latest_checkpoint": "docs/PRODUCT_MASTERPLAN_EXECUTION_20261203.md",
+    "previous_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
+    "previous_local_verification": {
       "ui": 790,
       "contract_security_protocol": 241,
       "source_inventory": 63,
@@ -1019,6 +1020,30 @@
         "checkin": 494,
         "nutrition": 509,
         "recovery": 337
+      },
+      "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
+      "actual_pg_auth": false,
+      "counts_are_not_completion_percentage": true
+    },
+    "local_product_increments": {
+      "preferences": "EXPLICIT_REVIEW_EXACT_READBACK; ORIGINAL_UNITS_AND_RECORDS_RETAINED",
+      "checkin_time": "EXPLICIT_REVIEW_NO_DIRTY_INPUT_LOSS; EXISTING_APPROVAL_APPLY_STEPS_SEPARATE",
+      "training_edit": "FROZEN_CATALOG_VALIDATION_EXACT_TARGET_READBACK; NO_IMPLICIT_APPLICATION",
+      "progress": "READABLE_EXISTING_COMPARISON_WITH_SOURCE_VERSIONS; MISSING_NOT_ZERO; NO_NEW_ADVICE"
+    },
+    "verification_status": "LOCAL_VERIFICATION_PASS; CURRENT_PG_AUTH_AND_HOSTED_INTEGRATION_PENDING",
+    "remaining_work": "docs/MASTERPLAN_REMAINING_EXECUTABLE_20261203.md",
+    "local_verification": {
+      "ui": 1103,
+      "contract_security_protocol": 293,
+      "source_inventory": 63,
+      "browser": {
+        "training_browser": 745,
+        "preferences_browser": 984,
+        "progress_browser": 210,
+        "checkin_time_browser": 395,
+        "checkin_completion_regression": 494,
+        "nutrition_regression": 509
       },
       "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
       "actual_pg_auth": false,

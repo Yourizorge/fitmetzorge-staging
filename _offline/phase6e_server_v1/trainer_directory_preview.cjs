@@ -4,8 +4,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const D=require('./domain.cjs');
 const ROOT=path.resolve(__dirname,'../..');
-const FILES=['ui.html','ui.js','ui.css','display.js','panels.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
+const FILES=['ui.html','ui.js','ui.css','display.js','panels.js','progress_view.js','training_edit_review.js','training_edit_ui.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
 const assets=new Map(FILES.map(name=>['/'+name,path.join(__dirname,name)]));
+require('./candidate_assets.cjs').mount(assets);
 assets.set('/',path.join(__dirname,'ui.html'));assets.set('/workout-model.js',path.join(ROOT,'assets/training-workout-model.js'));assets.set('/brand.png',path.join(ROOT,'assets/fit-met-zorge-logo-cropped.png'));
 const uid=n=>'12000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const actorA=uid(90),actorB=uid(91);

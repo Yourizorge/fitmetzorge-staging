@@ -117,13 +117,16 @@ test('nested recovery auth invalidation never resurrects an uncertain action',as
  assert.equal(h.requests.some(r=>r.url==='/api/action'),false);
 });
 
-test('current lost response keeps the exact request for explicit retry',async()=>{
+test('current lost preferences requires review before the exact explicit retry',async()=>{
  const h=setup();h.seed('A');h.context.oldPayload=payload();const submit=h.run('submitRequest(oldPayload)');
  h.requests[0].reject(new TypeError('Failed to fetch'));await submit;
  assert.deepEqual(h.snapshot().pendingRequest,payload());assert.equal(h.snapshot().busy,false);
+ h.run('globalThis.reviewedRetry=null;openPreferencesReview=(form,trigger,original)=>{globalThis.reviewedRetry=original;}');
  const retry=h.get('#message').children[0];assert.ok(retry);retry.onclick();
+ assert.equal(h.requests.length,1);assert.deepEqual(JSON.parse(h.run('JSON.stringify(reviewedRetry)')),payload());
+ const replay=h.run('submitRequest(reviewedRetry)');
  assert.equal(h.requests[1].options.body,h.requests[0].options.body);
- respond(h.requests[1],{ok:true});await tick();respond(h.requests[2],{views:[view('A')],csrf:'csrf-A'});await tick();
+ respond(h.requests[1],{ok:true});await tick();respond(h.requests[2],{views:[view('A')],csrf:'csrf-A'});await replay;
  assert.equal(h.snapshot().pendingRequest,null);assert.equal(h.snapshot().busy,false);
 });
 

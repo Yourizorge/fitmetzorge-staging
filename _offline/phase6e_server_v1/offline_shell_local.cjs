@@ -2,7 +2,8 @@
 // Browser/cache/storage evidence only. Every API request is denied; no Auth or DB fixture.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {shellChecks}=require('./offline_shell_browser.cjs');
-const files=new Map(['ui.html','ui.css','ui.js','panels.js','display.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js'].map(n=>['/'+n,path.join(__dirname,n)]));
+const files=new Map(['ui.html','ui.css','ui.js','display.js','panels.js','progress_view.js','training_edit_review.js','training_edit_ui.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js'].map(n=>['/'+n,path.join(__dirname,n)]));
+require('./candidate_assets.cjs').mount(files);
 files.set('/',path.join(__dirname,'ui.html'));files.set('/workout-model.js',path.resolve(__dirname,'../../assets/training-workout-model.js'));files.set('/brand.png',path.resolve(__dirname,'../../assets/fit-met-zorge-logo-cropped.png'));
 async function main(){
  const playwright=process.argv[2],out=path.resolve(process.argv[3]);

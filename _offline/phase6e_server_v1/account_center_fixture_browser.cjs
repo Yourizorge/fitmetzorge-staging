@@ -27,8 +27,9 @@ function views(role) {
   return [{workspace:workspaces[key],version:s.revision,role:isTrainer?'trainer':'member',actor:isTrainer?'20000000-0000-4000-8000-000000000003':'20000000-0000-4000-8000-00000000000'+(key==='a'?'1':'2'),state,
     capabilities:{full_day21:mappedAB},notices:[],access:isTrainer?null:A.access(!mappedAB&&key==='b'?explicitSource:null,at),durable:true,hosted:false}];
 }
-const filenames=['ui.html','ui.js','ui.css','display.js','panels.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
+const filenames=['ui.html','ui.js','ui.css','display.js','panels.js','progress_view.js','training_edit_review.js','training_edit_ui.js','draft_queue.js','draft_review.js','connection_status.js','queue_ui.js','account_center.js','offline_shell.js','offline_shell.html','offline_shell.css','offline_sw.js'];
 const assets=new Map(filenames.map(name=>['/'+name,path.join(__dirname,name)]));
+require('./candidate_assets.cjs').mount(assets);
 assets.set('/',path.join(__dirname,'ui.html'));assets.set('/brand.png',path.join(root,'assets/fit-met-zorge-logo-cropped.png'));
 assets.set('/workout-model.js',path.join(root,'assets/training-workout-model.js'));
 let pendingLogouts=0,completedLogouts=0,prematureNavigations=0;

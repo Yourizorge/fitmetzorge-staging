@@ -30,13 +30,18 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'plan_effort_review.test.cjs','plan_effort_fixture.test.cjs','plan_effort_browser.cjs',
      'nutrition_plan_review.test.cjs','nutrition_plan_fixture.test.cjs','nutrition_plan_review_browser.cjs',
      'checkin_complete.test.cjs','checkin_complete_fixture.test.cjs','checkin_complete_browser.cjs',
+     'preferences_review.test.cjs','preferences_fixture.test.cjs','preferences_review_browser.cjs',
+     'candidate_assets.cjs','progress_view.js','progress_view.test.cjs','progress_view_browser.cjs','training_edit_review.js','training_edit_ui.js','training_edit_review.test.cjs','training_edit_ui.test.cjs','training_edit_browser.cjs',
+     'checkin_time_review.test.cjs','checkin_time_fixture.test.cjs','checkin_time_review_browser.cjs','progress_fixture_http.test.cjs',
      'preview_lazy.test.cjs',
      'selected_integration_runner.py','selected_integration_backend.py','selected_integration_browser.cjs','test_selected_integration_runner.py',
      'test_selected_integration_backend.py',
      'selected_notice_contract.py','test_selected_notices.py',
      'selected_nutrition_contract.py','test_selected_nutrition.py',
      'selected_nutrition_negative_contract.py','test_selected_nutrition_negative.py',
+     'selected_checkin_contract.py','test_selected_checkin.py',
      'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
+     'native_observation.py','test_native_observation.py',
      'selected_security.py','test_selected_security.py','selected_security_witness.py','test_selected_security_witness.py',
      'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','offline_queue_ui.test.cjs','offline_shell.test.cjs',
      'offline_shell_browser.cjs','offline_shell_local.cjs','offline_shell_INTEGRATION.md',
@@ -250,7 +255,9 @@ class Gate(previous.Gate):
         self.command('selected-notice-regression',[sys.executable,'-B',str(folder/'test_selected_notices.py')])
         self.command('selected-nutrition-regression',[sys.executable,'-B',str(folder/'test_selected_nutrition.py')])
         self.command('selected-nutrition-negative-regression',[sys.executable,'-B',str(folder/'test_selected_nutrition_negative.py')])
+        self.command('selected-checkin-regression',[sys.executable,'-B',str(folder/'test_selected_checkin.py')])
         self.command('selected-protocol-terminal-regression',[sys.executable,'-B',str(folder/'test_selected_protocol_terminal.py')])
+        self.command('native-observation-regression',[sys.executable,'-B',str(folder/'test_native_observation.py')])
         self.command('selected-security-orchestration',[sys.executable,'-B',str(folder/'test_selected_security.py')])
         self.command('selected-original-witness-replay',[sys.executable,'-B',str(folder/'test_selected_security_witness.py')])
         self.command('intake-and-presentation-regression',['node','--test',str(folder/'intake_journey.test.cjs'),str(folder/'presentation_session.test.cjs'),str(folder/'preview_lazy.test.cjs')])
@@ -258,6 +265,10 @@ class Gate(previous.Gate):
         self.command('checkin-completion-regression',['node','--test',str(folder/'checkin_complete.test.cjs'),str(folder/'checkin_complete_fixture.test.cjs')])
         self.command('plan-effort-review-regression',['node','--test',str(folder/'plan_effort_review.test.cjs'),str(folder/'plan_effort_fixture.test.cjs')])
         self.command('nutrition-plan-review-regression',['node','--test',str(folder/'nutrition_plan_review.test.cjs'),str(folder/'nutrition_plan_fixture.test.cjs')])
+        self.command('checkin-time-review-regression',['node','--test',str(folder/'checkin_time_review.test.cjs'),str(folder/'checkin_time_fixture.test.cjs')])
+        self.command('preferences-review-regression',['node','--test',str(folder/'preferences_review.test.cjs'),str(folder/'preferences_fixture.test.cjs')])
+        self.command('training-edit-regression',['node','--test',str(folder/'training_edit_review.test.cjs'),str(folder/'training_edit_ui.test.cjs')])
+        self.command('progress-view-regression',['node','--test',str(folder/'progress_view.test.cjs'),str(folder/'progress_fixture_http.test.cjs')])
         self.command('offline-queue-ui-regression',['node','--test',str(folder/'offline_queue_ui.test.cjs')])
         self.command('offline-shell-worker-regression',['node','--test',str(folder/'offline_shell.test.cjs')])
         self.command('ui-session-regression',['node','--test',str(folder/'ui_session.test.cjs')])

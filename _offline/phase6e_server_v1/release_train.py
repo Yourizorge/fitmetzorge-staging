@@ -76,6 +76,9 @@ COMMON = (
      'plan_effort_review.test.cjs','plan_effort_fixture.test.cjs','plan_effort_browser.cjs',
      'nutrition_plan_review.test.cjs','nutrition_plan_fixture.test.cjs','nutrition_plan_review_browser.cjs',
      'checkin_complete.test.cjs','checkin_complete_fixture.test.cjs','checkin_complete_browser.cjs',
+     'preferences_review.test.cjs','preferences_fixture.test.cjs','preferences_review_browser.cjs',
+     'candidate_assets.cjs','progress_view.js','progress_view.test.cjs','progress_view_browser.cjs','training_edit_review.js','training_edit_ui.js','training_edit_review.test.cjs','training_edit_ui.test.cjs','training_edit_browser.cjs',
+     'checkin_time_review.test.cjs','checkin_time_fixture.test.cjs','checkin_time_review_browser.cjs','progress_fixture_http.test.cjs',
     'preview_lazy.test.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
@@ -90,7 +93,9 @@ TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py'
            'selected_notice_contract.py', 'test_selected_notices.py',
            'selected_nutrition_contract.py', 'test_selected_nutrition.py',
      'selected_nutrition_negative_contract.py','test_selected_nutrition_negative.py',
+     'selected_checkin_contract.py','test_selected_checkin.py',
      'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
+     'native_observation.py','test_native_observation.py',
            'selected_security.py', 'test_selected_security.py',
            'selected_security_witness.py', 'test_selected_security_witness.py')
 # Dynamic original-byte reader imports are fixed and bound explicitly; the

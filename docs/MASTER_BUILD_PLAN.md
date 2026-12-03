@@ -1,3 +1,6 @@
+<!-- product-masterplan-checkpoint-20261203 -->
+> Actuele lokale productkandidaat: [uitvoering 3 december](PRODUCT_MASTERPLAN_EXECUTION_20261203.md) en [resterend werk per functie](MASTERPLAN_REMAINING_EXECUTABLE_20261203.md). Dit is de afzonderlijke productbranch, geen main-/Pages-release of actuele backend-PASS. Historische statuses hieronder behouden hun oorspronkelijke bronbinding.
+
 # FitMetZorge Master Build Plan
 
 ## Recovery Checkpoint - 15 October 2026
