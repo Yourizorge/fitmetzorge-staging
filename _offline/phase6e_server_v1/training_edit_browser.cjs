@@ -1,4 +1,25 @@
 'use strict';
+// UI clicks only: opening review is not an application or a POST.
+async function sendReviewedApply(page,trigger,check){
+ const before=await page.evaluate(()=>({actor:current.actor,workspace:current.workspace,version:current.version,plan:current.state.active.version,active:JSON.stringify(current.state.active),history:JSON.stringify(current.state.history)}));
+ const posts=[],track=r=>{if(new URL(r.url()).pathname==='/api/action'&&r.method()==='POST')posts.push(r.postDataJSON());};
+ page.on('request',track);
+ try{
+  await trigger.click();const dialog=page.locator('#plan-apply-review-dialog');await dialog.waitFor({state:'visible'});
+  check(posts.length===0,'apply_review_opens_without_post');
+  check(await page.evaluate(b=>current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version&&JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history,before),'apply_review_preserves_active_history');
+  const send=dialog.locator('[data-plan-apply-send]');check(await send.isEnabled(),'apply_explicit_send_available');
+  const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),send.click()]);
+  const payload=response.request().postDataJSON(),ack=await response.json();
+  check(response.status()===200&&payload.request.action==='apply'&&JSON.stringify(payload.request.data)==='{}'&&payload.workspace===before.workspace&&payload.version===before.version,'apply_explicit_request_binding');
+  check(ack.version===before.version+1&&ack.idempotent===false,'apply_exact_new_revision_ack');
+  await page.waitForFunction(b=>!busy&&!authInFlight&&!pendingRequest&&current?.actor===b.actor&&current?.workspace===b.workspace&&current?.version===b.version+1,before);
+  await dialog.waitFor({state:'detached'});
+  check(posts.length===1,'apply_one_explicit_post');
+  check(await page.evaluate(b=>current.state.active.version===b.plan+1&&JSON.stringify(current.state.history.slice(0,-1))===b.history&&current.state.history.at(-1).version===b.plan+1,before),'apply_exact_plan_and_history_readback');
+  return response;
+ }finally{page.off('request',track);}
+}
 // MAIN EXECUTES ONLY, against a fresh existing cohesion preview. Real forms/UI,
 // synthetic HTTP/Auth + process-memory domain. Not PG/Auth/durable evidence.
 // No server startup, dependency install, account creation or background retry.
@@ -34,12 +55,14 @@ function sourceHashes(){
 function secondary(error,phase){if(error&&typeof error==='object'){
  const prior=error.diagnostic?.secondary||[];error.diagnostic={...error.diagnostic,secondary:[...prior,phase]};
 }}
-async function run(url,playwright,output,channel='msedge'){
+async function run(url,playwright,output,channel='msedge',combinationSelection='all'){
+ const selected=combinationSelection==='all'?COMBOS.map((_,i)=>i):String(combinationSelection).split(',').map(Number);
+ if(!selected.length||new Set(selected).size!==selected.length||selected.some(i=>!Number.isInteger(i)||i<0||i>=COMBOS.length))throw Error('combination_selection');
  const u=new URL(url);if(u.origin!==url||u.protocol!=='http:'||u.hostname!=='127.0.0.1'||u.username||u.password)throw Error('preview_loopback');
  const sources=sourceHashes(),browser=await require(playwright).chromium.launch({headless:true,channel});
  const images=[],counts=[];let checks=0,primary;
  const ok=(value,code)=>{assert.ok(value,code);checks++;};
- try{for(const [index,[lang,theme,width]]of COMBOS.entries()){
+ try{for(const [index,[lang,theme,width]]of COMBOS.entries()){if(!selected.includes(index))continue;
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
   let page,failed,checkpoint='bootstrap',mode='normal',tamper=null,setupPostCount=0;
   const posts=[],errors=[],traffic=[];
@@ -93,8 +116,9 @@ async function run(url,playwright,output,channel='msedge'){
    const close=async()=>{await cancel.click();await dialog.waitFor({state:'detached'});};
    const waitReply=()=>page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST');
    const submit=async(selector,action)=>{
-    const before=await snapshot(),count=posts.length,response=waitReply();await page.locator(selector).click();
-    ok((await response).status()===200,'response_'+action);
+    const before=await snapshot(),count=posts.length;
+    const response=action==='apply'?await sendReviewedApply(page,page.locator(selector),ok):(await Promise.all([waitReply(),page.locator(selector).click()]))[0];
+    ok(response.status()===200,'response_'+action);
     await page.waitForFunction(v=>!busy&&!authInFlight&&!pendingRequest&&current?.version===v+1,before.version);
     ok(posts.length===count+1&&posts.at(-1).request.action===action,'one_explicit_'+action);
     return before;
@@ -223,7 +247,7 @@ async function run(url,playwright,output,channel='msedge'){
  ok(same(sources,sourceHashes()),'sources_unchanged_during_browser');
  }catch(error){primary=error;throw error;}
  finally{try{await browser.close();}catch(error){if(primary)secondary(primary,'browser_close');else throw error;}}
- return {status:'UI_PASS',checks,combinations:COMBOS,images,counts,sources,
+ return {status:'UI_PASS',checks,combinations:selected.map(i=>COMBOS[i]),selected_indices:selected,full_combinations:COMBOS,images,counts,sources,
   synthetic_http_auth:true,database:false,durable:false,hosted:false,
   scope:'actual candidate UI; existing fixture accounts and original domain in process memory; not integration evidence'};
 }

@@ -1,0 +1,429 @@
+{
+  "status": "LOCAL_PRODUCT_CHECKPOINT_ONLY",
+  "READY": false,
+  "current_app_PG_Auth": false,
+  "hosted": false,
+  "owner_phone_ready": false,
+  "base_commit": "6bad893e7bba8cf021aebb4b96629dd7f2bbd9b8",
+  "files": {
+    "_offline/phase6e_server_v1/browser_checks.cjs": "333c6888333e89a71e2e02b394c0ae2879981d678ee63b1a745523659376f9d6",
+    "_offline/phase6e_server_v1/checkin_time_review_browser.cjs": "8d47182f5f6691afd759ee67598429ac211eed21a7b68435384f36944b9be687",
+    "_offline/phase6e_server_v1/ci.py": "bbc08afc73c4faf9589275cbc5aaf7b007122031e031b4feee7b12d6546219e4",
+    "_offline/phase6e_server_v1/composed_browser.cjs": "aa5b1e67a94da98f3976488096d6dba54ff517a272340f235f11369f56cf8a21",
+    "_offline/phase6e_server_v1/intake_journey_browser.cjs": "e67486d348401b1d27ff18cd8a7e13528a372c009522fc550cf4026179e84c2b",
+    "_offline/phase6e_server_v1/meal_moment_browser.cjs": "ea5e4e343e8bce1fd4240254d89cb2f6021a3d6853cfd12937bbb3951fe617cd",
+    "_offline/phase6e_server_v1/nutrition_plan_review_browser.cjs": "11d6b752ad42c0d68875e5464c131225f967569104b499428c39b85d18eb61cb",
+    "_offline/phase6e_server_v1/plan_apply_browser.cjs": "036be6c86ce259564c51f4fc15695803078ab052e7f3dcad1cfb0cbd92b6638c",
+    "_offline/phase6e_server_v1/plan_apply_host.test.cjs": "5eb8145decceaeb1e4766f6a49d638dc47fad27b544b796bc298dd605601db12",
+    "_offline/phase6e_server_v1/plan_apply_review.js": "91de97ff510c7f44d85b90eca779873e77bdbf735fd39af4c8044095dfdbb8ee",
+    "_offline/phase6e_server_v1/plan_apply_review.test.cjs": "bfba33b25717c5c56019b2eb76f6ce7beced6a668de82ebd7395212da8185b81",
+    "_offline/phase6e_server_v1/plan_apply_ui.js": "9bf0eafa5ecccce8a09c41176a3c5337d89fdfa6da48a3ede38a08046efd70e6",
+    "_offline/phase6e_server_v1/plan_effort_browser.cjs": "746bc65976e2f90cf2330e34608a826321423618d1c4d24afe387cd34991fa02",
+    "_offline/phase6e_server_v1/release_train.py": "6999816d66a7c50a9fa5bf2b05d4659406c221391278dc4df8491257ed5d8405",
+    "_offline/phase6e_server_v1/reminder_integration_contract.py": "ad069ac3fbf624d6e6e12ea6af835222afe6f0787bde2b6ba33fe502fbd467f3",
+    "_offline/phase6e_server_v1/selected_context_adapter.py": "dce02d3c587459e95969bb6a000a602e04f08296b904d5a6691bc8ae4ffaa58e",
+    "_offline/phase6e_server_v1/server.py": "322573f0b0ab24a07bceb7a3a21b2f702f9adb8054ffd1e4c866388dd7ff954f",
+    "_offline/phase6e_server_v1/test_ci_profile.py": "47230899c872a09e10baca5cbbb737bfbe7a667bf149d46e542468dcb036facd",
+    "_offline/phase6e_server_v1/test_release_train.py": "c9f1a1cf72f9dc23f3aa5d304db0ea81f6cdf783992eb78d03c124b4f25ddfef",
+    "_offline/phase6e_server_v1/test_reminder_integration_contract.py": "9ccbc941fd5225dec344dcaa3829d949a8eb7dbeefd479fe41c7d698a059e107",
+    "_offline/phase6e_server_v1/test_selected_context_adapter.py": "8713f21fab69e004ce8947d63ecdcae002371ba1909943a6e99975071b21ca74",
+    "_offline/phase6e_server_v1/test_workday_release.py": "25180129ca80bf084a11596c4d757013f425a9fdfe62b0bad074bbac23e00eff",
+    "_offline/phase6e_server_v1/trainer_directory_preview.cjs": "3f7582508748a3b288fb3096a4fe5565a84b5ee882ca8247fcce025149b1d4ba",
+    "_offline/phase6e_server_v1/training_edit_browser.cjs": "5b0fa7b1497ccc80be1347edad134409575cd14bba1b6f76685a1b327a10c1a2",
+    "_offline/phase6e_server_v1/ui.css": "344529293a12ae93cccd630d93277f8cbcb05fb3306c3974d3f874dc4b47f2ad",
+    "_offline/phase6e_server_v1/ui.html": "d0ebe038a001d63099689ba2e53f8d8214a092203762c6ccbcadb4349388c005",
+    "_offline/phase6e_server_v1/ui.js": "202fc6c962aecfbb511ce4cfb69c78c66ac2ebed18919c6a51491a6a7f67bac3",
+    "_offline/phase6e_server_v1/workday_release.py": "9f571e680a9a91d61fecd194cf38dd7562e8d781d61c529d921aec6328dc5a06"
+  },
+  "browser": [
+    {
+      "name": "apply-browser-final-lf",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-browser-final-lf/receipt.json",
+      "receipt_sha256": "eee9350038893457ba356d460d955d677779127c225e18630d0384f8089e611f",
+      "checks": 408,
+      "seconds": 280.484,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-training-browser-first-final",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-training-browser-first-final/receipt.json",
+      "receipt_sha256": "9779174a46007bd6c63ebf8d7769d473625adf3fc9ac8c180ad7611ec621a189",
+      "checks": 397,
+      "seconds": 147.0,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-training-browser-second-final",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-training-browser-second-final/receipt.json",
+      "receipt_sha256": "d53fde4161ca54d3c257bb22c192fc760e7d0080f42090fb2c056ee3a991041a",
+      "checks": 391,
+      "seconds": 179.359,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-effort-browser-r3",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-effort-browser-r3/receipt.json",
+      "receipt_sha256": "b6c825c563b7ba51f7c78583057b16c75ecf1576fd137cbd4599d4fd5b12a3d7",
+      "checks": 564,
+      "seconds": 173.359,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-meal-browser-r5",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-meal-browser-r5/receipt.json",
+      "receipt_sha256": "4db01562b43580c85ad77847a3e0c7f32e9f981807bc17aed56354c17b14666c",
+      "checks": 325,
+      "seconds": 98.765,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-checkin-browser-r1",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-checkin-browser-r1/receipt.json",
+      "receipt_sha256": "fe0f80ad0fbefec27a2dd82d8b286411118f2d3bf96bdab570aee4ec4b329c46",
+      "checks": 437,
+      "seconds": 122.109,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [
+        {
+          "file": "ui.css",
+          "receipt_sha256": "f0e6f2e237976fc83d21eb245b059065dae0a872d7a1386008b79d6df567f2a3",
+          "current_sha256": "344529293a12ae93cccd630d93277f8cbcb05fb3306c3974d3f874dc4b47f2ad"
+        }
+      ],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-nutrition-browser-r2",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-nutrition-browser-r2/receipt.json",
+      "receipt_sha256": "1c0ea7e170cac1eed2a86ff0e8d478ea96be9f3c3828c696f67195326a91ed58",
+      "checks": 623,
+      "seconds": 133.656,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [
+        {
+          "file": "ui.css",
+          "receipt_sha256": "f0e6f2e237976fc83d21eb245b059065dae0a872d7a1386008b79d6df567f2a3",
+          "current_sha256": "344529293a12ae93cccd630d93277f8cbcb05fb3306c3974d3f874dc4b47f2ad"
+        }
+      ],
+      "own_preview_stopped": true
+    },
+    {
+      "name": "apply-intake-browser-r3",
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-intake-browser-r3/receipt.json",
+      "receipt_sha256": "d4f3b00460301732268d09a3b50ab2f8596e17842b0e4a1994574165e4680ae6",
+      "checks": 411,
+      "seconds": 91.641,
+      "scope": "synthetic_HTTP_Auth_process_memory",
+      "source_unchanged_during_execution": true,
+      "current_byte_differences": [
+        {
+          "file": "ui.css",
+          "receipt_sha256": "f0e6f2e237976fc83d21eb245b059065dae0a872d7a1386008b79d6df567f2a3",
+          "current_sha256": "344529293a12ae93cccd630d93277f8cbcb05fb3306c3974d3f874dc4b47f2ad"
+        },
+        {
+          "file": "intake_journey_browser.cjs",
+          "receipt_sha256": "4e46fcea2268b094c3fdde1f1d68dc9cac58c886139054d196b51f6ec2bb0c6c",
+          "current_sha256": "e67486d348401b1d27ff18cd8a7e13528a372c009522fc550cf4026179e84c2b"
+        }
+      ],
+      "own_preview_stopped": true
+    }
+  ],
+  "regressions": [
+    {
+      "name": "apply-regression-node-1",
+      "count": 968,
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-regression-node-1/receipt.json",
+      "sha256": "80eebf4b37f2c23487aaad25f2b2b6bdc9970a3e0bc0193864d40b7a4f4f86e0",
+      "scope": "pure_domain_UI_and_explicit_fixture_doubles",
+      "selection": [
+        "restore_review.test.cjs",
+        "reminder_policy.test.cjs",
+        "reminder_fixture.test.cjs",
+        "reminder_fixture_http.test.cjs",
+        "reminder_ui.test.cjs",
+        "reminder_review.test.cjs",
+        "reminder_projection.test.cjs",
+        "training_edit_ui.test.cjs",
+        "progress_fixture_http.test.cjs",
+        "preferences_review.test.cjs",
+        "preferences_fixture.test.cjs",
+        "progress_view.test.cjs",
+        "training_edit_review.test.cjs",
+        "checkin_time_review.test.cjs",
+        "checkin_time_fixture.test.cjs",
+        "checkin_complete.test.cjs",
+        "checkin_complete_fixture.test.cjs",
+        "nutrition_plan_review.test.cjs",
+        "nutrition_plan_fixture.test.cjs"
+      ],
+      "source_unchanged_during_execution": true
+    },
+    {
+      "name": "apply-regression-node-2",
+      "count": 562,
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-regression-node-2/receipt.json",
+      "sha256": "6bf2975f41f2bdbd9d494e19906360d53efaba2c149a9582e897ea481614bb7c",
+      "scope": "pure_domain_UI_and_explicit_fixture_doubles",
+      "selection": [
+        "plan_effort_review.test.cjs",
+        "plan_effort_fixture.test.cjs",
+        "preview_lazy.test.cjs",
+        "presentation.test.cjs",
+        "recovery_review.test.cjs",
+        "draft_review_ui.test.cjs",
+        "offline_queue_ui.test.cjs",
+        "ui_session.test.cjs",
+        "navigation_review.test.cjs",
+        "presentation_session.test.cjs",
+        "notification_review.test.cjs",
+        "intake_journey.test.cjs",
+        "cohesion_route_a.test.cjs",
+        "account_center.test.cjs",
+        "consent_review.test.cjs",
+        "workout_finish.test.cjs",
+        "meal_moment.test.cjs",
+        "registration_history.test.cjs",
+        "product_cohesion_contract.test.cjs"
+      ],
+      "source_unchanged_during_execution": true
+    }
+  ],
+  "historical_failed_or_incomplete": [
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-effort-browser-r1/receipt.json",
+      "sha256": "d1dddf6894407208cf66e14d3f3579b12cbe56e0c224d2d96ce4cddc0252d3e8",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "original_missing",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-effort-browser-r2/receipt.json",
+      "sha256": "bb4e0ec274988a16aefc545767cfd832166149efbb1eff0c699c65b64ff0d648",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "original_missing",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-final-inventory/receipt.json",
+      "sha256": "73c2cf3777b162e8ad07e4b56d0e72a6e3fcad1e9821ff2827e7ce1e7244b439",
+      "status": "FAIL",
+      "error_class": null,
+      "check": null,
+      "checkpoint": null,
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-intake-browser-r1/receipt.json",
+      "sha256": "16897dfa865141f981021990d053231e40075010ff3b22240302331e2a13b6f7",
+      "status": "FAIL",
+      "error_class": "AssertionError",
+      "check": "explicit_settings_readback_overrides_toolbar",
+      "checkpoint": "explicit_settings_priority",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-intake-browser-r2/receipt.json",
+      "sha256": "7a3aee6c925009ab6636c8740768511c7471e10852b22b89c9b894d686009c61",
+      "status": "FAIL",
+      "error_class": "AssertionError",
+      "check": "preferences_explicit_confirm_available",
+      "checkpoint": "explicit_settings_priority",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-meal-browser-final/receipt.json",
+      "sha256": "747ffb7bc7953893eacf5cadb02e4ceda9af314d9758ebb20d1859493771376b",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "nutrition_member",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-meal-browser-r2/receipt.json",
+      "sha256": "119e43d5354edc6b944c5d54ac13909661d935fc8ff0b5e20229b819fac6daf8",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "review_member",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-meal-browser-r3/receipt.json",
+      "sha256": "7abe6d04edd90e8092db524fbd818fdf93b013911c4c2444a9a13ef396fe6618",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "reject_proposal_member2",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-meal-browser-r4/receipt.json",
+      "sha256": "6605c2bea282f498ae870aeef782bfc8959921c150a33d5b46adc5f6fcaa8195",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "nutrition_member2",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-nutrition-browser-r1/receipt.json",
+      "sha256": "c3d7ed230397c2211d0964866e19804c25b4bf743f3c1486740205a75c98d7f2",
+      "status": "FAIL",
+      "error_class": "TimeoutError",
+      "check": "browser_operation",
+      "checkpoint": "refresh_and_restore",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-training-browser-first/receipt.json",
+      "sha256": "960d97144a9839fb18290a64da4b7ae9fa229c8614d3570640eda36f3accf389",
+      "status": "FAIL",
+      "error_class": "TypeError",
+      "check": "browser_operation",
+      "checkpoint": "null_and_dirty",
+      "sources_unchanged": true,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-training-browser-first-r2/receipt.json",
+      "sha256": "7292bf106b07e3c459c2c544fde32e3f494c2c81e4d3926e32fc206972d8d26f",
+      "status": "INCOMPLETE",
+      "error_class": "AssertionError",
+      "check": "sources_unchanged_during_browser",
+      "checkpoint": null,
+      "sources_unchanged": false,
+      "not_reclassified": true
+    },
+    {
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-training-browser-r1/receipt.json",
+      "sha256": "02d2b834b550841c9e8a8bd923dcb13245fa81bdf3d8ffd53d3f62987f0c297b",
+      "status": "INCOMPLETE",
+      "error_class": "TimeoutExpired",
+      "check": null,
+      "checkpoint": null,
+      "sources_unchanged": true,
+      "not_reclassified": true
+    }
+  ],
+  "line_endings": [
+    {
+      "file": "_offline\\phase6e_server_v1\\ui.css",
+      "before": "f0e6f2e237976fc83d21eb245b059065dae0a872d7a1386008b79d6df567f2a3",
+      "after": "344529293a12ae93cccd630d93277f8cbcb05fb3306c3974d3f874dc4b47f2ad",
+      "only_CRLF_to_LF": true
+    },
+    {
+      "file": "_offline\\phase6e_server_v1\\composed_browser.cjs",
+      "before": "5968f9ddb0fd1ed97ce24ecdf3c378cc840516a59a89e040ad0f28fbf13da5a6",
+      "after": "aa5b1e67a94da98f3976488096d6dba54ff517a272340f235f11369f56cf8a21",
+      "only_CRLF_to_LF": true
+    },
+    {
+      "file": "_offline\\phase6e_server_v1\\intake_journey_browser.cjs",
+      "before": "4e46fcea2268b094c3fdde1f1d68dc9cac58c886139054d196b51f6ec2bb0c6c",
+      "after": "e67486d348401b1d27ff18cd8a7e13528a372c009522fc550cf4026179e84c2b",
+      "only_CRLF_to_LF": true
+    },
+    {
+      "file": "_offline\\phase6e_server_v1\\training_edit_browser.cjs",
+      "before": "601917e0a0bb1eb71f8eee2bfcd4914a7d905849392753c0bc3486a5a78e94ce",
+      "after": "5b0fa7b1497ccc80be1347edad134409575cd14bba1b6f76685a1b327a10c1a2",
+      "only_CRLF_to_LF": true
+    },
+    {
+      "file": "_offline\\phase6e_server_v1\\work_register.json",
+      "before": "5e0f393ad392393e24c9417e39a27868fe8183045bcd3ddf7aa2aac83d5172c7",
+      "after": "29ae3be085568842dc269a1342f0b12792bc6ec93e282813a489f1cdde6177b9",
+      "only_CRLF_to_LF": true
+    }
+  ],
+  "preservation_receipt": {
+    "path": "supabase/.temp/product-continuation-20261203/apply-preservation-after-browser.json",
+    "sha256": "36d0906be366b445823f34c3d84cb583674b35b8f11b66820f629bf578d9caef"
+  },
+  "publication": "branch_only_no_main_no_Pages",
+  "phone_review": "NOT_RELEASED",
+  "claims": "Different scopes and overlapping historical suites are not summed; no expert validation",
+  "additional_checks": [
+    {
+      "name": "apply_helper_UI_host",
+      "checks": 154,
+      "receipt": "supabase/.temp/plan-apply-20261203/agent3/compact/combined-r2.json",
+      "sha256": "f2dda1184068bf9452799f8dd25b95ee2d6a7941cd1b24f68b604843bdbf86c5",
+      "scope": "offline_pure_or_explicit_doubles",
+      "not_additive": true
+    },
+    {
+      "name": "reminder_scoped_contract",
+      "checks": 33,
+      "receipt": "supabase/.temp/reminder-contract-agent4-20261203/r2/receipt.json",
+      "sha256": "b7312c2b965d14139ab17ce674eda31d51b6f024611e35bae1129e48d7e2cf7a",
+      "scope": "offline_pure_or_explicit_doubles",
+      "not_additive": true
+    },
+    {
+      "name": "context_adapter_28_plus_two_inventory",
+      "checks": 30,
+      "receipt": "supabase/.temp/selected-context-adapter/final-r1/receipt.json",
+      "sha256": "4560c0e2e9ba9415d6f7fef15e593664787d2edd93865c50ef6aebd939b2c397",
+      "scope": "offline_pure_or_explicit_doubles",
+      "not_additive": true
+    },
+    {
+      "name": "final_source_release_security_inventory",
+      "checks": 86,
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-final-inventory-r2/receipt.json",
+      "sha256": "75e0cb2a7220a492ed06315d596ee45420859d7833fad719040894a7b693c774",
+      "scope": "offline_pure_or_explicit_doubles",
+      "not_additive": true
+    },
+    {
+      "name": "targeted_unchanged_30s_layout_limit",
+      "checks": 1,
+      "receipt": "supabase/.temp/product-continuation-20261203/apply-layout-final/receipt.json",
+      "sha256": "a08983eb264475988779b6568f7280fd8248982efbf98e7e4b0da13e8a22c927",
+      "scope": "offline_pure_or_explicit_doubles",
+      "not_additive": true
+    }
+  ],
+  "verification_notes": [
+    "Original 30-test adapter receipt includes two inventory assertions; later full86 covers revised inventory test loader.",
+    "Current adapter/helper/reminder executable files retained; historical browser raw byte differences are only recorded CRLF/LF normalization.",
+    "Secret-pattern scan of 38 changed code/report files found no private key, PAT or literal JWT; raw execution/Auth evidence not published."
+  ]
+}

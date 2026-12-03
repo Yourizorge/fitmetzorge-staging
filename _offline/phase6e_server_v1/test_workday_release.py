@@ -94,6 +94,15 @@ class Tests(unittest.TestCase):
             if name in server:
                 self.assertIn(p.PREFIX + name, hashes)
 
+    def test_plan_apply_runtime_assets_are_bound_without_new_selected_actions(self):
+        for row in self.document['packets']:
+            for name in ('plan_apply_review.js', 'plan_apply_ui.js'):
+                path = p.PREFIX + name
+                self.assertEqual(row['source_hashes'][path], p.digest(p.raw(p.ROOT / path)))
+            self.assertFalse(row['gate']['enabled'])
+            for actions in row['actions'].values():
+                self.assertFalse({'reminder_preferences', 'reminder_seen'} & set(actions))
+
     def test_path_escape_and_missing_sources_fail_closed(self):
         for name in ('../outside.py', '/outside.py', 'C:/outside.py', 'bad\\path.py', 'absent.py'):
             with self.subTest(name=name), self.assertRaises(ValueError):

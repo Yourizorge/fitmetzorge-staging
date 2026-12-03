@@ -138,6 +138,41 @@ class Tests(unittest.TestCase):
         self.assertIn('test_ci_profile.py', names)
         self.assertNotIn('ci_source_binding.py', names)
 
+    def test_plan_apply_and_offline_reminder_inventory_and_commands(self):
+        # Inspect actual registration without importing/running the CI gate.
+        tree = ast.parse((HERE / 'ci.py').read_text())
+        assignment = next(n for n in tree.body if isinstance(n, ast.Assign) and
+                          any(isinstance(t, ast.Name) and t.id == 'NEW' for t in n.targets))
+        names = [n.value for n in assignment.value.elts if isinstance(n, ast.Constant)]
+        required = ('plan_apply_review.js', 'plan_apply_ui.js', 'plan_apply_host.test.cjs',
+                    'plan_apply_review.test.cjs', 'plan_apply_browser.cjs',
+                    'reminder_integration_contract.py', 'test_reminder_integration_contract.py',
+                    'selected_context_adapter.py', 'test_selected_context_adapter.py')
+        for name in required:
+            self.assertEqual(names.count(name), 1, name)
+            self.assertTrue((HERE / name).is_file(), name)
+        gate = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Gate')
+        regressions = next(n for n in gate.body if isinstance(n, ast.FunctionDef) and n.name == 'regressions')
+        calls = [n for n in ast.walk(regressions) if isinstance(n, ast.Call) and
+                 isinstance(n.func, ast.Attribute) and n.func.attr == 'command' and n.args and
+                 isinstance(n.args[0], ast.Constant)]
+        expected = {
+            'reminder-integration-contract': ['PYTHON', '-B', str(HERE / 'test_reminder_integration_contract.py')],
+            'selected-context-adapter-regression': ['PYTHON', '-B', str(HERE / 'test_selected_context_adapter.py')],
+            'plan-apply-review-regression': ['node', '--test', str(HERE / 'plan_apply_review.test.cjs'),
+                                           str(HERE / 'plan_apply_host.test.cjs')],
+        }
+        for label, command in expected.items():
+            bound = [c for c in calls if c.args[0].value == label]
+            self.assertEqual(len(bound), 1, label)
+            self.assertEqual(len(bound[0].args), 2)
+            self.assertEqual(bound[0].keywords, [])
+            namespace = {'folder': HERE, 'str': str, 'sys': type('Python', (), {'executable': 'PYTHON'})}
+            self.assertEqual(eval(compile(ast.Expression(bound[0].args[1]), '<command>', 'eval'),
+                                  {'__builtins__': {}}, namespace), command)
+        # Packaging the browser harness is not authorization to execute it.
+        self.assertNotIn('plan_apply_browser.cjs', ast.unparse(regressions))
+
 
 class CheckoutLayoutTests(unittest.TestCase):
     def test_downloaded_layout_runs_real_inheritance_from_bound_checkout(self):
@@ -169,14 +204,20 @@ class CheckoutLayoutTests(unittest.TestCase):
 
 
 class FetchInheritanceTests(unittest.TestCase):
-    def setUp(self):
+    @classmethod
+    def setUpClass(cls):
+        # One bound code load, as in the actual CI process. Repeating the whole
+        # transitive closure per test adds disk work without exercising a new
+        # path. Mutable Gate instances, temp output and patches stay per test.
         original_path = sys.path[:]
-        self.addCleanup(lambda: sys.path.__setitem__(slice(None), original_path))
+        cls.addClassCleanup(lambda: sys.path.__setitem__(slice(None), original_path))
         spec = importlib.util.spec_from_file_location('app_ci_fetch_test', checkout_ci())
-        self.app = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.app)
+        cls.app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.app)
         import ci_source_binding
-        self.binding = ci_source_binding
+        cls.binding = ci_source_binding
+
+    def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.gate = self.app.Gate.__new__(self.app.Gate)

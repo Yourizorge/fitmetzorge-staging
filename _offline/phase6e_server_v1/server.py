@@ -56,7 +56,7 @@ def serve(app,port=8766):
                 self.valid_host()
                 static={'/':'ui.html','/ui.js':'ui.js','/ui.css':'ui.css','/panels.js':'panels.js','/display.js':'display.js','/draft_queue.js':'draft_queue.js','/queue_ui.js':'queue_ui.js'}
                 static.update({('/'+name):name for name in (
-                    'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','account_center.js','draft_review.js','connection_status.js','progress_view.js','training_edit_review.js','training_edit_ui.js','restore_review.js','restore_ui.js','reminder_projection.js','reminder_review.js','reminder_ui.js')})
+                    'offline_shell.html','offline_shell.css','offline_shell.js','offline_sw.js','account_center.js','draft_review.js','connection_status.js','progress_view.js','training_edit_review.js','training_edit_ui.js','restore_review.js','restore_ui.js','plan_apply_review.js','plan_apply_ui.js','reminder_projection.js','reminder_review.js','reminder_ui.js')})
                 frozen={'/training-coach-catalog.js':'coach-review-demo/catalog.js',
                         '/training-intake-data.js':'independent-intake-demo/data.js',
                         '/training-rules-catalog.js':'training-rules-demo/catalog.js',

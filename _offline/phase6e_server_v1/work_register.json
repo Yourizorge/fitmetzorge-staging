@@ -250,13 +250,18 @@
         "domain.cjs",
         "store.py",
         "restore_review.js",
-        "restore_ui.js"
+        "restore_ui.js",
+        "plan_apply_review.js",
+        "plan_apply_ui.js"
       ],
       "tests": [
         "database_tests.py",
         "browser_checks.cjs",
         "restore_review.test.cjs",
-        "restore_browser.cjs"
+        "restore_browser.cjs",
+        "plan_apply_review.test.cjs",
+        "plan_apply_host.test.cjs",
+        "plan_apply_browser.cjs"
       ],
       "depends": [
         "plans"
@@ -292,7 +297,8 @@
         "report": "docs/PRODUCT_RESTORE_REMINDERS_20261203.md",
         "evidence_manifest": "docs/PRODUCT_RESTORE_REMINDERS_20261203.json",
         "implementation_owner_accepted": false
-      }
+      },
+      "current_ui_scope": "Explicit apply review and exact readback; synthetic HTTP/Auth only; current backend integration pending"
     },
     {
       "id": "recovery",
@@ -378,6 +384,16 @@
         "remaining": "Current-source PG/Auth, durable ledger/CAS/outbox and bounded selected-release admission",
         "server_default_enabled": false,
         "evidence_manifest": "docs/PRODUCT_RESTORE_REMINDERS_20261203.json"
+      },
+      "reminder_integration_contract": {
+        "steps": 31,
+        "selected": false,
+        "actual_pg_auth": false,
+        "cost_bounds": null,
+        "sources": [
+          "reminder_integration_contract.py",
+          "test_reminder_integration_contract.py"
+        ]
       }
     },
     {
@@ -1047,7 +1063,7 @@
     "full_day21": false,
     "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "native_lifecycle": "OPT_IN_STORE_REGISTRATION_SCOPED_MEASUREMENT_AND_BACKEND_CALLBACK_WIRED; DURABLE_METADATA_READER_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; AUTHENTIC_PRODUCER_TERMINAL_AUTH_IO_CLEANUP_ADMISSION_PENDING",
-    "latest_checkpoint": "docs/PRODUCT_MASTERPLAN_EXECUTION_20261203.md",
+    "latest_checkpoint": "docs/PRODUCT_CORE_FINISHING_20261203.md",
     "previous_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
     "previous_local_verification": {
       "ui": 790,
@@ -1117,5 +1133,37 @@
     ],
     "expert_privacy_approval": false
   },
-  "owner_decision_status": "20261203 reminder/timezone/trial product choices explicitly accepted; implementation not physically accepted"
+  "owner_decision_status": "20261203 reminder/timezone/trial product choices explicitly accepted; implementation not physically accepted",
+  "current_finishing_work": {
+    "source_base": "6bad893e7bba8cf021aebb4b96629dd7f2bbd9b8",
+    "status": "LOCAL_CHECKPOINT_VERIFIED_BACKEND_INTEGRATION_PENDING",
+    "plan_apply": "Explicit active/approved comparison, exact readback, preserved history; independent application stays separate",
+    "reminder_contract": "31 unselected prospective steps; real internal costs unknown; existing selected205 unchanged",
+    "current_PG_Auth": false,
+    "hosted": false,
+    "owner_phone_ready": false,
+    "report": "docs/PRODUCT_CORE_FINISHING_20261203.md",
+    "source_inventory": {
+      "tests": 86,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0
+    },
+    "apply_checks": 154,
+    "browser_checks": {
+      "apply": 408,
+      "training_disjoint_groups": [
+        397,
+        391
+      ],
+      "effort": 564,
+      "meal": 325,
+      "checkin": 437,
+      "nutrition": 623,
+      "intake": 411
+    },
+    "context_adapter": "28 offline adapter cases + two inventory assertions; real four-role bootstrap and authentic gate providers missing",
+    "historical_attempt": "47133974075_CONSUMED_OBSERVATIONS_ONLY",
+    "next_boundary": "Complete SQL/WAL/terminal evidence and bounded new current-source product integration admission; no implicit dispatch"
+  }
 }

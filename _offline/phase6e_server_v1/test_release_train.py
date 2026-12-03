@@ -58,6 +58,33 @@ class ReleaseTrainTests(unittest.TestCase):
         with patch.object(train, 'build', return_value=self.document):
             self.assertEqual(train.input_files(), set(self.document['source_hashes']))
 
+    def test_plan_apply_and_reminder_contract_exact_inputs_without_runtime_enable(self):
+        required = ('plan_apply_review.js', 'plan_apply_ui.js', 'plan_apply_host.test.cjs',
+                    'plan_apply_review.test.cjs', 'plan_apply_browser.cjs',
+                    'reminder_integration_contract.py', 'test_reminder_integration_contract.py',
+                    'selected_context_adapter.py', 'test_selected_context_adapter.py')
+        for name in required:
+            self.assertEqual((train.COMMON + train.TOOLING).count(name), 1, name)
+            full = train.PREFIX + name
+            self.assertEqual(self.document['source_hashes'][full], train.file_hash(train.ROOT, full), name)
+        from selected_integration_runner import steps
+        for name in ('selected_context_adapter.py', 'test_selected_context_adapter.py'):
+            self.assertIn(name, train.TOOLING)
+            self.assertNotIn(name, train.COMMON)
+        from release_selection import SLICES
+        self.assertEqual(len(steps()), 205)
+        self.assertFalse(any(s.action.startswith('reminder_') for s in steps()))
+        for spec in SLICES:
+            for actions in spec['actions'].values():
+                self.assertFalse({'reminder_preferences', 'reminder_seen'} & set(actions))
+        store = ast.parse(train.raw(train.ROOT / (train.PREFIX + 'store.py')))
+        cls = next(n for n in store.body if isinstance(n, ast.ClassDef) and n.name == 'Store')
+        init = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == '__init__')
+        defaults = dict(zip((a.arg for a in init.args.kwonlyargs), init.args.kw_defaults))
+        self.assertIs(ast.literal_eval(defaults['reminders_enabled']), False)
+        for item in self.document['packages']:
+            self.assertFalse(item['implementation']['gate']['enabled'])
+
     def test_ci_release_security_uses_the_actual_pinned_install_target(self):
         tree = ast.parse(train.raw(train.ROOT / (train.PREFIX + 'ci.py')))
         gate = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Gate')

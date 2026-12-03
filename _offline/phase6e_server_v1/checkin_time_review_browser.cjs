@@ -1,4 +1,25 @@
 'use strict';
+// UI clicks only: opening review is not an application or a POST.
+async function sendReviewedApply(page,trigger,check){
+ const before=await page.evaluate(()=>({actor:current.actor,workspace:current.workspace,version:current.version,plan:current.state.active.version,active:JSON.stringify(current.state.active),history:JSON.stringify(current.state.history)}));
+ const posts=[],track=r=>{if(new URL(r.url()).pathname==='/api/action'&&r.method()==='POST')posts.push(r.postDataJSON());};
+ page.on('request',track);
+ try{
+  await trigger.click();const dialog=page.locator('#plan-apply-review-dialog');await dialog.waitFor({state:'visible'});
+  check(posts.length===0,'apply_review_opens_without_post');
+  check(await page.evaluate(b=>current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version&&JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history,before),'apply_review_preserves_active_history');
+  const send=dialog.locator('[data-plan-apply-send]');check(await send.isEnabled(),'apply_explicit_send_available');
+  const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),send.click()]);
+  const payload=response.request().postDataJSON(),ack=await response.json();
+  check(response.status()===200&&payload.request.action==='apply'&&JSON.stringify(payload.request.data)==='{}'&&payload.workspace===before.workspace&&payload.version===before.version,'apply_explicit_request_binding');
+  check(ack.version===before.version+1&&ack.idempotent===false,'apply_exact_new_revision_ack');
+  await page.waitForFunction(b=>!busy&&!authInFlight&&!pendingRequest&&current?.actor===b.actor&&current?.workspace===b.workspace&&current?.version===b.version+1,before);
+  await dialog.waitFor({state:'detached'});
+  check(posts.length===1,'apply_one_explicit_post');
+  check(await page.evaluate(b=>current.state.active.version===b.plan+1&&JSON.stringify(current.state.history.slice(0,-1))===b.history&&current.state.history.at(-1).version===b.plan+1,before),'apply_exact_plan_and_history_readback');
+  return response;
+ }finally{page.off('request',track);}
+}
 // Main only: real candidate UI over the existing synthetic cohesion HTTP/Auth
 // fixture. No server launch, database, external origin or integration claim.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -40,8 +61,9 @@ async function run(url,playwright,output,channel='msedge'){
   const open=async()=>{await form.locator('button').click();await dialog.waitFor();};
   const close=async()=>{await cancel.click();await dialog.waitFor({state:'detached'});};
   const action=async(selector,kind)=>{
-   const count=posts.length,version=await page.evaluate(()=>current.version),response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST');
-   await page.locator(selector).click();ok((await response).status()===200,'response_'+kind);
+   const count=posts.length,version=await page.evaluate(()=>current.version);
+   const response=kind==='apply'?await sendReviewedApply(page,page.locator(selector),ok):(await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),page.locator(selector).click()]))[0];
+   ok(response.status()===200,'response_'+kind);
    await page.waitForFunction(v=>!busy&&!authInFlight&&!pendingRequest&&current?.version===v,version+1);
    ok(posts.length===count+1&&posts.at(-1).request.action===kind,'exact_explicit_'+kind);
   };

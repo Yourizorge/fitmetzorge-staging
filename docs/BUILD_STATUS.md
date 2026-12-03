@@ -1,3 +1,6 @@
+<!-- product-core-finishing-20261203 -->
+> Nieuwste afwerking van de productbranch: [kernapp en integratievoorbereiding](PRODUCT_CORE_FINISHING_20261203.md). Afzonderlijk toepassen, exacte teruglezing en behoudtests; huidige echte PG/Auth-integratie en telefoonvrijgave blijven open. Historische statuses hieronder gelden alleen voor hun oorspronkelijke bronnen. Geen main-/Pages-release.
+
 <!-- product-masterplan-checkpoint-20261203 -->
 > Actuele lokale productkandidaat: [uitvoering 3 december](PRODUCT_MASTERPLAN_EXECUTION_20261203.md) en [resterend werk per functie](MASTERPLAN_REMAINING_EXECUTABLE_20261203.md). Dit is de afzonderlijke productbranch, geen main-/Pages-release of actuele backend-PASS. Historische statuses hieronder behouden hun oorspronkelijke bronbinding.
 

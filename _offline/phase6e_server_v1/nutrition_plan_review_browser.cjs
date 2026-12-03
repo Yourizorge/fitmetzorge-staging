@@ -1,4 +1,25 @@
 'use strict';
+// UI clicks only: opening review is not an application or a POST.
+async function sendReviewedApply(page,trigger,check){
+ const before=await page.evaluate(()=>({actor:current.actor,workspace:current.workspace,version:current.version,plan:current.state.active.version,active:JSON.stringify(current.state.active),history:JSON.stringify(current.state.history)}));
+ const posts=[],track=r=>{if(new URL(r.url()).pathname==='/api/action'&&r.method()==='POST')posts.push(r.postDataJSON());};
+ page.on('request',track);
+ try{
+  await trigger.click();const dialog=page.locator('#plan-apply-review-dialog');await dialog.waitFor({state:'visible'});
+  check(posts.length===0,'apply_review_opens_without_post');
+  check(await page.evaluate(b=>current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version&&JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history,before),'apply_review_preserves_active_history');
+  const send=dialog.locator('[data-plan-apply-send]');check(await send.isEnabled(),'apply_explicit_send_available');
+  const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),send.click()]);
+  const payload=response.request().postDataJSON(),ack=await response.json();
+  check(response.status()===200&&payload.request.action==='apply'&&JSON.stringify(payload.request.data)==='{}'&&payload.workspace===before.workspace&&payload.version===before.version,'apply_explicit_request_binding');
+  check(ack.version===before.version+1&&ack.idempotent===false,'apply_exact_new_revision_ack');
+  await page.waitForFunction(b=>!busy&&!authInFlight&&!pendingRequest&&current?.actor===b.actor&&current?.workspace===b.workspace&&current?.version===b.version+1,before);
+  await dialog.waitFor({state:'detached'});
+  check(posts.length===1,'apply_one_explicit_post');
+  check(await page.evaluate(b=>current.state.active.version===b.plan+1&&JSON.stringify(current.state.history.slice(0,-1))===b.history&&current.state.history.at(-1).version===b.plan+1,before),'apply_exact_plan_and_history_readback');
+  return response;
+ }finally{page.off('request',track);}
+}
 // Existing cohesion UI, synthetic HTTP/Auth and process memory only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {COMBOS,captureStable}=require('./trainer_directory_browser.cjs');
@@ -28,7 +49,25 @@ async function run(url,playwright,output,channel='msedge'){
   const open=async()=>{await form.locator('button').click();await dialog.waitFor();};
   const close=async()=>{await cancel.click();await dialog.waitFor({state:'detached'});};
   const changed=async()=>{await page.locator('#tab-nutrition').click();const old=await form.locator('[name=grams]').inputValue();await form.locator('[name=food]').selectOption('potato');ok(await form.locator('[name=grams]').inputValue()===old,'food_choice_does_not_change_grams');await form.locator('[name=grams]').fill('250');};
-  const action=async(selector,expected)=>{const count=posts.length,version=await page.evaluate(()=>current.version),response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST');await page.locator(selector).click();const result=await response;ok(result.status()===200,'success_'+expected);await page.waitForFunction(v=>!busy&&!authInFlight&&current.version===v+1,version);ok(posts.length===count+1&&posts.at(-1).request.action===expected,'single_explicit_'+expected);};
+  const action=async(selector,expected)=>{
+   const count=posts.length,before=await page.evaluate(()=>({actor:current.actor,workspace:current.workspace,version:current.version,active:JSON.stringify(current.state.active),history:JSON.stringify(current.state.history)}));
+   let target=page.locator(selector),restoreVersion=null,restoreDialog=null;
+   if(expected==='restore'){
+    restoreVersion=Number(await target.getAttribute('data-version'));await target.click();restoreDialog=page.locator('#restore-review-dialog');await restoreDialog.waitFor();
+    ok(posts.length===count,'restore_review_zero_posts');
+    ok(await page.evaluate(b=>current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version&&JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history,before),'restore_review_preserves_state');
+    target=restoreDialog.locator('[data-restore-send]');ok(await target.isEnabled(),'restore_explicit_send_available');
+   }
+   const result=expected==='apply'?await sendReviewedApply(page,target,ok):(await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),target.click()]))[0];
+   ok(result.status()===200,'success_'+expected);await page.waitForFunction(b=>!busy&&!authInFlight&&current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version+1,before);
+   ok(posts.length===count+1&&posts.at(-1).request.action===expected,'single_explicit_'+expected);
+   if(restoreDialog){
+    const ack=await result.json(),payload=result.request().postDataJSON();
+    ok(ack.version===before.version+1&&payload.version===before.version&&payload.workspace===before.workspace&&payload.request.data.version===restoreVersion,'restore_exact_request_ack');
+    await restoreDialog.waitFor({state:'detached'});
+    ok(await page.evaluate(({b,v})=>JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history&&current.state.review.kind==='restore'&&current.state.review.restores===v&&current.state.review.member===false&&current.state.review.trainer===false,{b:before,v:restoreVersion}),'restore_matching_unapplied_proposal');
+   }
+  };
   const total=async(selector,expected)=>{for(const key of ['energy','protein','carb','fat']){const field=page.locator(`${selector} > p > [data-nutrition-total="${key}"]`);ok(Number(await field.getAttribute('data-value'))===expected[key],'source_exact_'+selector+'_'+key);ok((await field.textContent()).trim().length>0,'visible_'+key);}};
   const capture=async suffix=>{fs.mkdirSync(output,{recursive:true});const file=path.join(output,`nutrition-plan-${lang}-${theme}-${width}-${suffix}.png`);await captureStable(page,file);images.push(file);};
   try{

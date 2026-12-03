@@ -1,4 +1,25 @@
 'use strict';
+// UI clicks only: opening review is not an application or a POST.
+async function sendReviewedApply(page,trigger,check){
+ const before=await page.evaluate(()=>({actor:current.actor,workspace:current.workspace,version:current.version,plan:current.state.active.version,active:JSON.stringify(current.state.active),history:JSON.stringify(current.state.history)}));
+ const posts=[],track=r=>{if(new URL(r.url()).pathname==='/api/action'&&r.method()==='POST')posts.push(r.postDataJSON());};
+ page.on('request',track);
+ try{
+  await trigger.click();const dialog=page.locator('#plan-apply-review-dialog');await dialog.waitFor({state:'visible'});
+  check(posts.length===0,'apply_review_opens_without_post');
+  check(await page.evaluate(b=>current.actor===b.actor&&current.workspace===b.workspace&&current.version===b.version&&JSON.stringify(current.state.active)===b.active&&JSON.stringify(current.state.history)===b.history,before),'apply_review_preserves_active_history');
+  const send=dialog.locator('[data-plan-apply-send]');check(await send.isEnabled(),'apply_explicit_send_available');
+  const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/action'&&r.request().method()==='POST'),send.click()]);
+  const payload=response.request().postDataJSON(),ack=await response.json();
+  check(response.status()===200&&payload.request.action==='apply'&&JSON.stringify(payload.request.data)==='{}'&&payload.workspace===before.workspace&&payload.version===before.version,'apply_explicit_request_binding');
+  check(ack.version===before.version+1&&ack.idempotent===false,'apply_exact_new_revision_ack');
+  await page.waitForFunction(b=>!busy&&!authInFlight&&!pendingRequest&&current?.actor===b.actor&&current?.workspace===b.workspace&&current?.version===b.version+1,before);
+  await dialog.waitFor({state:'detached'});
+  check(posts.length===1,'apply_one_explicit_post');
+  check(await page.evaluate(b=>current.state.active.version===b.plan+1&&JSON.stringify(current.state.history.slice(0,-1))===b.history&&current.state.history.at(-1).version===b.plan+1,before),'apply_exact_plan_and_history_readback');
+  return response;
+ }finally{page.off('request',track);}
+}
 // Main executes the real UI. The preview uses synthetic HTTP/Auth + memory only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {COMBOS,captureStable,captureProblem}=require('./trainer_directory_browser.cjs'),P=require('./panels.js');
@@ -30,7 +51,17 @@ async function run(url,playwright,output,channel='msedge',{firstOnly=false}={}){
   const screenshot=async suffix=>{if(!output)return;fs.mkdirSync(output,{recursive:true});const file=path.join(output,`meal-${lang}-${theme}-${width}-${suffix}.png`);await captureStable(page,file);images.push(file);};
   const startChoice=async()=>{checkpoint='choose_'+account;await control('begin').click();const options=await choice.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value)),original=await choice.inputValue(),chosen=options.find(x=>x!==original);assert.ok(chosen,'fixture_other_time');await choice.selectOption(chosen);return {original,chosen};};
   const review=async()=>{checkpoint='review_'+account;await control('check').click();await control('send').waitFor();};
-  const rejectProposal=async()=>{checkpoint='reject_proposal_'+account;await page.locator('#tab-review').click();await page.locator('[data-action=reject]').click();await settle();await presentation();};
+  const rejectProposal=async()=>{checkpoint='reject_proposal_'+account;
+   const before=await page.evaluate(()=>({active:structuredClone(current.state.active),review:structuredClone(current.state.review),pending:!!pendingRequest})),count=posts.length;
+   ok(before.review&&!before.pending,'reject_has_known_proposal_no_unknown_request');
+   await page.locator('#tab-review').click();
+   const nav=page.locator('#navigation-review-dialog');if(await nav.count()){await nav.locator('[data-navigation-leave]').click();await nav.waitFor({state:'detached'});}
+   await page.waitForFunction(()=>tab==='review');ok(posts.length===count,'review_navigation_does_not_resend');
+   await page.locator('[data-action=reject]').click();await settle();await presentation();
+   ok(posts.length===count+1&&posts.at(-1).request.action==='reject','reject_exactly_one_request');
+   ok(await page.evaluate(()=>current.state.review===null),'reject_clears_proposal');
+   ok(JSON.stringify(await page.evaluate(()=>current.state.active))===JSON.stringify(before.active),'reject_preserves_active_plan');
+  };
   try{
    await page.goto(url);await page.locator('#login').waitFor({state:'visible'});await page.waitForFunction(()=>FMZQueueSession.epoch()>0);await login('member');await nutrition();
    const initialPosts=posts.length,initialReads=reads,initialActive=await page.evaluate(()=>structuredClone(current.state.active));
@@ -38,16 +69,28 @@ async function run(url,playwright,output,channel='msedge',{firstOnly=false}={}){
    ok((await page.locator('#meal-moment-host').textContent()).includes(P.momentWords.unchanged[Number(lang)]),'localized_before_after_boundary');
    await control('back').click();ok(await choice.inputValue()===first.chosen,'back_retains_choice');await control('cancel').click();
    ok(posts.length===initialPosts&&reads===initialReads,'edit_review_cancel_no_requests');ok(await page.evaluate(()=>mealMoment.snapshot().phase)==='cancelled','explicit_cancel_state');
-   await startChoice();await page.locator('#tab-today').click();await nutrition();ok(await choice.inputValue()===first.chosen,'tab_return_retains_choice');
-   await page.locator('#lang').selectOption(String((Number(lang)+1)%3));ok(await choice.inputValue()===first.chosen,'language_retains_choice');await presentation();await review();
+   await startChoice();checkpoint='navigation_choice_review';await page.locator('#tab-today').click();
+   const nav=page.locator('#navigation-review-dialog');await nav.waitFor({state:'visible'});
+   ok(await page.evaluate(()=>tab)==='nutrition','navigation_waits_for_explicit_choice');
+   await nav.locator('[data-navigation-stay]').click();await nav.waitFor({state:'detached'});
+   ok(await choice.inputValue()===first.chosen,'navigation_stay_retains_choice');
+   await page.locator('#tab-today').click();await nav.locator('[data-navigation-leave]').click();
+   await page.waitForFunction(()=>tab==='today');await nutrition();
+   ok(await page.evaluate(()=>mealMoment.snapshot().phase)==='cancelled','explicit_leave_discards_only_unsubmitted_choice');
+   ok(posts.length===initialPosts&&reads===initialReads,'navigation_choices_no_requests');
+   await startChoice();
+   await page.locator('#lang').selectOption(String((Number(lang)+1)%3));await nav.waitFor({state:'visible'});
+   ok(await page.locator('#lang').inputValue()===lang,'language_change_waits_for_input_decision');
+   await nav.locator('[data-navigation-stay]').click();await nav.waitFor({state:'detached'});
+   ok(await choice.inputValue()===first.chosen,'language_stay_retains_choice');await presentation();await review();
    ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'responsive_comparison');await screenshot('review');
    if(lang==='1'&&theme==='light'&&width===1440){await page.evaluate(()=>document.body.style.zoom='2');ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'zoom200_no_overflow');await screenshot('zoom200');await page.evaluate(()=>document.body.style.zoom='1');}
    mode='reject';await control('send').click();await phase('failed');ok(await choice.inputValue()===first.chosen,'rejected_request_retains_choice');ok(await page.evaluate(()=>current.state.active.version)===initialActive.version,'rejected_request_no_plan_change');
    mode='normal';await review();await control('send').focus();await page.keyboard.press('Enter');await phase('success');await presentation();
    ok(await page.evaluate(()=>current.state.review.kind)==='nutrition_moment','actual_preview_domain_proposal');ok(await page.evaluate(()=>current.state.active.nutrition.meals[0].moment)===first.original,'submission_does_not_apply');
-   checkpoint='separate_confirmation_and_application';await page.locator('#meal-moment-host [data-tab=review]').click();await page.locator('[data-action=apply]').click();await settle();ok(await page.evaluate(()=>current.state.active.version)===initialActive.version,'cannot_apply_before_confirmation');
+   checkpoint='separate_confirmation_and_application';await page.locator('#meal-moment-host [data-tab=review]').click();const preconfirmPosts=posts.length;await page.locator('[data-action=apply]').click();await settle();ok(await page.evaluate(()=>current.state.active.version)===initialActive.version,'cannot_apply_before_confirmation');ok(posts.length===preconfirmPosts&&await page.locator('#plan-apply-review-dialog').count()===0,'unconfirmed_apply_no_post_or_review');
    await page.locator('[data-action=confirm]').click();await settle();ok(await page.evaluate(()=>current.state.active.version)===initialActive.version,'confirmation_does_not_apply');
-   await page.locator('[data-action=apply]').click();await settle();await presentation();
+   await sendReviewedApply(page,page.locator('[data-action=apply]'),ok);await settle();await presentation();
    ok(await page.evaluate(()=>current.state.active.nutrition.meals[0].moment)===first.chosen,'separate_application_changes_first_meal');
    ok(JSON.stringify(await page.evaluate(()=>current.state.active.nutrition.meals.slice(1)))===JSON.stringify(initialActive.nutrition.meals.slice(1)),'other_meals_unchanged');
    ok(JSON.stringify(await page.evaluate(()=>current.state.active.nutrition.total))===JSON.stringify(initialActive.nutrition.total),'nutrition_totals_unchanged');
@@ -56,7 +99,7 @@ async function run(url,playwright,output,channel='msedge',{firstOnly=false}={}){
    const second=await startChoice();await review();mode='lost_commit';await control('send').click();await phase('unknown');
    ok(await choice.inputValue()===second.chosen&&await choice.isDisabled(),'lost_response_keeps_choice_and_blocks_new_submission');const firstLost=posts.at(-1),count=posts.length;
    checkpoint='explicit_same_request_retry';await page.locator('#message button').click();await settle();ok(posts.length===count+1&&JSON.stringify(posts.at(-1))===JSON.stringify(firstLost),'explicit_retry_same_original_payload');
-   ok(await page.evaluate(()=>current.version)===firstLost.version+1,'same_id_replay_no_duplicate_version');await rejectProposal();await nutrition();await control('cancel').click();
+   ok(await page.evaluate(()=>current.version)===firstLost.version+1,'same_id_replay_no_duplicate_version');await rejectProposal();await nutrition();ok(await page.evaluate(()=>mealMoment.snapshot().phase)==='cancelled','explicit_navigation_already_cancelled_editor');
    await startChoice();await review();mode='unread';await control('send').click();await phase('unread');const confirmedCount=posts.length;
    ok(await choice.isDisabled()&&await control('refresh').isVisible(),'confirmed_commit_failed_read_no_resubmit');checkpoint='explicit_read_after_confirmed_commit';await control('refresh').click();await settle();ok(posts.length===confirmedCount,'explicit_read_recovery_no_write');
    ok(await page.evaluate(()=>current.state.review?.kind)==='nutrition_moment','read_recovery_observes_proposal');await rejectProposal();await logout();

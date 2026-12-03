@@ -315,7 +315,7 @@ def build(root=ROOT, archive=ARCHIVE):
     history = historical_evidence(root, archive)
     packets = []
     common = ['server.py', 'worker.cjs', 'protocol.py', 'release_selection.py', 'release_selection_http.py', 'ui.html', 'ui.js', 'ui.css', 'panels.js',
-              'display.js', 'progress_view.js', 'training_edit_review.js','training_edit_ui.js','restore_review.js','restore_ui.js','reminder_projection.js','reminder_review.js','reminder_ui.js', 'queue_ui.js', 'draft_queue.js', 'draft_review.js','connection_status.js', 'sync_contract.cjs']
+              'display.js', 'progress_view.js', 'training_edit_review.js','training_edit_ui.js','restore_review.js','restore_ui.js','plan_apply_review.js','plan_apply_ui.js','reminder_projection.js','reminder_review.js','reminder_ui.js', 'queue_ui.js', 'draft_queue.js', 'draft_review.js','connection_status.js', 'sync_contract.cjs']
     for ordinal, spec in enumerate(SLICES, 1):
         primary = spec['adapter'] == 'Store'
         entries = list(dict.fromkeys(spec['entries'] + common + spec['python'] + spec['node'] + spec['integration']))

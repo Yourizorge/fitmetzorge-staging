@@ -1,3 +1,6 @@
+<!-- product-core-finishing-20261203 -->
+> Nieuwste afwerking van de productbranch: [kernapp en integratievoorbereiding](PRODUCT_CORE_FINISHING_20261203.md). Afzonderlijk toepassen, exacte teruglezing en behoudtests; huidige echte PG/Auth-integratie en telefoonvrijgave blijven open. Historische statuses hieronder gelden alleen voor hun oorspronkelijke bronnen. Geen main-/Pages-release.
+
 # Resterend uitvoerbaar masterplanwerk — productkandidaat
 
 Bronbasis: `e094cc2210f0387ca035f8faba674e5d319b4a7d`, bestaande productwerkboom,
