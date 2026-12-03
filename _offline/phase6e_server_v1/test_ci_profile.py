@@ -147,7 +147,9 @@ class Tests(unittest.TestCase):
         required = ('plan_apply_review.js', 'plan_apply_ui.js', 'plan_apply_host.test.cjs',
                     'plan_apply_review.test.cjs', 'plan_apply_browser.cjs',
                     'reminder_integration_contract.py', 'test_reminder_integration_contract.py',
-                    'selected_context_adapter.py', 'test_selected_context_adapter.py')
+                    'selected_context_adapter.py', 'test_selected_context_adapter.py',
+                    'selected_auth_bootstrap.py', 'test_selected_auth_bootstrap.py',
+                    'selected_auth_metadata.py', 'test_selected_auth_metadata.py')
         for name in required:
             self.assertEqual(names.count(name), 1, name)
             self.assertTrue((HERE / name).is_file(), name)
@@ -159,6 +161,8 @@ class Tests(unittest.TestCase):
         expected = {
             'reminder-integration-contract': ['PYTHON', '-B', str(HERE / 'test_reminder_integration_contract.py')],
             'selected-context-adapter-regression': ['PYTHON', '-B', str(HERE / 'test_selected_context_adapter.py')],
+            'selected-auth-bootstrap-regression': ['PYTHON', '-B', str(HERE / 'test_selected_auth_bootstrap.py')],
+            'selected-auth-metadata-regression': ['PYTHON', '-B', str(HERE / 'test_selected_auth_metadata.py')],
             'plan-apply-review-regression': ['node', '--test', str(HERE / 'plan_apply_review.test.cjs'),
                                            str(HERE / 'plan_apply_host.test.cjs')],
         }

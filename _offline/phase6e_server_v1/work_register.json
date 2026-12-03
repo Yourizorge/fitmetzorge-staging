@@ -1165,5 +1165,15 @@
     "context_adapter": "28 offline adapter cases + two inventory assertions; real four-role bootstrap and authentic gate providers missing",
     "historical_attempt": "47133974075_CONSUMED_OBSERVATIONS_ONLY",
     "next_boundary": "Complete SQL/WAL/terminal evidence and bounded new current-source product integration admission; no implicit dispatch"
+  },
+  "current_auth_preparation": {
+    "status": "FOUR_ROLE_PRODUCER_OFFLINE_TESTED; PRIVATE_CANDIDATE_PREPARED_NOT_EXECUTED",
+    "report": "docs/SELECTED_FOUR_ROLE_PREPARATION_20261203.json",
+    "approval": "docs/SELECTED_FOUR_ROLE_PROBE_APPROVAL_20261203.md",
+    "full_selected_chain": "BLOCKED_REAL_PRODUCERS_COST_WAL_AND_EXECUTION",
+    "old_component_attempt": "47133974075_CONSUMED",
+    "new_dispatches": 0,
+    "public_runtime_changed": false,
+    "phone_test_ready": false
   }
 }

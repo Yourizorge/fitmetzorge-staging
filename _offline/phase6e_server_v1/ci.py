@@ -43,6 +43,8 @@ NEW=['domain.cjs','domain.test.cjs','presentation.cjs','presentation.test.cjs','
      'selected_checkin_contract.py','test_selected_checkin.py','test_reminder_admission.py',
      'reminder_integration_contract.py','test_reminder_integration_contract.py',
      'selected_context_adapter.py','test_selected_context_adapter.py',
+     'selected_auth_bootstrap.py','test_selected_auth_bootstrap.py',
+     'selected_auth_metadata.py','test_selected_auth_metadata.py',
      'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
      'native_observation.py','test_native_observation.py',
      'selected_security.py','test_selected_security.py','selected_security_witness.py','test_selected_security_witness.py',
@@ -274,6 +276,8 @@ class Gate(previous.Gate):
         self.command('reminder-admission-regression',[sys.executable,'-B',str(folder/'test_reminder_admission.py')])
         self.command('reminder-integration-contract',[sys.executable,'-B',str(folder/'test_reminder_integration_contract.py')])
         self.command('selected-context-adapter-regression',[sys.executable,'-B',str(folder/'test_selected_context_adapter.py')])
+        self.command('selected-auth-bootstrap-regression',[sys.executable,'-B',str(folder/'test_selected_auth_bootstrap.py')])
+        self.command('selected-auth-metadata-regression',[sys.executable,'-B',str(folder/'test_selected_auth_metadata.py')])
         self.command('plan-apply-review-regression',['node','--test',str(folder/'plan_apply_review.test.cjs'),str(folder/'plan_apply_host.test.cjs')])
         self.command('reminder-regression',['node','--test',*[str(folder/name) for name in ('reminder_policy.test.cjs','reminder_fixture.test.cjs','reminder_fixture_http.test.cjs','reminder_ui.test.cjs','reminder_projection.test.cjs','reminder_review.test.cjs')]])
         self.command('training-edit-regression',['node','--test',str(folder/'training_edit_review.test.cjs'),str(folder/'training_edit_ui.test.cjs')])

@@ -97,6 +97,8 @@ TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py'
      'selected_checkin_contract.py','test_selected_checkin.py','test_reminder_admission.py',
      'reminder_integration_contract.py','test_reminder_integration_contract.py',
      'selected_context_adapter.py','test_selected_context_adapter.py',
+     'selected_auth_bootstrap.py','test_selected_auth_bootstrap.py',
+     'selected_auth_metadata.py','test_selected_auth_metadata.py',
      'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
      'native_observation.py','test_native_observation.py',
            'selected_security.py', 'test_selected_security.py',

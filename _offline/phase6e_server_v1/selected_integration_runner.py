@@ -199,6 +199,10 @@ def source_manifest(root):
     from workday_release import closure
     prefix = '_offline/phase6e_server_v1/'
     names = ('selected_integration_runner.py', 'selected_integration_backend.py',
+        'selected_context_adapter.py', 'test_selected_context_adapter.py',
+        'selected_auth_bootstrap.py', 'test_selected_auth_bootstrap.py',
+        'selected_auth_metadata.py', 'test_selected_auth_metadata.py',
+        'selected_security_witness.py', 'test_selected_security_witness.py',
         'test_selected_integration_runner.py', 'test_selected_integration_backend.py',
         'selected_notice_contract.py', 'test_selected_notices.py',
         'selected_nutrition_contract.py', 'test_selected_nutrition.py',
@@ -211,6 +215,10 @@ def source_manifest(root):
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
         'registration12.cjs', 'workout12.cjs', 'outbox.py', 'selected_integration_browser.cjs')
     entries = [prefix+n for n in names]
+    # OriginalReplay loads these fixed repository modules dynamically. Include
+    # their actual closure rather than treating adapter hashes as sufficient.
+    from selected_security_witness import MODULES
+    entries += list(MODULES.values())
     entries += [p.relative_to(root).as_posix() for p in
                 (root/prefix/'supabase/migrations').glob('*.sql')]
     entries += [p.relative_to(root).as_posix() for p in (root/'supabase/migrations').glob('*.sql')]

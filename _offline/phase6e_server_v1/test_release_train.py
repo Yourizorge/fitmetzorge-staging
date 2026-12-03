@@ -62,13 +62,17 @@ class ReleaseTrainTests(unittest.TestCase):
         required = ('plan_apply_review.js', 'plan_apply_ui.js', 'plan_apply_host.test.cjs',
                     'plan_apply_review.test.cjs', 'plan_apply_browser.cjs',
                     'reminder_integration_contract.py', 'test_reminder_integration_contract.py',
-                    'selected_context_adapter.py', 'test_selected_context_adapter.py')
+                    'selected_context_adapter.py', 'test_selected_context_adapter.py',
+                    'selected_auth_bootstrap.py', 'test_selected_auth_bootstrap.py',
+                    'selected_auth_metadata.py', 'test_selected_auth_metadata.py')
         for name in required:
             self.assertEqual((train.COMMON + train.TOOLING).count(name), 1, name)
             full = train.PREFIX + name
             self.assertEqual(self.document['source_hashes'][full], train.file_hash(train.ROOT, full), name)
         from selected_integration_runner import steps
-        for name in ('selected_context_adapter.py', 'test_selected_context_adapter.py'):
+        for name in ('selected_context_adapter.py', 'test_selected_context_adapter.py',
+                    'selected_auth_bootstrap.py', 'test_selected_auth_bootstrap.py',
+                    'selected_auth_metadata.py', 'test_selected_auth_metadata.py'):
             self.assertIn(name, train.TOOLING)
             self.assertNotIn(name, train.COMMON)
         from release_selection import SLICES
