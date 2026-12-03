@@ -75,6 +75,7 @@ COMMON = (
     'recovery_review.test.cjs', 'recovery_review_browser.cjs', 'login_language_browser.cjs',
      'plan_effort_review.test.cjs','plan_effort_fixture.test.cjs','plan_effort_browser.cjs',
      'nutrition_plan_review.test.cjs','nutrition_plan_fixture.test.cjs','nutrition_plan_review_browser.cjs',
+     'checkin_complete.test.cjs','checkin_complete_fixture.test.cjs','checkin_complete_browser.cjs',
     'preview_lazy.test.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',
@@ -88,6 +89,8 @@ TOOLING = ('release_train.py', 'test_release_train.py', 'ci.py', 'ci_profile.py'
            'test_selected_integration_backend.py',
            'selected_notice_contract.py', 'test_selected_notices.py',
            'selected_nutrition_contract.py', 'test_selected_nutrition.py',
+     'selected_nutrition_negative_contract.py','test_selected_nutrition_negative.py',
+     'selected_protocol_terminal.py','test_selected_protocol_terminal.py',
            'selected_security.py', 'test_selected_security.py',
            'selected_security_witness.py', 'test_selected_security_witness.py')
 # Dynamic original-byte reader imports are fixed and bound explicitly; the

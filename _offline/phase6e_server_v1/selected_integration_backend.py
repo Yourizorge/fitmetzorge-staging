@@ -113,6 +113,7 @@ class LocalBackend:
         self.attached=False
         self.fixtures_confirmed=False
         self.nutrition_baseline=None
+        self.nutrition_negative_baseline=None
 
     def verify_gate(self,name,receipt):
         if any(not callable(getattr(self.gate,key,None)) for key in GATE_METHODS):
@@ -230,8 +231,18 @@ class LocalBackend:
                 except NutritionError as error:raise Stop(str(error)) from None
             historical=step.mount not in ('A','B')
             view={'state':domain('workout12_view' if step.slice=='workout12' else 'registration_view',state=state) if historical else domain('view',state=state)}
-            request={'action':step.action,'data':notice_data(step.data,raw['outbox'],workspace)
-                      if step.action=='notice_seen' else data_for(step.data,view,self.nutrition_baseline)}
+            import selected_nutrition_negative_contract as negative
+            if negative.relevant(step):
+                try:
+                    negative.verify_sources()
+                    if step.id==negative.PREFIX+'excluded_product_intake':
+                        if self.nutrition_negative_baseline is not None:raise Stop('negative_baseline_rebound')
+                        self.nutrition_negative_baseline=negative.capture(state)
+                    request=negative.request_for(step,self.nutrition_negative_baseline)
+                except negative.ContractError as error:raise Stop(str(error)) from None
+            else:
+                request={'action':step.action,'data':notice_data(step.data,raw['outbox'],workspace)
+                          if step.action=='notice_seen' else data_for(step.data,view,self.nutrition_baseline)}
             version=row['version']
             if step.repeat:
                 prior=self.prepared[step.repeat]
@@ -286,6 +297,11 @@ class LocalBackend:
             intent['nutrition_baseline']={'step':'B_nutrition_item', 'workspace':self.ids['B'],
                 'active_version':self.nutrition_baseline['active']['version'],
                 'state_sha256':sha(self.nutrition_baseline)}
+        import selected_nutrition_negative_contract as negative
+        if negative.relevant(step):
+            intent['nutrition_negative_baseline']={'step':negative.PREFIX+'excluded_product_intake',
+                'workspace':self.ids['B'],'active_version':self.nutrition_negative_baseline['active']['version'],
+                'state_sha256':sha(self.nutrition_negative_baseline)}
         private['expected_rows']=expected
         return before,intent
 
@@ -413,7 +429,8 @@ class LocalBackend:
         after.update(own_temp_writes=io['own_temp_writes'],io_complete=io['complete'],
             terminal_confirmed=terminal is True,auth_reference=auth['reference'])
         from selected_nutrition_contract import relevant, check, NutritionError
-        if relevant(step):
+        import selected_nutrition_negative_contract as negative
+        if relevant(step) or negative.relevant(step):
             from store import checked_head_state, Denied
             private=self.prepared[step.id]
             code=None
@@ -421,11 +438,17 @@ class LocalBackend:
                 old=[r for r in private['raw']['workspaces'] if str(r['id'])==private['workspace']]
                 found=[r for r in raw_after['workspaces'] if str(r['id'])==private['workspace']]
                 if len(old)!=1 or len(found)!=1:raise NutritionError('nutrition_after_missing')
-                check(step,checked_head_state(old[0]),checked_head_state(found[0]),
-                      self.nutrition_baseline,private['request'])
+                if negative.relevant(step):
+                    negative.check_after(step,checked_head_state(old[0]),checked_head_state(found[0]),
+                                         self.nutrition_negative_baseline,private['request'])
+                else:
+                    check(step,checked_head_state(old[0]),checked_head_state(found[0]),
+                          self.nutrition_baseline,private['request'])
             except Denied:code='state_integrity'
             except NutritionError as error:
                 code=str(error) if re.fullmatch('nutrition_[a-z_]+',str(error)) else 'nutrition_contract_invalid'
+            except negative.ContractError as error:
+                code=str(error) if re.fullmatch('negative_[a-z_]+',str(error)) else 'negative_contract_invalid'
             except (KeyError,TypeError,ValueError,IndexError,AttributeError):code='nutrition_snapshot_invalid'
             # The runner must durably save the obtained after/audit before stopping.
             private['nutrition_failure']=code
@@ -435,7 +458,8 @@ class LocalBackend:
 
     def validate_outcome(self,step,outcome):
         from selected_nutrition_contract import relevant
-        if relevant(step):
+        from selected_nutrition_negative_contract import relevant as negative_relevant
+        if relevant(step) or negative_relevant(step):
             private=self.prepared[step.id]
             if 'nutrition_failure' not in private:raise Stop('nutrition_after_unchecked')
             if private['nutrition_failure']:raise Stop(private['nutrition_failure'])

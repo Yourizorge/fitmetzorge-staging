@@ -129,3 +129,9 @@ Herstelregistraties hebben nu een expliciete controle- en bewaarstap, passende r
 De finale gerichte selectie slaagt met 509 controles; de herstelbrowser met 337. De bestaande intake-, meldingen-, navigatie-, toestemming- en conceptroutes zijn afzonderlijk gecontroleerd. Dit zijn pure/double- en synthetische HTTP-bewijzen, geen actuele PG17/GoTrue-integratie. De oude CI-regels hierboven blijven historische brongebonden resultaten. Zie `PRODUCT_BUILD_CHECKPOINT_20261203.md` voor de volledige uitsplitsing, rode voorgangers, exacte bronhashes en de echte uitvoeringsgrens.
 
 Daarna is een tweede concrete gebruikershandeling voltooid: brongebonden RIR/RPE zichtbaar vergelijken en herstellen. De actuele pure selectie heeft 562 PASS, de nieuwe synthetische browserroute 324 PASS, de bestaande gedeelde Route A 348 PASS en bron-/freezecontrole 63 PASS. Zie `PRODUCT_PLAN_EFFORT_REVIEW_20261203.md`. Dit is dezelfde productkandidaat, geen losse demo of actuele PG/Auth-PASS.
+
+## Nieuwste gecontroleerde kandidaat: check-in en integratievoorbereiding
+
+De eerdere 156/173-stappenstanden hierboven zijn historische checkpoints. De huidige kandidaat bevat 186 voorbereide stappen, waaronder 13 nieuwe negatieve voedingsstappen, en een opt-in native lifecyclelezer. Beide blijven zonder echte uitvoerings-/kosten-/WAL-toelating.
+
+Een lid kan nu de exact opgeslagen herstelrij bewust als check-in afronden, met behoud van invoer, passende teruglezing en bescherming tegen gemanipuleerde bronhashes. Finale lokale selectie: 790 UI, 241 contract/security/protocol en 63 inventariscontroles PASS; browser afzonderlijk check-in 494, voeding 509 en herstel 337 PASS. Dit zijn pure/double- en synthetische HTTP/Auth-controles; geen actuele PostgreSQL/Auth- of hosted-PASS. Zie `PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md`.

@@ -574,4 +574,68 @@ function panel(s,current,tab,h){
  return null;
 }
 return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm,nutritionPlanWords,nutritionPlanBinding,nutritionPlanInput,nutritionPlanCurrent,nutritionPlanConfirmed,nutritionPlanDialog,nutritionPlanPanel,nutritionTotalsHTML};})();
+Object.assign(FMZPanels,(()=>{
+ const P=FMZPanels,e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const checkinWords={
+  title:['Opgeslagen check-in controleren','Review saved check-in','Gespeicherten Check-in prüfen'],
+  open:['Check-in controleren en afronden','Review and complete check-in','Check-in prüfen und abschließen'],
+  confirm:['Deze registratieversie afronden','Complete this record version','Diese Eintragsversion abschließen'],
+  cancel:['Terug · invoer behouden','Back · keep input','Zurück · Eingabe behalten'],
+  boundary:['Je rondt alleen de hieronder opgeslagen herstelregistratie af. Dit bewaart geen onbewaarde invoer en betekent niet dat alle dagregistraties compleet zijn. Het actieve plan verandert niet; een eventueel voorstel beoordeel en pas je apart toe.','You are completing only the saved recovery record below. This does not save unsaved input or mean all daily records are complete. The active plan does not change; review and apply any proposal separately.','Du schließt nur den unten gespeicherten Erholungseintrag ab. Ungespeicherte Eingaben werden nicht gespeichert; nicht alle Tageseinträge gelten dadurch als vollständig. Der aktive Plan bleibt unverändert; einen Vorschlag separat prüfen und anwenden.'],
+  missing:['De laatste herstelregistratie heeft nog geen opgeslagen waarde. Vul die eerst in, controleer en bewaar haar expliciet.','The latest recovery record has no saved value yet. Enter it, review it and save it explicitly first.','Der letzte Erholungseintrag hat noch keinen gespeicherten Wert. Zuerst eingeben, prüfen und ausdrücklich speichern.'],
+  unavailable:['De registratie of bron is niet beschikbaar. Lees opnieuw; er is niets afgerond.','The record or source is unavailable. Read again; nothing has been completed.','Eintrag oder Quelle nicht verfügbar. Erneut lesen; nichts wurde abgeschlossen.'],
+  dirty:['Er staat onbewaarde invoer. Ga terug en bewaar of herstel die invoer eerst. Afronden slaat deze velden niet op.','There is unsaved input. Go back and save or revert it first. Completing does not save these fields.','Es gibt ungespeicherte Eingaben. Zurückgehen und zuerst speichern oder zurücksetzen. Abschließen speichert diese Felder nicht.'],
+  pending:['Een eerdere aanvraag heeft nog geen zekere uitkomst. Controleer die oorspronkelijke aanvraag; er wordt geen nieuwe verstuurd.','An earlier request has an uncertain outcome. Check that original request; no new request is sent.','Der Ausgang einer früheren Anfrage ist ungewiss. Die ursprüngliche Anfrage prüfen; keine neue wird gesendet.'],
+  sending:['Afronding wordt verstuurd…','Sending completion…','Abschluss wird gesendet…'],
+  changed:['Registratie, bron of sessie gewijzigd. Sluit deze controle en lees de huidige gegevens.','Record, source or session changed. Close this review and read the current data.','Eintrag, Quelle oder Sitzung geändert. Diese Prüfung schließen und aktuelle Daten lesen.'],
+  unverified:['De afronding van deze registratieversie is niet bevestigd. Geen automatische herhaling; lees opnieuw of controleer de oorspronkelijke aanvraag.','Completion of this record version is not confirmed. No automatic retry; read again or check the original request.','Der Abschluss dieser Eintragsversion ist nicht bestätigt. Keine automatische Wiederholung; erneut lesen oder die ursprüngliche Anfrage prüfen.'],
+  saved:['Afronding van de juiste registratieversie teruggelezen. Het actieve plan en registraties zijn behouden.','Completion of the matching record version was read back. The active plan and records were preserved.','Der Abschluss der passenden Eintragsversion wurde zurückgelesen. Aktiver Plan und Einträge blieben erhalten.'],
+  done:['Deze opgeslagen registratieversie is al afgerond.','This saved record version is already complete.','Diese gespeicherte Eintragsversion ist bereits abgeschlossen.'],
+  changedRow:['Er is een nieuwere opgeslagen registratieversie. De eerdere afronding geldt niet voor deze versie.','There is a newer saved record version. The earlier completion does not cover this version.','Es gibt eine neuere gespeicherte Eintragsversion. Der frühere Abschluss gilt nicht für diese Version.'],
+  details:['Brondetails','Source details','Quelldetails'],date:['Datum','Date','Datum'],value:['Opgeslagen waarde','Saved value','Gespeicherter Wert'],version:['Registratieversie','Record version','Eintragsversion']
+ };
+ function checkinBinding(view,epoch){
+  const s=view?.state,row=Array.isArray(s?.recovery?.rows)?s.recovery.rows.at(-1):null,b=P.recoveryBinding(view,row?.id,epoch);
+  if(typeof s?.sourceHash!=='string'||!/^[a-f0-9]{64}$/.test(s.sourceHash)||!Number.isSafeInteger(s.sourceRevision)||!Number.isSafeInteger(s.sourceGeneration))return null;
+  if(!b||row.value===null||!Number.isSafeInteger(row.value)||!Number.isFinite(new Date(row.day).getTime())||typeof s.recovery.agenda?.checkin?.id!=='string'||!s.recovery.agenda.checkin.id.trim())return null;
+  const bound=P.recoveryInput(b,String(row.value));
+  if(!bound||[s.pair?.link?.expires,s.pair?.training?.expires,s.pair?.nutrition?.expires].some(x=>!Number.isFinite(x)||x<=s.clock))return null;
+  const expected={id:s.recovery.agenda.checkin.id,record:row.id,version:row.version};
+  if(s.completion?.version===row.version&&!same(s.completion,expected))return null;
+  return {...b,expected,done:same(s.completion,expected)};
+ }
+ function checkinCurrent(b,view,epoch){return P.recoveryCurrent(b,view,epoch);}
+ async function checkinConfirmed(b,view,epoch){
+  try{
+  const bindingRaw=JSON.stringify(b),viewRaw=JSON.stringify(view);
+  const s=view?.state,o=b?.state;
+  if(!b||b.done||epoch!==b.epoch||view?.actor!==b.actor||view.workspace!==b.workspace||view.role!=='member'||s?.consent!==true||view.version!==b.version+1||!same(s.completion,b.expected))return false;
+  const changed=new Set(['completion','sourceRevision','sourceGeneration','review','proposal','member','trainer','comparison','facts','notices','status','reason','sourceHash','revision','audit','progress','unresolvedComparisons','editorOptions','comparisonExample']);
+  if([...new Set([...Object.keys(o),...Object.keys(s)])].some(k=>!changed.has(k)&&!same(o[k],s[k])))return false;
+  const review=s.review,reviewBound=review===null||review?.kind==='checkin'&&review.source===s.sourceHash&&review.sourceRevision===s.sourceRevision&&review.base===s.active?.version&&review.member===false&&review.trainer===false&&review.restores===null&&same(review.rule,s.recovery?.rule)&&s.recovery?.rule?.status==='active'&&s.recovery.rule.expires>s.clock&&same(review.target?.cadence,{option:s.recovery.rule.option,at:s.recovery.agenda?.allowedTimes?.[0]})&&same(review.target?.training,s.active?.training)&&same(review.target?.nutrition,s.active?.nutrition);
+  if(!(reviewBound&&s.proposal===null&&s.member===false&&s.trainer===false&&s.comparison===null&&s.sourceRevision===o.sourceRevision+1&&s.sourceGeneration===o.sourceGeneration+1&&s.revision===o.revision+1&&typeof s.sourceHash==='string'&&/^[a-f0-9]{64}$/.test(s.sourceHash)&&same(s.audit,[...o.audit,{revision:s.revision,action:'complete',role:'member',source:s.sourceHash,plan:s.active.version}])))return false;
+  const queue=typeof module!=='undefined'?require('./draft_queue.js'):globalThis.FMZDraftQueue;
+  if(typeof queue?.fingerprint!=='function')return false;
+  const original=structuredClone(o),records=[];
+  // domain.view adds only this derived source field to each raw record.
+  // Verify that projection before removing it from invalidate's material.
+  for(const row of original.records){
+   const {source,...record}=row;
+   if(source!==await queue.fingerprint({planned:record.planned,planVersion:record.planVersion,unit:record.unit}))return false;
+   records.push(record);
+  }
+  const expected=await queue.fingerprint({pair:original.pair,recovery:original.recovery,records,health:original.healthLatch});
+  return s.sourceHash===expected&&JSON.stringify(b)===bindingRaw&&JSON.stringify(view)===viewRaw;
+  }catch(_){return false;}
+ }
+ function checkinPanel(view,language){
+  const w=k=>checkinWords[k][language],b=checkinBinding(view,0),missing=view?.state?.consent===true&&Array.isArray(view.state.recovery?.rows)&&view.state.recovery.rows.at(-1)?.value===null;
+  return `<section class="checkin-completion" data-checkin-completion><h2>${w('title')}</h2><p>${w('boundary')}</p><p data-checkin-completion-status>${w(b?.done?'done':!b?missing?'missing':'unavailable':view.state.completion?'changedRow':'open')}</p>${b?`<p>${w('version')} ${b.row.version}</p>`:''}<button type="button" data-action="complete"${!b||b.done?' disabled':''}>${w('open')}</button></section>`;
+ }
+ function checkinDialog(b,language,dirty){
+  const w=k=>checkinWords[k][language],row=b?.row,date=row?new Intl.DateTimeFormat(['nl','en','de'][language],{dateStyle:'medium',timeZone:'UTC'}).format(new Date(row.day)):'';
+  return `<h2 id="checkin-complete-title" tabindex="-1">${w('title')}</h2><p>${w('boundary')}</p>${b?`<dl><dt>${w('date')}</dt><dd>${e(date)}</dd><dt>${w('value')}</dt><dd>${e(row.value)} · ${P.recoveryWords[row.metric][language]}</dd><dt>${w('version')}</dt><dd>${row.version}</dd></dl><details><summary>${w('details')}</summary><p>${e(b.expected.id)} · ${e(row.id)} · ${e(b.workspace)} · ${e(b.state.sourceHash)} · ${b.state.sourceRevision}</p></details>`:''}<p data-checkin-feedback role="status" aria-live="polite">${w(dirty?'dirty':!b?'unavailable':b.done?'done':'open')}</p><div class="actions"><button type="button" data-checkin-confirm${dirty||!b||b.done?' disabled':''}>${w('confirm')}</button><button type="button" data-checkin-cancel>${w('cancel')}</button></div>`;
+ }
+ return {checkinWords,checkinBinding,checkinCurrent,checkinConfirmed,checkinPanel,checkinDialog};
+})());
 if(typeof module!=='undefined')module.exports=FMZPanels;

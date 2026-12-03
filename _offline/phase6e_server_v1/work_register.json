@@ -118,8 +118,10 @@
         },
         "integration_preparation": "docs/PRODUCT_NUTRITION_INTEGRATION_PREPARATION_20261203.md",
         "prepared_nutrition_steps": 19,
-        "prepared_total_steps": 173,
-        "integration_execution_authorized": false
+        "prepared_total_steps": 186,
+        "integration_execution_authorized": false,
+        "negative_integration_preparation": "docs/PRODUCT_NUTRITION_NEGATIVE_INTEGRATION_20261203.md",
+        "prepared_negative_nutrition_steps": 13
       }
     },
     {
@@ -295,7 +297,10 @@
         "test_planning.py",
         "database_tests.py",
         "recovery_review.test.cjs",
-        "recovery_review_browser.cjs"
+        "recovery_review_browser.cjs",
+        "checkin_complete.test.cjs",
+        "checkin_complete_fixture.test.cjs",
+        "checkin_complete_browser.cjs"
       ],
       "depends": [
         "auth"
@@ -330,6 +335,14 @@
         "implemented": "explicit recovery review, access-loss priority, matching readback, preserved draft/request and source-bound facts",
         "real_stack": "INTEGRATION_PENDING",
         "historical_fields_preserved": true
+      },
+      "checkin_completion_candidate": {
+        "status": "OFFLINE_UI_AND_SYNTHETIC_HTTP_PASS_NOT_PG_AUTH",
+        "implemented": "Explicit review of exact saved check-in record version; no implicit save or plan application; matching readback and original-request retry.",
+        "report": "docs/PRODUCT_CHECKIN_COMPLETION_20261203.md",
+        "real_stack": "INTEGRATION_PENDING",
+        "historical_sources_unchanged": true,
+        "final_evidence": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md"
       }
     },
     {
@@ -989,13 +1002,28 @@
     "source_ci": "CURRENT_COMPOSITION_NOT_EXECUTED_ON_PG17_GOTRUE",
     "historical_source_ci": "CI40354972820_REAL_PG17_GOTRUE_BROWSER_AT_06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4_ONLY",
     "current_work_register": "docs/PHASE6E_STAGING_COMPLETION_20261202.md",
-    "selected_integration": "173_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 19_NUTRITION_AND_14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "selected_integration": "186_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 19_NUTRITION_13_NEGATIVE_NUTRITION_AND_14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "preview_scope": "SYNTHETIC_HTTP_AUTH_AND_PROCESS_MEMORY; BROWSER_DRAFT_STORAGE_IS_NOT_SERVER_PERSISTENCE",
     "historical_implementation_preserved": true,
     "hosted_admitted": false,
     "owner_accepted": false,
     "full_day21": false,
-    "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED"
+    "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
+    "native_lifecycle": "OPT_IN_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; FULL_GATE_WIRING_PENDING",
+    "latest_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
+    "local_verification": {
+      "ui": 790,
+      "contract_security_protocol": 241,
+      "source_inventory": 63,
+      "browser": {
+        "checkin": 494,
+        "nutrition": 509,
+        "recovery": 337
+      },
+      "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
+      "actual_pg_auth": false,
+      "counts_are_not_completion_percentage": true
+    }
   },
   "implementation_evidence_scope": "Feature state/built and historical local_ci statuses retain their original implementation evidence. Current app-CI fields refer only to CI40354972820 at commit 06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4 and current_source_binding's exact candidate/archive. They do not establish current or later HEAD PASS, full-chain PASS, hosted admission or owner acceptance.",
   "current_ci_receipt": "_offline/phase6e_server_v1/receipts/ci-40354972820/result.json"

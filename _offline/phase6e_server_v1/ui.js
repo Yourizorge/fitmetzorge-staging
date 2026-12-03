@@ -64,7 +64,9 @@ function error(e){const code=e.message;message(words[code]?t(code):code.includes
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
 function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
-async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null,checkinReadback=null}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+ if(checkinReadback&&!acceptRecoveryReadAccess(j,checkinReadback.binding||previous))return 'access_lost';
+ if(checkinReadback){const verified=await FMZPanels.checkinConfirmed(checkinReadback.binding,next,epoch);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,checkinReadback.binding||previous))return 'access_lost';if(!verified||!FMZPanels.checkinCurrent(checkinReadback.binding,previous,epoch))return false;}
  if(nutritionReadback&&!acceptRecoveryReadAccess(j,nutritionReadback.binding||previous))return 'access_lost';
  if(nutritionReadback&&!FMZPanels.nutritionPlanConfirmed(nutritionReadback.binding,next,epoch,nutritionReadback.data))return false;
  if(recoveryReadback&&!acceptRecoveryReadAccess(j,recoveryReadback.binding||previous))return 'access_lost';
@@ -79,7 +81,10 @@ async function submitRequest(payload){
  const recoveryBinding=recoveryOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.recoveryBinding(current,payload.request.data?.id,epoch):null;
  const nutritionOperation=payload.request?.action==='edit'&&['nutrition_item','nutrition_portion'].includes(payload.request.data?.domain);
  const nutritionBinding=nutritionOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.nutritionPlanBinding(current,payload.request.data?.value?.meal,payload.request.data?.value?.item,epoch):null;
- try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;const refreshed=nutritionOperation?await refresh({nutritionReadback:{binding:nutritionBinding,data:payload.request.data}}):recoveryOperation?await refresh({recoveryReadback:{binding:recoveryBinding,data:payload.request.data}}):await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
+ const checkinOperation=payload.request?.action==='complete';
+ const checkinBinding=checkinOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.checkinBinding(current,epoch):null;
+ try{await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;const refreshed=checkinOperation?await refresh({checkinReadback:{binding:checkinBinding}}):nutritionOperation?await refresh({nutritionReadback:{binding:nutritionBinding,data:payload.request.data}}):recoveryOperation?await refresh({recoveryReadback:{binding:recoveryBinding,data:payload.request.data}}):await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
+  if(checkinOperation){if(refreshed==='access_lost')return 'auth';const confirmedView=current,verified=refreshed!==false&&await FMZPanels.checkinConfirmed(checkinBinding,confirmedView,epoch);checkUiSession(epoch);if(current!==confirmedView)return 'stale';message(FMZPanels.checkinWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(nutritionOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZPanels.nutritionPlanConfirmed(nutritionBinding,current,epoch,payload.request.data);message(FMZPanels.nutritionPlanWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(payload.request?.action==='notice_seen'){const verified=FMZPanels.noticeConfirmed(noticeBinding,current,epoch);message(FMZPanels.noticeWords[verified?'confirmed':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(intakeOperation){const verified=FMZPanels.intakeConfirmed(intakeBinding,current,epoch,payload.request.data,payload.request.action);message(FMZPanels.intakeWords[verified?(payload.request.action==='intake'?'saved':'built'):'unverified'][language],!verified);return verified?'confirmed':'unverified';}
@@ -90,7 +95,7 @@ async function submitRequest(payload){
   if(e.invalidatedSession){if(committed)message(t('savedReadFailed'),true);return 'auth';}
   if(committed){message(t('savedReadFailed'),true);return 'committed_unread';}
   else if(e.confirmed){pendingRequest=null;error(e);return 'rejected';}
-  else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace)submitRequest(pendingRequest);};$('#message').append(b);return 'uncertain';}
+  else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace){if(pendingRequest.request?.action==='complete')return openCheckinComplete(b,pendingRequest);return submitRequest(pendingRequest);}};$('#message').append(b);return 'uncertain';}
  }finally{if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
 }
 async function act(action,data={}){if(busy||pendingRequest||!current)return;return submitRequest({workspace:current.workspace,request_id:crypto.randomUUID(),version:current.version,request:{action,data}});}
@@ -148,7 +153,7 @@ function render(){FMZAccountCenter.paintLogin?.(document,language);navigation();
 if(tab==='today'){html=`${s.healthLatch?`<p class="warning">${t('safety')}</p>`:''}${s.consent===false?`<p class="warning">${t('consent')}</p>`:''}<div class="summary"><div>${t('training')}<strong>${s.active.training?.sessions?.length||0}</strong></div><div>${t('nutrition')}<strong>${s.active.nutrition?.meals?.length??'—'}</strong></div><div>${t('version')}<strong>${s.active.version}</strong></div></div><h2>${t('planned')}</h2>${planSummary(s.active)}<h2>${t('review')}</h2><p>${s.review?t('pending'):t('none')}</p><p>${esc(reason(s.reason||'none'))}</p><h2>${t('facts')}</h2>${(s.facts||[]).map(f=>`<p>${esc(f.metric)}: ${f.previous.sum}/${f.previous.divisor} → ${f.current.sum}/${f.current.divisor}; Δ ${f.delta.numerator}/${f.delta.divisor} ${esc(f.unit)}</p>`).join('')}<p class="small">${t('note')}</p>`;}
 if(tab==='training')html=records(s,'training')+`<h2>${t('history')}</h2>${(s.workoutClosures||[]).map(c=>`<p>${esc(c.id)} · ${esc(c.summary.workout)} · ${c.summary.recorded}/${c.summary.total} · ${t('version')} ${c.plan.version}</p>`).join('')}`;
 if(tab==='nutrition'){const f=s.foodSummary;html=`<p>${f.recorded}/${f.total} ${t('recorded')}</p><p>${t('partial')}</p><p>${t('total')}: ${f.totals?Object.entries(f.totals).map(([k,v])=>`${esc(k)} ${v/1000} ${k==='energy'?'kcal':'g'}`).join(' · '):t('missing')}</p>${f.delta?`<p>Δ ${Object.entries(f.delta).map(([k,v])=>esc(k)+' '+v/1000).join(' · ')}</p>`:''}${records(s,'nutrition')}${button('finish_day','finishday')}`;}
-if(tab==='recovery')html=`<p>${t('checkin')}: ${esc(s.active.cadence.at)} · ${esc(s.active.cadence.option)}</p><p>${FMZPanels.recoveryWords.intro[language]}</p>${FMZPanels.recoveryFacts(current,language)}${s.recovery.rows.map(r=>FMZPanels.recoveryForm(r,current,language)).join('')}<div class="actions">${button('complete','complete')}</div><form data-time><label>${t('time')}<select name="at">${s.recovery.agenda.allowedTimes.map(x=>`<option>${x}</option>`).join('')}</select></label><button type="submit">${t('review')}</button></form><div class="actions">${button('health','health','data-value="current"')}${button('health','resolved','data-value="reported_resolved"')}</div>`;
+if(tab==='recovery')html=`<p>${t('checkin')}: ${esc(s.active.cadence.at)} · ${esc(s.active.cadence.option)}</p><p>${FMZPanels.recoveryWords.intro[language]}</p>${FMZPanels.recoveryFacts(current,language)}${s.recovery.rows.map(r=>FMZPanels.recoveryForm(r,current,language)).join('')}${FMZPanels.checkinPanel(current,language)}<form data-time><label>${t('time')}<select name="at">${s.recovery.agenda.allowedTimes.map(x=>`<option>${x}</option>`).join('')}</select></label><button type="submit">${t('review')}</button></form><div class="actions">${button('health','health','data-value="current"')}${button('health','resolved','data-value="reported_resolved"')}</div>`;
 if(tab==='intake'){const i=s.pair?.training.fixture.intake;html=s.route==='B'?`<form id="intake-form"><div class="form-grid"><label>${t('goal')}<select name="goal">${['fitness','strength','muscle'].map(v=>`<option ${v===i.goal?'selected':''}>${v}</option>`).join('')}</select></label><label>${t('experience')}<select name="experience">${['beginner','experienced'].map(v=>`<option ${v===i.experience?'selected':''}>${v}</option>`).join('')}</select></label>${num('minutes',i.minutes,'min="0"')}<label>${t('days')}<input name="days" value="${esc(i.days.join(','))}"></label></div><button type="submit">${t('save')}</button></form><div class="actions">${button('build','build')}</div>`:`<p>Route A: ${t('reason')} · trainer</p>`;html+=`<div class="actions">${button('revoke','revoke')}</div>`;}
 if(tab==='review'){const p=s.review;html=p?`<p>${t('pending')}</p><p>${t('reason')}: ${esc(t(p.kind))}</p><details><summary>${t('reason')}</summary><pre>${esc(JSON.stringify(p.rule||{},null,2))}</pre></details><div class="compare"><div><h2>${t('planned')}</h2>${planSummary(s.active)}</div><div><h2>${t('new')}</h2>${planSummary(p.target)}</div></div><p>${t('confirm')}: ${p.member?'✓':'—'} · ${s.route==='A'?t('approve')+': '+(p.trainer?'✓':'—'):''}</p><div class="actions">${current.role==='member'?button('confirm','confirm')+button('apply','apply')+button('reject','reject'):current.role==='trainer'?button('approve','approve')+button('block','block'):''}</div>`:`<p>${t('none')}</p><p>${esc(reason(s.reason||'none'))}</p>`;}
 if(tab==='history')html=s.history.map(p=>`<article><h2>${t('version')} ${p.version}</h2><p class="small">${esc(p.kind||t('original'))}</p>${planSummary(p)}${p.version!==s.active.version?button('restore','restore',`data-version="${p.version}"`):''}</article>`).join('');
@@ -361,6 +366,33 @@ function openNutritionPlanReview(form){
  };
  dialog.showModal();dialog.querySelector('#nutrition-plan-review-title').focus();return dialog;
 }
+function openCheckinComplete(trigger,retryPayload=null){
+ const P=FMZPanels,view=current,epoch=uiSessionEpoch(),binding=P.checkinBinding(view,epoch),w=k=>P.checkinWords[k][language],edits=navigationEdits();
+ if(!trigger?.isConnected||!views.includes(view)||busy||authInFlight||$('#checkin-complete-dialog'))return;
+ const first=edits.fields[0],dirty=edits.fields.length>0||edits.meal,dialog=document.createElement('dialog');
+ dialog.id='checkin-complete-dialog';dialog.setAttribute('aria-labelledby','checkin-complete-title');dialog.innerHTML=P.checkinDialog(binding,language,dirty);$('#content').append(dialog);
+ const send=dialog.querySelector('[data-checkin-confirm]'),cancel=dialog.querySelector('[data-checkin-cancel]'),status=dialog.querySelector('[data-checkin-feedback]');let inFlight=false;
+ const same=()=>dialog.isConnected&&current===view&&views.includes(view)&&epoch===uiSessionEpoch();
+ const valid=()=>same()&&P.checkinCurrent(binding,current,epoch)&&!binding.done;
+ const retry=()=>retryPayload&&pendingRequest===retryPayload&&retryPayload.request?.action==='complete'&&retryPayload.workspace===binding?.workspace&&retryPayload.version===binding?.version;
+ send.disabled=dirty||!binding||binding.done||!!pendingRequest&&!retry();
+ if(pendingRequest&&!retry())status.textContent=w('pending');
+ dialog.oncancel=e=>{if(inFlight)e.preventDefault();};
+ dialog.onclose=()=>{dialog.remove();if(current===view&&epoch===uiSessionEpoch()){if(first?.isConnected)first.focus();else if(trigger.isConnected)trigger.focus();}};
+ cancel.onclick=()=>{if(!inFlight)dialog.close();};
+ send.onclick=async()=>{
+  if(inFlight||busy||authInFlight||send.disabled||!dialog.isConnected)return;
+  if(!valid()){send.disabled=true;status.textContent=w('changed');return;}
+  const now=navigationEdits();if(now.fields.length||now.meal){send.disabled=true;status.textContent=w('dirty');return;}
+  if(pendingRequest&&!retry()){send.disabled=true;status.textContent=w('pending');return;}
+  if(retryPayload&&!retry()){send.disabled=true;status.textContent=w('changed');return;}
+  inFlight=true;send.disabled=true;cancel.disabled=true;status.textContent=w('sending');
+  try{if(retryPayload)await submitRequest(retryPayload);else await act('complete');}catch(_){ }
+  finally{inFlight=false;if(dialog.isConnected)cancel.disabled=false;}
+  if(!same())return;status.textContent=w(pendingRequest?'pending':'unverified');
+ };
+ dialog.showModal();dialog.querySelector('#checkin-complete-title').focus();return dialog;
+}
 function openRecoveryReview(form){
  const P=FMZPanels,view=current,epoch=uiSessionEpoch(),w=k=>P.recoveryWords[k][language],input=form?.querySelector('[name=value]');
  if(!form?.isConnected||!input||!views.includes(view)||busy||authInFlight||$('#recovery-review-dialog'))return;
@@ -440,7 +472,7 @@ function openConsentReview(trigger){
  };
  dialog.showModal();dialog.querySelector('#consent-review-title').focus();return dialog;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='build'&&current?.state.route==='B'){openIntakeReview($('#intake-form'),'build',b);return;}if(a==='revoke'){openConsentReview(b);return;}if(a==='finish12'){openWorkoutFinish(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab||b.dataset.accountTab)openTab(b.dataset.tab||b.dataset.accountTab);if(b.dataset.action){const a=b.dataset.action;if(a==='build'&&current?.state.route==='B'){openIntakeReview($('#intake-form'),'build',b);return;}if(a==='revoke'){openConsentReview(b);return;}if(a==='complete'){openCheckinComplete(b);return;}if(a==='finish12'){openWorkoutFinish(b);return;}act(a,a==='restore'?{version:Number(b.dataset.version)}:a==='health'?{value:b.dataset.value}:a==='finish_workout'?{workout:b.dataset.workout}:{});}});
 $('#tabs').addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(e.key)||!e.target.matches('[role=tab]'))return;e.preventDefault();const tabs=FMZAccountCenter.tabs(current),index=tabs.indexOf(tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;openTab(tabs[next]);});
 $('#content').addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),v=Object.fromEntries(fd),s=current.state;if(f.hasAttribute('data-preferences'))return act('preferences',v);if(f.dataset.record){const r=s.records.find(x=>x.id===f.dataset.record),actual=r.kind==='training'?Object.fromEntries(['load','reps','rir','rpe'].map(k=>[k,v[k]===''?null:Number(v[k])])):{state:v.state,grams:v.state==='missing'?null:v.state==='not_eaten'?0:v.grams===''?null:Number(v.grams)};act('record',{id:r.id,version:r.revision,planVersion:r.planVersion,unit:r.unit,source:r.source,actual});}else if(f.dataset.recovery)openRecoveryReview(f);else if(f.hasAttribute('data-time'))act('edit',{domain:'time',value:v.at});else if(f.id==='intake-form')openIntakeReview(f,'intake');});
 $('#content').addEventListener('submit',e=>{const f=e.target,s=current.state,v=Object.fromEntries(new FormData(f)),p=s.review?.target||s.active;

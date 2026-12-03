@@ -81,7 +81,7 @@ function createModel(profile='meal'){
   if(!exact(body,['workspace','request_id','version','request'])||body.workspace!==v.workspace||!Number.isSafeInteger(body.version)||typeof body.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(body.request_id))throw Error('fixture_request');
   const request=body.request;
   const allowed=journey?['start12','register12','finish12','revoke']:history?['revoke','register12']:['consent','cohesion'].includes(profile)?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
-  if(profile==='cohesion'&&!history)allowed.push('notice_seen');
+  if(profile==='cohesion'&&!history)allowed.push('notice_seen','complete');
   const memberRouteB=profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B';
   if(memberRouteB)allowed.push('intake','build','preferences','restore');
   const sharedRouteA=profile==='cohesion'&&!history&&v.state.route==='A';if(sharedRouteA)allowed.push('approve','block','restore');

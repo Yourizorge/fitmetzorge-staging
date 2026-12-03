@@ -54,14 +54,14 @@ class NutritionTests(unittest.TestCase):
 
     def test_exact_prepared_order_and_unknown_costs(self):
         steps=R.steps();ids=[s.id for s in steps]
-        self.assertEqual(len(steps),173);self.assertEqual(len(set(ids)),173)
+        self.assertEqual(len(steps),186);self.assertEqual(len(set(ids)),186)
         self.assertLess(ids.index('B_nutrition_restore_apply'),ids.index('B_compare'))
         register=N.register(steps)
         self.assertEqual(len(register['entries']),19)
         self.assertEqual(register['status'],'PREPARED_NOT_EXECUTED')
         self.assertFalse(register['READY']);self.assertIsNone(register['total_bound'])
         self.assertTrue(all(x['total_bound'] is None for x in register['entries']))
-        self.assertIn('negative intake/allergy/target-source integration scenarios',register['not_covered'])
+        self.assertIn('actual negative intake/allergy/target-source execution',register['not_covered'])
 
     def test_every_registered_nutrition_after_passes_contract_only(self):
         for step,before,after,request in self.records.values():

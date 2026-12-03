@@ -171,4 +171,85 @@ class PreservePrimary(unittest.TestCase):
         self.assertIs(caught.exception,primary)
         self.assertEqual(db.calls,['BEGIN','COMMIT','ROLLBACK']);self.assertEqual(db.closes,1)
 
+class LifecycleTests(unittest.TestCase):
+    def test_opt_in_preserves_sql_shape_count_and_binds_session(self):
+        db=Connection();sql=[];life=[]
+        with transaction(lambda:db,sql.append,'fixture',lifecycle_observer=life.append) as session:
+            session.execute('select %s',['do-not-record'])
+        self.assertEqual(len(sql),6);self.assertEqual(len(life),4)
+        self.assertEqual({r['call_id'] for r in sql},{r['session_id'] for r in life})
+        for row in sql:
+            self.assertEqual(set(row),{'call_id','operation','ordinal','template_sha256','confirmed','phase'} |
+                             ({'duration_ms'} if row['phase']=='completed' else set()))
+        self.assertEqual(sum(r['phase']=='started' for r in sql),3)
+        self.assertFalse(any(r['phase']=='started' for r in life))
+        self.assertNotIn('do-not-record',str(sql+life))
+
+    def test_failed_connect_is_paired_without_sql_or_new_attempt(self):
+        life=[];sql=[];calls=[];primary=TimeoutError('secret')
+        def connect():calls.append(1);raise primary
+        with self.assertRaises(TimeoutError) as caught:
+            with transaction(connect,sql.append,'fixture',lifecycle_observer=life.append):pass
+        self.assertIs(caught.exception,primary);self.assertEqual(calls,[1]);self.assertEqual(sql,[])
+        self.assertEqual(life[-1]['error_category'],'timeout');self.assertNotIn('secret',str(life))
+
+    def test_connect_start_observer_failure_prevents_connect(self):
+        calls=[]
+        def observer(e):raise ValueError('recorder')
+        with self.assertRaises(ValueError):
+            with transaction(lambda:calls.append(1),None,'fixture',lifecycle_observer=observer):pass
+        self.assertEqual(calls,[])
+
+    def test_connect_complete_observer_failure_still_closes(self):
+        db=PreservePrimary.DB();primary=ValueError('recorder');events=[]
+        def observer(e):
+            events.append(e)
+            if e['event']=='connect' and e['phase']=='lifecycle_completed':raise primary
+        with self.assertRaises(ValueError) as caught:
+            with transaction(lambda:db,None,'fixture',lifecycle_observer=observer):pass
+        self.assertIs(caught.exception,primary);self.assertEqual(db.calls,[]);self.assertEqual(db.closes,1)
+        self.assertEqual(events[-1]['event'],'close')
+
+    def test_failed_connect_survives_observer_failure(self):
+        primary=KeyboardInterrupt()
+        def connect():raise primary
+        def observer(e):
+            if e['phase']=='lifecycle_completed':raise SystemExit(4)
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            with transaction(connect,None,'fixture',lifecycle_observer=observer):pass
+        self.assertIs(caught.exception,primary)
+        self.assertEqual(secondary_failures(primary),({'phase':'connect_observer_completed','class':'SystemExit'},))
+
+    def test_close_start_failure_does_not_skip_driver_close(self):
+        db=PreservePrimary.DB();events=[];primary=RuntimeError('observer')
+        def observer(e):
+            events.append(e)
+            if e['event']=='close' and e['phase']=='lifecycle_started':raise primary
+        with self.assertRaises(RuntimeError) as caught:
+            with transaction(lambda:db,None,'fixture',lifecycle_observer=observer):pass
+        self.assertIs(caught.exception,primary);self.assertEqual(db.closes,1)
+        self.assertEqual(db.calls,['BEGIN','COMMIT']);self.assertEqual(events[-1]['outcome'],'driver_returned')
+
+    def test_close_driver_and_end_observer_failure_remain_distinct(self):
+        primary=OSError('private close');db=PreservePrimary.DB(close_error=primary);events=[]
+        def observer(e):
+            events.append(e)
+            if e['event']=='close' and e['phase']=='lifecycle_completed':raise ValueError('private observer')
+        with self.assertRaises(OSError) as caught:
+            with transaction(lambda:db,None,'fixture',lifecycle_observer=observer):pass
+        self.assertIs(caught.exception,primary);self.assertEqual(db.closes,1)
+        self.assertEqual(events[-1]['outcome'],'raised');self.assertEqual(events[-1]['error_category'],'io')
+        self.assertEqual(secondary_failures(primary),({'phase':'close_observer_completed','class':'ValueError'},))
+
+    def test_body_primary_survives_lifecycle_close_interrupt(self):
+        db=PreservePrimary.DB();primary=ValueError('body')
+        def observer(e):
+            if e['event']=='close':raise KeyboardInterrupt()
+        with self.assertRaises(ValueError) as caught:
+            with transaction(lambda:db,None,'fixture',lifecycle_observer=observer):raise primary
+        self.assertIs(caught.exception,primary);self.assertEqual(db.closes,1)
+        self.assertEqual(db.calls,['BEGIN','ROLLBACK'])
+        self.assertEqual(secondary_failures(primary)[0],{'phase':'connection_close','class':'KeyboardInterrupt'})
+
+
 if __name__=='__main__':unittest.main()

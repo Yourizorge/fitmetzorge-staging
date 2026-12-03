@@ -19,7 +19,14 @@ def require(value, code):
 
 
 def relevant(step):
-    return step.id.startswith('B_nutrition') or step.id == 'B_invalidated'
+    # Negative intake tests have different invariants; never select by prefix.
+    return step.id in {
+        'B_nutrition_item','B_nutrition_item_replay','B_nutrition_item_altered',
+        'B_nutrition_item_stale','B_nutrition_wrong_version','B_nutrition_confirm',
+        'B_nutrition','B_invalidated','B_nutrition_confirm2','B_nutrition_apply',
+        'B_nutrition_apply_replay','B_nutrition_restore','B_nutrition_restore_unconfirmed',
+        'B_nutrition_restore_confirm','B_nutrition_restore_apply',
+        *('B_nutrition_fault_'+f for f in ('after_head','after_revision','after_receipt','after_outbox'))}
 
 
 def capture(state):
@@ -167,7 +174,7 @@ def register(steps):
         'checks': 'independent after-snapshot plus existing audit write pair and protocol terminal',
         'unknowns': ['Auth/internal SQL', 'HTTP reads', 'connection lifecycle', 'observers',
                      'WAL/IO', 'cleanup/safety', 'elapsed time'],
-        'not_covered': ['negative intake/allergy/target-source integration scenarios',
+        'not_covered': ['actual negative intake/allergy/target-source execution',
                         'actual nutrition browser writes', 'actual PG/Auth execution'],
         'total_bound': None, 'unknown_is_zero': False,
         'browser_nutrition_writes_proven': False, 'execution_allowed': False}

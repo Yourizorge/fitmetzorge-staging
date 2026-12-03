@@ -53,6 +53,8 @@ class Step:
 
 def denial_code(step):
     """One expected layer/cause per negative action; no generic 403 success."""
+    from selected_nutrition_negative_contract import relevant, denial
+    if relevant(step):return denial(step)
     if step.outcome=='injected':return 'injected_failure'
     if step.outcome=='stale':return 'version_conflict'
     if step.kind=='read' and step.outcome=='denied':return 'workspace_denied'
@@ -73,6 +75,7 @@ def denial_code(step):
 
 def steps():
     """One fixed sequence, selected actions only. No unregistered late actions."""
+    from selected_nutrition_negative_contract import steps as negative_steps
     result = [Step('identity', 'I1', 'identity'), Step('fixtures', 'I2', 'fixtures')]
     for route in ('A', 'B'):
         role = route.lower()
@@ -171,6 +174,7 @@ def steps():
         Step('B_nutrition_restore_unconfirmed', 'I5', 'action', action='apply', outcome='denied'),
         Step('B_nutrition_restore_confirm', 'I3', 'action', action='confirm'),
         Step('B_nutrition_restore_apply', 'I3', 'action', action='apply'),
+        *negative_steps(Step),
         Step('B_compare', 'I3', 'action', slice='signals13_14', action='compare_window', data='comparison'),
         Step('B_missing', 'I5', 'action', slice='signals13_14', action='compare_window', data='incomplete_comparison', outcome='denied'),
         Step('B_intake', 'I3', 'action', slice='intake15', action='intake', data='intake'),
@@ -193,6 +197,8 @@ def source_manifest(root):
         'test_selected_integration_runner.py', 'test_selected_integration_backend.py',
         'selected_notice_contract.py', 'test_selected_notices.py',
         'selected_nutrition_contract.py', 'test_selected_nutrition.py',
+        'selected_nutrition_negative_contract.py', 'test_selected_nutrition_negative.py',
+        'selected_protocol_terminal.py', 'test_selected_protocol_terminal.py',
         'server.py', 'store.py', 'protocol.py',
         'registration_store.py', 'composed_store.py', 'release_selection.py',
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
@@ -207,12 +213,14 @@ def source_manifest(root):
 def plan(root):
     from selected_notice_contract import register
     from selected_nutrition_contract import register as nutrition_register
+    from selected_nutrition_negative_contract import register as negative_register
     manifest = source_manifest(pathlib.Path(root))
     return {'status': 'PREPARED_NOT_EXECUTED', 'READY': False, 'full_day21': False,
         'sources': manifest, 'source_sha256': sha(manifest),
         'steps': [asdict(s) for s in steps()], 'slices': list(SLICES),
         'notice_cost_register':register(steps()),
         'nutrition_contract':nutrition_register(steps()),
+        'nutrition_negative_contract':negative_register(steps()),
         'gates': list(REQUIRED_GATES), 'bootstrap': 'NOT_CALLED; admitted ctx required',
         'unknown_internal_sql_is_zero': False, 'new_execution_authorization': False,
         'budget': 'Each step needs a proven positive bound plus suffix cleanup/closure reserves; no default grant',

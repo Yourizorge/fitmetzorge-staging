@@ -400,7 +400,8 @@ class DomainScheduleTests(unittest.TestCase):
         states={name:domain('initial',route=name) if name in ('A','B') else
                 domain('registration_initial',scenario='normal' if name.endswith('A') else 'no_trainer') for name in B.MOUNTS}
         import outbox
-        receipts={};old={};backend=B.LocalBackend({},None);nutrition_baseline=None
+        receipts={};old={};backend=B.LocalBackend({},None);nutrition_baseline=None;negative_baseline=None
+        import selected_nutrition_negative_contract as negative
         notices={name:[] for name in B.MOUNTS}
         now=datetime.datetime(2026,12,3,tzinfo=datetime.timezone.utc)
         expires=now+datetime.timedelta(minutes=10)
@@ -411,9 +412,12 @@ class DomainScheduleTests(unittest.TestCase):
                 if s.id=='B_nutrition_item':
                     from selected_nutrition_contract import capture
                     nutrition_baseline=capture(state)
+                if s.id==negative.PREFIX+'excluded_product_intake':negative_baseline=negative.capture(state)
                 view={'state':domain('workout12_view' if s.slice=='workout12' else 'registration_view',state=state) if historical else domain('view',state=state)}
-                request={'action':s.action,'data':B.notice_data(s.data,notices[s.mount],s.mount)
-                         if s.action=='notice_seen' else B.data_for(s.data,view,nutrition_baseline)};version=state['revision'];key=s.id
+                request=negative.request_for(s,negative_baseline) if negative.relevant(s) else {
+                    'action':s.action,'data':B.notice_data(s.data,notices[s.mount],s.mount)
+                    if s.action=='notice_seen' else B.data_for(s.data,view,nutrition_baseline)}
+                version=state['revision'];key=s.id
                 if s.repeat:
                     prior=old[s.repeat];version=prior['version']
                     if s.outcome!='stale':key=s.repeat
@@ -450,6 +454,7 @@ class DomainScheduleTests(unittest.TestCase):
                 finally:
                     from selected_nutrition_contract import relevant, check
                     if relevant(s):check(s,state,states[s.mount],nutrition_baseline,request)
+                    if negative.relevant(s):negative.check_after(s,state,states[s.mount],negative_baseline,request)
         self.assertEqual(states['A']['active']['version'],4)
         self.assertEqual(states['B']['active']['version'],nutrition_baseline['active']['version']+2)
         self.assertEqual(states['B']['active']['nutrition'],nutrition_baseline['active']['nutrition'])

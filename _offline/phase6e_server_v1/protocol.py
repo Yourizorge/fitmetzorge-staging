@@ -19,9 +19,9 @@ def _secondary(primary,phase,error):
     except BaseException:pass
 
 class Session:
-    def __init__(self,connection,observer,operation):
+    def __init__(self,connection,observer,operation,*,_call_id=None):
         self.connection=connection;self.observer=observer;self.operation=operation
-        self.call_id=str(uuid.uuid4());self.ordinal=0
+        self.call_id=_call_id or str(uuid.uuid4());self.ordinal=0
     def execute(self,query,parameters=None):
         self.ordinal+=1
         event={'call_id':self.call_id,'operation':self.operation,'ordinal':self.ordinal,
@@ -54,21 +54,62 @@ class Session:
                 except BaseException as error:_secondary(primary,'rollback',error)
             raise
 
+def _lifecycle_event(observer,session_id,event,started,*,completed=False,error=None,sql_ordinal=0):
+    if observer is None:return
+    category=('interrupt' if isinstance(error,(KeyboardInterrupt,SystemExit)) else
+              'timeout' if isinstance(error,TimeoutError) else
+              'io' if isinstance(error,OSError) else 'exception') if error is not None else None
+    observer({'schema':'native-lifecycle-v1','session_id':session_id,'event':event,
+              'phase':'lifecycle_completed' if completed else 'lifecycle_started',
+              'outcome':('raised' if error is not None else 'driver_returned') if completed else 'pending',
+              'error_category':category,'sql_ordinal':sql_ordinal,
+              'duration_ms':round((time.monotonic()-started)*1000) if completed else None})
+
+
+def _close_observed(connection,observer,session_id,sql_ordinal):
+    # Even a failed start-recorder must not prevent release of an owned handle.
+    started=time.monotonic();primary=None;driver_error=None
+    try:_lifecycle_event(observer,session_id,'close',started,sql_ordinal=sql_ordinal)
+    except BaseException as error:primary=error
+    try:connection.close()
+    except BaseException as error:
+        driver_error=error
+        if primary is None:primary=error
+        else:_secondary(primary,'close_driver',error)
+    try:_lifecycle_event(observer,session_id,'close',started,completed=True,error=driver_error,sql_ordinal=sql_ordinal)
+    except BaseException as error:
+        if primary is None:primary=error
+        else:_secondary(primary,'close_observer_completed',error)
+    if primary is not None:raise primary
+
+
 @contextlib.contextmanager
-def transaction(connect,observer,operation):
-    connection=connect();session=Session(connection,observer,operation);opened=False;primary=None
+def transaction(connect,observer,operation,*,lifecycle_observer=None):
+    # Separate opt-in channel: lifecycle events are NOT SQL dispatches. The
+    # caller still owns accounting of implicit connection/Auth/server costs.
+    connection=None;session=None;opened=False;primary=None
+    session_id=str(uuid.uuid4());started=time.monotonic()
     try:
+        _lifecycle_event(lifecycle_observer,session_id,'connect',started)
+        try:connection=connect()
+        except BaseException as error:
+            try:_lifecycle_event(lifecycle_observer,session_id,'connect',started,completed=True,error=error)
+            except BaseException as observer_error:_secondary(error,'connect_observer_completed',observer_error)
+            raise
+        _lifecycle_event(lifecycle_observer,session_id,'connect',started,completed=True)
+        session=Session(connection,observer,operation,_call_id=session_id)
         opened=True;session.execute('BEGIN')
         yield session
         session.execute('COMMIT');opened=False
     except BaseException as error:
         primary=error
-        if opened:
+        if opened and session is not None:
             try:session.execute('ROLLBACK')
             except BaseException as rollback_error:_secondary(primary,'rollback',rollback_error)
         raise
     finally:
-        try:connection.close()
-        except BaseException as error:
-            if primary is None:raise
-            _secondary(primary,'connection_close',error)
+        if connection is not None:
+            try:_close_observed(connection,lifecycle_observer,session_id,session.ordinal if session else 0)
+            except BaseException as error:
+                if primary is None:raise
+                _secondary(primary,'connection_close',error)
