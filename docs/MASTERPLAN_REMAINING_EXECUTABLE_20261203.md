@@ -1,3 +1,6 @@
+<!-- four-role-execution-20261203 -->
+> Actuele uitvoeringsgrens: [vierrollenproef 47179389002](SELECTED_FOUR_ROLE_PROBE_RESULT_20261203.md) is INCOMPLETE bij intent-readback, vóór PG/Auth. Eén poging verbruikt, workflow uitgeschakeld; originele intent privé teruggelezen. Nieuwe offline foutfase-adapter: 9 tests PASS, nog niet geïnstalleerd. READY=false; geen nieuwe app-/servervrijgave.
+
 <!-- product-core-finishing-20261203 -->
 > Nieuwste afwerking van de productbranch: [kernapp en integratievoorbereiding](PRODUCT_CORE_FINISHING_20261203.md). Afzonderlijk toepassen, exacte teruglezing en behoudtests; huidige echte PG/Auth-integratie en telefoonvrijgave blijven open. Historische statuses hieronder gelden alleen voor hun oorspronkelijke bronnen. Geen main-/Pages-release.
 
