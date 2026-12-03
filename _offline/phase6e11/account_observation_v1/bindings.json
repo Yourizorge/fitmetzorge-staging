@@ -1,0 +1,76 @@
+{
+  "binding": {
+    "actor": "Yourizorge",
+    "manifest_sha256": "7b1f280b5ee6c4317dbaf366fe75ab81e1846639783756355d14177c0ff50bb8",
+    "private_commit": "0dda67a684a3c47a736a96bf848966381fee890c",
+    "repository_id": 1479036277,
+    "run_id": "47133974075",
+    "source_commit": "e246deb82ae1234d7d35cd750980afa6cd97dec6",
+    "workflow_sha256": "c315fefcabfa5e25c43b236cb5f7e8a73e15b5eaf75a0d0005259699c7229066"
+  },
+  "format": "account-observation-pins-v1",
+  "inputs": {
+    "cost_register": {
+      "bytes": 38631,
+      "path": "_offline/phase6e11/endchain_v1/offline-workpackage-20261129/cost-followup-current.json",
+      "sha256": "9e37b9d0ef27392b3172ab99302956e0d725f92023724e8c48697e2d943e7d7c"
+    },
+    "independent_receipt": {
+      "bytes": 7801,
+      "path": "supabase/.temp/account-execution-20261203/main/independent-check-receipt.json",
+      "sha256": "0109456988d6943f8ecabbe73a0955adf43187555332cbb1afeef60f3d3e43cf"
+    },
+    "probe_manifest": {
+      "bytes": 1660,
+      "path": "_offline/phase6e11/account_probe_v1/sources.json",
+      "sha256": "7b1f280b5ee6c4317dbaf366fe75ab81e1846639783756355d14177c0ff50bb8"
+    },
+    "probe_workflow": {
+      "bytes": 4663,
+      "path": "_offline/phase6e11/account_probe_v1/workflow.candidate.yml",
+      "sha256": "c315fefcabfa5e25c43b236cb5f7e8a73e15b5eaf75a0d0005259699c7229066"
+    },
+    "published_result": {
+      "bytes": 5714,
+      "path": "docs/PHASE6E11_ACCOUNT_PROBE_RESULT_20261203.md",
+      "sha256": "5cb984902b6390396557ccac616731765c701d81b3519aa27feed7dfcb7845b0"
+    },
+    "readback": {
+      "bytes": 27210,
+      "path": "supabase/.temp/account-execution-20261203/main/result-readback.json",
+      "sha256": "8b74f6c31e936d0cba7a1291cba7da32e9a7e7303e2896a26cea65529245ab9c"
+    }
+  },
+  "original_archives": [
+    {
+      "archive_digest": "sha256:9cd5c3a01e1ef4bccc5bda02d87360cfa33c9ea68ebf64135f1621f85b860132",
+      "expires_at": "2027-03-03T15:03:41Z",
+      "id": 15738776312,
+      "member_hashes": {
+        "auth-intent.json": "20101e31d1bf8e5279562bbe57446a02421aa6cb7164dbe04fbca76e3174010a",
+        "intent.json": "5c5c2d6394995d9d571ee835af4f47e55b785dcd71c12c705ad045a8430f7df0",
+        "migrate-intent.json": "dcb534a48842c2704fdf8df2c05a140be50273f6c4b4991490b25829cd2535ce",
+        "network-intent.json": "f040598b19a309fc9daec1774eb51aad97a1567488bf6f24047c70683f186859",
+        "pg-intent.json": "f67a1dbe8b06a844f03b6bffc5c5f6c1c2705c1dc75644cda141b64b994ba4ca",
+        "progress.json": "ba9ba8e0645b6b507431a3fca3caddaa080b2df2f526837df3a4163d2cd2d9f3",
+        "result.json": "53e3eeeb8e09b8638574df0297f79220cad842ce3c36c3d7dfca8df96aede18a"
+      }
+    },
+    {
+      "archive_digest": "sha256:7786bbe7b0ecdbf79b5955294c56047566c71789a3a983925c4dad6918b8dcfb",
+      "expires_at": "2027-03-03T15:03:41Z",
+      "id": 15737887056,
+      "member_hashes": {
+        "intent.json": "d14b781603b5f0f7e0c0ea52437b54a2eacdd0eb86493e92624ee89ad159a24a"
+      }
+    }
+  ],
+  "policy": {
+    "READY": false,
+    "additional_full_posts_closed": 0,
+    "admission": false,
+    "hosted_cap": 2349,
+    "new_dispatch_allowed": false
+  },
+  "run_id": 47133974075
+}
