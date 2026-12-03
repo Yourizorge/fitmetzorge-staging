@@ -55,7 +55,7 @@ test('editing any session day is catalogue-bound, no silent schedule overwrite',
 test('intake checkbox names are stable technical fields, never translated captions',()=>{
  const context=vm.createContext({});vm.runInContext(fs.readFileSync(__dirname+'/panels.js','utf8')+'; globalThis.panels=FMZPanels;',context);
  for(const language of [0,1,2]){
-  const s=D.view(D.initial('B')),html=context.panels.panel(s,{capabilities:{full_day21:false}},'intake',
+  const s=D.view(D.initial('B')),html=context.panels.panel(s,{state:s,capabilities:{full_day21:false}},'intake',
    {esc:x=>String(x??''),t:x=>x,label:x=>Array.isArray(x)?x[language]:x,num:()=>'',language,views:[]});
   assert.match(html,/name="excluded" value="squat"/);assert.match(html,/name="days" value="mon"/);
   assert.match(html,/name="equipment" value="dumbbell"/);assert.doesNotMatch(html,/name="Goblet/);

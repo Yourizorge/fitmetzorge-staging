@@ -56,7 +56,10 @@
       "tests": [
         "domain.test.cjs",
         "presentation.test.cjs",
-        "composed_browser.cjs"
+        "composed_browser.cjs",
+        "plan_effort_review.test.cjs",
+        "plan_effort_fixture.test.cjs",
+        "plan_effort_browser.cjs"
       ],
       "depends": [
         "auth"
@@ -84,7 +87,13 @@
         "current_source_ci": "PARENT_OWNED; NEW_PACKET_STACK_CI_NOT_CLAIMED"
       },
       "historical_evidence": "CI38739029524 at c0624a2; not hosted",
-      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted"
+      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted",
+      "current_candidate_evidence": {
+        "status": "OFFLINE_UI_CANDIDATE_CURRENT_STACK_PENDING",
+        "implemented": "separate source RIR/RPE visible in active/proposed/historical plan; existing Route B edit/confirm/apply/restore preview",
+        "report": "docs/PRODUCT_PLAN_EFFORT_REVIEW_20261203.md",
+        "real_stack": "INTEGRATION_PENDING"
+      }
     },
     {
       "id": "intake",

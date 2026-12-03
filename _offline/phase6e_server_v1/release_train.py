@@ -73,6 +73,7 @@ COMMON = (
     'notification_review.test.cjs', 'notification_review_browser.cjs', 'cohesion_route_a.test.cjs',
     'intake_journey.test.cjs', 'intake_journey_browser.cjs', 'presentation_session.test.cjs',
     'recovery_review.test.cjs', 'recovery_review_browser.cjs', 'login_language_browser.cjs',
+     'plan_effort_review.test.cjs','plan_effort_fixture.test.cjs','plan_effort_browser.cjs',
     'preview_lazy.test.cjs',
     'offline_shell.test.cjs', 'offline_shell_browser.cjs', 'offline_queue_ui.test.cjs',
     'draft_queue.test.cjs', 'draft_review.test.cjs', 'draft_review_ui.test.cjs', 'draft_review_browser.cjs', 'ui_session.test.cjs',

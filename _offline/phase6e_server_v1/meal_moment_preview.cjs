@@ -82,9 +82,11 @@ function createModel(profile='meal'){
   const request=body.request;
   const allowed=journey?['start12','register12','finish12','revoke']:history?['revoke','register12']:['consent','cohesion'].includes(profile)?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
   if(profile==='cohesion'&&!history)allowed.push('notice_seen');
-  if(profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B')allowed.push('intake','build','preferences');
+  const memberRouteB=profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B';
+  if(memberRouteB)allowed.push('intake','build','preferences','restore');
   const sharedRouteA=profile==='cohesion'&&!history&&v.state.route==='A';if(sharedRouteA)allowed.push('approve','block','restore');
-  if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(!(sharedRouteA?['time']:['nutrition_moment']).includes(request.data?.domain)||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
+  const editDomains=sharedRouteA?['time']:memberRouteB?['nutrition_moment','training_exercise']:['nutrition_moment'];
+  if(!exact(request,['action','data'])||!allowed.includes(request.action)||request.action==='edit'&&(!editDomains.includes(request.data?.domain)||!exact(request.data,['domain','value']))||name==='empty')throw Error('fixture_scope');
   const raw=JSON.stringify(body),prior=receipts.get(receiptKey).get(body.request_id);
   if(prior){if(prior.raw!==raw||prior.actor!==name)throw Error('duplicate_conflict');return {version:prior.version,idempotent:true};}
   if(body.version!==v.version)throw Error('version_conflict');
