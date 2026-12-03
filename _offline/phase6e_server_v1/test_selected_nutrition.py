@@ -54,7 +54,9 @@ class NutritionTests(unittest.TestCase):
 
     def test_exact_prepared_order_and_unknown_costs(self):
         steps=R.steps();ids=[s.id for s in steps]
-        self.assertEqual(len(steps),186);self.assertEqual(len(set(ids)),186)
+        import selected_checkin_contract as checkin
+        self.assertEqual(len([s for s in steps if not checkin.relevant(s)]),186)
+        self.assertEqual(len(steps),len(set(ids)))
         self.assertLess(ids.index('B_nutrition_restore_apply'),ids.index('B_compare'))
         register=N.register(steps)
         self.assertEqual(len(register['entries']),19)

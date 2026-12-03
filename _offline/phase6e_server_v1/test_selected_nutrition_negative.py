@@ -53,7 +53,9 @@ class NegativeNutritionTests(unittest.TestCase):
         self.assertEqual(self.baseline['active']['version'],6)
         plan=C.proposal(self.baseline);self.assertEqual(len(plan['entries']),13)
         self.assertEqual(len({x['id'] for x in plan['entries']}),13)
-        self.assertEqual(len(R.steps()),186);self.assertEqual(plan['additional_steps'],13)
+        import selected_checkin_contract as checkin
+        self.assertEqual(len([s for s in R.steps() if not checkin.relevant(s)]),186)
+        self.assertEqual(plan['additional_steps'],13)
         self.assertFalse(plan['READY']);self.assertFalse(plan['execution_allowed'])
         self.assertIsNone(plan['total_bound']);self.assertTrue(all(x['total_bound'] is None for x in plan['entries']))
         ids=[s.id for s in R.steps()]

@@ -452,6 +452,8 @@ class DomainScheduleTests(unittest.TestCase):
                     self.assertIn(s.outcome,('denied','stale','injected'))
                     self.assertEqual(code,R.denial_code(s))
                 finally:
+                    import selected_checkin_contract as checkin
+                    if checkin.relevant(s):checkin.check(s,state,states[s.mount],request)
                     from selected_nutrition_contract import relevant, check
                     if relevant(s):check(s,state,states[s.mount],nutrition_baseline,request)
                     if negative.relevant(s):negative.check_after(s,state,states[s.mount],negative_baseline,request)

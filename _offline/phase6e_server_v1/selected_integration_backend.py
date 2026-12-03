@@ -75,6 +75,10 @@ def notice_data(selector,rows,workspace):
 
 def data_for(name,view,nutrition_baseline=None):
     state=view['state']
+    if name.startswith('checkin_'):
+        from selected_checkin_contract import data, ContractError
+        try:return data(name,state)
+        except ContractError as error:raise Stop(str(error)) from None
     if name.startswith('nutrition_'):
         from selected_nutrition_contract import data, NutritionError
         try:return data(name,state,nutrition_baseline)
@@ -114,6 +118,8 @@ class LocalBackend:
         self.fixtures_confirmed=False
         self.nutrition_baseline=None
         self.nutrition_negative_baseline=None
+        self.lifecycle_observer=None
+        self.sql_observer=None
 
     def verify_gate(self,name,receipt):
         if any(not callable(getattr(self.gate,key,None)) for key in GATE_METHODS):
@@ -121,6 +127,16 @@ class LocalBackend:
         return self.gate.verify_original(name,receipt)
 
     def attach(self,meter,admission,journal):
+        # Optional outer-gate metadata observer; never a terminal PASS gate.
+        # An explicitly present invalid value is not silently treated as absent.
+        if hasattr(self.gate,'native_sql_observer'):
+            observer=self.gate.native_sql_observer
+            if not callable(observer):raise Stop('native_sql_observer_invalid')
+            self.sql_observer=observer
+        if hasattr(self.gate,'native_lifecycle_observer'):
+            observer=self.gate.native_lifecycle_observer
+            if not callable(observer):raise Stop('native_lifecycle_observer_invalid')
+            self.lifecycle_observer=observer
         self.meter=meter;self.run_id=admission['run_id']
         from store import Store, LocalAuth
         from registration_store import RegistrationStore
@@ -152,11 +168,12 @@ class LocalBackend:
             if self.original_admin_observer:self.original_admin_observer(event)
         self.admin.observer=admin_observer
         self.admin_observer_installed=True
-        self.primary=Store(self.ctx['dsn'],self.ctx['auth'],enabled=True,observer=self.observe,full_day21=False)
+        self.primary=Store(self.ctx['dsn'],self.ctx['auth'],enabled=True,observer=self.observe_native,full_day21=False,
+                           lifecycle_observer=self.lifecycle_observer)
         def historical(prefix,journey):
             return RegistrationStore(self.ctx['dsn'],self.ctx['auth'],
                 {self.ids[prefix+'_'+r]:self.claims[r.lower()]['sub'] for r in ('A','B')},
-                enabled=True,observer=self.observe,journey=journey)
+                enabled=True,observer=self.observe_native,journey=journey,lifecycle_observer=self.lifecycle_observer)
         self.minimal=historical('registration12',False);self.workout=historical('workout12',True)
         joined=ComposedStore(self.primary,[self.ids['A'],self.ids['B']],self.workout)
         self.composed=ComposedStore(joined,[self.ids[k] for k in ('A','B','workout12_A','workout12_B')],self.minimal)
@@ -166,6 +183,12 @@ class LocalBackend:
     def observe(self,event):
         if event['phase']=='started':self.meter.charge()
         self.events.append(dict(event))
+
+    def observe_native(self,event):
+        # App-native sessions only. Retain the precharge/event even if the
+        # optional recorder fails; admin accounting stays on observe().
+        self.observe(event)
+        if self.sql_observer is not None:self.sql_observer(event)
 
     def snapshot(self):
         # Open the audit interval before any scoped read. This does not resolve
@@ -224,6 +247,10 @@ class LocalBackend:
             row=next(r for r in raw['workspaces'] if str(r['id'])==workspace)
             try:state=checked_head_state(row)
             except Denied as error:raise Stop('state_integrity') from error
+            import selected_checkin_contract as checkin
+            if checkin.relevant(step):
+                try:checkin.verify_sources()
+                except checkin.ContractError as error:raise Stop(str(error)) from None
             if step.id=='B_nutrition_item':
                 from selected_nutrition_contract import capture, NutritionError
                 if self.nutrition_baseline is not None:raise Stop('nutrition_baseline_rebound')
@@ -303,6 +330,10 @@ class LocalBackend:
                 'workspace':self.ids['B'],'active_version':self.nutrition_negative_baseline['active']['version'],
                 'state_sha256':sha(self.nutrition_negative_baseline)}
         private['expected_rows']=expected
+        import selected_checkin_contract as checkin
+        if checkin.relevant(step):
+            intent['checkin_source']={'workspace':workspace,'before_state_sha256':sha(state),
+                'completion':checkin.expected_completion(state),'frozen_source_pins':dict(checkin.PINS)}
         return before,intent
 
     def _start_http(self):
@@ -454,9 +485,30 @@ class LocalBackend:
             private['nutrition_failure']=code
             after['nutrition_contract']={'status':'MISMATCH' if code else 'SNAPSHOT_CHECKED',
                                         'code':code,'requires_pair_and_terminal':True}
+        import selected_checkin_contract as checkin
+        if checkin.relevant(step):
+            from store import checked_head_state, Denied
+            private=self.prepared[step.id];code=None
+            try:
+                old=[r for r in private['raw']['workspaces'] if str(r['id'])==private['workspace']]
+                found=[r for r in raw_after['workspaces'] if str(r['id'])==private['workspace']]
+                if len(old)!=1 or len(found)!=1:raise checkin.ContractError('checkin_after_missing')
+                checkin.check(step,checked_head_state(old[0]),checked_head_state(found[0]),private['request'])
+            except Denied:code='state_integrity'
+            except checkin.ContractError as error:
+                code=str(error) if re.fullmatch('checkin_[a-z_]+',str(error)) else 'checkin_contract_invalid'
+            except (KeyError,TypeError,ValueError,IndexError,AttributeError):code='checkin_snapshot_invalid'
+            private['checkin_failure']=code
+            after['checkin_contract']={'status':'MISMATCH' if code else 'SNAPSHOT_CHECKED',
+                                      'code':code,'requires_pair_and_terminal':True}
         return after,observed
 
     def validate_outcome(self,step,outcome):
+        from selected_checkin_contract import relevant as checkin_relevant
+        if checkin_relevant(step):
+            private=self.prepared[step.id]
+            if 'checkin_failure' not in private:raise Stop('checkin_after_unchecked')
+            if private['checkin_failure']:raise Stop(private['checkin_failure'])
         from selected_nutrition_contract import relevant
         from selected_nutrition_negative_contract import relevant as negative_relevant
         if relevant(step) or negative_relevant(step):
@@ -488,7 +540,8 @@ class LocalBackend:
 
     def rls_checks(self):
         from protocol import transaction
-        with transaction(self.primary.connect,self.observe,'selected_rls_read') as db:
+        lifecycle={} if self.lifecycle_observer is None else {'lifecycle_observer':self.lifecycle_observer}
+        with transaction(self.primary.connect,self.observe_native,'selected_rls_read',**lifecycle) as db:
             db.execute('set transaction read only')
             self.primary.bind(db,self.claims['b'],str(uuid.uuid4()))
             if db.execute('select id from '+SCHEMA+'.workspaces where id=%s',[self.ids['A']]).fetchall()!=[]:

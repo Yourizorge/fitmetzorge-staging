@@ -18,7 +18,8 @@ class MeasuredRegistration:
     def __getattr__(self,name):return getattr(self.store,name)
     def sample(self,workspace,request):
         # Operator metadata only. No payload, token, address or registration text.
-        with transaction(self.store.runtime.connect,self.store.observer,'registration12_measure') as db:
+        with transaction(self.store.runtime.connect,self.store.observer,'registration12_measure',
+                         lifecycle_observer=getattr(self.store,'lifecycle_observer',None)) as db:
             db.execute('set transaction read only')
             return db.execute(PAIR_SQL,[workspace]*5+[request]).fetchone()
     def execute(self,workspace,token,request,expected,payload,fault=None):

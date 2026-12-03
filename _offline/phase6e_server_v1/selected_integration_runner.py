@@ -59,6 +59,7 @@ def denial_code(step):
     if step.outcome=='stale':return 'version_conflict'
     if step.kind=='read' and step.outcome=='denied':return 'workspace_denied'
     name=step.id
+    if name in ('A_checkin_missing','B_checkin_missing'):return 'missing'
     if name=='B_nutrition_wrong_version':return 'food_source'
     if name=='B_nutrition_item_altered':return 'duplicate_conflict'
     if name.endswith(('_notice_missing','_notice_closed')):return 'notice_unavailable'
@@ -76,6 +77,7 @@ def denial_code(step):
 def steps():
     """One fixed sequence, selected actions only. No unregistered late actions."""
     from selected_nutrition_negative_contract import steps as negative_steps
+    from selected_checkin_contract import before_recovery, after_recovery
     result = [Step('identity', 'I1', 'identity'), Step('fixtures', 'I2', 'fixtures')]
     for route in ('A', 'B'):
         role = route.lower()
@@ -84,7 +86,9 @@ def steps():
             result.append(Step(route+'_'+name, phase, kind, route, actor, slice,
                                action, data, outcome, repeat, fault))
         add('read', kind='read')
+        result.extend(before_recovery(Step,route))
         add('recovery', 'recovery', slice='recovery19_today20', data='recovery')
+        result.extend(after_recovery(Step,route))
         for name,outcome,repeat,actor,fault in (
             ('notice_fault','injected','',role,'after_outbox'),
             ('notice_seen','success','',role,''),
@@ -182,6 +186,7 @@ def steps():
         Step('B_health', 'I5', 'action', slice='signals13_14', action='health', data='health'),
         Step('B_health_apply', 'I5', 'action', action='apply', outcome='denied'),
         Step('B_revoke', 'I5', 'action', action='revoke'),
+        Step('B_checkin_revoked', 'I5', 'action', slice='recovery19_today20', action='complete', outcome='denied'),
         Step('B_revoked', 'I5', 'action', slice='intake15', action='build', outcome='denied'),
         Step('scoped_security', 'I5', 'security'),
         Step('selected_browser', 'I4', 'browser'),
@@ -199,6 +204,8 @@ def source_manifest(root):
         'selected_nutrition_contract.py', 'test_selected_nutrition.py',
         'selected_nutrition_negative_contract.py', 'test_selected_nutrition_negative.py',
         'selected_protocol_terminal.py', 'test_selected_protocol_terminal.py',
+        'native_observation.py', 'test_native_observation.py',
+        'selected_checkin_contract.py', 'test_selected_checkin.py',
         'server.py', 'store.py', 'protocol.py',
         'registration_store.py', 'composed_store.py', 'release_selection.py',
         'release_matrix.py', 'ci_profile.py', 'worker.cjs', 'domain.cjs',
@@ -214,6 +221,7 @@ def plan(root):
     from selected_notice_contract import register
     from selected_nutrition_contract import register as nutrition_register
     from selected_nutrition_negative_contract import register as negative_register
+    from selected_checkin_contract import register as checkin_register
     manifest = source_manifest(pathlib.Path(root))
     return {'status': 'PREPARED_NOT_EXECUTED', 'READY': False, 'full_day21': False,
         'sources': manifest, 'source_sha256': sha(manifest),
@@ -221,6 +229,7 @@ def plan(root):
         'notice_cost_register':register(steps()),
         'nutrition_contract':nutrition_register(steps()),
         'nutrition_negative_contract':negative_register(steps()),
+        'checkin_contract':checkin_register(steps()),
         'gates': list(REQUIRED_GATES), 'bootstrap': 'NOT_CALLED; admitted ctx required',
         'unknown_internal_sql_is_zero': False, 'new_execution_authorization': False,
         'budget': 'Each step needs a proven positive bound plus suffix cleanup/closure reserves; no default grant',

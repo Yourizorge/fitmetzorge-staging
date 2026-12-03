@@ -81,7 +81,7 @@ class LocalAuth:
 
 
 class Store:
-    def __init__(self,dsn,auth,enabled=False,observer=None,full_day21=False):
+    def __init__(self,dsn,auth,enabled=False,observer=None,full_day21=False,*,lifecycle_observer=None):
         if enabled is not True:raise Denied('feature_disabled')
         settings=conninfo_to_dict(dsn)
         if settings.get('host') not in ('127.0.0.1','localhost') or settings.get('sslmode')!='verify-full':
@@ -89,7 +89,9 @@ class Store:
         if settings.get('hostaddr','127.0.0.1')!='127.0.0.1' or os.environ.get('PGHOSTADDR','127.0.0.1')!='127.0.0.1':
             raise Denied('local_database_boundary')
         if not pathlib.Path(settings.get('sslrootcert','')).is_file():raise Denied('local_ca_missing')
+        if lifecycle_observer is not None and not callable(lifecycle_observer):raise Denied('lifecycle_observer')
         self.dsn=dsn;self.auth=auth;self.observer=observer;self.full_day21=full_day21 is True
+        self.lifecycle_observer=lifecycle_observer
     def connect(self):
         return psycopg.connect(self.dsn,hostaddr='127.0.0.1',autocommit=True,row_factory=dict_row,
             prepare_threshold=None,connect_timeout=5,
@@ -104,7 +106,7 @@ class Store:
             [json.dumps(claims),request])
     def read(self,workspace,token):
         identifier(workspace);claims=self.auth.verify(token)
-        with transaction(self.connect,self.observer,'read') as db:
+        with transaction(self.connect,self.observer,'read',lifecycle_observer=getattr(self,'lifecycle_observer',None)) as db:
             db.execute('set transaction read only')
             self.bind(db,claims,str(uuid.uuid4()))
             row=db.execute('select *,clock_timestamp() server_now from '+SCHEMA+'.workspaces where id=%s',[workspace]).fetchone()
@@ -138,7 +140,7 @@ class Store:
         raw=json.dumps({'expected':expected,'request':request},sort_keys=True,separators=(',',':'))
         if len(raw)>131072:raise Denied('request_size')
         payload_sha=digest(raw)
-        with transaction(self.connect,self.observer,'execute') as db:
+        with transaction(self.connect,self.observer,'execute',lifecycle_observer=getattr(self,'lifecycle_observer',None)) as db:
             self.bind(db,claims,request_id)
             row=db.execute('select *,clock_timestamp() server_now from '+SCHEMA+'.workspaces where id=%s for update',[workspace]).fetchone()
             if not row:raise Denied('workspace_denied')

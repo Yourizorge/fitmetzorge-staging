@@ -103,6 +103,54 @@ class BackendTests(unittest.TestCase):
         self.assertIs(backend.ctx['admin'].observer,prior)
         self.assertEqual(connection.calls,[])
 
+    def test_optional_lifecycle_callback_same_identity_in_all_three_stores(self):
+        for supplied in (False,True):
+            backend,connection,_,admission=self.backend()
+            observer=Mock() if supplied else None
+            if supplied:backend.gate.native_lifecycle_observer=observer
+            with import_doubles():
+                primary=sys.modules['store'].Store
+                historical=sys.modules['registration_store'].RegistrationStore
+                backend.attach(Mock(),admission,Mock())
+                self.assertIs(primary.call_args.kwargs['lifecycle_observer'],observer)
+                self.assertEqual(historical.call_count,2)
+                for call in historical.call_args_list:
+                    self.assertIs(call.kwargs['lifecycle_observer'],observer)
+            self.assertEqual(connection.calls,[])
+            self.assertNotIn('native_lifecycle_observer',B.GATE_METHODS)
+
+    def test_present_invalid_lifecycle_callback_rejected_before_attach_or_app(self):
+        for value in (None,False,{},'not-callable'):
+            backend,connection,prior,admission=self.backend()
+            backend.gate.native_lifecycle_observer=value
+            with import_doubles():
+                with self.assertRaisesRegex(R.Stop,'native_lifecycle_observer_invalid'):
+                    backend.attach(Mock(),admission,Mock())
+                sys.modules['store'].Store.assert_not_called()
+                sys.modules['registration_store'].RegistrationStore.assert_not_called()
+            backend.gate.attach_budget.assert_not_called()
+            self.assertFalse(backend.started);self.assertEqual(connection.calls,[])
+            self.assertIs(backend.ctx['admin'].observer,prior)
+
+    def test_selected_rls_optional_callback_only_passed_when_supplied(self):
+        from contextlib import contextmanager
+        for supplied in (False,True):
+            backend,_,_,admission=self.backend()
+            callback=Mock() if supplied else None
+            if supplied:backend.gate.native_lifecycle_observer=callback
+            self.attach(backend,admission)
+            backend.primary=types.SimpleNamespace(connect=Mock())
+            seen=[];primary=RuntimeError('synthetic-only')
+            @contextmanager
+            def transaction(*args,**kwargs):
+                seen.append(kwargs)
+                raise primary
+                yield
+            with patch('protocol.transaction',transaction):
+                with self.assertRaises(RuntimeError) as caught:backend.rls_checks()
+            self.assertIs(caught.exception,primary)
+            self.assertEqual(seen,[{'lifecycle_observer':callback}] if supplied else [{}])
+
     def test_partial_attach_exception_preserves_existing_observer(self):
         backend,_,prior,admission=self.backend()
         error=OSError('synthetic-only')
@@ -111,6 +159,120 @@ class BackendTests(unittest.TestCase):
         self.assertIs(caught.exception,error)
         backend.abort(allow_fixture_delete=False)
         self.assertIs(backend.ctx['admin'].observer,prior)
+
+    def test_native_sql_observer_all_three_constructors_exact_event_after_charge(self):
+        for supplied in (False,True):
+            backend,connection,_,admission=self.backend();order=[];seen=[];meter=Mock()
+            meter.charge.side_effect=lambda:order.append('charge')
+            def callback(event):
+                order.append('recorder');seen.append(event)
+                self.assertEqual(backend.events[-1],event)
+                self.assertIsNot(backend.events[-1],event)
+            if supplied:backend.gate.native_sql_observer=callback
+            with import_doubles():
+                backend.attach(meter,admission,Mock())
+                observers=([sys.modules['store'].Store.call_args.kwargs['observer']]+
+                    [c.kwargs['observer'] for c in sys.modules['registration_store'].RegistrationStore.call_args_list])
+            self.assertEqual(len(observers),3)
+            for index,observer in enumerate(observers):
+                self.assertEqual(observer,backend.observe_native)
+                start={'phase':'started','operation':'synthetic-app','ordinal':index+1}
+                end={**start,'phase':'completed','confirmed':True}
+                observer(start);observer(end)
+                if supplied:self.assertIs(seen[-2],start);self.assertIs(seen[-1],end)
+            self.assertEqual(meter.charge.call_count,3);self.assertEqual(len(backend.events),6)
+            self.assertEqual(order,['charge','recorder','recorder']*3 if supplied else ['charge']*3)
+            self.assertEqual(connection.calls,[])
+            self.assertNotIn('native_sql_observer',B.GATE_METHODS)
+
+    def test_present_invalid_native_sql_observer_rejected_before_attach_sideeffects(self):
+        for value in (None,False,{},'not-callable'):
+            backend,connection,prior,admission=self.backend()
+            backend.gate.native_sql_observer=value
+            with import_doubles():
+                with self.assertRaisesRegex(R.Stop,'native_sql_observer_invalid'):
+                    backend.attach(Mock(),admission,Mock())
+                sys.modules['store'].Store.assert_not_called()
+                sys.modules['registration_store'].RegistrationStore.assert_not_called()
+            backend.verify_sources.assert_not_called();backend.gate.attach_budget.assert_not_called()
+            self.assertFalse(backend.started);self.assertFalse(backend.admin_observer_installed)
+            self.assertIs(backend.ctx['admin'].observer,prior);self.assertEqual(connection.calls,[])
+
+    def test_native_sql_started_recorder_error_keeps_precharge_no_dispatch_no_refund(self):
+        from test_selected_integration_runner import admission as fake_admission
+        backend,_,_,admission=self.backend();meter=R.Budget(fake_admission()['budget']);meter.begin(R.steps()[0])
+        primary=OSError('synthetic-only');callback=Mock(side_effect=primary)
+        backend.gate.native_sql_observer=callback
+        with import_doubles():backend.attach(meter,admission,Mock())
+        connection=ConnectionDouble();session=Session(connection,backend.observe_native,'synthetic-app')
+        with self.assertRaises(OSError) as caught:session.execute('select synthetic_only')
+        self.assertIs(caught.exception,primary);self.assertEqual(meter.used,1)
+        self.assertEqual(connection.calls,[]);self.assertEqual(len(backend.events),1)
+        self.assertEqual(backend.events[0]['phase'],'started')
+        self.assertEqual(callback.call_count,1)
+
+    def test_native_sql_completed_failure_preserves_protocol_primary_and_charge(self):
+        from test_selected_integration_runner import admission as fake_admission
+        for driver_fails in (False,True):
+            backend,_,_,admission=self.backend();meter=R.Budget(fake_admission()['budget']);meter.begin(R.steps()[0])
+            primary=ConnectionError('synthetic-driver');recorder_error=OSError('synthetic-recorder');seen=[]
+            def callback(event):
+                seen.append(event)
+                if event['phase']=='completed':raise recorder_error
+            backend.gate.native_sql_observer=callback
+            with import_doubles():backend.attach(meter,admission,Mock())
+            connection=ConnectionDouble()
+            if driver_fails:connection.errors['select synthetic_only']=primary
+            with self.assertRaises((ConnectionError,OSError)) as caught:
+                Session(connection,backend.observe_native,'synthetic-app').execute('select synthetic_only')
+            self.assertIs(caught.exception,primary if driver_fails else recorder_error)
+            self.assertEqual(meter.used,1);self.assertEqual(len(connection.calls),1)
+            self.assertEqual([e['phase'] for e in backend.events],['started','completed'])
+            self.assertEqual(backend.events[-1]['confirmed'],not driver_fails)
+            self.assertEqual(seen,backend.events)
+            if driver_fails:self.assertEqual(secondary_failures(primary),({'phase':'observer_completed','class':'OSError'},))
+
+    def test_meter_failure_stops_native_recorder_and_dispatch(self):
+        backend,_,_,admission=self.backend();backend.gate.native_sql_observer=Mock()
+        self.attach(backend,admission);primary=R.Stop('command_budget');backend.meter.charge.side_effect=primary
+        connection=ConnectionDouble()
+        with self.assertRaises(R.Stop) as caught:
+            Session(connection,backend.observe_native,'synthetic-app').execute('select synthetic_only')
+        self.assertIs(caught.exception,primary);backend.gate.native_sql_observer.assert_not_called()
+        self.assertEqual(backend.events,[]);self.assertEqual(connection.calls,[])
+
+    def test_admin_events_keep_existing_wrapper_never_enter_native_recorder(self):
+        backend,connection,prior,admission=self.backend()
+        backend.gate.native_sql_observer=Mock();backend.gate.native_lifecycle_observer=Mock()
+        self.attach(backend,admission)
+        backend.admin.execute('select synthetic_admin')
+        self.assertEqual(len(connection.calls),1);self.assertEqual(backend.meter.charge.call_count,1)
+        self.assertEqual([e['phase'] for e in backend.events],['started','completed'])
+        self.assertEqual([c.args[0] for c in prior.call_args_list],backend.events)
+        backend.gate.native_sql_observer.assert_not_called();backend.gate.native_lifecycle_observer.assert_not_called()
+
+    def test_selected_rls_routes_sql_observer_and_optional_lifecycle_separately(self):
+        from contextlib import contextmanager
+        for supplied in (False,True):
+            backend,connection,_,admission=self.backend();callback=Mock();lifecycle=Mock()
+            if supplied:
+                backend.gate.native_sql_observer=callback;backend.gate.native_lifecycle_observer=lifecycle
+            self.attach(backend,admission);backend.primary=types.SimpleNamespace(connect=Mock())
+            primary=RuntimeError('synthetic-stop');event={'phase':'started','operation':'selected_rls_read'}
+            @contextmanager
+            def transaction(connect,observer,operation,**kwargs):
+                self.assertEqual(operation,'selected_rls_read');self.assertEqual(observer,backend.observe_native)
+                self.assertEqual(kwargs,{'lifecycle_observer':lifecycle} if supplied else {})
+                observer(event)
+                raise primary
+                yield
+            with patch('protocol.transaction',transaction):
+                with self.assertRaises(RuntimeError) as caught:backend.rls_checks()
+            self.assertIs(caught.exception,primary);self.assertEqual(backend.meter.charge.call_count,1)
+            self.assertEqual(backend.events,[event]);self.assertEqual(connection.calls,[])
+            if supplied:callback.assert_called_once_with(event)
+            else:callback.assert_not_called()
+            lifecycle.assert_not_called()
 
     def test_abort_does_not_replace_observer_installed_by_outer_gate(self):
         backend,_,_,admission=self.backend();outer=Mock()

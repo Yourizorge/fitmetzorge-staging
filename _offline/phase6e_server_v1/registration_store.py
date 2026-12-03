@@ -9,8 +9,8 @@ from protocol import transaction
 class RegistrationStore(Store):
     # Transport factories intentionally omit loopback initialization.
     journey=False
-    def __init__(self,dsn,auth,bindings,enabled=False,observer=None,journey=False):
-        super().__init__(dsn,auth,enabled=enabled,observer=observer)
+    def __init__(self,dsn,auth,bindings,enabled=False,observer=None,journey=False,*,lifecycle_observer=None):
+        super().__init__(dsn,auth,enabled=enabled,observer=observer,lifecycle_observer=lifecycle_observer)
         if not isinstance(bindings,dict) or not 1<=len(bindings)<=3:raise Denied('slice_bindings')
         self.bindings={identifier(w):identifier(a) for w,a in bindings.items()}
         self.journey=journey is True
@@ -27,7 +27,7 @@ class RegistrationStore(Store):
         return row,state
     def read(self,workspace,token):
         claims=self.authorize(workspace,token)
-        with transaction(self.connect,self.observer,'registration12_read') as db:
+        with transaction(self.connect,self.observer,'registration12_read',lifecycle_observer=getattr(self,'lifecycle_observer',None)) as db:
             db.execute('set transaction read only');self.bind(db,claims,str(uuid.uuid4()))
             row,state=self.row(db,workspace,claims)
             return {'workspace':workspace,'version':row['version'],'role':'member','actor':claims['sub'],'durable':True,'hosted':False,
@@ -38,7 +38,7 @@ class RegistrationStore(Store):
         raw=json.dumps({'expected':expected,'request':request},sort_keys=True,separators=(',',':'))
         if len(raw)>131072:raise Denied('request_size')
         payload=digest(raw)
-        with transaction(self.connect,self.observer,'registration12_write') as db:
+        with transaction(self.connect,self.observer,'registration12_write',lifecycle_observer=getattr(self,'lifecycle_observer',None)) as db:
             self.bind(db,claims,request_id);row,state=self.row(db,workspace,claims,True)
             if not row['consent']:raise Denied('consent')
             prior=db.execute('select actor_id,payload_sha,version from '+SCHEMA+'.requests where workspace_id=%s and request_id=%s',[workspace,request_id]).fetchone()
