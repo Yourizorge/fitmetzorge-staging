@@ -1,0 +1,37 @@
+{
+  "format": "four-role-readback-operator-local-delivery-v1",
+  "status": "LOCAL_FAKE_TESTS_PASS_NOT_EXECUTION",
+  "source": "839b964e8359bbeefad53d7a990b69aa2688b9ae",
+  "manifest_sha256": "8b2bbac7cf050bba70038421f6245b9590aba8209d7f63c544b1f12e497d1021",
+  "workflow_sha256": "ede5be19b7f0a8780b234b91b8133389bc0924b262bfed28528dc2d0faaab5e1",
+  "operator_register_sha256": "c63d2e7d35332b5fe2fd3c30423c4126d965d4df6768960c1a35c5a821500351",
+  "files": {
+    "HANDOFF.md": "235c55d1b5aa76c55f74e36629f8c5ecde6d15d56534f4248cff6411edddf637",
+    "intent_operator.py": "4a4b094bdd463b6bf9518a6112d5d8a9ae1d86b19b007df562a0a81a38508f85",
+    "preflight.py": "da0afb507acc8a3ab664d07dfc63126f066bcc6869ac2a1f56ac21e5adb8fe5f",
+    "safe_api.py": "3d5120bea3a641cc493cbd120e495390b077527cb6b68d540e1c7b2e4a3069dd",
+    "test_four_role_operator.py": "6e1156aee902d75fdea7e6ddbd087a3fc19092ac70d34be43c8c93c0a6471b29",
+    "test_preflight.py": "c283ab723ead4b801d89fa74eb07ded36580899476c51e42f314286ec6576ab8",
+    "test_safe_api.py": "a10b16c2b8c0d24344f8921a470ce837daca500c77a769abbed505fb8fdc8800"
+  },
+  "tests": {
+    "command": "python -B -m unittest -v test_preflight test_safe_api test_four_role_operator",
+    "count": 44,
+    "passed": 44,
+    "seconds": 26.217,
+    "exit_code": 0,
+    "receipt": "tests-r2.json",
+    "receipt_sha256": "59a94e8cdb6e0445ae348d3b6ee4192f7eb87751706c3268b7c1c10788ec146e",
+    "scope": "synthetic only; actual candidate validators with transport/command doubles"
+  },
+  "READY": false,
+  "main_hash_check": true,
+  "independent_review": "No remaining concrete blocker; source-only review",
+  "execution_authorized": false,
+  "remote_calls": 0,
+  "dispatches": 0,
+  "internal_sql_total": null,
+  "wal_complete": false,
+  "operator_calls_max": 109,
+  "runner_explicit_gets_max": 30
+}
