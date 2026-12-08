@@ -1,0 +1,162 @@
+{
+  "status": "LOCAL_SYNTHETIC_PASS_BACKEND_PENDING",
+  "date": "2026-12-08",
+  "source_base": "8a254220e9987dc4f0cd9c500491e7cd2fde40ec",
+  "run": "nutrition-followup-20261208-r4",
+  "source_manifest_sha256": "10558951cc39d672aa10bfa8ab9c9327fad98fda7d60c75cb78928b4109bc13c",
+  "source_file_count": 284,
+  "changed_sources_from_r2": {
+    "_offline/phase6e_server_v1/nutrition_preferences_browser.cjs": {
+      "r2": "cde134c48a18031694fab0707c6e41a503573e0eff11ceeaf25ef689004b0826",
+      "r4": "9125f9e46c374f4b0940f6bb49ac961d71a0efcede2710e6e73c6c66ee360f2e",
+      "current": "9125f9e46c374f4b0940f6bb49ac961d71a0efcede2710e6e73c6c66ee360f2e"
+    },
+    "_offline/phase6e_server_v1/nutrition_preferences_ui.js": {
+      "r2": "9c3616fd21f19ed03982197098d3ee859c07059d872ec63c7af1b49411e1977b",
+      "r4": "ef8425fd7eb5321b5aa420f952f3b231bd790b0af5264407470b7d199848da01",
+      "current": "57aee7f258683eb25692fca54298a8de0823f9c0d5fc245974ac7dcd8bf2e8fb"
+    },
+    "_offline/phase6e_server_v1/nutrition_preferences_ui.test.cjs": {
+      "r2": "13505b9262653d8fcdd0584763563ead5794ad8ffd37e7714b4c33b2bc5ac5fc",
+      "r4": "725fefe23a9b619ebede97448bee20c2388a0d9e9130ed91aed7c15bc222af5c",
+      "current": "725fefe23a9b619ebede97448bee20c2388a0d9e9130ed91aed7c15bc222af5c"
+    }
+  },
+  "artifacts": {
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/result.json": "f9ea796fb6d8798fc54b1df1ef9a1934f38e4102f32855265606d7bb40e8aa20",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-0-dark-1440.png": "981e0a754fa1a90d859ff36fd7d12bc4bf9bfb14d7b696c041eb240f82d03464",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-0-dark-390.png": "4b099454f1d2aa033bbf73d06c1ac39381d251103c11e232519f8f93b29c264e",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-0-light-1440.png": "c4d50a73a05d647b114fb85328613837085dd0dd5064c7383f8a7e82de3c4098",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-0-light-390.png": "096f1ee933ff19f7ba5e48e84b4a2eecac31655271d9c7cab33b789e3c2a692d",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-1-dark-1440.png": "5a162c8a014b6f437506f7f34c087bfd5fcb15013ca35a0b483a7706b8c84cb1",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-1-dark-390.png": "70a1cfd7510bbc456c051fbfe761a234752f74b19cb7a7851a41bfb3e2260f68",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-1-light-1440.png": "a2a16e8d3cec3ee1e394c24f532f1ab288398f058a88475d434e599e1b53595e",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-1-light-390.png": "05d5d55a5884d02a5245b308c6db42beedf371a2ed99c01c8eb9e4fc7762f1bd",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-2-dark-1440.png": "6de04a255b2eafc7c167cbb6f9d02742841d855b1a39d41f99cb4d9f69e7ce35",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-2-dark-390.png": "4d1716cb061ef1265d5e67162e65c98f957eccc290a08a1f1762db21cf65d01c",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-2-light-1440.png": "632b0f634237b687081e61d421831e2cb3d2d3e804ad504d35a47f29e4966973",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/reward-2-light-390.png": "0bf3017bee8fa238042c93671acc2843df1d8d6fb95c28bc65eaac5110d814cc",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-0-dark-from-1440.png": "10693cb16b1290108762e69acdbff1a18b1f87fa6e4e3f7b3683c7d21957020d",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-0-dark-from-390.png": "10693cb16b1290108762e69acdbff1a18b1f87fa6e4e3f7b3683c7d21957020d",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-0-light-from-1440.png": "79fdea00cc416b1f7f7ecb01f0f9356207a37059fb349d24c484980cd27ce90b",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-0-light-from-390.png": "79fdea00cc416b1f7f7ecb01f0f9356207a37059fb349d24c484980cd27ce90b",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-1-dark-from-1440.png": "1e5a8ebbd77ca60b64975a40b08cddcc61d05f4c309c3fab3ea375fab0e8292e",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-1-dark-from-390.png": "1e5a8ebbd77ca60b64975a40b08cddcc61d05f4c309c3fab3ea375fab0e8292e",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-1-light-from-1440.png": "d2cf40db6dcd2b158dc05d5e63ba8aed2689734b2e61ae286e3a22c85ad14d6f",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-1-light-from-390.png": "d2cf40db6dcd2b158dc05d5e63ba8aed2689734b2e61ae286e3a22c85ad14d6f",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-2-dark-from-1440.png": "e070696fe42cb4dda7f02315657240559c6e8d86d6db32971af060e1399eed7a",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-2-dark-from-390.png": "e070696fe42cb4dda7f02315657240559c6e8d86d6db32971af060e1399eed7a",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-2-light-from-1440.png": "0faf2fb0183538b7ebaffd2892bbb47ae13839fef7fcdacdbdfe3c8e8ff98107",
+    "supabase/.temp/nutrition-followup-20261208-r4/composition/trophy-mobile-2-light-from-390.png": "0faf2fb0183538b7ebaffd2892bbb47ae13839fef7fcdacdbdfe3c8e8ff98107",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-0-dark-1440.png": "f614b01fd760c483a7bc6aed2c3e49998a53c9f9961ad233c295a697427b18e3",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-0-dark-390.png": "832605905dab7304f951bb5797d8003249e090fe370988101f61055d1ba0d47b",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-0-light-1440.png": "bbd359e7d35dfd95bb372b5b2dccf077ebdb41eab9f1532d964fcd4fe69d49e8",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-0-light-390.png": "aa75416ed9c13f8843302bd1a3a0a1bb4b2d5e7871c114b2e0b23309e3d7fd29",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-1-dark-1440.png": "880348b65f74b5d1ba683135159663bcb071436c9fed2b175b1819bed239fe62",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-1-dark-390.png": "087b1b9126e3d4c4a567bf7efdf38e687241ade5cc47863ab1e7e881d139e02e",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-1-light-1440.png": "4a434dddcec00375c7479eddfcf374b560435622132d571c64bf0acf633276a0",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-1-light-390.png": "4ee642ef49a57d3051752a7917da5b9ab0df0769f3ff3028c55ec03f3c37d68e",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-2-dark-1440.png": "8d4e1ee931e315304fa20424195e7aaef763bc26000bc23249be3b0f513e540c",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-2-dark-390.png": "58a1fc677c2a9415ecee336a715645aec49643eb5e34374549ac02582e72a39a",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-2-light-1440.png": "2ae4030d2d424e036960c8b28c6ca5b4d66384c1d5a0592bedbb29010944a30c",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/nutrition-preferences-2-light-390.png": "97980462e78f4329158319cd973ec183c87ea385b801b44211f90bcfda086c78",
+    "supabase/.temp/nutrition-followup-20261208-r4/preferences/result.json": "c01cdb2b57bc49d10dd4377a9d9eed8c78dfb905bb77a321abdd40936da22f72",
+    "supabase/.temp/nutrition-followup-20261208-r4/sources-before.json": "10558951cc39d672aa10bfa8ab9c9327fad98fda7d60c75cb78928b4109bc13c",
+    "supabase/.temp/nutrition-followup-20261208-r4/terminal.json": "4f2e2fbb3fe5bfdd6c140b53a9b5dd7fdb6b99fc4ff129d0a9ec3b85518717cd",
+    "supabase/.temp/nutrition-followup-20261208-r4/unit-command.json": "4839cfed46e669f807ecffe2141ce252a462cb01121e02a64b808a280393b1d3",
+    "supabase/.temp/nutrition-followup-20261208-r4/unit-results.txt": "5a06c6a4f89c5ba953c501055f1c201eb8164b4f2b735ea7bd782c240824e266"
+  },
+  "r4": {
+    "unit": {
+      "pass": 1221,
+      "fail": 0,
+      "skipped": 0,
+      "duration_ms": 221085.3097
+    },
+    "preferences": {
+      "checks": 552,
+      "combinations": 12
+    },
+    "composition": {
+      "checks": 504,
+      "combinations": 12
+    },
+    "source_before_after_equal": true,
+    "excluded_unmounted_component": "registration12_consumer_v1"
+  },
+  "final_copy_only_delta": {
+    "changed_file": "_offline/phase6e_server_v1/nutrition_preferences_ui.js",
+    "current_sha256": "57aee7f258683eb25692fca54298a8de0823f9c0d5fc245974ac7dcd8bf2e8fb",
+    "change": "Only three saved-status translations, NL/EN/DE; exact reverse replacement reproduces R4 UI hash.",
+    "test_command": "node --test --test-timeout=30000 _offline/phase6e_server_v1/nutrition_preferences_ui.test.cjs",
+    "exit": 0,
+    "tests": 21,
+    "pass": 21,
+    "fail": 0,
+    "duration_ms": 29047.5836,
+    "output_sha256": "631a8a3eb687a303f41dad06582962341397342a096250325a8f1cbe13c4475d",
+    "output_path": "supabase/.temp/nutrition-followup-20261208-copy-results.txt",
+    "evidence_origin": "Original exec output chunks f6e1a0 / 9cb627 / dcccd7 transcribed without editing"
+  },
+  "historical_r3": {
+    "status": "TIMEOUT_INCOMPLETE_NOT_PASS",
+    "command": {
+      "files": [
+        "_offline/phase6e_server_v1/account_tools_ui.test.cjs",
+        "_offline/phase6e_server_v1/nutrition_discovery_ui.test.cjs",
+        "_offline/phase6e_server_v1/trainer_detail_ui.test.cjs",
+        "_offline/phase6e_server_v1/reward_feedback.test.cjs",
+        "_offline/phase6e_server_v1/reward_cabinet_ui.test.cjs",
+        "_offline/phase6e_server_v1/rewards_ledger.test.cjs",
+        "_offline/phase6e_server_v1/reward_integration_contract.test.cjs",
+        "_offline/phase6e_server_v1/product_extensions.test.cjs",
+        "_offline/phase6e_server_v1/product_extensions_feedback.test.cjs",
+        "_offline/phase6e_server_v1/workout12.test.cjs",
+        "_offline/phase6e_server_v1/checkin_complete.test.cjs",
+        "_offline/phase6e_server_v1/checkin_complete_fixture.test.cjs",
+        "_offline/phase6e_server_v1/nutrition_plan_review.test.cjs",
+        "_offline/phase6e_server_v1/parallel_access_v1/adapter.test.cjs",
+        "_offline/phase6e_server_v1/parallel_data_v1/request_plan.test.cjs",
+        "_offline/phase6e_server_v1/parallel_nutrition_v1/adapter.test.cjs",
+        "_offline/phase6e_server_v1/parallel_nutrition_v1/candidate.test.cjs",
+        "_offline/phase6e_server_v1/parallel_trainer_v1/projection.test.cjs",
+        "_offline/phase6e_server_v1/body_progress_v1/adapter.test.cjs",
+        "_offline/phase6e_server_v1/body_progress_ui.test.cjs",
+        "_offline/phase6e_server_v1/body_progress_composition.test.cjs",
+        "_offline/phase6e_server_v1/auth_form_pending.test.cjs",
+        "_offline/phase6e_server_v1/auth_form_pending_browser.test.cjs",
+        "_offline/phase6e_server_v1/ui_session.test.cjs",
+        "_offline/phase6e_server_v1/presentation_session.test.cjs",
+        "_offline/phase6e_server_v1/nutrition_preferences_v1/adapter.test.cjs",
+        "_offline/phase6e_server_v1/nutrition_preferences_ui.test.cjs",
+        "_offline/phase6e_server_v1/nutrition_preferences_composition.test.cjs",
+        "_offline/phase6e_server_v1/intake_readback_preservation.test.cjs",
+        "_offline/phase6e_server_v1/intake_journey.test.cjs",
+        "_offline/phase6e_server_v1/preferences_review.test.cjs",
+        "_offline/phase6e_server_v1/preferences_fixture.test.cjs"
+      ],
+      "exit": null,
+      "concurrency": 2,
+      "test_timeout_ms": 30000,
+      "queue_timeout_ms": 480000,
+      "signal": "SIGTERM",
+      "error": "ETIMEDOUT"
+    },
+    "command_sha256": "ad1b35a6bd34bb3af5a465207dba8b1300b9a30c14bd0c08e322126b645bafb6",
+    "output_sha256": "8f4e0d0e39830c4ac62f46eb14a8c1c7c6b9499efc92b2da241e62b51ce9bcd1",
+    "host_clock_gap_cause": "UNKNOWN"
+  },
+  "counts_overlap_do_not_sum": true,
+  "HTTP_Auth": "SYNTHETIC_PROCESS_MEMORY",
+  "real_PG_Auth": false,
+  "durable": false,
+  "hosted": false,
+  "READY": false,
+  "final_loopback_preview": {
+    "path": "supabase/.temp/nutrition-followup-20261208-final-preview.json",
+    "sha256": "54b6c317c1893b8e086c897a784972220583677564efdad8a2eefb854b64573c",
+    "asset_matches": 15,
+    "private_paths_404": 5,
+    "Pages_checked": false
+  }
+}

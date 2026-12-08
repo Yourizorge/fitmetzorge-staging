@@ -33,9 +33,9 @@ function harness({language=0,read,prepare,onPrepared,ctx=fixture()}={}){
 for(const language of [0,1,2])test(`localized explicit prepare/review/cancel/save uses actual adapter ${language}`,async()=>{
  const h=harness({language,onPrepared:()=> 'confirmed'});await h.ready();const before=clone(h.ctx);
  assert.ok(h.host.textContent.includes(UI.words.title[language]));assert.ok(h.host.textContent.includes(UI.words.na[language]));
- await h.review();assert.equal(h.calls.save.length,0);assert.ok(h.one('data-np-dialog').open);
+ await h.review();assert.equal(h.calls.save.length,0);assert.ok(h.one('data-np-dialog').open);assert.equal(h.one('data-np-status').attrs['data-np-state'],'review');
  assert.ok(h.one('data-np-dialog').textContent.includes(UI.words.chosen[language]));assert.ok(h.one('data-np-dialog').textContent.includes(UI.words.invalidates[language]));
- await h.one('data-np-cancel').fire('click');assert.ok(h.field('favorites','rice').checked);assert.equal(h.doc.activeElement,h.one('data-np-review'));
+ await h.one('data-np-cancel').fire('click');assert.ok(h.field('favorites','rice').checked);assert.equal(h.doc.activeElement,h.one('data-np-review'));assert.equal(h.one('data-np-status').attrs['data-np-state'],'review');
  await h.review();await h.one('data-np-save').fire('click');assert.equal(h.calls.save.length,1);assert.equal(h.calls.save[0].request.action,'intake');
  assert.ok(h.host.textContent.includes(UI.words.saved[language]));assert.deepEqual(h.ctx,before);h.api.destroy();
 });

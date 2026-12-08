@@ -1,3 +1,6 @@
+<!-- current-product-auth-20261208 -->
+> Actuele stand: [vierrollenproef](FOUR_ROLE_READBACK_EXECUTION_20261208.md) OBSERVATIONS_ONLY, poging verbruikt en workflow disabled; oudere mislukte runs hieronder blijven historisch. [Voedingsvoorkeuren](PRODUCT_NUTRITION_STATUS_FOLLOWUP_20261208.md) werken in de synthetische app. De nieuwe [registration12-B-consumer](REGISTRATION12_CONSUMER_WIRING_20261208.md) is afzonderlijke lokale voorbereiding met doubles, geen uitgevoerde backendintegratie. READY=false.
+
 <!-- reward-owner-acceptance-20261208 -->
 > Nieuwste ownerbesluit: [elf badges, dagelijkse openingsstreak en trofeeënkast](PRODUCT_REWARDS_INTEGRATION_20261208.md) zijn nu synthetisch uitgewerkt in dezelfde kandidaat. Eerdere badges-vraagstatus hieronder is historisch. Procesgeheugen en gesimuleerde login; echte serverintegratie blijft open.
 

@@ -18,7 +18,7 @@ const words={
  review:['Keuzes controleren','Review choices','Auswahl prüfen'],reviewTitle:['Voedingsvoorkeuren controleren','Review food preferences','Lebensmittelvorlieben prüfen'],
  invalidates:['Een bestaand voorstel vervalt na bewaren. Het actieve plan en de eerdere historie blijven behouden.','Saving invalidates an existing proposal. The active plan and previous history are retained.','Speichern macht einen bestehenden Vorschlag ungültig. Der aktive Plan und der bisherige Verlauf bleiben erhalten.'],
  save:['Voorkeuren bewaren','Save preferences','Vorlieben speichern'],cancel:['Terug · keuzes behouden','Back · keep choices','Zurück · Auswahl behalten'],
- sending:['Voorkeuren bewaren…','Saving preferences…','Vorlieben speichern…'],saved:['Voorkeuren bevestigd door passende readback. Je actieve plan is niet gewijzigd.','Preferences confirmed by matching readback. Your active plan has not changed.','Vorlieben durch passende Rücklesung bestätigt. Dein aktiver Plan wurde nicht geändert.'],
+ sending:['Voorkeuren bewaren…','Saving preferences…','Vorlieben speichern…'],saved:['Je voedingsvoorkeuren zijn opgeslagen. Je actieve plan is niet gewijzigd.','Your food preferences have been saved. Your active plan has not changed.','Deine Lebensmittelvorlieben wurden gespeichert. Dein aktiver Plan wurde nicht geändert.'],
  failed:['Niet bevestigd. Je keuzes blijven staan. Controleer ook andere onbewaarde invoer voordat je opnieuw beoordeelt.','Not confirmed. Your choices are retained. Check other unsaved input before reviewing again.','Nicht bestätigt. Deine Auswahl bleibt erhalten. Prüfe auch andere ungespeicherte Eingaben vor einer erneuten Prüfung.'],
  uncertain:['De uitkomst is niet bevestigd. Je keuzes blijven staan; er wordt niet opnieuw verstuurd. Controleer de actuele bron voordat je verdergaat.','The outcome is unconfirmed. Your choices are retained; nothing is resent. Check the current source before continuing.','Das Ergebnis ist unbestätigt. Deine Auswahl bleibt erhalten; nichts wird erneut gesendet. Prüfe die aktuelle Quelle, bevor du fortfährst.']
 };
@@ -78,7 +78,7 @@ function create({document:doc,host,context,language=()=>0,read,prepare,onPrepare
  async function check(e){e?.preventDefault();if(!live()||!source||pending||sending||locked||dialog)return;
   const selection=selected(),ticket=++sequence;pending=true;announce('loading');paint();
   try{const r=await prepare({selection:clone(selection)});if(dead||ticket!==sequence||!live()||!equal(selected(),selection))return;
-   if(r?.ok!==true){const state=reason(r?.reason);if(state==='changed')invalidate();else announce(state);return;}if(!validPrepared(r,selection)){announce('error');return;}prepared=clone(r);preparedSelection=selection;showReview();
+   if(r?.ok!==true){const state=reason(r?.reason);if(state==='changed')invalidate();else announce(state);return;}if(!validPrepared(r,selection)){announce('error');return;}prepared=clone(r);preparedSelection=selection;announce('review');showReview();
   }catch{if(!dead&&ticket===sequence&&live())announce('error');}
   finally{if(!dead&&ticket===sequence){pending=false;paint();}}
  }

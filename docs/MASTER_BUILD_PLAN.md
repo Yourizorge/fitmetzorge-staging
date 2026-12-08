@@ -1,3 +1,6 @@
+<!-- product-nutrition-status-20261208 -->
+> Actuele lokale afwerking: [statuscorrectie en brongebonden eindcontrole](PRODUCT_NUTRITION_STATUS_FOLLOWUP_20261208.md). R4: 1221 unitchecks, 552 voorkeuren- en 504 compositiechecks afzonderlijk PASS; daarna 21 gerichte checks voor uitsluitend drie vereenvoudigde vertalingen. R3 blijft incomplete. Geen actuele app-PG/Auth-toelating, main-/Pages-release of telefoonvrijgave.
+
 <!-- four-role-execution-20261208 -->
 > Nieuwe beperkte private Auth-uitvoering: [vierrollenresultaat en exacte grenzen](FOUR_ROLE_READBACK_EXECUTION_20261208.md). Run 48056416150 heeft vier subjects/sessies en scoped logout/delete plus eigen containercleanup bewezen; oorspronkelijke artifacts zijn privé teruggelezen. Status OBSERVATIONS_ONLY, geen app-RLS-/integratie-PASS. Interne SQL/WAL blijven onvolledig en READY=false. De poging is verbruikt en de workflow uitgeschakeld; geen nieuwe uitvoering impliciet toegestaan.
 

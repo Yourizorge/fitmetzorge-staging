@@ -1092,7 +1092,7 @@
       "progress": "READABLE_EXISTING_COMPARISON_WITH_SOURCE_VERSIONS; MISSING_NOT_ZERO; NO_NEW_ADVICE",
       "nutrition_preferences": "EXPLICIT_INTAKE_REVIEW_AND_SAVE; EXACT_PRE_RENDER_READBACK; PLAN_AND_OTHER_INPUT_PRESERVED; NO_AUTO_BUILD_APPLY"
     },
-    "verification_status": "LOCAL_SYNTHETIC_R2_PASS; CURRENT_PG_AUTH_AND_HOSTED_ADMISSION_NOT_ESTABLISHED_BY_THIS_PRODUCT_RECEIPT",
+    "verification_status": "LOCAL_SYNTHETIC_R4_PASS_PLUS_21_COPY_CHECKS; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
     "remaining_work": "docs/MASTERPLAN_REMAINING_EXECUTABLE_20261203.md",
     "local_verification": {
       "unit": {
@@ -1102,7 +1102,7 @@
       },
       "browser": {
         "preferences": {
-          "checks": 528,
+          "checks": 552,
           "combinations": 12
         },
         "composition": {
@@ -1110,10 +1110,11 @@
           "combinations": 12
         }
       },
-      "counts_separate": true,
-      "scope": "LOCAL_SYNTHETIC_PRODUCT_R2_ONLY",
-      "actual_pg_auth": false,
-      "counts_are_not_completion_percentage": true
+      "final_copy_tests": 21,
+      "counts_separate_overlap_not_additive": true,
+      "scope": "R4_PLUS_EXPLICIT_3_TRANSLATION_DELTA",
+      "evidence": "docs/PRODUCT_NUTRITION_STATUS_FOLLOWUP_RECEIPT_20261208.json",
+      "actual_pg_auth": false
     },
     "local_checkpoint_history": [
       {
@@ -1132,6 +1133,31 @@
             "nutrition_regression": 509
           },
           "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
+          "actual_pg_auth": false,
+          "counts_are_not_completion_percentage": true
+        }
+      },
+      {
+        "checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+        "verification_status": "LOCAL_SYNTHETIC_R2_PASS; CURRENT_PG_AUTH_AND_HOSTED_ADMISSION_NOT_ESTABLISHED_BY_THIS_PRODUCT_RECEIPT",
+        "local_verification": {
+          "unit": {
+            "tests": 1221,
+            "pass": 1221,
+            "fail": 0
+          },
+          "browser": {
+            "preferences": {
+              "checks": 528,
+              "combinations": 12
+            },
+            "composition": {
+              "checks": 504,
+              "combinations": 12
+            }
+          },
+          "counts_separate": true,
+          "scope": "LOCAL_SYNTHETIC_PRODUCT_R2_ONLY",
           "actual_pg_auth": false,
           "counts_are_not_completion_percentage": true
         }
@@ -1444,6 +1470,13 @@
     "current_app_composition_executed": false,
     "full_SQL_known": false,
     "full_WAL": false,
+    "READY": false
+  },
+  "nutrition_preferences_status_followup_20261208": {
+    "status": "LOCAL_SYNTHETIC_PASS_BACKEND_PENDING",
+    "receipt": "docs/PRODUCT_NUTRITION_STATUS_FOLLOWUP_RECEIPT_20261208.json",
+    "run": "nutrition-followup-20261208-r4",
+    "ui_sha256": "57aee7f258683eb25692fca54298a8de0823f9c0d5fc245974ac7dcd8bf2e8fb",
     "READY": false
   }
 }
