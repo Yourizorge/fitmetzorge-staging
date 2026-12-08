@@ -1,6 +1,6 @@
 {
   "scope": "local_synthetic_candidate",
-  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; FOUR_ROLE47179389002_CONSUMED_INCOMPLETE_BEFORE_PG_AUTH; INTENT_ONLY_CANDIDATE_PREPARED_NOT_AUTHORIZED",
+  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; FOUR_ROLE47179389002_CONSUMED_INCOMPLETE_BEFORE_PG_AUTH; INTENT_ONLY48041641167_READBACK_VERIFIED_NOT_PG_AUTH",
   "historical_hosted11_status": "NO_GO_READONLY_METADATA_WAL_IN_CI40354914899; NEW_6F8C_RUN_UNUSED_2349_CONDITIONAL; OLD_4B_CONSUMED_NO_GO",
   "current_source_evidence": "CURRENT_COMPOSITION_OFFLINE_AND_SYNTHETIC_HTTP_ONLY; NOT_EXECUTED_ON_PG17_GOTRUE",
   "historical_previous_current_source_evidence": "CI40354972820 PASS at06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4; private candidate93a6798; real disposable PG17/GoTrue/browser; not hosted admission",
@@ -1232,6 +1232,26 @@
     "implementation_owner_accepted": false,
     "public_runtime_changed": false,
     "hosted": false,
+    "READY": false
+  },
+  "intent_readback_execution_20261208": {
+    "candidate": "34035671db8050901222c6cb836c67c16614df77",
+    "private_commit": "cfaa44c2d9d816662a7dada126d4aadcb11304b1",
+    "run": 48041641167,
+    "status": "READBACK_VERIFIED",
+    "attempt_consumed": true,
+    "workflow_disabled_verified": true,
+    "operator_requests": 72,
+    "explicit_runner_gets": 12,
+    "native_action_internal_requests": "UNKNOWN",
+    "retention_days": 90,
+    "PG_Auth_started": false,
+    "accounts_created": 0,
+    "containers_created": 0,
+    "hosted_supabase": false,
+    "full_WAL_or_SQL_coverage": false,
+    "historical_cause": "UNKNOWN",
+    "report": "docs/INTENT_READBACK_EXECUTION_20261208.md",
     "READY": false
   },
   "body_auth_followup_20261208": {
