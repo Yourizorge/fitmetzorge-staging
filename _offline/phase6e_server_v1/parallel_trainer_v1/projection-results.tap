@@ -1,0 +1,322 @@
+TAP version 13
+# Subtest: real existing minimal trainer fixture yields exact planned facts and source pointers
+ok 1 - real existing minimal trainer fixture yields exact planned facts and source pointers
+  ---
+  duration_ms: 105.8203
+  type: 'test'
+  ...
+# Subtest: wrong trainer fails closed without retaining facts
+ok 2 - wrong trainer fails closed without retaining facts
+  ---
+  duration_ms: 132.906
+  type: 'test'
+  ...
+# Subtest: browser role alone fails closed without retaining facts
+ok 3 - browser role alone fails closed without retaining facts
+  ---
+  duration_ms: 14.9618
+  type: 'test'
+  ...
+# Subtest: member role spoof fails closed without retaining facts
+ok 4 - member role spoof fails closed without retaining facts
+  ---
+  duration_ms: 15.8674
+  type: 'test'
+  ...
+# Subtest: non synthetic context fails closed without retaining facts
+ok 5 - non synthetic context fails closed without retaining facts
+  ---
+  duration_ms: 12.1002
+  type: 'test'
+  ...
+# Subtest: claimed server proof fails closed without retaining facts
+ok 6 - claimed server proof fails closed without retaining facts
+  ---
+  duration_ms: 13.8895
+  type: 'test'
+  ...
+# Subtest: non synthetic snapshot fails closed without retaining facts
+ok 7 - non synthetic snapshot fails closed without retaining facts
+  ---
+  duration_ms: 12.5939
+  type: 'test'
+  ...
+# Subtest: revoked relation fails closed without retaining facts
+ok 8 - revoked relation fails closed without retaining facts
+  ---
+  duration_ms: 15.0503
+  type: 'test'
+  ...
+# Subtest: revoked consent fails closed without retaining facts
+ok 9 - revoked consent fails closed without retaining facts
+  ---
+  duration_ms: 16.4344
+  type: 'test'
+  ...
+# Subtest: wrong consent scope fails closed without retaining facts
+ok 10 - wrong consent scope fails closed without retaining facts
+  ---
+  duration_ms: 12.8151
+  type: 'test'
+  ...
+# Subtest: missing consent fails closed without retaining facts
+ok 11 - missing consent fails closed without retaining facts
+  ---
+  duration_ms: 11.8879
+  type: 'test'
+  ...
+# Subtest: relation version changed fails closed without retaining facts
+ok 12 - relation version changed fails closed without retaining facts
+  ---
+  duration_ms: 12.6101
+  type: 'test'
+  ...
+# Subtest: consent version changed fails closed without retaining facts
+ok 13 - consent version changed fails closed without retaining facts
+  ---
+  duration_ms: 11.5627
+  type: 'test'
+  ...
+# Subtest: foreign snapshot member fails closed without retaining facts
+ok 14 - foreign snapshot member fails closed without retaining facts
+  ---
+  duration_ms: 20.2627
+  type: 'test'
+  ...
+# Subtest: foreign consent member fails closed without retaining facts
+ok 15 - foreign consent member fails closed without retaining facts
+  ---
+  duration_ms: 23.2351
+  type: 'test'
+  ...
+# Subtest: foreign relation workspace fails closed without retaining facts
+ok 16 - foreign relation workspace fails closed without retaining facts
+  ---
+  duration_ms: 18.4345
+  type: 'test'
+  ...
+# Subtest: foreign source member fails closed without retaining facts
+ok 17 - foreign source member fails closed without retaining facts
+  ---
+  duration_ms: 20.1137
+  type: 'test'
+  ...
+# Subtest: foreign proposal content fails closed without retaining facts
+ok 18 - foreign proposal content fails closed without retaining facts
+  ---
+  duration_ms: 9.9696
+  type: 'test'
+  ...
+# Subtest: foreign physical plan graft fails closed without retaining facts
+ok 19 - foreign physical plan graft fails closed without retaining facts
+  ---
+  duration_ms: 11.0063
+  type: 'test'
+  ...
+# Subtest: stale workspace revision fails closed without retaining facts
+ok 20 - stale workspace revision fails closed without retaining facts
+  ---
+  duration_ms: 10.7558
+  type: 'test'
+  ...
+# Subtest: stale active plan version fails closed without retaining facts
+ok 21 - stale active plan version fails closed without retaining facts
+  ---
+  duration_ms: 11.1335
+  type: 'test'
+  ...
+# Subtest: stale proposal base fails closed without retaining facts
+ok 22 - stale proposal base fails closed without retaining facts
+  ---
+  duration_ms: 12.0869
+  type: 'test'
+  ...
+# Subtest: stale approval bit fails closed without retaining facts
+ok 23 - stale approval bit fails closed without retaining facts
+  ---
+  duration_ms: 10.3119
+  type: 'test'
+  ...
+# Subtest: stale content digest fails closed without retaining facts
+ok 24 - stale content digest fails closed without retaining facts
+  ---
+  duration_ms: 10.4999
+  type: 'test'
+  ...
+# Subtest: expired source fails closed without retaining facts
+ok 25 - expired source fails closed without retaining facts
+  ---
+  duration_ms: 10.2131
+  type: 'test'
+  ...
+# Subtest: expired relation fails closed without retaining facts
+ok 26 - expired relation fails closed without retaining facts
+  ---
+  duration_ms: 9.0143
+  type: 'test'
+  ...
+# Subtest: expired consent fails closed without retaining facts
+ok 27 - expired consent fails closed without retaining facts
+  ---
+  duration_ms: 12.0054
+  type: 'test'
+  ...
+# Subtest: future source fails closed without retaining facts
+ok 28 - future source fails closed without retaining facts
+  ---
+  duration_ms: 10.1143
+  type: 'test'
+  ...
+# Subtest: future relation fails closed without retaining facts
+ok 29 - future relation fails closed without retaining facts
+  ---
+  duration_ms: 13.1909
+  type: 'test'
+  ...
+# Subtest: future consent fails closed without retaining facts
+ok 30 - future consent fails closed without retaining facts
+  ---
+  duration_ms: 10.2228
+  type: 'test'
+  ...
+# Subtest: missing evaluated time fails closed without retaining facts
+ok 31 - missing evaluated time fails closed without retaining facts
+  ---
+  duration_ms: 10.0264
+  type: 'test'
+  ...
+# Subtest: unknown review fails closed without retaining facts
+ok 32 - unknown review fails closed without retaining facts
+  ---
+  duration_ms: 8.1878
+  type: 'test'
+  ...
+# Subtest: unknown approval fails closed without retaining facts
+ok 33 - unknown approval fails closed without retaining facts
+  ---
+  duration_ms: 9.6521
+  type: 'test'
+  ...
+# Subtest: trainer approval without member fails closed without retaining facts
+ok 34 - trainer approval without member fails closed without retaining facts
+  ---
+  duration_ms: 7.8833
+  type: 'test'
+  ...
+# Subtest: Route B fails closed without retaining facts
+ok 35 - Route B fails closed without retaining facts
+  ---
+  duration_ms: 7.7138
+  type: 'test'
+  ...
+# Subtest: registration12 view fails closed without retaining facts
+ok 36 - registration12 view fails closed without retaining facts
+  ---
+  duration_ms: 7.7945
+  type: 'test'
+  ...
+# Subtest: full day21 view fails closed without retaining facts
+ok 37 - full day21 view fails closed without retaining facts
+  ---
+  duration_ms: 9.501
+  type: 'test'
+  ...
+# Subtest: two individually permitted trainer/member pairs cannot be mixed
+ok 38 - two individually permitted trainer/member pairs cannot be mixed
+  ---
+  duration_ms: 20.1836
+  type: 'test'
+  ...
+# Subtest: inclusive start, exclusive end use only injected time
+ok 39 - inclusive start, exclusive end use only injected time
+  ---
+  duration_ms: 8.4472
+  type: 'test'
+  ...
+# Subtest: null remains missing while zero load, reps and RIR remain factual zero
+ok 40 - null remains missing while zero load, reps and RIR remain factual zero
+  ---
+  duration_ms: 11.2327
+  type: 'test'
+  ...
+# Subtest: invalid numeric value undefined is never defaulted to zero
+ok 41 - invalid numeric value undefined is never defaulted to zero
+  ---
+  duration_ms: 7.3564
+  type: 'test'
+  ...
+# Subtest: invalid numeric value NaN is never defaulted to zero
+ok 42 - invalid numeric value NaN is never defaulted to zero
+  ---
+  duration_ms: 7.9941
+  type: 'test'
+  ...
+# Subtest: invalid numeric value Infinity is never defaulted to zero
+ok 43 - invalid numeric value Infinity is never defaulted to zero
+  ---
+  duration_ms: 8.8392
+  type: 'test'
+  ...
+# Subtest: invalid numeric value 0 is never defaulted to zero
+ok 44 - invalid numeric value 0 is never defaulted to zero
+  ---
+  duration_ms: 8.9643
+  type: 'test'
+  ...
+# Subtest: invalid numeric value false is never defaulted to zero
+ok 45 - invalid numeric value false is never defaulted to zero
+  ---
+  duration_ms: 9.3485
+  type: 'test'
+  ...
+# Subtest: invalid numeric value [object Object] is never defaulted to zero
+ok 46 - invalid numeric value [object Object] is never defaulted to zero
+  ---
+  duration_ms: 8.2246
+  type: 'test'
+  ...
+# Subtest: invalid numeric value -1 is never defaulted to zero
+ok 47 - invalid numeric value -1 is never defaulted to zero
+  ---
+  duration_ms: 7.3451
+  type: 'test'
+  ...
+# Subtest: private fields at every source level are excluded, including from the digest
+ok 48 - private fields at every source level are excluded, including from the digest
+  ---
+  duration_ms: 14.4121
+  type: 'test'
+  ...
+# Subtest: no free text is accepted through known proposal fields
+ok 49 - no free text is accepted through known proposal fields
+  ---
+  duration_ms: 62.9242
+  type: 'test'
+  ...
+# Subtest: read-only projection is deterministic and does not mutate or retain input references
+ok 50 - read-only projection is deterministic and does not mutate or retain input references
+  ---
+  duration_ms: 18.5324
+  type: 'test'
+  ...
+# Subtest: NL/EN/DE deterministic text shares identical facts, sources and existing stage semantics
+ok 51 - NL/EN/DE deterministic text shares identical facts, sources and existing stage semantics
+  ---
+  duration_ms: 18.4514
+  type: 'test'
+  ...
+# Subtest: existing pure Route A confirm/approve/separate apply yields new views, stale reads close
+ok 52 - existing pure Route A confirm/approve/separate apply yields new views, stale reads close
+  ---
+  duration_ms: 407.5947
+  type: 'test'
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1652.2175

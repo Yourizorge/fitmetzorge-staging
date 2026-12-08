@@ -118,8 +118,30 @@ test('fixture is explicitly read-only, real local accounts/DB absent, all app sc
  const fixture=require('./trainer_directory_preview.cjs'),rows=fixture.fixtureViews('trainer');
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(v=>v.actor)).size,1);assert.ok(rows.every(v=>v.durable===false&&v.hosted===false&&v.capabilities.full_day21===false));
  const other=fixture.fixtureViews('trainer2');assert.notEqual(other[0].actor,rows[0].actor);assert.equal(other[0].state.route,'A');assert.equal(rows.at(-1).state.route,'B');assert.equal(rows.at(-1).role,'member');assert.deepEqual(fixture.fixtureViews('empty'),[]);
- const html=fs.readFileSync(path.join(__dirname,'ui.html'),'utf8');for(const [,file] of html.matchAll(/src="\/([^"/]+\.js)"/g))assert.ok(file==='workout-model.js'||fixture.FILES.includes(file),file);
+ const mounts=require('./candidate_assets.cjs').mount(new Map(fixture.FILES.map(file=>['/'+file,path.join(__dirname,file)])));
+ mounts.set('/workout-model.js',path.resolve(__dirname,'../../assets/training-workout-model.js'));
+ const html=fs.readFileSync(path.join(__dirname,'ui.html'),'utf8');for(const [,file] of html.matchAll(/src="\/([^"/]+\.js)"/g)){
+  assert.ok(mounts.has('/'+file),file);assert.ok(fs.statSync(mounts.get('/'+file)).isFile(),file);
+ }
  const source=fs.readFileSync(path.join(__dirname,'trainer_directory_preview.cjs'),'utf8');assert.match(source,/server\.listen\(port,'127\.0\.0\.1'/);assert.match(source,/req\.url==='\/api\/action'\)return reply\(403/);assert.doesNotMatch(source,/child_process|require\(['"]pg['"]\)|supabase-js/);
+});
+
+test('exact mounted catalog bytes are served; private and unknown paths stay denied without a listener',async()=>{
+ const fixture=require('./trainer_directory_preview.cjs'),extra=require('./candidate_assets.cjs'),server=fixture.createServer();
+ // Invoke the actual request handler with synthetic request/response objects.
+ // No listener, socket, HTTP client, login or account is created.
+ server.address=()=>({port:18700});const handler=server.listeners('request')[0];
+ async function request(url){const result={};await handler({url,method:'GET',headers:{host:'127.0.0.1:18700'}},{
+  writeHead(status,headers){result.status=status;result.headers=headers;},end(raw){result.raw=raw;}
+ });return result;}
+ for(const [url,relative] of Object.entries(extra.paths)){
+  const result=await request(url);assert.equal(result.status,200);assert.equal(result.headers['Content-Type'],'text/javascript');
+  assert.deepEqual(result.raw,fs.readFileSync(path.resolve(__dirname,'../..',relative)));
+ }
+ for(const url of ['/unknown.js','/_offline/phase6e_server_v1/store.py','/../.env','/training-rules-model.js?file=store.py']){
+  const result=await request(url);assert.equal(result.status,404);assert.deepEqual(JSON.parse(result.raw),{code:'route'});
+ }
+ assert.equal(server.listening,false);
 });
 test('only preview HTML hides the database claim and supplies a localized no-saving banner',()=>{
  const f=require('./trainer_directory_preview.cjs'),file=path.join(__dirname,'ui.html'),original=fs.readFileSync(file,'utf8'),html=f.previewHtml(original);

@@ -1,0 +1,45 @@
+{
+  "head": "66d61210371ec74205d3aaafc9e286f8f55dc46b",
+  "check": "exact committed trainer_directory.test.cjs:121 inventory predicate",
+  "files": [
+    {
+      "path": "_offline/phase6e_server_v1/trainer_directory.test.cjs",
+      "head_blob": "c79eedf1b71d84bd940aebeceea6ae7a2ab9983f",
+      "working_blob": "c79eedf1b71d84bd940aebeceea6ae7a2ab9983f",
+      "same_content": true
+    },
+    {
+      "path": "_offline/phase6e_server_v1/trainer_directory_preview.cjs",
+      "head_blob": "549f4cad97c3b55ee5fd7611e337fbc5a225fa35",
+      "working_blob": "549f4cad97c3b55ee5fd7611e337fbc5a225fa35",
+      "same_content": true
+    },
+    {
+      "path": "_offline/phase6e_server_v1/candidate_assets.cjs",
+      "head_blob": "b04e63bdd8b2712cc5e799d05528882ded7b956c",
+      "working_blob": "b04e63bdd8b2712cc5e799d05528882ded7b956c",
+      "same_content": true
+    },
+    {
+      "path": "_offline/phase6e_server_v1/ui.html",
+      "head_blob": "6c188d50e79230422999fb4396e620b30bac04df",
+      "working_blob": "6c188d50e79230422999fb4396e620b30bac04df",
+      "same_content": true
+    }
+  ],
+  "committed_predicate_pass": false,
+  "absent_from_FILES": [
+    "training-coach-catalog.js",
+    "training-intake-data.js",
+    "training-rules-catalog.js",
+    "training-rules-model.js"
+  ],
+  "provided_by_separate_mount": [
+    "training-coach-catalog.js",
+    "training-intake-data.js",
+    "training-rules-catalog.js",
+    "training-rules-model.js"
+  ],
+  "network": false,
+  "PGAuth": false
+}

@@ -1,0 +1,368 @@
+{
+  "captured_at": "2026-12-08T08:50:29.954Z",
+  "head": "66d61210371ec74205d3aaafc9e286f8f55dc46b",
+  "branch": "product-parallel-next",
+  "node": "v24.19.0",
+  "scope": "synthetic_read_only_proposal_details",
+  "server_proof": "pending",
+  "hash_capture": "after runs; not atomic before/after proof; module require graph plus listed test/reference files, not entire VM test dependency closure",
+  "targeted": {
+    "tests": 52,
+    "pass": 52,
+    "fail": 0,
+    "skipped": 0
+  },
+  "combined": {
+    "tests": 117,
+    "pass": 116,
+    "fail": 1,
+    "skipped": 0
+  },
+  "combined_failure": "existing trainer_directory.test.cjs:121 FILES-only inventory omits candidate_assets mounts; baseline-inventory.json binds unchanged HEAD blobs",
+  "sources": [
+    {
+      "path": "_offline/phase6e0/context-hints.json",
+      "sha256": "6cf3803a3cca86bbcb472630cbdccb62e9e4f9108b4505cbaf4205be1f393a08"
+    },
+    {
+      "path": "_offline/phase6e0/copy.json",
+      "sha256": "535df3811aecc0a648c65c922f7faf9186586537e52e9517e2491add18f489f8"
+    },
+    {
+      "path": "_offline/phase6e0/rules.json",
+      "sha256": "22f06280095c4d22cc88bc7cff0447bd69fb52a7a4e0df3d1c8af938f825118b"
+    },
+    {
+      "path": "_offline/phase6e0/warning-recovery-proposal.json",
+      "sha256": "81853dc5991e5d19c780d9cb4d1ed3285c95b285c7239e5ea1ebdf2845c01fe2"
+    },
+    {
+      "path": "_offline/phase6e1/analysis.cjs",
+      "sha256": "e1e690c1236976eec60ae24011687c6ce48a16a33db33cac147ba9a2098fd744"
+    },
+    {
+      "path": "_offline/phase6e1/common.cjs",
+      "sha256": "058767bd7ec4aecf5c6b282192a52e821e6b83613ce9ce4534eddee6ac0d949c"
+    },
+    {
+      "path": "_offline/phase6e1/content-contract.json",
+      "sha256": "cdc395f351d9cdcefe6fb4c339173cdf2c017ab6de365f833c78f62fc1ce1bd9"
+    },
+    {
+      "path": "_offline/phase6e1/context.cjs",
+      "sha256": "0303ca52a36b9436cd4094879ab40cbfae827a614881efbc08204aa7095e7e94"
+    },
+    {
+      "path": "_offline/phase6e1/contract.json",
+      "sha256": "c6ca9c2ee740868d57270f139749c9559d74b39361250e286fdec9657c8e2e50"
+    },
+    {
+      "path": "_offline/phase6e1/flow.cjs",
+      "sha256": "a65165ecb2aa4318039947009679acbf8ce674ff19dc4798f56212f7e44a5352"
+    },
+    {
+      "path": "_offline/phase6e1/retention.cjs",
+      "sha256": "c09d2068138044dcbd83f04d2665d75649f092621b7ca15212979b5a218394f0"
+    },
+    {
+      "path": "_offline/phase6e1/test/helpers.cjs",
+      "sha256": "c0e697eb3c12096eb60df49642205584208752cf146220c61df81d67a4106b23"
+    },
+    {
+      "path": "_offline/phase6e12/core.cjs",
+      "sha256": "5702ac90dc951c30651df150376be2913a30c84b72bdd009edbef82fd6e0d816"
+    },
+    {
+      "path": "_offline/phase6e13/engine.cjs",
+      "sha256": "a184c9e2d6a364f44527411602839e644bfce0823b1d45dc569a8312d9635038"
+    },
+    {
+      "path": "_offline/phase6e13/safety.cjs",
+      "sha256": "38345662f8ce6efbdfbab11a7db5d0d9214122aff38096ef4ff4ff25820b951c"
+    },
+    {
+      "path": "_offline/phase6e2/contract.json",
+      "sha256": "5ed855343866e10494b3141c125b158b5f0beed94974c50e4eb453ddceff4a8a"
+    },
+    {
+      "path": "_offline/phase6e2/copy.json",
+      "sha256": "7d9c968ff6d94af8fddc1483dcbaf84e73f4361eb843fa718627a1f4313983b2"
+    },
+    {
+      "path": "_offline/phase6e2/engine.cjs",
+      "sha256": "90febbc90acf021fe3feda8e19986f839e3307d8638f510d06b42c70164a33fa"
+    },
+    {
+      "path": "_offline/phase6e2/preregistered-cases.json",
+      "sha256": "65aabc7f5e6cba19a4e578266596a411ec82f98bee72c71c0eb9d2026a8a8710"
+    },
+    {
+      "path": "_offline/phase6e2/test/fixtures.cjs",
+      "sha256": "15c8b9fc881d76009ea4cad09971e2718d9c3c5e9232c56700d1795da993403c"
+    },
+    {
+      "path": "_offline/phase6e3/contract.json",
+      "sha256": "5e11fec7e964355d98709b58f39056e02f3f6f22249101534520ef8bb6ccb373"
+    },
+    {
+      "path": "_offline/phase6e4/context.cjs",
+      "sha256": "60eda316edee02bb7408f24ea7bd00ec63e4433bdec613beb4a1007c0aa3ab02"
+    },
+    {
+      "path": "_offline/phase6e4/contract.json",
+      "sha256": "1cc34671306938b8436dd57fd7be6afdf26ed26e8eaa381f7c736b126fa21ca4"
+    },
+    {
+      "path": "_offline/phase6e4/copy.json",
+      "sha256": "fdd59ed7b87bc051d7762db7782cee6eab27ddb733cc07593896abe581d1a317"
+    },
+    {
+      "path": "_offline/phase6e4/engine.cjs",
+      "sha256": "77e293ccd03920f1e883828ff48e4936f6ae33ff4ed45478b17cf8fed9589d65"
+    },
+    {
+      "path": "_offline/phase6e4/preregistered-cases.json",
+      "sha256": "e9bf8c45a2eb7c17ebc4f25d075df211d84194776e384009e5befacec1f8ece0"
+    },
+    {
+      "path": "_offline/phase6e4/test/fixtures.cjs",
+      "sha256": "e3c48d35105db1aa9e0f05e08fbde14290de9bb088bf4ae7049363859dc0f79c"
+    },
+    {
+      "path": "_offline/phase6e4/validate.cjs",
+      "sha256": "70cba2b1e8527d4ca495e96ba9c6d9867c7a0acc0097da96894e064cd5297016"
+    },
+    {
+      "path": "_offline/phase6e5/common.cjs",
+      "sha256": "81d26d2f3384dee427803feada7ef6df496d2edc201111891f55622ccd25cd0a"
+    },
+    {
+      "path": "_offline/phase6e5/contract.json",
+      "sha256": "3fe50ac5aeeb33547f2633d780fcef7ca444c73fe2f77aaf0e829f01779293ad"
+    },
+    {
+      "path": "_offline/phase6e5/copy.json",
+      "sha256": "562a29d73589e3aab4c99c89713261e261331a1a36aa84111279093405ef425a"
+    },
+    {
+      "path": "_offline/phase6e5/engine.cjs",
+      "sha256": "ed0485e6ddb68fd903a01fd370e4a472ee1db1c44a17b6765c06fb90e891dab4"
+    },
+    {
+      "path": "_offline/phase6e5/preregistered-cases.json",
+      "sha256": "89e34a36e92ea4866816aa29e13b3b6fb2b94e99f2d34bfaf15ea177bdedd7e6"
+    },
+    {
+      "path": "_offline/phase6e5/review.cjs",
+      "sha256": "d2463547ba931162907af198e9bfb9bd19bcf1792359a3104924f8604f9e7c5d"
+    },
+    {
+      "path": "_offline/phase6e5/test/fixtures.cjs",
+      "sha256": "0440ffb1da6df8bef4ee2ea58f7cd07357b63e75dbfbf4f79483e13434458f05"
+    },
+    {
+      "path": "_offline/phase6e5/validate.cjs",
+      "sha256": "d4a071d50412f418852605892330009011caffa8b29324fbe047ea3515a8d55b"
+    },
+    {
+      "path": "_offline/phase6e6/copy.json",
+      "sha256": "9b82189f545e73ab5ea626ebcbb773d4f89b9cc67e7a9249506aa4b10829ccf6"
+    },
+    {
+      "path": "_offline/phase6e6/engine.cjs",
+      "sha256": "c63548f635604d926158a51cc899ead471032df9c463b7ba6e73a494d9e2cb2f"
+    },
+    {
+      "path": "_offline/phase6e6/facts.cjs",
+      "sha256": "449ac3b4db86c26136c9a0912ac3399891e0f45ce16929000f04effc6e921204"
+    },
+    {
+      "path": "_offline/phase6e6/review.cjs",
+      "sha256": "02213c911202a178f8ee334239c69d35629c48ea80ca1cdc35d45dc02e72fb1c"
+    },
+    {
+      "path": "_offline/phase6e6/rules.cjs",
+      "sha256": "ab4b0c95723145cf8153ee58d7bc56935d93cbcca927309a5acd306a17760b70"
+    },
+    {
+      "path": "_offline/phase6e6/test/fixtures.cjs",
+      "sha256": "92aab05ac558c7384f4fb22344fee6c5af583efed5214f90f92de330060773d5"
+    },
+    {
+      "path": "_offline/phase6e7/adapter.cjs",
+      "sha256": "c8c0272d3c57e634bc66b1f5fad0c214b8337af9e46acc588e0b117a564d1e72"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/access_policy.cjs",
+      "sha256": "a8c044807b50cceff32a94fa7e7527b471749fe5dc938b014c146ff680b6f20b"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/account_center.js",
+      "sha256": "f3a0b9ab2e0a6e696ae2e597de71d31ed3f2ed06af7d848ff9e86891d1b00888"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/candidate_assets.cjs",
+      "sha256": "6056c360e48984a15fe546b952de5d4843c712b83241e090a984b9ff144dae70"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/cohesion_route_a.test.cjs",
+      "sha256": "ec1edf0f180586de5e9160160cc505873420c8eb9702644be2143a7068ba58e6"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/domain.cjs",
+      "sha256": "903f718fb4e381382021e4339d498867763e3ba1c12f811c2b3c42c3f68b7a0a"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/domain.test.cjs",
+      "sha256": "0fd456fc568fe7f12fd72d98217550e3825dc99c89c410780f580c25b81a10c7"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/draft_review_ui.test.cjs",
+      "sha256": "9aa0bfb5fc74d5323dd3f028e8c75d8538e8ab8d98ccbff2baf31b2cc3307f05"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/meal_moment_preview.cjs",
+      "sha256": "46a58c59e3519e9456b0db85bd134945e30b76b95f13a2529aa1bde42b280fcc"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/baseline-inventory.json",
+      "sha256": "2f0340dcf514f76cd0f471da0388a716a98295b31ba17762f1052ebaadaec733"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/fixtures.cjs",
+      "sha256": "5beec7aa0132da40e6129412c49e98ddac9968d8fed56b1cb61b8c1a2617b876"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/projection-results.tap",
+      "sha256": "4e245d2a1efbbb8a1f03afcb78abef8aaaea7f060900e5228065c603af2eb0a0"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/projection.cjs",
+      "sha256": "670fdec4fcf9d5aee759ef739b27e98a6143b1d5ef7fed3f806f978cc032050b"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/projection.test.cjs",
+      "sha256": "9da047baf32144d3a5e04659a4cdf4fd089e73091d21a19730bcc9756aa40f2c"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/parallel_trainer_v1/test-results.tap",
+      "sha256": "9cd920d455d92fd48ada0c3a2c5745e332d50841f62f57cdfad838d58fee1331"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/presentation.cjs",
+      "sha256": "31bef7c723124cf9b7e32aceac3e4acac18f861ef41bae880d34f468a415df12"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/registration12.cjs",
+      "sha256": "c6276c18a53b1066d5e9a970ceb90a1ff2f3d81cae02f3ba265d3dcb4a7f4233"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/reminder_adapter.cjs",
+      "sha256": "46b96787f1e815dfc7362dc593bd828fefc1f131b6b08afaf99fb2cb9a4197e0"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/reminder_fixture.cjs",
+      "sha256": "b1b059d30ca7fdc99097e7f46cb3be4eb9baa8ce894e38b87489b048173acd3b"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/reminder_policy.cjs",
+      "sha256": "7de750b1bd536471a48dba6fa510ae2913f2c3c806c664a45d760c0af616819b"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/store.py",
+      "sha256": "ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/trainer_directory.test.cjs",
+      "sha256": "387ed4edbc657424f3a11ed10ff656608941907f9b80555fac35f7562f6cdc18"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/trainer_directory_preview.cjs",
+      "sha256": "3f7582508748a3b288fb3096a4fe5565a84b5ee882ca8247fcce025149b1d4ba"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/ui.html",
+      "sha256": "d0ebe038a001d63099689ba2e53f8d8214a092203762c6ccbcadb4349388c005"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/ui.js",
+      "sha256": "202fc6c962aecfbb511ce4cfb69c78c66ac2ebed18919c6a51491a6a7f67bac3"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/windows.cjs",
+      "sha256": "22e33a261f2fe7434f6abb7cc6646826625de773ffa1b34a9b650685496dc012"
+    },
+    {
+      "path": "_offline/phase6e_server_v1/workout12.cjs",
+      "sha256": "98b4977371f7d6e0a3787547754cb1f3b8d86abe857fdfcc4ac21dd23e8a36c0"
+    },
+    {
+      "path": "coach-review-demo/catalog.js",
+      "sha256": "e5c30f57e88edcb3b4e8205dbfd8b90ca0397e2bb9117fc4db348bbc1fe83479"
+    },
+    {
+      "path": "combined-plan-demo/fixtures.js",
+      "sha256": "18e41424811258ad51e8face8a09f310ec5f9ba15541ef982a46a75305aba979"
+    },
+    {
+      "path": "combined-plan-demo/model.js",
+      "sha256": "a26a4537204cc4b38e7bae62c1e1c371d948b7b3b3cd8e964ea51803972628f2"
+    },
+    {
+      "path": "complete-recording-demo/model.js",
+      "sha256": "935b84b4d41dfef0c1f2d40bf05e1d51cbec0e36092687d2bb676ff551262157"
+    },
+    {
+      "path": "docs/PARALLEL_TRAINER_20261208.md",
+      "sha256": "9e244a44545f9500748036068f554c804cc74748d45fde5f2c2ed5e58befbc58"
+    },
+    {
+      "path": "independent-intake-demo/data.js",
+      "sha256": "c757bfffde8d88644c5dd9730028cda86acb8edcba3b9bc9ae8db63e8fb2f9bc"
+    },
+    {
+      "path": "nutrition-rules-demo/catalog.js",
+      "sha256": "bca6cc1ea0716e8a943c28e5178f7340860cee2afa93f12ff437fe135dd467c5"
+    },
+    {
+      "path": "nutrition-rules-demo/fixtures.js",
+      "sha256": "bf30c336f8deb49243c01d2c3c059858c890eb8738ac3e05510bd56559ca66b5"
+    },
+    {
+      "path": "nutrition-rules-demo/model.js",
+      "sha256": "563e8228f6b0cc6f29252a33535d45ba48f8d4955fdfdb40841b9b06ce148d88"
+    },
+    {
+      "path": "proactive-signals-demo/copy.js",
+      "sha256": "8d91ee949d4a7b34dc5b33fa250c4a9393f032b563c2b6ce720c1580263cb55b"
+    },
+    {
+      "path": "recovery-checkin-demo/data.js",
+      "sha256": "eeae7da071b39617eb2e68035805af96675051420091d35847e728bdca0c08cc"
+    },
+    {
+      "path": "recovery-checkin-demo/fixtures.js",
+      "sha256": "b28d60fe44eb509db409354c7fb6bafd461a09d30e770513f56c48b6ce493b20"
+    },
+    {
+      "path": "recovery-checkin-demo/model.js",
+      "sha256": "7a6d700ec1c91727d9666f5a8f3795b4b07dfba7bcf07199311868d3b93f0505"
+    },
+    {
+      "path": "training-review-demo/model.js",
+      "sha256": "1b51769dbe8e2753472f2af6bd2d008b1e691ac9ab757da55d06897cdb5bc004"
+    },
+    {
+      "path": "training-rules-demo/catalog.js",
+      "sha256": "450c25900acb8fe7594e2d02ace169d46f527065a73a4b50777d85540b633ee3"
+    },
+    {
+      "path": "training-rules-demo/fixtures.js",
+      "sha256": "11a12e396c6783d3fb1844821e55007c0840dda06398b7642366b26ec0b436fd"
+    },
+    {
+      "path": "training-rules-demo/model.js",
+      "sha256": "ca345fa6f73d215cd625a0534ddee101ea85196486937b3a4e1782dd2814c736"
+    }
+  ]
+}

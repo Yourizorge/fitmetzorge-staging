@@ -1,0 +1,10 @@
+{
+  "status": "LOCAL_SYNTHETIC_ONLY",
+  "base_commit": "66d6121",
+  "dependencies": {
+    "access_policy.cjs": "a8c044807b50cceff32a94fa7e7527b471749fe5dc938b014c146ff680b6f20b",
+    "account_center.cjs": "ba2ff60216524db1d0da4d38f3212bb797265e2826e01ebd64823c59e91971bf",
+    "reminder_policy.cjs": "7de750b1bd536471a48dba6fa510ae2913f2c3c806c664a45d760c0af616819b"
+  },
+  "authority": "No server issuer, signature, authenticated actor or live entitlement verification supplied by this manifest."
+}

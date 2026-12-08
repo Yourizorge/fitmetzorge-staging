@@ -1,0 +1,1330 @@
+TAP version 13
+# Subtest: nl: complete B product/portion proposal, separate activation and historical restore
+ok 1 - nl: complete B product/portion proposal, separate activation and historical restore
+  ---
+  duration_ms: 1547.0782
+  type: 'test'
+  ...
+# Subtest: en: complete B product/portion proposal, separate activation and historical restore
+ok 2 - en: complete B product/portion proposal, separate activation and historical restore
+  ---
+  duration_ms: 1238.9871
+  type: 'test'
+  ...
+# Subtest: de: complete B product/portion proposal, separate activation and historical restore
+ok 3 - de: complete B product/portion proposal, separate activation and historical restore
+  ---
+  duration_ms: 2000.8057
+  type: 'test'
+  ...
+# Subtest: existing grain portion boundary 50 remains exact
+ok 4 - existing grain portion boundary 50 remains exact
+  ---
+  duration_ms: 197.3319
+  type: 'test'
+  ...
+# Subtest: a valid single-portion maximum cannot bypass the existing whole-plan target bounds
+ok 5 - a valid single-portion maximum cannot bypass the existing whole-plan target bounds
+  ---
+  duration_ms: 217.0097
+  type: 'test'
+  ...
+# Subtest: unknown product leaves all fixture state/history/notices unchanged
+ok 6 - unknown product leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 205.2234
+  type: 'test'
+  ...
+# Subtest: wrong product version leaves all fixture state/history/notices unchanged
+ok 7 - wrong product version leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 251.7728
+  type: 'test'
+  ...
+# Subtest: wrong category leaves all fixture state/history/notices unchanged
+ok 8 - wrong category leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 221.2035
+  type: 'test'
+  ...
+# Subtest: negative meal leaves all fixture state/history/notices unchanged
+ok 9 - negative meal leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 240.4568
+  type: 'test'
+  ...
+# Subtest: unknown meal leaves all fixture state/history/notices unchanged
+ok 10 - unknown meal leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 195.0092
+  type: 'test'
+  ...
+# Subtest: unknown item leaves all fixture state/history/notices unchanged
+ok 11 - unknown item leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 196.4765
+  type: 'test'
+  ...
+# Subtest: below minimum leaves all fixture state/history/notices unchanged
+ok 12 - below minimum leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 215.8812
+  type: 'test'
+  ...
+# Subtest: above maximum leaves all fixture state/history/notices unchanged
+ok 13 - above maximum leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 202.9038
+  type: 'test'
+  ...
+# Subtest: invalid step leaves all fixture state/history/notices unchanged
+ok 14 - invalid step leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 211.0993
+  type: 'test'
+  ...
+# Subtest: null is not zero leaves all fixture state/history/notices unchanged
+ok 15 - null is not zero leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 191.8534
+  type: 'test'
+  ...
+# Subtest: zero outside rule leaves all fixture state/history/notices unchanged
+ok 16 - zero outside rule leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 165.9937
+  type: 'test'
+  ...
+# Subtest: string grams leaves all fixture state/history/notices unchanged
+ok 17 - string grams leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 202.3086
+  type: 'test'
+  ...
+# Subtest: fractional grams leaves all fixture state/history/notices unchanged
+ok 18 - fractional grams leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 222.5215
+  type: 'test'
+  ...
+# Subtest: missing product leaves all fixture state/history/notices unchanged
+ok 19 - missing product leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 173.5142
+  type: 'test'
+  ...
+# Subtest: missing version leaves all fixture state/history/notices unchanged
+ok 20 - missing version leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 129.0696
+  type: 'test'
+  ...
+# Subtest: missing grams leaves all fixture state/history/notices unchanged
+ok 21 - missing grams leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 138.5975
+  type: 'test'
+  ...
+# Subtest: null edit value leaves all fixture state/history/notices unchanged
+ok 22 - null edit value leaves all fixture state/history/notices unchanged
+  ---
+  duration_ms: 143.5217
+  type: 'test'
+  ...
+# Subtest: allergy intake forbids soy product even when an old active plan still lists it
+ok 23 - allergy intake forbids soy product even when an old active plan still lists it
+  ---
+  duration_ms: 354.6838
+  type: 'test'
+  ...
+# Subtest: explicit product exclusion blocks replacement and survives new plan assessment
+ok 24 - explicit product exclusion blocks replacement and survives new plan assessment
+  ---
+  duration_ms: 408.0517
+  type: 'test'
+  ...
+# Subtest: missing allergies blocks conclusions without destroying current plan
+ok 25 - missing allergies blocks conclusions without destroying current plan
+  ---
+  duration_ms: 493.5698
+  type: 'test'
+  ...
+# Subtest: missing target blocks conclusions without destroying current plan
+ok 26 - missing target blocks conclusions without destroying current plan
+  ---
+  duration_ms: 450.7133
+  type: 'test'
+  ...
+# Subtest: conflicting target version cannot be guessed or repaired by product edit
+ok 27 - conflicting target version cannot be guessed or repaired by product edit
+  ---
+  duration_ms: 275.602
+  type: 'test'
+  ...
+# Subtest: consent withdrawn via revoke blocks both new edit domains
+ok 28 - consent withdrawn via revoke blocks both new edit domains
+  ---
+  duration_ms: 381.8666
+  type: 'test'
+  ...
+# Subtest: consent withdrawn via intake blocks both new edit domains
+ok 29 - consent withdrawn via intake blocks both new edit domains
+  ---
+  duration_ms: 317.9897
+  type: 'test'
+  ...
+# Subtest: health intake and later self-reported recovery never reopen physical edits
+ok 30 - health intake and later self-reported recovery never reopen physical edits
+  ---
+  duration_ms: 810.8137
+  type: 'test'
+  ...
+# Subtest: corrected intake invalidates approval; old source cannot silently restore
+ok 31 - corrected intake invalidates approval; old source cannot silently restore
+  ---
+  duration_ms: 753.2888
+  type: 'test'
+  ...
+# Subtest: stale version and altered duplicate are refused; exact retry changes nothing
+ok 32 - stale version and altered duplicate are refused; exact retry changes nothing
+  ---
+  duration_ms: 365.3996
+  type: 'test'
+  ...
+# Subtest: a rejected malformed request does not reserve a success receipt or partially update nutrition
+ok 33 - a rejected malformed request does not reserve a success receipt or partially update nutrition
+  ---
+  duration_ms: 232.532
+  type: 'test'
+  ...
+# Subtest: meal profile gains no nutrition product/portion authority
+ok 34 - meal profile gains no nutrition product/portion authority
+  ---
+  duration_ms: 263.6799
+  type: 'test'
+  ...
+# Subtest: consent profile gains no nutrition product/portion authority
+ok 35 - consent profile gains no nutrition product/portion authority
+  ---
+  duration_ms: 305.8669
+  type: 'test'
+  ...
+# Subtest: workout profile gains no nutrition product/portion authority
+ok 36 - workout profile gains no nutrition product/portion authority
+  ---
+  duration_ms: 282.3289
+  type: 'test'
+  ...
+# Subtest: routea gains no nutrition editing scope
+ok 37 - routea gains no nutrition editing scope
+  ---
+  duration_ms: 379.3511
+  type: 'test'
+  ...
+# Subtest: trainer gains no nutrition editing scope
+ok 38 - trainer gains no nutrition editing scope
+  ---
+  duration_ms: 62.7273
+  type: 'test'
+  ...
+# Subtest: trainee1 gains no nutrition editing scope
+ok 39 - trainee1 gains no nutrition editing scope
+  ---
+  duration_ms: 326.1872
+  type: 'test'
+  ...
+# Subtest: coach1 gains no nutrition editing scope
+ok 40 - coach1 gains no nutrition editing scope
+  ---
+  duration_ms: 90.8557
+  type: 'test'
+  ...
+# Subtest: foreign fixture account and historical workout workspace cannot perform nutrition edits
+ok 41 - foreign fixture account and historical workout workspace cannot perform nutrition edits
+  ---
+  duration_ms: 387.0156
+  type: 'test'
+  ...
+# Subtest: unchanged frozen domain supplies proposal; active/history/records stay unchanged
+ok 42 - unchanged frozen domain supplies proposal; active/history/records stay unchanged
+  ---
+  duration_ms: 243.4775
+  type: 'test'
+  ...
+# Subtest: editing existing approved proposal resets approvals without applying
+ok 43 - editing existing approved proposal resets approvals without applying
+  ---
+  duration_ms: 85.1506
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero 
+ok 44 - invalid or missing grams never become zero 
+  ---
+  duration_ms: 37.6911
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero null
+ok 45 - invalid or missing grams never become zero null
+  ---
+  duration_ms: 31.6744
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero  
+ok 46 - invalid or missing grams never become zero  
+  ---
+  duration_ms: 61.4564
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero 0
+ok 47 - invalid or missing grams never become zero 0
+  ---
+  duration_ms: 32.198
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero 251
+ok 48 - invalid or missing grams never become zero 251
+  ---
+  duration_ms: 28.4756
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero 1.5
+ok 49 - invalid or missing grams never become zero 1.5
+  ---
+  duration_ms: 29.5234
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero Infinity
+ok 50 - invalid or missing grams never become zero Infinity
+  ---
+  duration_ms: 35.9225
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero NaN
+ok 51 - invalid or missing grams never become zero NaN
+  ---
+  duration_ms: 38.1303
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero -1
+ok 52 - invalid or missing grams never become zero -1
+  ---
+  duration_ms: 41.3638
+  type: 'test'
+  ...
+# Subtest: invalid or missing grams never become zero 401
+ok 53 - invalid or missing grams never become zero 401
+  ---
+  duration_ms: 46.3757
+  type: 'test'
+  ...
+# Subtest: editing source rejects role
+ok 54 - editing source rejects role
+  ---
+  duration_ms: 9.7216
+  type: 'test'
+  ...
+# Subtest: editing source rejects route
+ok 55 - editing source rejects route
+  ---
+  duration_ms: 9.421
+  type: 'test'
+  ...
+# Subtest: editing source rejects consent
+ok 56 - editing source rejects consent
+  ---
+  duration_ms: 7.1356
+  type: 'test'
+  ...
+# Subtest: editing source rejects safety
+ok 57 - editing source rejects safety
+  ---
+  duration_ms: 9.0749
+  type: 'test'
+  ...
+# Subtest: editing source rejects registration
+ok 58 - editing source rejects registration
+  ---
+  duration_ms: 13.7822
+  type: 'test'
+  ...
+# Subtest: editing source rejects day21
+ok 59 - editing source rejects day21
+  ---
+  duration_ms: 7.4379
+  type: 'test'
+  ...
+# Subtest: editing source rejects expired
+ok 60 - editing source rejects expired
+  ---
+  duration_ms: 8.2235
+  type: 'test'
+  ...
+# Subtest: editing source rejects missingCatalog
+ok 61 - editing source rejects missingCatalog
+  ---
+  duration_ms: 12.8713
+  type: 'test'
+  ...
+# Subtest: editing source rejects catalogVersion
+ok 62 - editing source rejects catalogVersion
+  ---
+  duration_ms: 11.0453
+  type: 'test'
+  ...
+# Subtest: editing source rejects source
+ok 63 - editing source rejects source
+  ---
+  duration_ms: 7.0667
+  type: 'test'
+  ...
+# Subtest: editing source rejects bounds
+ok 64 - editing source rejects bounds
+  ---
+  duration_ms: 11.9996
+  type: 'test'
+  ...
+# Subtest: editing source rejects foodVersion
+ok 65 - editing source rejects foodVersion
+  ---
+  duration_ms: 12.0482
+  type: 'test'
+  ...
+# Subtest: editing source rejects duplicates
+ok 66 - editing source rejects duplicates
+  ---
+  duration_ms: 8.0998
+  type: 'test'
+  ...
+# Subtest: readback rejects actor
+ok 67 - readback rejects actor
+  ---
+  duration_ms: 47.2626
+  type: 'test'
+  ...
+# Subtest: readback rejects workspace
+ok 68 - readback rejects workspace
+  ---
+  duration_ms: 38.5685
+  type: 'test'
+  ...
+# Subtest: readback rejects version
+ok 69 - readback rejects version
+  ---
+  duration_ms: 37.7484
+  type: 'test'
+  ...
+# Subtest: readback rejects consent
+ok 70 - readback rejects consent
+  ---
+  duration_ms: 38.0995
+  type: 'test'
+  ...
+# Subtest: readback rejects oldPlan
+ok 71 - readback rejects oldPlan
+  ---
+  duration_ms: 35.3434
+  type: 'test'
+  ...
+# Subtest: readback rejects history
+ok 72 - readback rejects history
+  ---
+  duration_ms: 77.3039
+  type: 'test'
+  ...
+# Subtest: readback rejects records
+ok 73 - readback rejects records
+  ---
+  duration_ms: 50.5613
+  type: 'test'
+  ...
+# Subtest: readback rejects health
+ok 74 - readback rejects health
+  ---
+  duration_ms: 44.9636
+  type: 'test'
+  ...
+# Subtest: readback rejects completion
+ok 75 - readback rejects completion
+  ---
+  duration_ms: 40.9655
+  type: 'test'
+  ...
+# Subtest: readback rejects unknown
+ok 76 - readback rejects unknown
+  ---
+  duration_ms: 43.6723
+  type: 'test'
+  ...
+# Subtest: readback rejects kind
+ok 77 - readback rejects kind
+  ---
+  duration_ms: 36.8897
+  type: 'test'
+  ...
+# Subtest: readback rejects reviewSource
+ok 78 - readback rejects reviewSource
+  ---
+  duration_ms: 34.0768
+  type: 'test'
+  ...
+# Subtest: readback rejects sourceRevision
+ok 79 - readback rejects sourceRevision
+  ---
+  duration_ms: 33.7552
+  type: 'test'
+  ...
+# Subtest: readback rejects reviewBase
+ok 80 - readback rejects reviewBase
+  ---
+  duration_ms: 40.4433
+  type: 'test'
+  ...
+# Subtest: readback rejects member
+ok 81 - readback rejects member
+  ---
+  duration_ms: 40.1488
+  type: 'test'
+  ...
+# Subtest: readback rejects trainer
+ok 82 - readback rejects trainer
+  ---
+  duration_ms: 31.0917
+  type: 'test'
+  ...
+# Subtest: readback rejects cadence
+ok 83 - readback rejects cadence
+  ---
+  duration_ms: 37.4972
+  type: 'test'
+  ...
+# Subtest: readback rejects training
+ok 84 - readback rejects training
+  ---
+  duration_ms: 34.2194
+  type: 'test'
+  ...
+# Subtest: readback rejects food
+ok 85 - readback rejects food
+  ---
+  duration_ms: 35.4087
+  type: 'test'
+  ...
+# Subtest: readback rejects foodVersion
+ok 86 - readback rejects foodVersion
+  ---
+  duration_ms: 46.7304
+  type: 'test'
+  ...
+# Subtest: readback rejects grams
+ok 87 - readback rejects grams
+  ---
+  duration_ms: 44.2334
+  type: 'test'
+  ...
+# Subtest: readback rejects otherItem
+ok 88 - readback rejects otherItem
+  ---
+  duration_ms: 51.6642
+  type: 'test'
+  ...
+# Subtest: readback rejects totalsMissing
+ok 89 - readback rejects totalsMissing
+  ---
+  duration_ms: 45.8894
+  type: 'test'
+  ...
+# Subtest: readback rejects nutrientNull
+ok 90 - readback rejects nutrientNull
+  ---
+  duration_ms: 46.4423
+  type: 'test'
+  ...
+# Subtest: readback rejects totalFraction
+ok 91 - readback rejects totalFraction
+  ---
+  duration_ms: 41.0406
+  type: 'test'
+  ...
+# Subtest: readback rejects deltaMissing
+ok 92 - readback rejects deltaMissing
+  ---
+  duration_ms: 42.0822
+  type: 'test'
+  ...
+# Subtest: readback rejects mealsMissing
+ok 93 - readback rejects mealsMissing
+  ---
+  duration_ms: 38.1485
+  type: 'test'
+  ...
+# Subtest: readback rejects itemsMissing
+ok 94 - readback rejects itemsMissing
+  ---
+  duration_ms: 41.5287
+  type: 'test'
+  ...
+# Subtest: readback rejects audit
+ok 95 - readback rejects audit
+  ---
+  duration_ms: 44.0754
+  type: 'test'
+  ...
+# Subtest: HTTP success alone, absent original binding and old epoch cannot confirm
+ok 96 - HTTP success alone, absent original binding and old epoch cannot confirm
+  ---
+  duration_ms: 59.9322
+  type: 'test'
+  ...
+# Subtest: localized active/proposal/raw totals/signed delta/item facts remain distinct 0
+ok 97 - localized active/proposal/raw totals/signed delta/item facts remain distinct 0
+  ---
+  duration_ms: 331.2032
+  type: 'test'
+  ...
+# Subtest: localized active/proposal/raw totals/signed delta/item facts remain distinct 1
+ok 98 - localized active/proposal/raw totals/signed delta/item facts remain distinct 1
+  ---
+  duration_ms: 352.1623
+  type: 'test'
+  ...
+# Subtest: localized active/proposal/raw totals/signed delta/item facts remain distinct 2
+ok 99 - localized active/proposal/raw totals/signed delta/item facts remain distinct 2
+  ---
+  duration_ms: 385.4117
+  type: 'test'
+  ...
+# Subtest: stale source retains facts but explicitly explains unavailable editor
+ok 100 - stale source retains facts but explicitly explains unavailable editor
+  ---
+  duration_ms: 16.7386
+  type: 'test'
+  ...
+# Subtest: product choice sets exact catalog bounds without ever changing grams
+ok 101 - product choice sets exact catalog bounds without ever changing grams
+  ---
+  duration_ms: 46.3579
+  type: 'test'
+  ...
+# Subtest: review and cancel are read-only and preserve selection/grams/focus
+ok 102 - review and cancel are read-only and preserve selection/grams/focus
+  ---
+  duration_ms: 47.716
+  type: 'test'
+  ...
+# Subtest: other dirty fields require explicit discard choice; cancel retains both
+ok 103 - other dirty fields require explicit discard choice; cancel retains both
+  ---
+  duration_ms: 52.7762
+  type: 'test'
+  ...
+# Subtest: changed actor cannot send old dialog
+ok 104 - changed actor cannot send old dialog
+  ---
+  duration_ms: 34.0945
+  type: 'test'
+  ...
+# Subtest: changed workspace cannot send old dialog
+ok 105 - changed workspace cannot send old dialog
+  ---
+  duration_ms: 35.486
+  type: 'test'
+  ...
+# Subtest: changed version cannot send old dialog
+ok 106 - changed version cannot send old dialog
+  ---
+  duration_ms: 39.0636
+  type: 'test'
+  ...
+# Subtest: changed epoch cannot send old dialog
+ok 107 - changed epoch cannot send old dialog
+  ---
+  duration_ms: 45.0755
+  type: 'test'
+  ...
+# Subtest: changed source cannot send old dialog
+ok 108 - changed source cannot send old dialog
+  ---
+  duration_ms: 36.512
+  type: 'test'
+  ...
+# Subtest: changed consent cannot send old dialog
+ok 109 - changed consent cannot send old dialog
+  ---
+  duration_ms: 45.9649
+  type: 'test'
+  ...
+# Subtest: changed input cannot send old dialog
+ok 110 - changed input cannot send old dialog
+  ---
+  duration_ms: 32.0842
+  type: 'test'
+  ...
+# Subtest: changed food cannot send old dialog
+ok 111 - changed food cannot send old dialog
+  ---
+  duration_ms: 38.4591
+  type: 'test'
+  ...
+# Subtest: pending unrelated request is never replaced by edit
+ok 112 - pending unrelated request is never replaced by edit
+  ---
+  duration_ms: 39.2247
+  type: 'test'
+  ...
+# Subtest: single explicit send, no double send and no optimistic success
+ok 113 - single explicit send, no double send and no optimistic success
+  ---
+  duration_ms: 32.3198
+  type: 'test'
+  ...
+# Subtest: late response after session loss cannot touch replacement request
+ok 114 - late response after session loss cannot touch replacement request
+  ---
+  duration_ms: 37.6732
+  type: 'test'
+  ...
+# Subtest: invalid readback is rejected before adopting view or wiping any input
+ok 115 - invalid readback is rejected before adopting view or wiping any input
+  ---
+  duration_ms: 171.3794
+  type: 'test'
+  ...
+# Subtest: access loss consent has priority over input retention
+ok 116 - access loss consent has priority over input retention
+  ---
+  duration_ms: 141.877
+  type: 'test'
+  ...
+# Subtest: access loss missing has priority over input retention
+ok 117 - access loss missing has priority over input retention
+  ---
+  duration_ms: 151.083
+  type: 'test'
+  ...
+# Subtest: access loss role has priority over input retention
+ok 118 - access loss role has priority over input retention
+  ---
+  duration_ms: 161.0814
+  type: 'test'
+  ...
+# Subtest: access loss actor has priority over input retention
+ok 119 - access loss actor has priority over input retention
+  ---
+  duration_ms: 153.6552
+  type: 'test'
+  ...
+# Subtest: submitRequest dispatches readback check and returns unverified instead of generic saved
+ok 120 - submitRequest dispatches readback check and returns unverified instead of generic saved
+  ---
+  duration_ms: 109.4897
+  type: 'test'
+  ...
+# Subtest: only explicit retry reuses original payload after lost response
+ok 121 - only explicit retry reuses original payload after lost response
+  ---
+  duration_ms: 153.0107
+  type: 'test'
+  ...
+# Subtest: existing nutrition_portion request retains row food/version and confirms genuine domain response
+ok 122 - existing nutrition_portion request retains row food/version and confirms genuine domain response
+  ---
+  duration_ms: 73.8053
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject item
+ok 123 - exact received nutrient facts reject item
+  ---
+  duration_ms: 66.2578
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject meal
+ok 124 - exact received nutrient facts reject meal
+  ---
+  duration_ms: 69.1748
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject total
+ok 125 - exact received nutrient facts reject total
+  ---
+  duration_ms: 72.1358
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject difference
+ok 126 - exact received nutrient facts reject difference
+  ---
+  duration_ms: 83.7553
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject consistentTamper
+ok 127 - exact received nutrient facts reject consistentTamper
+  ---
+  duration_ms: 85.4086
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject per100
+ok 128 - exact received nutrient facts reject per100
+  ---
+  duration_ms: 111.3033
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject nullItem
+ok 129 - exact received nutrient facts reject nullItem
+  ---
+  duration_ms: 83.8384
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject overflow
+ok 130 - exact received nutrient facts reject overflow
+  ---
+  duration_ms: 65.5823
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject rounding
+ok 131 - exact received nutrient facts reject rounding
+  ---
+  duration_ms: 73.2763
+  type: 'test'
+  ...
+# Subtest: exact received nutrient facts reject target
+ok 132 - exact received nutrient facts reject target
+  ---
+  duration_ms: 89.9953
+  type: 'test'
+  ...
+# Subtest: numeric verification agrees with frozen model amount/sum, not a local target formula
+ok 133 - numeric verification agrees with frozen model amount/sum, not a local target formula
+  ---
+  duration_ms: 92.9499
+  type: 'test'
+  ...
+# Subtest: all discovery modes preserve complete input; values come exactly from frozen sources
+ok 134 - all discovery modes preserve complete input; values come exactly from frozen sources
+  ---
+  duration_ms: 453.1533
+  type: 'test'
+  ...
+# Subtest: search existing names/aliases:   RIJST  
+ok 135 - search existing names/aliases:   RIJST  
+  ---
+  duration_ms: 117.9986
+  type: 'test'
+  ...
+# Subtest: search existing names/aliases: ＰＯＴＡＴＯ
+ok 136 - search existing names/aliases: ＰＯＴＡＴＯ
+  ---
+  duration_ms: 154.5238
+  type: 'test'
+  ...
+# Subtest: search existing names/aliases: Kartoffel
+ok 137 - search existing names/aliases: Kartoffel
+  ---
+  duration_ms: 129.632
+  type: 'test'
+  ...
+# Subtest: search existing names/aliases: groundnut
+ok 138 - search existing names/aliases: groundnut
+  ---
+  duration_ms: 123.8372
+  type: 'test'
+  ...
+# Subtest: search existing names/aliases: Oel
+ok 139 - search existing names/aliases: Oel
+  ---
+  duration_ms: 147.4381
+  type: 'test'
+  ...
+# Subtest: pagination is bounded and deterministic; empty is explicit
+ok 140 - pagination is bounded and deterministic; empty is explicit
+  ---
+  duration_ms: 449.3195
+  type: 'test'
+  ...
+# Subtest: EAN/UPC/GTIN checksum and padding match existing Phase4 helper for valid digit input
+ok 141 - EAN/UPC/GTIN checksum and padding match existing Phase4 helper for valid digit input
+  ---
+  duration_ms: 152.9878
+  type: 'test'
+  ...
+# Subtest: exact code maps only explicitly declared synthetic potato: 00000024
+ok 142 - exact code maps only explicitly declared synthetic potato: 00000024
+  ---
+  duration_ms: 96.1286
+  type: 'test'
+  ...
+# Subtest: exact code maps only explicitly declared synthetic potato: 000000000024
+ok 143 - exact code maps only explicitly declared synthetic potato: 000000000024
+  ---
+  duration_ms: 110.4388
+  type: 'test'
+  ...
+# Subtest: exact code maps only explicitly declared synthetic potato: 0000000000024
+ok 144 - exact code maps only explicitly declared synthetic potato: 0000000000024
+  ---
+  duration_ms: 98.0778
+  type: 'test'
+  ...
+# Subtest: exact code maps only explicitly declared synthetic potato: 00000000000024
+ok 145 - exact code maps only explicitly declared synthetic potato: 00000000000024
+  ---
+  duration_ms: 101.0392
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: 00000025
+ok 146 - malformed barcode is never coerced: 00000025
+  ---
+  duration_ms: 102.0488
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: 0000002
+ok 147 - malformed barcode is never coerced: 0000002
+  ---
+  duration_ms: 98.9337
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: potato
+ok 148 - malformed barcode is never coerced: potato
+  ---
+  duration_ms: 91.7633
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: code00000024
+ok 149 - malformed barcode is never coerced: code00000024
+  ---
+  duration_ms: 89.8149
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: 0000-0024
+ok 150 - malformed barcode is never coerced: 0000-0024
+  ---
+  duration_ms: 86.6595
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: 24
+ok 151 - malformed barcode is never coerced: 24
+  ---
+  duration_ms: 89.3647
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: 
+ok 152 - malformed barcode is never coerced: 
+  ---
+  duration_ms: 259.0119
+  type: 'test'
+  ...
+# Subtest: malformed barcode is never coerced: null
+ok 153 - malformed barcode is never coerced: null
+  ---
+  duration_ms: 262.4574
+  type: 'test'
+  ...
+# Subtest: unknown exact barcode does not fall back to search or manufacture nutrition
+ok 154 - unknown exact barcode does not fall back to search or manufacture nutrition
+  ---
+  duration_ms: 333.3507
+  type: 'test'
+  ...
+# Subtest: missing barcode/recent source differs from empty; no planned foods become recent
+ok 155 - missing barcode/recent source differs from empty; no planned foods become recent
+  ---
+  duration_ms: 836.0433
+  type: 'test'
+  ...
+# Subtest: recent products use explicit observed time, deduplicate identity and retain snapshots
+ok 156 - recent products use explicit observed time, deduplicate identity and retain snapshots
+  ---
+  duration_ms: 203.6081
+  type: 'test'
+  ...
+# Subtest: favorites use current intake aliases and preserve their source order
+ok 157 - favorites use current intake aliases and preserve their source order
+  ---
+  duration_ms: 196.7736
+  type: 'test'
+  ...
+# Subtest: allergy, may-contain, exclusions and rule exclusions reuse the frozen filter
+ok 158 - allergy, may-contain, exclusions and rule exclusions reuse the frozen filter
+  ---
+  duration_ms: 590.0487
+  type: 'test'
+  ...
+# Subtest: reject source missing without mutation or result leakage
+ok 159 - reject source missing without mutation or result leakage
+  ---
+  duration_ms: 163.441
+  type: 'test'
+  ...
+# Subtest: reject wrong source actor without mutation or result leakage
+ok 160 - reject wrong source actor without mutation or result leakage
+  ---
+  duration_ms: 123.4989
+  type: 'test'
+  ...
+# Subtest: reject wrong source workspace without mutation or result leakage
+ok 161 - reject wrong source workspace without mutation or result leakage
+  ---
+  duration_ms: 140.0734
+  type: 'test'
+  ...
+# Subtest: reject wrong synthetic person without mutation or result leakage
+ok 162 - reject wrong synthetic person without mutation or result leakage
+  ---
+  duration_ms: 144.8824
+  type: 'test'
+  ...
+# Subtest: reject unversioned source without mutation or result leakage
+ok 163 - reject unversioned source without mutation or result leakage
+  ---
+  duration_ms: 151.4008
+  type: 'test'
+  ...
+# Subtest: reject wrong catalog version without mutation or result leakage
+ok 164 - reject wrong catalog version without mutation or result leakage
+  ---
+  duration_ms: 144.8049
+  type: 'test'
+  ...
+# Subtest: reject wrong content digest without mutation or result leakage
+ok 165 - reject wrong content digest without mutation or result leakage
+  ---
+  duration_ms: 148.5148
+  type: 'test'
+  ...
+# Subtest: reject expired sidecar without mutation or result leakage
+ok 166 - reject expired sidecar without mutation or result leakage
+  ---
+  duration_ms: 148.4797
+  type: 'test'
+  ...
+# Subtest: reject future sidecar without mutation or result leakage
+ok 167 - reject future sidecar without mutation or result leakage
+  ---
+  duration_ms: 152.5597
+  type: 'test'
+  ...
+# Subtest: reject expired pair without mutation or result leakage
+ok 168 - reject expired pair without mutation or result leakage
+  ---
+  duration_ms: 129.2224
+  type: 'test'
+  ...
+# Subtest: reject unknown recent without mutation or result leakage
+ok 169 - reject unknown recent without mutation or result leakage
+  ---
+  duration_ms: 160.3571
+  type: 'test'
+  ...
+# Subtest: reject stale recent without mutation or result leakage
+ok 170 - reject stale recent without mutation or result leakage
+  ---
+  duration_ms: 164.1846
+  type: 'test'
+  ...
+# Subtest: reject stale barcode without mutation or result leakage
+ok 171 - reject stale barcode without mutation or result leakage
+  ---
+  duration_ms: 204.0735
+  type: 'test'
+  ...
+# Subtest: reject ambiguous normalized barcode without mutation or result leakage
+ok 172 - reject ambiguous normalized barcode without mutation or result leakage
+  ---
+  duration_ms: 213.4105
+  type: 'test'
+  ...
+# Subtest: reject future recent without mutation or result leakage
+ok 173 - reject future recent without mutation or result leakage
+  ---
+  duration_ms: 146.8442
+  type: 'test'
+  ...
+# Subtest: reject missing allergy state without mutation or result leakage
+ok 174 - reject missing allergy state without mutation or result leakage
+  ---
+  duration_ms: 160.0607
+  type: 'test'
+  ...
+# Subtest: reject favorite allergy conflict without mutation or result leakage
+ok 175 - reject favorite allergy conflict without mutation or result leakage
+  ---
+  duration_ms: 175.9596
+  type: 'test'
+  ...
+# Subtest: reject missing nutrients without mutation or result leakage
+ok 176 - reject missing nutrients without mutation or result leakage
+  ---
+  duration_ms: 177.9987
+  type: 'test'
+  ...
+# Subtest: reject alias conflict without mutation or result leakage
+ok 177 - reject alias conflict without mutation or result leakage
+  ---
+  duration_ms: 144.987
+  type: 'test'
+  ...
+# Subtest: reject withdrawn consent without mutation or result leakage
+ok 178 - reject withdrawn consent without mutation or result leakage
+  ---
+  duration_ms: 157.0456
+  type: 'test'
+  ...
+# Subtest: reject medical latch without mutation or result leakage
+ok 179 - reject medical latch without mutation or result leakage
+  ---
+  duration_ms: 112.2719
+  type: 'test'
+  ...
+# Subtest: reject consent expired without mutation or result leakage
+ok 180 - reject consent expired without mutation or result leakage
+  ---
+  duration_ms: 140.0477
+  type: 'test'
+  ...
+# Subtest: reject route A without mutation or result leakage
+ok 181 - reject route A without mutation or result leakage
+  ---
+  duration_ms: 127.996
+  type: 'test'
+  ...
+# Subtest: reject trainer without mutation or result leakage
+ok 182 - reject trainer without mutation or result leakage
+  ---
+  duration_ms: 150.4596
+  type: 'test'
+  ...
+# Subtest: reject real source without mutation or result leakage
+ok 183 - reject real source without mutation or result leakage
+  ---
+  duration_ms: 163.6293
+  type: 'test'
+  ...
+# Subtest: reject hosted envelope without mutation or result leakage
+ok 184 - reject hosted envelope without mutation or result leakage
+  ---
+  duration_ms: 181.5748
+  type: 'test'
+  ...
+# Subtest: reject durable envelope without mutation or result leakage
+ok 185 - reject durable envelope without mutation or result leakage
+  ---
+  duration_ms: 140.7537
+  type: 'test'
+  ...
+# Subtest: request from other actor gets no source data
+ok 186 - request from other actor gets no source data
+  ---
+  duration_ms: 287.726
+  type: 'test'
+  ...
+# Subtest: request from other workspace gets no source data
+ok 187 - request from other workspace gets no source data
+  ---
+  duration_ms: 235.5142
+  type: 'test'
+  ...
+# Subtest: request from other session gets no source data
+ok 188 - request from other session gets no source data
+  ---
+  duration_ms: 214.9642
+  type: 'test'
+  ...
+# Subtest: stale result binding after revision
+ok 189 - stale result binding after revision
+  ---
+  duration_ms: 351.3643
+  type: 'test'
+  ...
+# Subtest: stale result binding after source version
+ok 190 - stale result binding after source version
+  ---
+  duration_ms: 356.8967
+  type: 'test'
+  ...
+# Subtest: stale result binding after source content same version
+ok 191 - stale result binding after source content same version
+  ---
+  duration_ms: 359.7615
+  type: 'test'
+  ...
+# Subtest: stale result binding after plan approvals
+ok 192 - stale result binding after plan approvals
+  ---
+  duration_ms: 329.8745
+  type: 'test'
+  ...
+# Subtest: stale result binding after clock
+ok 193 - stale result binding after clock
+  ---
+  duration_ms: 332.7316
+  type: 'test'
+  ...
+# Subtest: stale result binding after session
+ok 194 - stale result binding after session
+  ---
+  duration_ms: 274.0992
+  type: 'test'
+  ...
+# Subtest: bounded request {"limit":0}
+ok 195 - bounded request {"limit":0}
+  ---
+  duration_ms: 143.9749
+  type: 'test'
+  ...
+# Subtest: bounded request {"limit":21}
+ok 196 - bounded request {"limit":21}
+  ---
+  duration_ms: 136.1696
+  type: 'test'
+  ...
+# Subtest: bounded request {"offset":-1}
+ok 197 - bounded request {"offset":-1}
+  ---
+  duration_ms: 150.4531
+  type: 'test'
+  ...
+# Subtest: bounded request {"offset":0.5}
+ok 198 - bounded request {"offset":0.5}
+  ---
+  duration_ms: 231.1689
+  type: 'test'
+  ...
+# Subtest: bounded request {"query":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+ok 199 - bounded request {"query":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  ---
+  duration_ms: 212.0572
+  type: 'test'
+  ...
+# Subtest: bounded request {"mode":"copy_day"}
+ok 200 - bounded request {"mode":"copy_day"}
+  ---
+  duration_ms: 261.2399
+  type: 'test'
+  ...
+# Subtest: bounded request {"extra":"unknown"}
+ok 201 - bounded request {"extra":"unknown"}
+  ---
+  duration_ms: 148.3868
+  type: 'test'
+  ...
+# Subtest: returned source values are detached; zero stays zero
+ok 202 - returned source values are detached; zero stays zero
+  ---
+  duration_ms: 260.6707
+  type: 'test'
+  ...
+# Subtest: selection prepares existing candidate API without applying or logging
+ok 203 - selection prepares existing candidate API without applying or logging
+  ---
+  duration_ms: 296.3342
+  type: 'test'
+  ...
+# Subtest: selection refuses missing grams with full preservation
+ok 204 - selection refuses missing grams with full preservation
+  ---
+  duration_ms: 157.264
+  type: 'test'
+  ...
+# Subtest: selection refuses empty grams with full preservation
+ok 205 - selection refuses empty grams with full preservation
+  ---
+  duration_ms: 174.5148
+  type: 'test'
+  ...
+# Subtest: selection refuses zero grams with full preservation
+ok 206 - selection refuses zero grams with full preservation
+  ---
+  duration_ms: 206.1917
+  type: 'test'
+  ...
+# Subtest: selection refuses portion step with full preservation
+ok 207 - selection refuses portion step with full preservation
+  ---
+  duration_ms: 311.1325
+  type: 'test'
+  ...
+# Subtest: selection refuses whole plan bounds with full preservation
+ok 208 - selection refuses whole plan bounds with full preservation
+  ---
+  duration_ms: 241.6532
+  type: 'test'
+  ...
+# Subtest: selection refuses wrong version with full preservation
+ok 209 - selection refuses wrong version with full preservation
+  ---
+  duration_ms: 260.3514
+  type: 'test'
+  ...
+# Subtest: selection refuses unknown product with full preservation
+ok 210 - selection refuses unknown product with full preservation
+  ---
+  duration_ms: 253.3613
+  type: 'test'
+  ...
+# Subtest: selection refuses wrong category with full preservation
+ok 211 - selection refuses wrong category with full preservation
+  ---
+  duration_ms: 208.5263
+  type: 'test'
+  ...
+# Subtest: selection refuses negative index with full preservation
+ok 212 - selection refuses negative index with full preservation
+  ---
+  duration_ms: 177.039
+  type: 'test'
+  ...
+# Subtest: NL/EN/DE reason labels
+ok 213 - NL/EN/DE reason labels
+  ---
+  duration_ms: 397.7756
+  type: 'test'
+  ...
+# Subtest: all public operations accept deeply frozen source state
+ok 214 - all public operations accept deeply frozen source state
+  ---
+  duration_ms: 280.9708
+  type: 'test'
+  ...
+# Subtest: JSON wire and in-memory candidate bindings agree despite optional undefined projection fields
+ok 215 - JSON wire and in-memory candidate bindings agree despite optional undefined projection fields
+  ---
+  duration_ms: 189.2042
+  type: 'test'
+  ...
+# Subtest: oversized explicit reference source is rejected, never silently truncated
+ok 216 - oversized explicit reference source is rejected, never silently truncated
+  ---
+  duration_ms: 153.2709
+  type: 'test'
+  ...
+# Subtest: real candidate model API: discovery -> review -> confirm -> separate apply; exact retry
+ok 217 - real candidate model API: discovery -> review -> confirm -> separate apply; exact retry
+  ---
+  duration_ms: 524.0304
+  type: 'test'
+  ...
+# Subtest: current candidate revision invalidates old selector and keeps pending review intact
+ok 218 - current candidate revision invalidates old selector and keeps pending review intact
+  ---
+  duration_ms: 296.0574
+  type: 'test'
+  ...
+# Subtest: another synthetic candidate actor cannot consume this source or token
+ok 219 - another synthetic candidate actor cannot consume this source or token
+  ---
+  duration_ms: 141.9423
+  type: 'test'
+  ...
+# Subtest: selection while an approved review exists requires fresh confirmation
+ok 220 - selection while an approved review exists requires fresh confirmation
+  ---
+  duration_ms: 393.2866
+  type: 'test'
+  ...
+1..220
+# tests 220
+# suites 0
+# pass 220
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23971.3646

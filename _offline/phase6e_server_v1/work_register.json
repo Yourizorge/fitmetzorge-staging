@@ -1167,13 +1167,46 @@
     "next_boundary": "Complete SQL/WAL/terminal evidence and bounded new current-source product integration admission; no implicit dispatch"
   },
   "current_auth_preparation": {
-    "status": "FOUR_ROLE_PRODUCER_OFFLINE_TESTED; PRIVATE_CANDIDATE_PREPARED_NOT_EXECUTED",
-    "report": "docs/SELECTED_FOUR_ROLE_PREPARATION_20261203.json",
+    "status": "FOUR_ROLE_ATTEMPT_CONSUMED_INCOMPLETE_BEFORE_MEASUREMENT",
+    "report": "docs/SELECTED_FOUR_ROLE_PROBE_RESULT_20261203.md",
     "approval": "docs/SELECTED_FOUR_ROLE_PROBE_APPROVAL_20261203.md",
     "full_selected_chain": "BLOCKED_REAL_PRODUCERS_COST_WAL_AND_EXECUTION",
     "old_component_attempt": "47133974075_CONSUMED",
-    "new_dispatches": 0,
+    "new_dispatches": 1,
     "public_runtime_changed": false,
-    "phone_test_ready": false
+    "phone_test_ready": false,
+    "source": "10b40d0a34ebc5d8283d446c51d4399059435326",
+    "run": 47179389002,
+    "measurement_started": false,
+    "workflow_disabled": true,
+    "original_readback_cause": "UNKNOWN",
+    "next_execution_authorized": false
+  },
+  "parallel_work_20261208": {
+    "status": "LOCAL_MODULES_TESTED_NOT_MOUNTED",
+    "source_base": "66d61210371ec74205d3aaafc9e286f8f55dc46b",
+    "workers": 4,
+    "integrator": "main",
+    "areas": {
+      "access": "parallel_access_v1",
+      "nutrition": "parallel_nutrition_v1",
+      "trainer": "parallel_trainer_v1",
+      "data_request_preview": "parallel_data_v1",
+      "rewards": "OWNER_EXAMPLES_REQUESTED_EXACT_RULES_NOT_ACCEPTED",
+      "external_integrations": "ROADMAP_CONSENT_PROVIDER_AND_SEPARATE_RELEASE_PENDING"
+    },
+    "installed_in_app": false,
+    "new_pg_auth_execution": false,
+    "hosted": false,
+    "payments_enabled": false,
+    "actual_export_delete": false,
+    "READY": false,
+    "report": "docs/PARALLEL_MASTERPLAN_WORK_20261208.md",
+    "tests": {
+      "access": 21,
+      "data": 13,
+      "nutrition_including_regressions": 220,
+      "trainer_including_regressions": 118
+    }
   }
 }

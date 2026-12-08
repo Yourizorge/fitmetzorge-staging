@@ -1,0 +1,728 @@
+TAP version 13
+# Subtest: cohesion paired actors share one exact Route A workspace; trainer receives the existing minimal projection
+ok 1 - cohesion paired actors share one exact Route A workspace; trainer receives the existing minimal projection
+  ---
+  duration_ms: 302.7976
+  type: 'test'
+  ...
+# Subtest: actual pure member confirm / trainer approve / member apply / eligible restore makes a new version
+ok 2 - actual pure member confirm / trainer approve / member apply / eligible restore makes a new version
+  ---
+  duration_ms: 745.9243
+  type: 'test'
+  ...
+# Subtest: no physical Route A edit, cross-workspace, cross-actor receipt reuse or 21 write is admitted
+ok 3 - no physical Route A edit, cross-workspace, cross-actor receipt reuse or 21 write is admitted
+  ---
+  duration_ms: 329.423
+  type: 'test'
+  ...
+# Subtest: trainer block uses existing domain action; no member apply after block
+ok 4 - trainer block uses existing domain action; no member apply after block
+  ---
+  duration_ms: 242.3142
+  type: 'test'
+  ...
+# Subtest: other profiles retain distinct trainer and member workspaces and original action scope
+ok 5 - other profiles retain distinct trainer and member workspaces and original action scope
+  ---
+  duration_ms: 409.3264
+  type: 'test'
+  ...
+# Subtest: A durable-transition candidate keeps approvals separate
+ok 6 - A durable-transition candidate keeps approvals separate
+  ---
+  duration_ms: 143.7444
+  type: 'test'
+  ...
+# Subtest: A source correction invalidates both approvals
+ok 7 - A source correction invalidates both approvals
+  ---
+  duration_ms: 139.6822
+  type: 'test'
+  ...
+# Subtest: A restore is a new approved version and does not delete history
+ok 8 - A restore is a new approved version and does not delete history
+  ---
+  duration_ms: 264.0859
+  type: 'test'
+  ...
+# Subtest: A current or reported resolved health never grants physical approval
+ok 9 - A current or reported resolved health never grants physical approval
+  ---
+  duration_ms: 136.8615
+  type: 'test'
+  ...
+# Subtest: B durable-transition candidate keeps approvals separate
+ok 10 - B durable-transition candidate keeps approvals separate
+  ---
+  duration_ms: 105.4858
+  type: 'test'
+  ...
+# Subtest: B source correction invalidates both approvals
+ok 11 - B source correction invalidates both approvals
+  ---
+  duration_ms: 112.2118
+  type: 'test'
+  ...
+# Subtest: B restore is a new approved version and does not delete history
+ok 12 - B restore is a new approved version and does not delete history
+  ---
+  duration_ms: 157.8074
+  type: 'test'
+  ...
+# Subtest: B current or reported resolved health never grants physical approval
+ok 13 - B current or reported resolved health never grants physical approval
+  ---
+  duration_ms: 119.3347
+  type: 'test'
+  ...
+# Subtest: B intake uses original training/nutrition validators and immutable history
+ok 14 - B intake uses original training/nutrition validators and immutable history
+  ---
+  duration_ms: 100.033
+  type: 'test'
+  ...
+# Subtest: incomplete intake remains missing and cannot produce a plan
+ok 15 - incomplete intake remains missing and cannot produce a plan
+  ---
+  duration_ms: 59.6968
+  type: 'test'
+  ...
+# Subtest: A intake cannot create new physical trainer authority
+ok 16 - A intake cannot create new physical trainer authority
+  ---
+  duration_ms: 50.9754
+  type: 'test'
+  ...
+# Subtest: all planned sets can be recorded; completion is explicit
+ok 17 - all planned sets can be recorded; completion is explicit
+  ---
+  duration_ms: 271.3916
+  type: 'test'
+  ...
+# Subtest: partial food is not full day; all explicit uneaten produces zero not null
+ok 18 - partial food is not full day; all explicit uneaten produces zero not null
+  ---
+  duration_ms: 430.7355
+  type: 'test'
+  ...
+# Subtest: exact full food totals follow product versions, not a new formula
+ok 19 - exact full food totals follow product versions, not a new formula
+  ---
+  duration_ms: 209.6208
+  type: 'test'
+  ...
+# Subtest: row, unit and original snapshot binding reject bad records
+ok 20 - row, unit and original snapshot binding reject bad records
+  ---
+  duration_ms: 47.4364
+  type: 'test'
+  ...
+# Subtest: source correction preserves old closure and reopens only that workout
+ok 21 - source correction preserves old closure and reopens only that workout
+  ---
+  duration_ms: 94.7528
+  type: 'test'
+  ...
+# Subtest: withdrawn consent blocks later processing but preserves history
+ok 22 - withdrawn consent blocks later processing but preserves history
+  ---
+  duration_ms: 91.3253
+  type: 'test'
+  ...
+# Subtest: unavailable or expired source cannot silently acquire a rule
+ok 23 - unavailable or expired source cannot silently acquire a rule
+  ---
+  duration_ms: 58.6618
+  type: 'test'
+  ...
+# Subtest: an unchanged registration does not duplicate source or notification
+ok 24 - an unchanged registration does not duplicate source or notification
+  ---
+  duration_ms: 71.347
+  type: 'test'
+  ...
+# Subtest: B exercise edits use catalog bounds and require separate application
+ok 25 - B exercise edits use catalog bounds and require separate application
+  ---
+  duration_ms: 120.9152
+  type: 'test'
+  ...
+# Subtest: B portion edits preserve exact sources and reject unavailable portions
+ok 26 - B portion edits preserve exact sources and reject unavailable portions
+  ---
+  duration_ms: 90.4082
+  type: 'test'
+  ...
+# Subtest: reflection uses original snapshots and never invents multi-day comparability
+ok 27 - reflection uses original snapshots and never invents multi-day comparability
+  ---
+  duration_ms: 75.9045
+  type: 'test'
+  ...
+# Subtest: preview launcher is explicit loopback-only configuration; importing does not start it
+ok 28 - preview launcher is explicit loopback-only configuration; importing does not start it
+  ---
+  duration_ms: 11.0426
+  type: 'test'
+  ...
+# Subtest: HTML, local fixtures, server and product inventories all ship the review module
+ok 29 - HTML, local fixtures, server and product inventories all ship the review module
+  ---
+  duration_ms: 274.2013
+  type: 'test'
+  ...
+# Subtest: language 0: compare, cancel and explicit new draft; no POST on save
+ok 30 - language 0: compare, cancel and explicit new draft; no POST on save
+  ---
+  duration_ms: 311.1664
+  type: 'test'
+  ...
+# Subtest: language 1: compare, cancel and explicit new draft; no POST on save
+ok 31 - language 1: compare, cancel and explicit new draft; no POST on save
+  ---
+  duration_ms: 113.7082
+  type: 'test'
+  ...
+# Subtest: language 2: compare, cancel and explicit new draft; no POST on save
+ok 32 - language 2: compare, cancel and explicit new draft; no POST on save
+  ---
+  duration_ms: 137.3373
+  type: 'test'
+  ...
+# Subtest: unknown retry revokes a previous conflict grant and retains original request
+ok 33 - unknown retry revokes a previous conflict grant and retains original request
+  ---
+  duration_ms: 88.5245
+  type: 'test'
+  ...
+# Subtest: logout/relogin requires a new confirmed conflict; detached save cannot act
+ok 34 - logout/relogin requires a new confirmed conflict; detached save cannot act
+  ---
+  duration_ms: 82.234
+  type: 'test'
+  ...
+# Subtest: source changes between comparison and save keep original
+ok 35 - source changes between comparison and save keep original
+  ---
+  duration_ms: 127.3399
+  type: 'test'
+  ...
+# Subtest: actor changes between comparison and save keep original
+ok 36 - actor changes between comparison and save keep original
+  ---
+  duration_ms: 102.4696
+  type: 'test'
+  ...
+# Subtest: consent changes between comparison and save keep original
+ok 37 - consent changes between comparison and save keep original
+  ---
+  duration_ms: 107.2977
+  type: 'test'
+  ...
+# Subtest: failed local replacement keeps original; retry is not an automatic POST
+ok 38 - failed local replacement keeps original; retry is not an automatic POST
+  ---
+  duration_ms: 144.0993
+  type: 'test'
+  ...
+# Subtest: late confirmation after logout cannot restore a review grant
+ok 39 - late confirmation after logout cannot restore a review grant
+  ---
+  duration_ms: 107.298
+  type: 'test'
+  ...
+# Subtest: real existing minimal trainer fixture yields exact planned facts and source pointers
+ok 40 - real existing minimal trainer fixture yields exact planned facts and source pointers
+  ---
+  duration_ms: 147.7747
+  type: 'test'
+  ...
+# Subtest: wrong trainer fails closed without retaining facts
+ok 41 - wrong trainer fails closed without retaining facts
+  ---
+  duration_ms: 102.7376
+  type: 'test'
+  ...
+# Subtest: browser role alone fails closed without retaining facts
+ok 42 - browser role alone fails closed without retaining facts
+  ---
+  duration_ms: 13.0275
+  type: 'test'
+  ...
+# Subtest: member role spoof fails closed without retaining facts
+ok 43 - member role spoof fails closed without retaining facts
+  ---
+  duration_ms: 14.8713
+  type: 'test'
+  ...
+# Subtest: non synthetic context fails closed without retaining facts
+ok 44 - non synthetic context fails closed without retaining facts
+  ---
+  duration_ms: 14.8652
+  type: 'test'
+  ...
+# Subtest: claimed server proof fails closed without retaining facts
+ok 45 - claimed server proof fails closed without retaining facts
+  ---
+  duration_ms: 13.471
+  type: 'test'
+  ...
+# Subtest: non synthetic snapshot fails closed without retaining facts
+ok 46 - non synthetic snapshot fails closed without retaining facts
+  ---
+  duration_ms: 9.8167
+  type: 'test'
+  ...
+# Subtest: revoked relation fails closed without retaining facts
+ok 47 - revoked relation fails closed without retaining facts
+  ---
+  duration_ms: 9.8698
+  type: 'test'
+  ...
+# Subtest: revoked consent fails closed without retaining facts
+ok 48 - revoked consent fails closed without retaining facts
+  ---
+  duration_ms: 11.632
+  type: 'test'
+  ...
+# Subtest: wrong consent scope fails closed without retaining facts
+ok 49 - wrong consent scope fails closed without retaining facts
+  ---
+  duration_ms: 9.1571
+  type: 'test'
+  ...
+# Subtest: missing consent fails closed without retaining facts
+ok 50 - missing consent fails closed without retaining facts
+  ---
+  duration_ms: 8.1536
+  type: 'test'
+  ...
+# Subtest: relation version changed fails closed without retaining facts
+ok 51 - relation version changed fails closed without retaining facts
+  ---
+  duration_ms: 10.1328
+  type: 'test'
+  ...
+# Subtest: consent version changed fails closed without retaining facts
+ok 52 - consent version changed fails closed without retaining facts
+  ---
+  duration_ms: 8.3248
+  type: 'test'
+  ...
+# Subtest: foreign snapshot member fails closed without retaining facts
+ok 53 - foreign snapshot member fails closed without retaining facts
+  ---
+  duration_ms: 18.6755
+  type: 'test'
+  ...
+# Subtest: foreign consent member fails closed without retaining facts
+ok 54 - foreign consent member fails closed without retaining facts
+  ---
+  duration_ms: 19.6502
+  type: 'test'
+  ...
+# Subtest: foreign relation workspace fails closed without retaining facts
+ok 55 - foreign relation workspace fails closed without retaining facts
+  ---
+  duration_ms: 16.0309
+  type: 'test'
+  ...
+# Subtest: foreign source member fails closed without retaining facts
+ok 56 - foreign source member fails closed without retaining facts
+  ---
+  duration_ms: 17.0181
+  type: 'test'
+  ...
+# Subtest: foreign proposal content fails closed without retaining facts
+ok 57 - foreign proposal content fails closed without retaining facts
+  ---
+  duration_ms: 9.0985
+  type: 'test'
+  ...
+# Subtest: foreign physical plan graft fails closed without retaining facts
+ok 58 - foreign physical plan graft fails closed without retaining facts
+  ---
+  duration_ms: 9.7557
+  type: 'test'
+  ...
+# Subtest: stale workspace revision fails closed without retaining facts
+ok 59 - stale workspace revision fails closed without retaining facts
+  ---
+  duration_ms: 8.1724
+  type: 'test'
+  ...
+# Subtest: stale active plan version fails closed without retaining facts
+ok 60 - stale active plan version fails closed without retaining facts
+  ---
+  duration_ms: 10.9934
+  type: 'test'
+  ...
+# Subtest: stale proposal base fails closed without retaining facts
+ok 61 - stale proposal base fails closed without retaining facts
+  ---
+  duration_ms: 8.7183
+  type: 'test'
+  ...
+# Subtest: stale approval bit fails closed without retaining facts
+ok 62 - stale approval bit fails closed without retaining facts
+  ---
+  duration_ms: 8.9921
+  type: 'test'
+  ...
+# Subtest: stale content digest fails closed without retaining facts
+ok 63 - stale content digest fails closed without retaining facts
+  ---
+  duration_ms: 10.1483
+  type: 'test'
+  ...
+# Subtest: expired source fails closed without retaining facts
+ok 64 - expired source fails closed without retaining facts
+  ---
+  duration_ms: 9.8166
+  type: 'test'
+  ...
+# Subtest: expired relation fails closed without retaining facts
+ok 65 - expired relation fails closed without retaining facts
+  ---
+  duration_ms: 9.074
+  type: 'test'
+  ...
+# Subtest: expired consent fails closed without retaining facts
+ok 66 - expired consent fails closed without retaining facts
+  ---
+  duration_ms: 9.2025
+  type: 'test'
+  ...
+# Subtest: future source fails closed without retaining facts
+ok 67 - future source fails closed without retaining facts
+  ---
+  duration_ms: 8.6398
+  type: 'test'
+  ...
+# Subtest: future relation fails closed without retaining facts
+ok 68 - future relation fails closed without retaining facts
+  ---
+  duration_ms: 13.692
+  type: 'test'
+  ...
+# Subtest: future consent fails closed without retaining facts
+ok 69 - future consent fails closed without retaining facts
+  ---
+  duration_ms: 11.6295
+  type: 'test'
+  ...
+# Subtest: missing evaluated time fails closed without retaining facts
+ok 70 - missing evaluated time fails closed without retaining facts
+  ---
+  duration_ms: 8.2839
+  type: 'test'
+  ...
+# Subtest: unknown review fails closed without retaining facts
+ok 71 - unknown review fails closed without retaining facts
+  ---
+  duration_ms: 9.155
+  type: 'test'
+  ...
+# Subtest: unknown approval fails closed without retaining facts
+ok 72 - unknown approval fails closed without retaining facts
+  ---
+  duration_ms: 10.109
+  type: 'test'
+  ...
+# Subtest: trainer approval without member fails closed without retaining facts
+ok 73 - trainer approval without member fails closed without retaining facts
+  ---
+  duration_ms: 9.9666
+  type: 'test'
+  ...
+# Subtest: Route B fails closed without retaining facts
+ok 74 - Route B fails closed without retaining facts
+  ---
+  duration_ms: 8.8
+  type: 'test'
+  ...
+# Subtest: registration12 view fails closed without retaining facts
+ok 75 - registration12 view fails closed without retaining facts
+  ---
+  duration_ms: 11.2637
+  type: 'test'
+  ...
+# Subtest: full day21 view fails closed without retaining facts
+ok 76 - full day21 view fails closed without retaining facts
+  ---
+  duration_ms: 12.2128
+  type: 'test'
+  ...
+# Subtest: two individually permitted trainer/member pairs cannot be mixed
+ok 77 - two individually permitted trainer/member pairs cannot be mixed
+  ---
+  duration_ms: 40.9855
+  type: 'test'
+  ...
+# Subtest: inclusive start, exclusive end use only injected time
+ok 78 - inclusive start, exclusive end use only injected time
+  ---
+  duration_ms: 11.6598
+  type: 'test'
+  ...
+# Subtest: null remains missing while zero load, reps and RIR remain factual zero
+ok 79 - null remains missing while zero load, reps and RIR remain factual zero
+  ---
+  duration_ms: 15.2534
+  type: 'test'
+  ...
+# Subtest: invalid numeric value undefined is never defaulted to zero
+ok 80 - invalid numeric value undefined is never defaulted to zero
+  ---
+  duration_ms: 11.6033
+  type: 'test'
+  ...
+# Subtest: invalid numeric value NaN is never defaulted to zero
+ok 81 - invalid numeric value NaN is never defaulted to zero
+  ---
+  duration_ms: 12.3211
+  type: 'test'
+  ...
+# Subtest: invalid numeric value Infinity is never defaulted to zero
+ok 82 - invalid numeric value Infinity is never defaulted to zero
+  ---
+  duration_ms: 13.2766
+  type: 'test'
+  ...
+# Subtest: invalid numeric value 0 is never defaulted to zero
+ok 83 - invalid numeric value 0 is never defaulted to zero
+  ---
+  duration_ms: 8.6404
+  type: 'test'
+  ...
+# Subtest: invalid numeric value false is never defaulted to zero
+ok 84 - invalid numeric value false is never defaulted to zero
+  ---
+  duration_ms: 10.1731
+  type: 'test'
+  ...
+# Subtest: invalid numeric value [object Object] is never defaulted to zero
+ok 85 - invalid numeric value [object Object] is never defaulted to zero
+  ---
+  duration_ms: 16.0967
+  type: 'test'
+  ...
+# Subtest: invalid numeric value -1 is never defaulted to zero
+ok 86 - invalid numeric value -1 is never defaulted to zero
+  ---
+  duration_ms: 14.4064
+  type: 'test'
+  ...
+# Subtest: private fields at every source level are excluded, including from the digest
+ok 87 - private fields at every source level are excluded, including from the digest
+  ---
+  duration_ms: 21.3548
+  type: 'test'
+  ...
+# Subtest: no free text is accepted through known proposal fields
+ok 88 - no free text is accepted through known proposal fields
+  ---
+  duration_ms: 53.2551
+  type: 'test'
+  ...
+# Subtest: read-only projection is deterministic and does not mutate or retain input references
+ok 89 - read-only projection is deterministic and does not mutate or retain input references
+  ---
+  duration_ms: 19.9424
+  type: 'test'
+  ...
+# Subtest: NL/EN/DE deterministic text shares identical facts, sources and existing stage semantics
+ok 90 - NL/EN/DE deterministic text shares identical facts, sources and existing stage semantics
+  ---
+  duration_ms: 17.4324
+  type: 'test'
+  ...
+# Subtest: existing pure Route A confirm/approve/separate apply yields new views, stale reads close
+ok 91 - existing pure Route A confirm/approve/separate apply yields new views, stale reads close
+  ---
+  duration_ms: 631.3399
+  type: 'test'
+  ...
+# Subtest: directory counts only assigned actor/trainer nonhistorical workspaces
+ok 92 - directory counts only assigned actor/trainer nonhistorical workspaces
+  ---
+  duration_ms: 3.9068
+  type: 'test'
+  ...
+# Subtest: literal case-insensitive ID search intersects stage; no implicit search of personal fields
+ok 93 - literal case-insensitive ID search intersects stage; no implicit search of personal fields
+  ---
+  duration_ms: 0.4509
+  type: 'test'
+  ...
+# Subtest: missing/malformed source never becomes trainer approval eligibility
+ok 94 - missing/malformed source never becomes trainer approval eligibility
+  ---
+  duration_ms: 0.3691
+  type: 'test'
+  ...
+# Subtest: filter state survives workspace/tab/language changes but never account or session changes
+ok 95 - filter state survives workspace/tab/language changes but never account or session changes
+  ---
+  duration_ms: 0.4514
+  type: 'test'
+  ...
+# Subtest: filter input is bounded and invalid stages cannot create controls
+ok 96 - filter input is bounded and invalid stages cannot create controls
+  ---
+  duration_ms: 0.26
+  type: 'test'
+  ...
+# Subtest: language 0: labels, empty, missing and stale states remain distinct and escaped
+ok 97 - language 0: labels, empty, missing and stale states remain distinct and escaped
+  ---
+  duration_ms: 0.6483
+  type: 'test'
+  ...
+# Subtest: language 1: labels, empty, missing and stale states remain distinct and escaped
+ok 98 - language 1: labels, empty, missing and stale states remain distinct and escaped
+  ---
+  duration_ms: 0.342
+  type: 'test'
+  ...
+# Subtest: language 2: labels, empty, missing and stale states remain distinct and escaped
+ok 99 - language 2: labels, empty, missing and stale states remain distinct and escaped
+  ---
+  duration_ms: 1.3631
+  type: 'test'
+  ...
+# Subtest: typing, stage change, clearing, language and tab return never fetch/post or approve
+ok 100 - typing, stage change, clearing, language and tab return never fetch/post or approve
+  ---
+  duration_ms: 196.3521
+  type: 'test'
+  ...
+# Subtest: HTTP 500 retains filters/previous view with explicit stale label and one GET
+ok 101 - HTTP 500 retains filters/previous view with explicit stale label and one GET
+  ---
+  duration_ms: 6.9521
+  type: 'test'
+  ...
+# Subtest: HTTP 503 retains filters/previous view with explicit stale label and one GET
+ok 102 - HTTP 503 retains filters/previous view with explicit stale label and one GET
+  ---
+  duration_ms: 4.0779
+  type: 'test'
+  ...
+# Subtest: explicit refresh success retains search and uses newly returned stage counts
+ok 103 - explicit refresh success retains search and uses newly returned stage counts
+  ---
+  duration_ms: 6.1369
+  type: 'test'
+  ...
+# Subtest: HTTP 401 clears account UI instead of retaining a stale private directory
+ok 104 - HTTP 401 clears account UI instead of retaining a stale private directory
+  ---
+  duration_ms: 4.5723
+  type: 'test'
+  ...
+# Subtest: HTTP 403 clears account UI instead of retaining a stale private directory
+ok 105 - HTTP 403 clears account UI instead of retaining a stale private directory
+  ---
+  duration_ms: 3.9511
+  type: 'test'
+  ...
+# Subtest: late refresh success after session lock/new account cannot overwrite B
+ok 106 - late refresh success after session lock/new account cannot overwrite B
+  ---
+  duration_ms: 5.3349
+  type: 'test'
+  ...
+# Subtest: late refresh 401 after session lock/new account cannot overwrite B
+ok 107 - late refresh 401 after session lock/new account cannot overwrite B
+  ---
+  duration_ms: 4.3479
+  type: 'test'
+  ...
+# Subtest: late refresh 503 after session lock/new account cannot overwrite B
+ok 108 - late refresh 503 after session lock/new account cannot overwrite B
+  ---
+  duration_ms: 4.2456
+  type: 'test'
+  ...
+# Subtest: late refresh network after session lock/new account cannot overwrite B
+ok 109 - late refresh network after session lock/new account cannot overwrite B
+  ---
+  duration_ms: 4.4446
+  type: 'test'
+  ...
+# Subtest: read-only refresh is deferred during Auth or another action
+ok 110 - read-only refresh is deferred during Auth or another action
+  ---
+  duration_ms: 3.5361
+  type: 'test'
+  ...
+# Subtest: directory retains native pointer behavior; capture workaround is outside production
+ok 111 - directory retains native pointer behavior; capture workaround is outside production
+  ---
+  duration_ms: 0.6959
+  type: 'test'
+  ...
+# Subtest: capture restores actual viewport then original scroll and waits for four matching frames
+ok 112 - capture restores actual viewport then original scroll and waits for four matching frames
+  ---
+  duration_ms: 17.1436
+  type: 'test'
+  ...
+# Subtest: unstable capture geometry is bounded and fails rather than clicking through it
+ok 113 - unstable capture geometry is bounded and fails rather than clicking through it
+  ---
+  duration_ms: 4.0834
+  type: 'test'
+  ...
+# Subtest: capture failure still restores state; double failure preserves original Error identity
+ok 114 - capture failure still restores state; double failure preserves original Error identity
+  ---
+  duration_ms: 3.495
+  type: 'test'
+  ...
+# Subtest: fixture is explicitly read-only, real local accounts/DB absent, all app scripts inventoried
+not ok 115 - fixture is explicitly read-only, real local accounts/DB absent, all app scripts inventoried
+  ---
+  duration_ms: 98.1671
+  type: 'test'
+  location: 'C:\\Users\\Fitme\\.codex\\visualizations\\2026\\09\\04\\01a06c9a-4691-7720-b276-562e17d82ef7\\closure-20261129\\product\\_offline\\phase6e_server_v1\\trainer_directory.test.cjs:117:1'
+  failureType: 'testCodeFailure'
+  error: 'training-coach-catalog.js'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (C:\Users\Fitme\.codex\visualizations\2026\09\04\01a06c9a-4691-7720-b276-562e17d82ef7\closure-20261129\product\_offline\phase6e_server_v1\trainer_directory.test.cjs:121:135)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1382:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+    Test.postRun (node:internal/test_runner/test:1522:19)
+    Test.run (node:internal/test_runner/test:1447:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: only preview HTML hides the database claim and supplies a localized no-saving banner
+ok 116 - only preview HTML hides the database claim and supplies a localized no-saving banner
+  ---
+  duration_ms: 1.7658
+  type: 'test'
+  ...
+# Subtest: browser preparation covers six combinations and explicit zoom without auto-start
+ok 117 - browser preparation covers six combinations and explicit zoom without auto-start
+  ---
+  duration_ms: 1.3928
+  type: 'test'
+  ...
+1..117
+# tests 117
+# suites 0
+# pass 116
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5649.9427

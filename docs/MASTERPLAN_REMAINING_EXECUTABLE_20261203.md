@@ -1,3 +1,6 @@
+<!-- parallel-followup-20261208 -->
+> Nieuwe parallelle voorbereiding: [vier afgebakende lokale modules](PARALLEL_MASTERPLAN_WORK_20261208.md) voor access, gegevensbeheer, voeding en trainerdetails. Getest, nog niet in de app/server gemount. Beloningsvoorbeelden zijn voorstellen; geen extra PG/Auth-poging, main-merge of Pages-release.
+
 <!-- four-role-execution-20261203 -->
 > Actuele uitvoeringsgrens: [vierrollenproef 47179389002](SELECTED_FOUR_ROLE_PROBE_RESULT_20261203.md) is INCOMPLETE bij intent-readback, vóór PG/Auth. Eén poging verbruikt, workflow uitgeschakeld; originele intent privé teruggelezen. Nieuwe offline foutfase-adapter: 9 tests PASS, nog niet geïnstalleerd. READY=false; geen nieuwe app-/servervrijgave.
 
