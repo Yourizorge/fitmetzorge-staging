@@ -1478,5 +1478,22 @@
     "run": "nutrition-followup-20261208-r4",
     "ui_sha256": "57aee7f258683eb25692fca54298a8de0823f9c0d5fc245974ac7dcd8bf2e8fb",
     "READY": false
+  },
+  "registration12_consumer_20261208": {
+    "status": "OFFLINE_UNMOUNTED_DI_ONLY",
+    "profile": "registration12-B-v1",
+    "tests": 29,
+    "report": "docs/REGISTRATION12_CONSUMER_WIRING_20261208.md",
+    "receipt": "docs/REGISTRATION12_CONSUMER_RECEIPT_20261208.json",
+    "actual_PG_Auth_or_HTTP": false,
+    "mounting_allowed": false,
+    "fixture_provisioning_allowed": false,
+    "remaining": [
+      "unconditional_parent_cleanup_guard_before_fixture_provisioning",
+      "live_LocalAuth_loopback_binding",
+      "original_Auth_protected_terminal_IO_WAL_providers",
+      "complete_profile_budget_and_separate_execution_authorization"
+    ],
+    "READY": false
   }
 }

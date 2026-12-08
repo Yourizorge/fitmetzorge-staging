@@ -1,0 +1,42 @@
+{
+  "status": "OFFLINE_DI_ONLY",
+  "READY": false,
+  "admission": false,
+  "source_base": "a7cd1915c3063c653e0807d1d938225b34516134",
+  "sources": {
+    "_offline/phase6e_server_v1/registration12_consumer_v1/consumer.py": "7a987acb2e87736f48fd414bb7468ae38d7a6886ca863142193e1d6aaa7604b5",
+    "_offline/phase6e_server_v1/registration12_consumer_v1/test_consumer.py": "88bcacc0008ce3bfe5b48bd9e109f1be38743ffd82e03b5e0e83717976af0a38"
+  },
+  "command": [
+    "C:\\Users\\Fitme\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "_offline/phase6e_server_v1/registration12_consumer_v1",
+    "-p",
+    "test_consumer.py",
+    "-v"
+  ],
+  "exit": 0,
+  "tests": 29,
+  "pass": 29,
+  "source_before_after_equal": true,
+  "artifacts": {
+    "supabase/.temp/registration12-consumer-verification-20261208/sources-before.json": "ade25a7201108e996189fefeaee69ad20f574b94b69555b9a07db58bd0a3f39e",
+    "supabase/.temp/registration12-consumer-verification-20261208/stderr.txt": "e4ec0c544a8b7a3b3f9ca366079097ff10c1294411cfa76d58acfade04707f9a",
+    "supabase/.temp/registration12-consumer-verification-20261208/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "imports": "consumer and Python stdlib only; socket/subprocess operations blocked by tests",
+  "new_real_PG_Auth_or_HTTP": false,
+  "mounting_allowed": false,
+  "fixture_provisioning_allowed": false,
+  "remaining": [
+    "unconditional parent cleanup guard including pre-context failure",
+    "exact live LocalAuth loopback route",
+    "original protected/Auth/terminal/IO-WAL providers",
+    "complete budget and separate execution authorization"
+  ],
+  "report": "docs/REGISTRATION12_CONSUMER_WIRING_20261208.md"
+}

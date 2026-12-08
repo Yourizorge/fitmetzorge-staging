@@ -1,3 +1,6 @@
+<!-- current-continuation-20261208 -->
+> Gecombineerd eindcheckpoint: [uitgevoerde vierrollenproef, voedingsvoorkeuren en afgebakende registratievoorbereiding](STAGING_CONTINUATION_RESULT_20261208.md). De beperkte Auth-proef is OBSERVATIONS_ONLY en verbruikt. Appbediening lokaal/synthetisch getest; actuele backendintegratie en telefoonvrijgave blijven geblokkeerd. Geen main-/Pages-release.
+
 <!-- product-nutrition-status-20261208 -->
 > Actuele lokale afwerking: [statuscorrectie en brongebonden eindcontrole](PRODUCT_NUTRITION_STATUS_FOLLOWUP_20261208.md). R4: 1221 unitchecks, 552 voorkeuren- en 504 compositiechecks afzonderlijk PASS; daarna 21 gerichte checks voor uitsluitend drie vereenvoudigde vertalingen. R3 blijft incomplete. Geen actuele app-PG/Auth-toelating, main-/Pages-release of telefoonvrijgave.
 
