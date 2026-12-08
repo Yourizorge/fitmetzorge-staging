@@ -1,3 +1,6 @@
+<!-- reward-owner-acceptance-20261208 -->
+> Nieuwste ownerbesluit: [elf badges, dagelijkse openingsstreak en trofeeënkast](PRODUCT_REWARDS_INTEGRATION_20261208.md) zijn nu synthetisch uitgewerkt in dezelfde kandidaat. Eerdere badges-vraagstatus hieronder is historisch. Procesgeheugen en gesimuleerde login; echte serverintegratie blijft open.
+
 <!-- parallel-ui-integration-20261208 -->
 > Actuele lokale aansluiting: [dezelfde appkandidaat met voedingskeuze, trainerdetails, accountmetadata en bevestigde pop-ups](PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md). Opt-in synthetische HTTP/Auth/geheugenflow; geen nieuwe echte PG/Auth-toelating, main-merge of Pages-release. Geen blijvende badges of volledige export/deletion afgeleid.
 
@@ -258,3 +261,14 @@ geen bron-/testwijzigingen, tests, browser, PG/Auth, CI of hosted uitvoering.
 ## Definitieve lokale sluiting P1–P4
 
 Main heeft de vier gebruikershandelingen geïntegreerd en gecontroleerd. De definitieve, bronstabiele browseruitkomsten zijn P1 395, P2 984, P3 745 en P4 210; niet optellen. De bronbewaker is met 63 controles groen; de actuele contractselectie met 293 en UI-selectie met 1.103. Zie het gezamenlijke [uitvoeringsrapport](PRODUCT_MASTERPLAN_EXECUTION_20261203.md) voor oorspronkelijke receipts, correcties en de externe uitvoeringsgrens. P1–P4 zijn nu lokale afbouwresultaten, niet meer open renderer-/UI-taken; actuele echte backendintegratie blijft pending.
+
+## Rewardbesluit en aansluiting — 8 december 2026
+
+De owner heeft daarna de eerste elf badges, correctiehistorie, dagelijkse
+openingsreeks en trofeeënkast geaccepteerd voor synthetische bouw. De concrete
+regels zijn dus geen ontbrekend besluit meer. Zie
+[de geïntegreerde rewarduitwerking](PRODUCT_REWARDS_INTEGRATION_20261208.md).
+Workoutafronding en nieuwe check-inregistratie gebruiken de bestaande kandidaat;
+maaltijd- en schema-aanmaakbronnen zijn nog niet aangesloten. Package21 blijft uit.
+De kast en popup maken geen authentieke of duurzame backend van de fixture.
+De bestaande PG/Auth-/servergrens en overige inhoudelijke besluiten blijven open.

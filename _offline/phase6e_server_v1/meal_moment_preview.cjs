@@ -111,6 +111,7 @@ function createServer(profile='meal',options={}){
  const extensions=options.extensions?require('./product_extensions.cjs'):null;
  const served=new Map(assets);if(extensions)for(const name of extensions.ASSETS)served.set('/'+name,path.join(__dirname,name));
  const model=createModel(profile);
+ const rewards=extensions?require('./product_rewards.cjs').create(model):null;
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(JSON.stringify(value));};
   try{
@@ -128,12 +129,14 @@ function createServer(profile='meal',options={}){
    const account=/(?:^|; )meal_fixture=([a-z0-9]+)(?:;|$)/.exec(req.headers.cookie||'')?.[1];
    if(req.url==='/api/extensions'&&extensions){
     if(req.method!=='POST'||!model.accounts.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
-    return reply(200,extensions.read(model,account,body));
+    return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(account,body):extensions.read(model,account,body));
    }
    if(req.url==='/api/today')return req.method!=='GET'?reply(405,{code:'fixture_method'}):model.accounts.includes(account)?reply(200,{csrf:'synthetic-meal-csrf',views:model.views(account)}):reply(401,{code:'login_required'});
    if(req.url==='/api/action'){
     if(req.method!=='POST'||!model.accounts.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
-    return reply(200,model.execute(account,body));
+    const before=rewards?model.views(account).find(v=>v.workspace===body?.workspace):null;
+    const result=model.execute(account,body);if(rewards)rewards.after(account,before,body,result);
+    return reply(200,result);
    }
    if(req.method!=='GET')return reply(405,{code:'fixture_method'});
    const file=served.get(req.url);if(!file)return reply(404,{code:'route'});let raw=fs.readFileSync(file);

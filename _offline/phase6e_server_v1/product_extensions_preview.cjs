@@ -1,5 +1,5 @@
 'use strict';
-// The same candidate UI/domain, opt-in read-only modules and feedback. Memory only.
+// The same candidate UI/domain, opt-in modules and reward sidecar. Memory only.
 const {createServer}=require('./meal_moment_preview.cjs');
 if(require.main===module){
  const match=process.argv.length===3&&/^--port=(\d+)$/.exec(process.argv[2]),port=match?Number(match[1]):NaN;

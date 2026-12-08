@@ -2,6 +2,15 @@
 
 ## Actuele ownerupdate
 
+Later diezelfde dag zijn de concrete eerste telregels en correctiehistorie
+expliciet geaccepteerd, met dagelijkse app-openingstreak en trofeeënkast als
+aanvulling. Het antwoord is verwerkt in `PRODUCT_REWARD_RULES_20261208.md` en
+`PRODUCT_REWARDS_INTEGRATION_20261208.md`. De onderstaande eerdere vraagstatus
+is historisch en vraagt niet opnieuw om hetzelfde akkoord. Andere badges uit
+de brede voorbeeldenlijst zijn hiermee niet automatisch goedgekeurd.
+
+## Eerder checkpoint vóór het antwoord
+
 De owner heeft op 8 december de brede beloningsrichting geaccepteerd en expliciet
 gevraagd om meldingen die in beeld verschijnen. De lokale popupkoppeling staat in
 [de geïntegreerde appkandidaat](PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md).

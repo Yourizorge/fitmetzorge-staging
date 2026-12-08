@@ -1183,6 +1183,8 @@
     "next_execution_authorized": false
   },
   "parallel_work_20261208": {
+    "historical_checkpoint": true,
+    "superseded_by": ["parallel_ui_20261208", "reward_owner_acceptance_20261208"],
     "status": "LOCAL_MODULES_TESTED_NOT_MOUNTED",
     "source_base": "66d61210371ec74205d3aaafc9e286f8f55dc46b",
     "workers": 4,
@@ -1209,7 +1211,32 @@
       "trainer_including_regressions": 118
     }
   },
+  "reward_owner_acceptance_20261208": {
+    "scope": "OFFLINE_SYNTHETIC_PRODUCT_RULES_ONLY",
+    "rules": {"meals":[1,10,50],"own_workouts":[1,5],"workouts":[1,10,25],"checkins":[1,7,30]},
+    "edits_and_replay_count_extra": false,
+    "earned_history_retained_after_source_change": true,
+    "daily_opening_streak": "Once per explicit-zone calendar day; no backfill; best and history retained",
+    "trophy_cabinet": true,
+    "subscription_effects": false,
+    "report": "docs/PRODUCT_REWARDS_INTEGRATION_20261208.md",
+    "implementation_status": "LOCAL_SYNTHETIC_PASS_BACKEND_PENDING",
+    "evidence": "docs/PRODUCT_REWARDS_TEST_RECEIPT_20261208.json",
+    "unit_tests": 708,
+    "browser_checks": 504,
+    "browser_combinations": 12,
+    "synthetic_source_hooks": ["finish12", "recovery"],
+    "unconnected_source_hooks": ["meals", "own_workouts"],
+    "storage": "PROCESS_MEMORY_ONLY",
+    "real_Auth_revocation": false,
+    "implementation_owner_accepted": false,
+    "public_runtime_changed": false,
+    "hosted": false,
+    "READY": false
+  },
   "parallel_ui_20261208": {
+    "historical_checkpoint": "d3b58bc6d56ec299cc1e526c1ec2b194ff0eb2a6",
+    "reward_scope_superseded_by": "reward_owner_acceptance_20261208",
     "status": "LOCAL_SYNTHETIC_APP_INTEGRATED",
     "source_base": "c08fe0ae84296c83969d6aa6cdddfe4702fcd47f",
     "workers": 5,

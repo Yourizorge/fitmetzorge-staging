@@ -5,6 +5,7 @@ class Element {
   constructor(document,tag){this.ownerDocument=document;this.tagName=tag;this.children=[];this.attributes={};this.listeners={};this.hidden=false;this._text='';}
   appendChild(node){node.parent=this;this.children.push(node);return node;}
   setAttribute(name,value){this.attributes[name]=String(value);}
+  removeAttribute(name){delete this.attributes[name];}
   getAttribute(name){return this.attributes[name]??null;}
   set textContent(value){this._text=String(value);}
   get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}
@@ -117,4 +118,43 @@ for(const [language,title,label]of [['nl','Goed gedaan','Actie bevestigd'],['en'
   f.popup.notify(receipt());a.equal(f.title.textContent,title);a.equal(f.icon.textContent,'✓');a.equal(f.icon.getAttribute('role'),'img');a.equal(f.icon.getAttribute('aria-label'),label);
   a.equal(f.live.textContent,title+'. '+f.message.textContent);
   f.quietButton.click();a.equal(f.card.hidden,true);a.equal(f.live.textContent,'');
+});
+const badgeReceipt=(patch={})=>{const {action,...rest}=receipt();return {...rest,badgeId:'workouts:1',...patch};};
+test('badge display IDs exactly match all eleven accepted ledger positions',()=>{
+  const ledger=require('./rewards_ledger.cjs');a.deepEqual(API.BADGES,ledger.view(ledger.initial({actor:'synthetic-member',zone:null}),Date.UTC(2026,11,8)).badges.map(b=>b.id));a.equal(API.BADGES.length,11);
+});
+for(const [language,heading,example]of [['nl','Nieuwe badge!','1 afgeronde training'],['en','New badge!','1 completed workout'],['de','Neues Abzeichen!','1 abgeschlossenes Training']])test(language+' fixed badge titles, accessible announcement and stable selectors',()=>{
+  const f=fixture();f.popup.setContext(context({language}));
+  for(const [i,badgeId]of API.BADGES.entries()){
+    a.equal(f.popup.notifyBadge(badgeReceipt({badgeId,receiptId:'b'+i,requestId:'q'+i})).status,'shown');
+    a.equal(f.title.textContent,heading);a.equal(f.card.getAttribute('data-reward-kind'),'badge');a.equal(f.card.getAttribute('data-reward-badge'),badgeId);
+    a.equal(f.live.textContent,heading+' '+f.message.textContent);a.ok(f.message.textContent.startsWith(badgeId.split(':')[1]+' '));
+    if(badgeId==='workouts:1')a.equal(f.message.textContent,example);
+  }
+});
+test('badge rejects arbitrary IDs/labels, mixed action schema and unconfirmed or foreign evidence',()=>{
+  const f=ready();
+  for(const patch of [{badgeId:'workouts:2'},{badgeId:'streak:7'},{badgeId:'meals:100'},{badgeId:null},{badgeId:'<b>award</b>'},{action:'applied'},{label:'EXTRA'},{outcome:'unknown'},{readback:'failed'},{actor:'foreign'},{workspace:'foreign'},{session:'foreign'},{epoch:1},{source:'b'.repeat(64)},{version:2}]){
+    a.equal(f.popup.notifyBadge(badgeReceipt(patch)).status,'rejected');a.equal(f.card.hidden,true);a.equal(f.live.textContent,'');
+  }
+});
+test('badge and action share dedupe: only one notification per original request',()=>{
+  const f=ready();a.equal(f.popup.notifyBadge(badgeReceipt()).status,'shown');a.equal(f.popup.notifyBadge(badgeReceipt()).status,'duplicate');
+  a.equal(f.popup.notify(receipt()).reason,'receipt_conflict');a.equal(f.popup.notifyBadge(badgeReceipt({badgeId:'checkins:1'})).reason,'receipt_conflict');
+  const g=ready();g.popup.notify(receipt());a.equal(g.popup.notifyBadge(badgeReceipt()).reason,'receipt_conflict');
+});
+test('badge selectors clear on normal action, dismiss, quiet and context loss',()=>{
+  const f=ready();f.popup.notifyBadge(badgeReceipt());f.popup.notify(receipt({receiptId:'normal',requestId:'normal'}));
+  a.equal(f.card.getAttribute('data-reward-kind'),null);a.equal(f.card.getAttribute('data-reward-badge'),null);
+  for(const [i,clear]of [()=>f.popup.dismiss(),()=>f.popup.setQuiet(true),()=>f.popup.clear()].entries()){
+    f.popup.setContext(context());f.popup.setQuiet(false);f.popup.notifyBadge(badgeReceipt({receiptId:'b'+i,requestId:'b'+i}));clear();
+    a.equal(f.card.getAttribute('data-reward-kind'),null);a.equal(f.card.getAttribute('data-reward-badge'),null);a.equal(f.card.hidden,true);
+  }
+});
+test('quiet consumes badge receipt without delayed award popup; language change keeps fixed badge identity',()=>{
+  const f=ready();f.popup.setQuiet(true);a.equal(f.popup.notifyBadge(badgeReceipt()).status,'suppressed');f.popup.setQuiet(false);
+  a.equal(f.popup.notifyBadge(badgeReceipt()).status,'duplicate');a.equal(f.card.hidden,true);
+  f.popup.notifyBadge(badgeReceipt({receiptId:'new',requestId:'new'}));f.popup.setContext(context({language:'de'}));
+  a.equal(f.title.textContent,'Neues Abzeichen!');a.equal(f.card.getAttribute('data-reward-badge'),'workouts:1');
+  a.equal(f.document.activeElement.name,'existing-input');
 });

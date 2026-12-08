@@ -1,13 +1,14 @@
 'use strict';
 // Opt-in composition for the existing loopback candidate only. No global app
-// publication, provider, entitlement, badge ledger or authoritative browser role.
+// publication, provider, entitlement or authoritative browser role. Reward state
+// is held only by the optional process-memory fixture, never by browser claims.
 (()=>{
- const controllers=[];let generation=0;
+ const controllers=[],opened=new Map();let generation=0;
  const rewards=FMZRewardFeedback.create({document});
  const languageCode=()=>['nl','en','de'][language]||'nl';
  const context=()=>current?{actor:current.actor,workspace:current.workspace,session:'ui-'+uiSessionEpoch(),version:current.version}:null;
  const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
- function clear(){generation++;controllers.splice(0).forEach(c=>c.destroy());rewards.clear();}
+ function clear(){generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
  async function request(view,epoch,operation,input={}){
   if(!same(view,epoch))throw Error('changed');
   const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
@@ -32,7 +33,20 @@
   rewards.dismiss();
   const view=current,epoch=uiSessionEpoch();
   if(!view||$('#app').hidden){rewards.clear();return;}
+  const openKey=view.actor+':'+epoch;
+  let opening=opened.get(openKey)||Promise.resolve();
+  if(view.role==='member'&&view.state?.consent===true&&!opened.has(openKey)){
+   // Explicit synthetic app-open observation. The server clock, not a browser
+   // date or fabricated day, decides the calendar day and prevents duplicates.
+   opening=request(view,epoch,'rewards_open',{requestId:crypto.randomUUID()}).catch(()=>{});opened.set(openKey,opening);
+  }
   void rewardContext(view,epoch).then(c=>{if(id===generation)rewards.setContext(c);}).catch(()=>{if(id===generation)rewards.clear();});
+  if(view.role==='member'&&['today','account'].includes(tab)){
+   const host=mountHost('reward-cabinet-host');if(tab==='today')$('#content').prepend(host);
+   controllers.push(FMZRewardCabinetUI.create({document,host,context,language:()=>language,
+    read:async()=>{await opening;return request(view,epoch,'rewards_read');},
+    configure:zone=>request(view,epoch,'rewards_zone',{zone,requestId:crypto.randomUUID()})}));
+  }
   if(tab==='account'&&view.role==='member'){
    controllers.push(FMZAccountToolsUI.create({document,host:mountHost('account-tools-host'),context,language:()=>language,
     readAccess:()=>request(view,epoch,'access'),previewExport:selection=>request(view,epoch,'export_preview',{selection})}));
@@ -81,10 +95,16 @@
   // Generic action success is insufficient for workout closure. Reuse its exact
   // independent snapshot/registration readback, not a congratulatory shortcut.
   if(finishBinding&&!await FMZPanels.finishConfirmed(finishBinding,after,epoch))return outcome;
+  let badge=null;
+  if(['recovery','finish12'].includes(action))try{
+   const receipt=await request(after,epoch,'rewards_receipt',{requestId:payload.request_id});
+   if(receipt.synthetic_only===true&&receipt.actor===after.actor&&receipt.workspace===after.workspace&&receipt.version===after.version&&receipt.requestId===payload.request_id&&Array.isArray(receipt.badgeIds)&&receipt.badgeIds.length===1)badge=receipt.badgeIds[0];
+  }catch{ /* The ordinary matched-action feedback does not depend on badges. */ }
   const ctx=await rewardContext(after,epoch);if(!ctx)return outcome;
   rewards.setContext(ctx);
   const {language:unused,...binding}=ctx;
-  rewards.notify({...binding,receiptId:payload.request_id,requestId:payload.request_id,action:kind,outcome:'confirmed',readback:'matched'});
+  const receipt={...binding,receiptId:payload.request_id,requestId:payload.request_id,outcome:'confirmed',readback:'matched'};
+  if(badge)rewards.notifyBadge({...receipt,badgeId:badge});else rewards.notify({...receipt,action:kind});
   }catch{rewards.clear();} // Optional feedback must never replace a committed result.
   return outcome;
  };

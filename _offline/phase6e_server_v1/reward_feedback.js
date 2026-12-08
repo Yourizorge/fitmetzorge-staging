@@ -11,6 +11,14 @@
     de:{label:'Aktion bestätigt',dismiss:'Schließen',quiet:'Meldungen für diese Sitzung ausblenden',workout_finished:'Training abgeschlossen.',own_workout_saved:'Eigenes Training gespeichert.',meal_logged:'Mahlzeit erfasst.',recipe_saved:'Rezept gespeichert.',checkin_saved:'Check-in gespeichert.',applied:'Plan angewendet.'}
   };
   const HEADINGS=Object.freeze({nl:'Goed gedaan',en:'Well done',de:'Gut gemacht'});
+  const BADGE_HEADINGS=Object.freeze({nl:'Nieuwe badge!',en:'New badge!',de:'Neues Abzeichen!'});
+  const BADGES=Object.freeze(['meals:1','meals:10','meals:50','own_workouts:1','own_workouts:5','workouts:1','workouts:10','workouts:25','checkins:1','checkins:7','checkins:30']);
+  const BADGE_WORDS={
+    nl:{meals:['maaltijdregistratie','maaltijdregistraties'],own_workouts:['eigen trainingsschema','eigen trainingsschema’s'],workouts:['afgeronde training','afgeronde trainingen'],checkins:['check-inregistratie','check-inregistraties']},
+    en:{meals:['meal registration','meal registrations'],own_workouts:['own workout plan','own workout plans'],workouts:['completed workout','completed workouts'],checkins:['check-in registration','check-in registrations']},
+    de:{meals:['Mahlzeitenregistrierung','Mahlzeitenregistrierungen'],own_workouts:['eigenes Trainingsschema','eigene Trainingsschemata'],workouts:['abgeschlossenes Training','abgeschlossene Trainings'],checkins:['Check-in-Registrierung','Check-in-Registrierungen']}
+  };
+  function badgeTitle(badgeId,language){const [category,count]=badgeId.split(':');return count+' '+BADGE_WORDS[language][category][count==='1'?0:1];}
   const ACTIONS=Object.freeze(['workout_finished','own_workout_saved','meal_logged','recipe_saved','checkin_saved','applied']);
   const BINDING=['actor','workspace','session','epoch','source','version'];
   const exact=(v,names)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&
@@ -41,15 +49,23 @@
     dismissButton.setAttribute('data-reward-dismiss','');quietButton.setAttribute('data-reward-quiet','');
     controls.appendChild(dismissButton);controls.appendChild(quietButton);
     card.appendChild(heading);card.appendChild(message);card.appendChild(controls);region.appendChild(live);region.appendChild(card);host.appendChild(region);
-    let context=null,quiet=false,destroyed=false,currentAction=null;
+    let context=null,quiet=false,destroyed=false,currentContent=null;
     // Bounded instance-lifetime memory. No eviction that could permit a replay.
     const receipts=new Map(),requests=new Map(),CAPACITY=1024;
-    function dismiss(){card.hidden=true;message.textContent='';live.textContent='';currentAction=null;}
+    function clearBadgeAttributes(){card.removeAttribute('data-reward-kind');card.removeAttribute('data-reward-badge');}
+    function dismiss(){card.hidden=true;message.textContent='';live.textContent='';currentContent=null;clearBadgeAttributes();}
     function render(){
       const copy=COPY[context.language];region.lang=context.language;region.setAttribute('aria-label',copy.label);
       dismissButton.textContent=copy.dismiss;quietButton.textContent=copy.quiet;
-      title.textContent=HEADINGS[context.language];icon.setAttribute('aria-label',copy.label);
-      if(currentAction){card.hidden=false;message.textContent=copy[currentAction];live.textContent=HEADINGS[context.language]+'. '+copy[currentAction];}
+      const badge=currentContent?.kind==='badge';
+      title.textContent=(badge?BADGE_HEADINGS:HEADINGS)[context.language];icon.setAttribute('aria-label',copy.label);
+      if(currentContent){
+        card.hidden=false;
+        if(badge){card.setAttribute('data-reward-kind','badge');card.setAttribute('data-reward-badge',currentContent.id);}
+        else clearBadgeAttributes();
+        message.textContent=badge?badgeTitle(currentContent.id,context.language):copy[currentContent.id];
+        live.textContent=title.textContent+(badge?' ':'. ')+message.textContent;
+      }
     }
     function setContext(value){
       if(destroyed)return answer('rejected','destroyed');
@@ -60,21 +76,23 @@
       if(!context||!BINDING.every(k=>context[k]===value[k]))dismiss();
       context=Object.freeze({...value});render();return answer('ready','context_set');
     }
-    function notify(receipt){
+    function receive(receipt,kind){
       if(destroyed||!context)return answer('rejected',destroyed?'destroyed':'context_unavailable');
-      if(!exact(receipt,[...BINDING,'receiptId','requestId','action','outcome','readback'])||
-        !validBinding(receipt)||!id(receipt.receiptId)||!id(receipt.requestId)||!ACTIONS.includes(receipt.action))return answer('rejected','receipt_invalid');
+      const field=kind==='badge'?'badgeId':'action',allowed=kind==='badge'?BADGES:ACTIONS;
+      if(!exact(receipt,[...BINDING,'receiptId','requestId',field,'outcome','readback'])||
+        !validBinding(receipt)||!id(receipt.receiptId)||!id(receipt.requestId)||!allowed.includes(receipt[field]))return answer('rejected','receipt_invalid');
       if(receipt.outcome!=='confirmed'||receipt.readback!=='matched')return answer('rejected','confirmation_missing');
       if(!BINDING.every(k=>context[k]===receipt[k]))return answer('rejected','context_mismatch');
       const scope=identity(context),rk=JSON.stringify([scope,receipt.receiptId]),qk=JSON.stringify([scope,receipt.requestId]);
-      const encoded=JSON.stringify([...BINDING,'receiptId','requestId','action','outcome','readback'].map(k=>receipt[k]));
+      const encoded=JSON.stringify([kind,...[...BINDING,'receiptId','requestId',field,'outcome','readback'].map(k=>receipt[k])]);
       if(receipts.has(rk)||requests.has(qk))return receipts.get(rk)===encoded&&requests.get(qk)===encoded?
         answer('duplicate','already_observed'):answer('rejected','receipt_conflict');
       if(receipts.size>=CAPACITY)return answer('rejected','dedupe_capacity');
       receipts.set(rk,encoded);requests.set(qk,encoded);
       if(quiet)return answer('suppressed','session_quiet');
-      currentAction=receipt.action;render();return answer('shown','confirmed_action');
+      currentContent={kind,id:receipt[field]};render();return answer('shown',kind==='badge'?'confirmed_badge':'confirmed_action');
     }
+    const notify=receipt=>receive(receipt,'action'),notifyBadge=receipt=>receive(receipt,'badge');
     function setQuiet(value){
       if(destroyed||!context||typeof value!=='boolean')return answer('rejected','quiet_invalid');
       quiet=value;if(quiet)dismiss();return answer('ready',quiet?'session_quiet':'session_feedback');
@@ -87,7 +105,7 @@
       dismissButton.removeEventListener('click',onDismiss);quietButton.removeEventListener('click',onQuiet);
       receipts.clear();requests.clear();region.remove();
     }
-    return Object.freeze({setContext,notify,dismiss,clear,destroy,setQuiet});
+    return Object.freeze({setContext,notify,notifyBadge,dismiss,clear,destroy,setQuiet});
   }
-  return Object.freeze({create,ACTIONS});
+  return Object.freeze({create,ACTIONS,BADGES});
 });

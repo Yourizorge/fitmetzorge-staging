@@ -63,3 +63,34 @@ test('real loopback fixture handler denies anonymous, wrong origin, wrong CSRF a
   for(const path of ['/_offline/phase6e11/','/product_extensions.cjs','/.env','/../.git/config','/api/extensions?x=1'])assert.equal((await fetch(origin+path)).status,404,path);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
+
+test('reward fixture HTTP requires member session and exact source; logout/login preserves this process only',async()=>{
+ const server=M.createServer('cohesion',{extensions:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const origin='http://127.0.0.1:'+server.address().port;
+ try{
+  const post=(path,data,headers={})=>fetch(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
+  const login=async name=>{const r=await post('/api/login',{email:name+'@example.invalid',password:'fixture-only'});return r.headers.get('set-cookie').split(';')[0];};
+  let cookie=await login('member');
+  const read=async()=>await(await fetch(origin+'/api/today',{headers:{cookie}})).json();
+  let state=await read(),v=state.views.find(x=>x.capabilities.journey12);
+  const reward=(operation,input={})=>post('/api/extensions',{workspace:v.workspace,version:v.version,operation,input},{cookie,'X-CSRF':state.csrf});
+  const open=await reward('rewards_zone',{zone:'Europe/Amsterdam',requestId:'http-open'});assert.equal(open.status,200);assert.equal((await open.json()).streak.current,1);
+  const requestId=require('node:crypto').randomUUID(),body={workspace:v.workspace,version:v.version,request_id:requestId,request:{action:'finish12',data:{}}};
+  const ack=await post('/api/action',body,{cookie,'X-CSRF':state.csrf});assert.equal(ack.status,200);
+  state=await read();v=state.views.find(x=>x.capabilities.journey12);
+  let ledger=await(await reward('rewards_read')).json();assert.equal(ledger.counts.workouts,1);
+  assert.equal(ledger.storage,'process_memory');assert.equal(ledger.availability.meals,false);
+  assert.deepEqual((await(await reward('rewards_receipt',{requestId})).json()).badgeIds,['workouts:1']);
+  const retry=await post('/api/action',body,{cookie,'X-CSRF':state.csrf});assert.equal(retry.status,200);assert.equal((await retry.json()).idempotent,true);
+  const logout=await post('/api/logout',{}, {cookie,'X-CSRF':state.csrf});
+  assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
+  cookie=''; // The fixture only clears the browser cookie; it is not Auth revocation.
+  assert.equal((await reward('rewards_read')).status,403);
+  cookie=await login('member');state=await read();v=state.views.find(x=>x.capabilities.journey12);
+  ledger=await(await reward('rewards_read')).json();assert.equal(ledger.counts.workouts,1);assert.equal(ledger.streak.current,1);
+  cookie=await login('member2');state=await read();v=state.views.find(x=>x.capabilities.journey12);
+  assert.equal((await(await reward('rewards_read')).json()).counts.workouts,0);
+  assert.equal((await reward('rewards_zone',{zone:'UTC',requestId:'forged',now:1})).status,409);
+  cookie=await login('trainer');state=await read();v=state.views[0];assert.equal((await reward('rewards_read')).status,409);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});

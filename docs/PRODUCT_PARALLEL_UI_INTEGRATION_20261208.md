@@ -1,5 +1,10 @@
 # Parallelle appintegratie en zichtbare beloningsfeedback — 8 december 2026
 
+Historisch checkpoint `d3b58bc`: onderstaande badgevraag was toen nog open.
+De owner heeft daarna de concrete regels, dagelijkse openingsstreak en
+trofeeënkast geaccepteerd. Zie `PRODUCT_REWARDS_INTEGRATION_20261208.md` voor
+de huidige uitwerking en het afzonderlijke, nieuwe verificatiebewijs.
+
 Status: **LOCAL SYNTHETIC APP INTEGRATION — TECHNICAL PASS**.
 Productbranch `product-parallel-next`, start `c08fe0ae84296c83969d6aa6cdddfe4702fcd47f`.
 Vier agents en Main, afzonderlijke schrijfgebieden. Main integreert en publiceert

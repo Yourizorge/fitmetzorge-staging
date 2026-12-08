@@ -25,6 +25,7 @@
 .fmz-reward-feedback__heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; overflow-wrap: anywhere; }
 .fmz-reward-feedback__heading strong { font-size: 1.125em; min-width: 0; }
 .fmz-reward-feedback__icon { display: inline-grid; place-items: center; flex: 0 0 1.75em; height: 1.75em; border: 1px solid var(--green, #217a49); border-radius: 50%; font-weight: 700; }
+.fmz-reward-feedback__card[data-reward-kind="badge"] .fmz-reward-feedback__heading strong { font-weight: 800; }
 .fmz-reward-feedback p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .fmz-reward-feedback__controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .fmz-reward-feedback button {

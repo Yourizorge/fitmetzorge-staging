@@ -1,10 +1,20 @@
 # Bevestigde actie: herbruikbare popup
 
+Actuele aanvulling: de owner heeft daarna exact 11 badges en correctie-/streak-
+gedrag geaccepteerd. Zie [PRODUCT_REWARD_RULES_20261208.md](PRODUCT_REWARD_RULES_20261208.md)
+voor de nieuwe ledger, `notifyBadge`, actuele hashes en de oorspronkelijke
+56/56 selectie (33 popup + 23 ledger), gevolgd door de gerichte klokcorrectie.
+De finale integratierun staat afzonderlijk in `PRODUCT_REWARDS_INTEGRATION_20261208.md`.
+Onderstaande 25-testcheckpoint beschrijft
+de eerdere gewone actiepopup. `notify` en de overige bestaande API's blijven
+behouden; alleen de nieuwe, gesloten `notifyBadge`-route kan een badge tonen.
+
 8 december 2026. **Lokale component gereed; 25/25 pure/DOM-double-tests PASS.**
 Geen browser-/screenreader-/PG/Auth-uitvoering en nog geen hostkoppeling.
 
-De owner accepteerde rewards als richting en zichtbare feedback. Exacte badges,
-streaks, correctie-/drempelregels zijn daarmee niet vastgesteld. Deze component
+Ten tijde van de eerste versie accepteerde de owner rewards als richting en
+zichtbare feedback; exacte badges/streaks waren toen nog niet vastgesteld. De
+gewone `notify`-route van deze component
 meldt uitsluitend een reeds bevestigde eigen actie. Hij berekent geen beloning,
 punten, eerste keer, reeks, niveau, trial of entitlement.
 
