@@ -1,0 +1,95 @@
+{
+  "format": "four-role-operator-proposal-v2",
+  "phase_caps": {
+    "preflight": 18,
+    "install": 30,
+    "dispatch_guard": 15,
+    "dispatch": 1,
+    "poll": 20,
+    "close": 15,
+    "readback": 10
+  },
+  "total": 109,
+  "get_max": 104,
+  "mutations_max": 5,
+  "source_files": 20,
+  "installation_files": 22,
+  "retired_workflows": 8,
+  "poll_spacing_seconds": 40,
+  "poll_window_seconds": 900,
+  "disable_put_max": 1,
+  "disable_verify_get_max": 3,
+  "close_plus_readback_reserved": 25,
+  "runner_explicit_gets": 30,
+  "native_internal_http": null,
+  "artifact_count_max": 2,
+  "artifact_zip_bytes_max": 2097152,
+  "measurement_members_max": 8,
+  "measurement_member_bytes_max": 131072,
+  "measurement_export_bytes_max": 1048576,
+  "operator_implementation_verified": false,
+  "execution_authorized": false,
+  "attempt": "phase6e11-four-role-readback-20261208",
+  "owner_go": "APPROVE_ONE_PRIVATE_FOUR_ROLE_READBACK_UNKNOWN_INTERNAL_COSTS",
+  "repository": "Yourizorge/fitmetzorge-staging-evidence",
+  "repository_id": 1479036277,
+  "retention_days": 90,
+  "workflow": ".github/workflows/phase6e-four-role-readback.yml",
+  "installation_paths": [
+    ".github/workflows/phase6e-four-role-readback.yml",
+    "_offline/phase6e11/endchain_v1/case_stack_v1/bootstrap.py",
+    "_offline/phase6e11/endchain_v1/pg_auth_component/lifecycle.py",
+    "_offline/phase6e11/endchain_v1/quota_candidate_v1/runtime_registered_startup.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/account_transport.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/admission.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/closed_readback.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/four_roles.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/measure.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/owned_route.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/plan.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/role_schema.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/seal.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/sources.json",
+    "_offline/phase6e11/four_role_readback_candidate_v2/test_admission.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/test_probe.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/test_support.py",
+    "_offline/phase6e11/four_role_readback_candidate_v2/workflow.candidate.yml",
+    "_offline/phase6e11/intent_readback_v1/intent_readback.py",
+    "_offline/phase6e_server_v1/protocol.py",
+    "_offline/phase6e_server_v1/selected_auth_bootstrap.py",
+    "_offline/phase6e_server_v1/selected_auth_metadata.py"
+  ],
+  "phase_methods": {
+    "preflight": {
+      "GET": 18
+    },
+    "install": {
+      "GET": 27,
+      "POST": 2,
+      "PATCH": 1
+    },
+    "dispatch_guard": {
+      "GET": 15
+    },
+    "dispatch": {
+      "POST": 1
+    },
+    "poll": {
+      "GET": 20
+    },
+    "close": {
+      "GET": 14,
+      "PUT": 1
+    },
+    "readback": {
+      "GET": 10
+    }
+  },
+  "preinstallation_gate": [
+    "adapt_existing_helper_to_exact_22_paths",
+    "verify_original_eight_member_measurement_schema_and_one_MiB_total",
+    "reserve_109_operator_slots_durably_no_refund_no_retry",
+    "local_tests_and_independent_review_required",
+    "new_exact_owner_execution_GO_required"
+  ]
+}
