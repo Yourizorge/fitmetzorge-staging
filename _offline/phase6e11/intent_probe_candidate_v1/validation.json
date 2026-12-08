@@ -1,0 +1,32 @@
+{
+  "status": "OFFLINE_PREPARATION_ONLY",
+  "network_executed": false,
+  "PG_Auth_containers_executed": false,
+  "candidate_installed": false,
+  "READY": false,
+  "tests": {
+    "executable": "C:/Users/Fitme/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+    "arguments": ["-B", "-m", "unittest", "-v", "test_probe"],
+    "cwd": "_offline/phase6e11/intent_probe_candidate_v1",
+    "exit_code": 0,
+    "tests_run": 23,
+    "failures": 0,
+    "terminal_excerpt": "Ran 23 tests in 6.680s\n\nOK",
+    "fixtures": "Synthetic local installed-source copies and in-memory ZIP/API doubles. Never original remote receipts."
+  },
+  "workflow_validation": {
+    "executable": "C:/Users/Fitme/.codex/visualizations/2026/09/04/01a06c9a-4691-7720-b276-562e17d82ef7/closure-20261202-corrected/main/actionlint-1.7.12/actionlint.exe",
+    "version_output": "1.7.12\ninstalled by downloading from release page\nbuilt with go1.26.1 compiler for windows/amd64",
+    "arguments": ["-shellcheck=", "-pyflakes=", "-oneline", "_offline/phase6e11/intent_probe_candidate_v1/workflow.candidate.yml"],
+    "exit_code": 0,
+    "diagnostics": "",
+    "external_shellcheck_pyflakes": false
+  },
+  "manifest_sha256": "bbb8722c6f8031942c9b449b286efb3366b9913b75790d14368b346356691fb3",
+  "workflow_sha256": "a2526a666353140a22dd42972836142b19f1a1724585d3c3ae4f94805b0205be",
+  "source_hashes": {
+    "probe.py": "82ca55b6f508278a10d2b300c1e99d76c3ab21f355b987d8324fcadc0d595acc",
+    "test_probe.py": "ccc57989ae8f39cba80811ab498e3597ccc9f011038969458eb4eb71887cc5e0",
+    "seal.py": "e048249da521e1a27b02e5a58adb1b87f877ec4e97c7deb3a6713e0cfebdc2c2"
+  }
+}

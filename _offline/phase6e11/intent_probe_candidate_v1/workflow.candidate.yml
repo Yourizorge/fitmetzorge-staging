@@ -1,0 +1,93 @@
+# INACTIVE proposal. Install only after a new explicit owner approval.
+name: One private intent-only readback
+on:
+  workflow_dispatch:
+    inputs:
+      owner_go:
+        required: true
+        type: string
+      source_commit:
+        required: true
+        type: string
+      source_manifest_sha256:
+        required: true
+        type: string
+      workflow_sha256:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase6e11-intent-readback-20261208
+  cancel-in-progress: false
+jobs:
+  intent:
+    if: github.repository == 'Yourizorge/fitmetzorge-staging-evidence' && github.repository_id == '1479036277' && github.event.repository.private == true && github.ref == 'refs/heads/main' && github.actor == 'Yourizorge' && github.triggering_actor == 'Yourizorge' && github.run_attempt == 1 && inputs.owner_go == 'APPROVE_ONE_PRIVATE_INTENT_READBACK_ONLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OWNER_GO: ${{ inputs.owner_go }}
+      SOURCE_COMMIT: ${{ inputs.source_commit }}
+      SOURCE_MANIFEST_SHA256: ${{ inputs.source_manifest_sha256 }}
+      WORKFLOW_SHA256: ${{ inputs.workflow_sha256 }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Exact private identity public source and unused intent
+        id: preflight
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          timeout --signal=TERM --kill-after=5s 90s python3 -B _offline/phase6e11/intent_probe_candidate_v1/probe.py preflight
+      - name: Native private durable intent
+        id: intent
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phase6e11-intent-readback-20261208-intent
+          path: ${{ runner.temp }}/fmz-intent-only/intent.json
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Exact intent return-read with closed failure phases
+        id: readback
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.intent.outputs.artifact-id }}
+        run: |
+          umask 077
+          timeout --signal=TERM --kill-after=5s 75s python3 -B _offline/phase6e11/intent_probe_candidate_v1/probe.py read-intent
+      - name: Validate closed result only
+        id: validate
+        if: always() && steps.preflight.outcome != 'skipped'
+        timeout-minutes: 1
+        env:
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          INTENT_OUTCOME: ${{ steps.intent.outcome }}
+          READBACK_OUTCOME: ${{ steps.readback.outcome }}
+        run: timeout --signal=TERM --kill-after=5s 15s python3 -B _offline/phase6e11/intent_probe_candidate_v1/probe.py check-result
+      - name: Preserve sanitized original result including readback failures
+        if: always() && steps.validate.outcome == 'success'
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phase6e11-intent-readback-20261208-result
+          path: ${{ runner.temp }}/fmz-intent-only-result/result.json
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+# One accepted dispatch consumes the newly authorized attempt, even before upload.
+# No retries/rerun. Main must disable after terminal outcome and retain its ledger;
+# absence of an artifact after failure/expiry is never proof of a new allowance.
+# Native action/checkout HTTP internals remain UNKNOWN. No SQL/Auth/container step.
