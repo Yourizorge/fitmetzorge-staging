@@ -1,0 +1,318 @@
+{
+  "format": "four-role-readback-public-summary-v1",
+  "status": "OBSERVATIONS_ONLY",
+  "READY": false,
+  "scope": "one_private_disposable_four_identity_auth_flow",
+  "binding": {
+    "actor": "Yourizorge",
+    "manifest_sha256": "8b2bbac7cf050bba70038421f6245b9590aba8209d7f63c544b1f12e497d1021",
+    "private_commit": "2e4307a13561c53c225d70d932b00b9482929541",
+    "repository_id": 1479036277,
+    "run_id": "48056416150",
+    "source_commit": "839b964e8359bbeefad53d7a990b69aa2688b9ae",
+    "workflow_sha256": "ede5be19b7f0a8780b234b91b8133389bc0924b262bfed28528dc2d0faaab5e1",
+    "workflow_id": 445458856,
+    "run_attempt": 1,
+    "event": "workflow_dispatch"
+  },
+  "run": {
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-08T12:07:26Z",
+    "dispatch_intent_at": "2026-12-08T12:07:22.632049+00:00",
+    "dispatch_request_reserved_at": "2026-12-08T12:07:26.031965+00:00",
+    "accepted_response_observed_at": "2026-12-08T12:07:27.715269+00:00",
+    "accepted_http_status": 200,
+    "attempt_consumed": true,
+    "terminal_observed_at": "2026-12-08T12:10:01.064201+00:00"
+  },
+  "auth": {
+    "requests": 21,
+    "requests_by_action": {
+      "health": 1,
+      "create": 4,
+      "login": 4,
+      "user": 4,
+      "logout": 4,
+      "delete": 4
+    },
+    "all_responses_and_peers_and_closes_confirmed": true,
+    "role_labels": [
+      "a",
+      "b",
+      "outsider",
+      "trainer"
+    ],
+    "role_count": 4,
+    "confirmed_subjects": 4,
+    "verified_sessions": 4,
+    "unknown_role_outcomes": 0,
+    "roles_with_sessions_absent_after_logout": 4,
+    "roles_absent_after_delete": 4,
+    "exact_owned_final_users": 0,
+    "exact_owned_final_sessions": 0,
+    "jwt_revocation_proven": false,
+    "all_auth_objects_absent_proven": false,
+    "application_role_permissions_proven": false
+  },
+  "execution": {
+    "docker_work_calls": 95,
+    "docker_work_cap": 128,
+    "docker_cleanup_calls": 19,
+    "docker_cleanup_cap": 24,
+    "docker_total_calls": 114,
+    "docker_total_cap": 152,
+    "explicit_psql_dispatches": 26,
+    "explicit_psql_dispatch_cap": 26,
+    "explicit_sql_text_slots_reserved": 120,
+    "explicit_sql_text_slot_cap": 120,
+    "psql_dispatches_included_in_docker_work": true,
+    "openssl_calls": 1,
+    "openssl_cap": 1,
+    "auth_http_cap": 21,
+    "account_creation_cap": 4,
+    "measurement_total_seconds": 33.834,
+    "normal_seconds_cap": 300,
+    "cleanup_seconds_cap": 120,
+    "normal_seconds_observed_separately": null,
+    "cleanup_seconds_observed_separately": null,
+    "job_minutes_cap": 15,
+    "measurement_error_count": 0,
+    "role_error_count": 0,
+    "unconfirmed_native_work_events": 1,
+    "readiness_checks_attempted": 2,
+    "readiness_check_cap": 10,
+    "first_readiness_event_ordinal": 14,
+    "first_readiness_return_unknown": true,
+    "subsequent_readiness_confirmed": true,
+    "unknown_dispatch_counted_without_refund": true
+  },
+  "physical_cleanup": {
+    "containers_created_confirmed": 3,
+    "containers_removed_confirmed": 3,
+    "containers_absent": true,
+    "owned_networks_created_confirmed": 1,
+    "owned_networks_removed_confirmed": 1,
+    "network_absence_confirmed": true,
+    "closing_events": 19,
+    "all_closing_events_confirmed": true,
+    "closing_outcomes_unknown": 0,
+    "total_recorded_events": 136
+  },
+  "io_observations": {
+    "source": "four_role_readback_candidate_v2/measure.py:OBSERVE",
+    "snapshots": [
+      {
+        "phase": "before_migrate",
+        "server_version_num": 170006,
+        "statement_calls": 104,
+        "auth_role_statement_calls": 0,
+        "temp_blocks_read": 0,
+        "temp_blocks_written": 0,
+        "statement_deallocations": 0,
+        "wal_counter_bytes": 5601288,
+        "observed_auth_backends": 0,
+        "observed_tls_auth_backends": 0
+      },
+      {
+        "phase": "after_migrate",
+        "server_version_num": 170006,
+        "statement_calls": 719,
+        "auth_role_statement_calls": 614,
+        "temp_blocks_read": 0,
+        "temp_blocks_written": 0,
+        "statement_deallocations": 0,
+        "wal_counter_bytes": 6910341,
+        "observed_auth_backends": 0,
+        "observed_tls_auth_backends": 0
+      },
+      {
+        "phase": "after_actions",
+        "server_version_num": 170006,
+        "statement_calls": 1096,
+        "auth_role_statement_calls": 889,
+        "temp_blocks_read": 0,
+        "temp_blocks_written": 0,
+        "statement_deallocations": 0,
+        "wal_counter_bytes": 6936268,
+        "observed_auth_backends": 1,
+        "observed_tls_auth_backends": 1
+      },
+      {
+        "phase": "after_auth_stop",
+        "server_version_num": 170006,
+        "statement_calls": 1097,
+        "auth_role_statement_calls": 889,
+        "temp_blocks_read": 0,
+        "temp_blocks_written": 0,
+        "statement_deallocations": 0,
+        "wal_counter_bytes": 6938880,
+        "observed_auth_backends": 0,
+        "observed_tls_auth_backends": 0
+      }
+    ],
+    "adjacent_counter_differences": [
+      {
+        "from": "before_migrate",
+        "to": "after_migrate",
+        "statement_calls": 615,
+        "auth_role_statement_calls": 614,
+        "wal_counter_bytes": 1309053
+      },
+      {
+        "from": "after_migrate",
+        "to": "after_actions",
+        "statement_calls": 377,
+        "auth_role_statement_calls": 275,
+        "wal_counter_bytes": 25927
+      },
+      {
+        "from": "after_actions",
+        "to": "after_auth_stop",
+        "statement_calls": 1,
+        "auth_role_statement_calls": 0,
+        "wal_counter_bytes": 2612
+      }
+    ],
+    "first_to_last_wal_counter_difference_bytes": 1337592,
+    "statement_reset_equal_at_four_samples": true,
+    "statement_deallocations_zero_at_four_samples": true,
+    "temporary_blocks_zero_at_four_samples": true,
+    "wal_reset_independently_observed": false,
+    "complete_SQL": false,
+    "complete_WAL": false,
+    "interpretation": "Observed counters and differences only; not exhaustive SQL, WAL volume, temporary-I/O bound or per-action attribution."
+  },
+  "operator": {
+    "calls": 89,
+    "cap": 109,
+    "phase_calls": {
+      "preflight": 18,
+      "install": 30,
+      "dispatch_guard": 15,
+      "dispatch": 1,
+      "poll": 2,
+      "close": 13,
+      "readback": 10
+    },
+    "method_calls": {
+      "GET": 84,
+      "POST": 3,
+      "PATCH": 1,
+      "PUT": 1
+    },
+    "call_result_receipts": 89,
+    "call_outcomes_unknown": 0,
+    "runner_explicit_gets_source_derived_on_success": 30,
+    "runner_http_basis": "Successful fixed workflow and exact intent schema; native action requests excluded and unknown.",
+    "native_action_registry_internal_http": null,
+    "request_ledger_sha256": "2c945fbf15a73273be4e6c36646e020a9ddcf92f9d0146cf78c2a78eca88a9c0"
+  },
+  "poll_stop": {
+    "status": "STOP_NO_RETRY",
+    "code": "poll_spacing",
+    "rejected_invocation_http_calls": 0,
+    "rejected_invocation_start_marker_created": false,
+    "first_in_progress_observed_at": "2026-12-08T12:07:42.164596+00:00",
+    "safety_close_status": "DISABLED_VERIFIED",
+    "safety_close_at": "2026-12-08T12:08:27.629373+00:00",
+    "job_cancel_requested": false,
+    "subsequent_scheduled_poll_start_at": "2026-12-08T12:09:57.369962+00:00",
+    "terminal_observed_at": "2026-12-08T12:10:01.064201+00:00",
+    "poll_http_calls_total": 2,
+    "within_original_spacing_deadline_and_budget": true,
+    "original_stop_preserved": true,
+    "actual_job_completion_at": null
+  },
+  "private_retention": {
+    "repository_id": 1479036277,
+    "private": true,
+    "days": 90,
+    "workflow_state": "disabled_manually",
+    "workflow_disabled_verified_at": "2026-12-08T12:08:27.629373+00:00",
+    "eight_old_workflows_disabled": true,
+    "artifacts": [
+      {
+        "kind": "intent",
+        "artifact_id": 16166012068,
+        "archive_sha256": "95d287ff16f48ccca80cad402a8ab1d2fba4044d3f2d84184c4662ed7bab33f6",
+        "member_sha256": {
+          "intent.json": "6696e84d5cc82bca2579cf808e52a85e62b39c63d38b6c098f230bffc8a5667d"
+        },
+        "member_bytes": {
+          "intent.json": 2169
+        },
+        "expires_at": "2027-03-08T12:07:28Z",
+        "native_hash_verified": true,
+        "anonymous_metadata_status": 404,
+        "original_location": "private_native_artifact_only"
+      },
+      {
+        "kind": "metadata",
+        "artifact_id": 16163759762,
+        "archive_sha256": "405dad22acc7ee449337981a3bbe590d7defc0cc8a94eb6d13f6ae8e58bd21b0",
+        "member_sha256": {
+          "auth-intent.json": "9ee5683ef20a77d844bc51ffc963ed76e7df1d657f0bc50b4ede6529c5674897",
+          "intent.json": "2b4ec4ed58d6e117e81cedcc7481003585bf11ff1cec434a7165d9f9a938db34",
+          "migrate-intent.json": "6df9e15069d5ef4542527835c1d9a96858e35c0c93888e9dfc99943c3ab7d2da",
+          "network-intent.json": "385eee11608773684892382f0bf2ba271a464a17eb55e0cdd405c150b3535f60",
+          "pg-intent.json": "a19017640d2b497b9378081421f350223da6496851e3e537742963afa320744e",
+          "progress.json": "f72b8fb358e8abd43d2bec1dd9989edebcb6db8a667752d11a38e4304c2b5f42",
+          "result.json": "e1853fdc148bdaec745b607d8f16413a0e2191d1c6d527fb94f2377afdd5d8f9",
+          "role-evidence.json": "dff0812bc009ea3137fd6f33d2732084d3acc5f90a9a49feea1c964e0b63329b"
+        },
+        "member_bytes": {
+          "auth-intent.json": 432,
+          "intent.json": 1519,
+          "migrate-intent.json": 435,
+          "network-intent.json": 268,
+          "pg-intent.json": 432,
+          "progress.json": 113940,
+          "result.json": 33381,
+          "role-evidence.json": 96194
+        },
+        "expires_at": "2027-03-08T12:07:28Z",
+        "native_hash_verified": true,
+        "anonymous_metadata_status": 404,
+        "original_location": "private_native_artifact_only"
+      }
+    ],
+    "metadata_member_total_bytes": 246601,
+    "metadata_member_total_limit_bytes": 1048576,
+    "maximum_member_limit_bytes": 131072,
+    "archive_size_limit_bytes": 2097152,
+    "actual_archive_sizes_not_retained_here": true
+  },
+  "limits": {
+    "total_internal_sql": null,
+    "startup_capture_complete": false,
+    "shutdown_capture_complete": false,
+    "WAL_complete": false,
+    "hosted_cap_unchanged": 2349,
+    "full_47_cost_post_classification_unchanged": true,
+    "full_app_integration_proven": false,
+    "store_context_RLS_relogin_proven": false,
+    "historical_failed_run_47179389002_reclassified": false,
+    "new_attempt_authorized_by_this_report": false
+  },
+  "evidence": {
+    "local_root": "supabase/.temp/four-role-readback-operator-20261208/main",
+    "receipt_sha256": {
+      "readback.json": "77d2a5506eb9746efc5b1c91370ac823b0196de8495e621e0038673d0d5114cc",
+      "terminal-run.json": "8743aa6a228964ee738a9cbd993a3d71d0744f981598dc37e1d103ad65a3f47a",
+      "dispatch.json": "f32d481d88a4edc34e60f7eddb5826634eec47fd298a2b9eaa75703510a319dd",
+      "dispatch-intent.json": "99212897690188aa77dd74741022dc13223c50b5d4c6a13dc2ca7e2d25413813",
+      "http-064-start.json": "a7cbb2d5a7233854df37d8db7b52666a9cda923f6df5ab50f15c764f8ea25f32",
+      "http-064-result.json": "b4250bf21b0ae611c8388117f45f1387d38b4b468d2c3456fe0981068a82963f",
+      "close.json": "6c1f05976cdb06add64ab6a1f595315c88a0b9cde13a7ba1fe5829e72e8ec6a6",
+      "poll-stop.json": "b8e5526248701c785294a00140cd9bc7eddf4666974fe5e8fb5a977b409cde4d",
+      "poll-01-start.json": "c6b58c5a40e2830bc4c43d7648c5642fbbb614ee70d09469726ec01e7326ed09",
+      "poll-01.json": "08e8088efa4df94ed46671bdb7a4b7ca0e98cee7a9c706499bedf52295f63708",
+      "poll-02-start.json": "6c48db0894fd16f2902b3397d6f534c6c98221ccef6623886000be1d17b49307",
+      "poll-02.json": "8743aa6a228964ee738a9cbd993a3d71d0744f981598dc37e1d103ad65a3f47a",
+      "main-source-binding.json": "e45246fc2c7cec9210d4ba05ad2011003fa4a58d49e8f53baae2cbef462eef77"
+    },
+    "no_raw_archive_auth_body_tokens_SQL_or_WAL_payloads_copied": true,
+    "authoring_remote_requests": 0
+  }
+}
