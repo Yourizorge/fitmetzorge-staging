@@ -60,6 +60,24 @@
    controllers.push(FMZTrainerDetailUI.create({document,host:mountHost('trainer-detail-host'),context,language:()=>language,read:()=>request(view,epoch,'trainer_detail',{language:languageCode()})}));
   }
   if(tab==='nutrition'&&view.role==='member'&&view.state.route==='B'&&!view.capabilities.registration12){
+   const preferenceHost=mountHost('nutrition-preferences-host');
+   let preferenceBinding=null;
+   controllers.push(FMZNutritionPreferencesUI.create({document,host:preferenceHost,context,language:()=>language,
+    read:async()=>{const result=await request(view,epoch,'nutrition_preferences_bind');preferenceBinding=result.ok===true?result.binding:null;return result;},
+    prepare:input=>request(view,epoch,'nutrition_preferences_prepare',{...input,binding:preferenceBinding}),
+    onPrepared:async prepared=>{
+     if(!same(view,epoch)||busy||authInFlight||pendingRequest||!preferenceBinding||prepared?.ok!==true||JSON.stringify(prepared.binding)!==JSON.stringify(preferenceBinding)||prepared.request?.action!=='intake')throw Error('changed');
+     const data=prepared.request.data,expected=structuredClone(view.state.pair.nutrition.fixture.intake);
+     if(!data||Object.keys(data).sort().join('|')!=='nutrition|training'||!data.nutrition)throw Error('changed');
+     expected.favorites=data.nutrition.favorites;expected.excluded=data.nutrition.excluded;
+     if(JSON.stringify(data.training)!==JSON.stringify(view.state.pair.training.fixture.intake)||JSON.stringify(data.nutrition)!==JSON.stringify(expected))throw Error('changed');
+     // Never discard another form's unsaved values when this save refreshes the view.
+     const edits=navigationEdits(),other=edits.fields.find(el=>!preferenceHost.contains(el));
+     const discovery=$('#nutrition-discovery-host');
+     const discoveryInput=discovery&&[...discovery.querySelectorAll('input,select')].some(el=>!el.disabled&&(el.tagName==='SELECT'?el.value!=='':el.value!==el.defaultValue));
+     if(other||edits.meal||discoveryInput)return 'blocked';
+     return act('intake',prepared.request.data);
+    }}));
    const host=mountHost('nutrition-discovery-host');
    host.textContent=['Voedingsbron laden…','Loading nutrition source…','Ernährungsquelle laden…'][language];
    void request(view,epoch,'nutrition_bind').then(binding=>{

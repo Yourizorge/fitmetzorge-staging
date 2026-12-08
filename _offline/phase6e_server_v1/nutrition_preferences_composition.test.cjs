@@ -1,0 +1,41 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
+const M=require('./meal_moment_preview.cjs'),X=require('./product_extensions.cjs');
+const body=(m,account,operation,input={})=>{const v=m.view(account);return {workspace:v.workspace,version:v.version,operation,input};};
+const read=(m,a,op,input)=>X.read(m,a,body(m,a,op,input));
+test('preferences reuse intake and invalidate approvals without applying or changing other accounts',()=>{
+ const m=M.createModel('cohesion'),old=m.view('member'),other=JSON.stringify(m.views('member2'));
+ const b=read(m,'member','nutrition_preferences_bind');assert.equal(b.ok,true);
+ const p=read(m,'member','nutrition_preferences_prepare',{binding:b.binding,selection:{favorites:['beans'],excluded:[]}});
+ assert.equal(p.ok,true);assert.equal(p.request.action,'intake');assert.deepEqual(m.view('member'),old);
+ const req={workspace:old.workspace,version:old.version,request_id:randomUUID(),request:p.request};
+ m.execute('member',req);const after=m.view('member');
+ assert.deepEqual(after.state.active,old.state.active);assert.deepEqual(after.state.history,old.state.history);
+ assert.equal(after.state.review,null);assert.equal(after.version,old.version+1);
+ assert.deepEqual(after.state.pair.nutrition.fixture.intake.favorites,{status:'known',value:['beans']});
+ assert.deepEqual(after.state.pair.training.fixture.intake,old.state.pair.training.fixture.intake);
+ assert.equal(after.state.intakeHistory.length,old.state.intakeHistory.length+1);
+ m.execute('member',req);assert.deepEqual(m.view('member'),after);
+ assert.equal(JSON.stringify(m.views('member2')),other);
+ const stale=read(m,'member','nutrition_preferences_prepare',{binding:b.binding,selection:{favorites:['rice'],excluded:[]}});
+ assert.equal(stale.ok,false);assert.equal(stale.reason,'stale');
+});
+test('conflicts, invalid identities, role A and withdrawals do not create preference writes',()=>{
+ const m=M.createModel('cohesion'),b=read(m,'member','nutrition_preferences_bind'),old=JSON.stringify(m.views('member'));
+ const p=read(m,'member','nutrition_preferences_prepare',{binding:b.binding,selection:{favorites:['rice'],excluded:['rice']}});
+ assert.equal(p.ok,false);assert.equal(JSON.stringify(m.views('member')),old);
+ for(const account of ['trainer','routea'])assert.throws(()=>read(m,account,'nutrition_preferences_bind'),/fixture_scope/);
+ assert.throws(()=>X.read(m,'member',{...body(m,'member','nutrition_preferences_bind'),actor:'trainer'}),/fixture_request/);
+ assert.throws(()=>read(m,'member','nutrition_preferences_prepare',{binding:b.binding,selection:{favorites:[],excluded:[]},actor:'trainer'}),/fixture_request/);
+ const v=m.view('member');m.execute('member',{workspace:v.workspace,version:v.version,request_id:randomUUID(),request:{action:'revoke',data:{}}});
+ const r=read(m,'member','nutrition_preferences_bind');assert.equal(r.ok,false);assert.equal(r.reason,'consent');
+ assert.equal(Object.hasOwn(r,'current'),false);assert.equal(Object.hasOwn(r,'foods'),false);
+});
+test('wire JSON binding works and prepares only canonical intake fields',()=>{
+ const m=M.createModel('cohesion'),before=m.view('member'),b=JSON.parse(JSON.stringify(read(m,'member','nutrition_preferences_bind')));
+ const p=JSON.parse(JSON.stringify(read(m,'member','nutrition_preferences_prepare',{binding:b.binding,selection:{favorites:['beans'],excluded:[]}})));
+ assert.equal(p.ok,true);assert.deepEqual(p.binding,b.binding);
+ const old=structuredClone(before.state.pair.nutrition.fixture.intake),next=structuredClone(p.request.data.nutrition);
+ delete old.favorites;delete old.excluded;delete next.favorites;delete next.excluded;assert.deepEqual(next,old);
+ assert.deepEqual(m.view('member'),before);
+});

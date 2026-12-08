@@ -161,7 +161,14 @@
         "current_source_ci": "PARENT_OWNED; NEW_PACKET_STACK_CI_NOT_CLAIMED"
       },
       "historical_evidence": "CI38739029524 at c0624a2; not hosted",
-      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted"
+      "previous_source_evidence": "CI38764963091 at1deac64473d4dc84749187a2a35b781e3e950ad9; real local PG17/GoTrue; not hosted",
+      "nutrition_preferences_evidence_20261208": {
+        "status": "LOCAL_SYNTHETIC_PASS",
+        "report": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
+        "evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+        "source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac",
+        "scope": "ADDITIONAL_LOCAL_PRODUCT_EVIDENCE; ORIGINAL_CI_AND_HOSTED_FIELDS_UNCHANGED"
+      }
     },
     {
       "id": "registration12",
@@ -1063,7 +1070,7 @@
     "full_day21": false,
     "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "native_lifecycle": "OPT_IN_STORE_REGISTRATION_SCOPED_MEASUREMENT_AND_BACKEND_CALLBACK_WIRED; DURABLE_METADATA_READER_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; AUTHENTIC_PRODUCER_TERMINAL_AUTH_IO_CLEANUP_ADMISSION_PENDING",
-    "latest_checkpoint": "docs/PRODUCT_CORE_FINISHING_20261203.md",
+    "latest_checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
     "previous_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
     "previous_local_verification": {
       "ui": 790,
@@ -1082,26 +1089,56 @@
       "preferences": "EXPLICIT_REVIEW_EXACT_READBACK; ORIGINAL_UNITS_AND_RECORDS_RETAINED",
       "checkin_time": "EXPLICIT_REVIEW_NO_DIRTY_INPUT_LOSS; EXISTING_APPROVAL_APPLY_STEPS_SEPARATE",
       "training_edit": "FROZEN_CATALOG_VALIDATION_EXACT_TARGET_READBACK; NO_IMPLICIT_APPLICATION",
-      "progress": "READABLE_EXISTING_COMPARISON_WITH_SOURCE_VERSIONS; MISSING_NOT_ZERO; NO_NEW_ADVICE"
+      "progress": "READABLE_EXISTING_COMPARISON_WITH_SOURCE_VERSIONS; MISSING_NOT_ZERO; NO_NEW_ADVICE",
+      "nutrition_preferences": "EXPLICIT_INTAKE_REVIEW_AND_SAVE; EXACT_PRE_RENDER_READBACK; PLAN_AND_OTHER_INPUT_PRESERVED; NO_AUTO_BUILD_APPLY"
     },
-    "verification_status": "LOCAL_VERIFICATION_PASS; CURRENT_PG_AUTH_AND_HOSTED_INTEGRATION_PENDING",
+    "verification_status": "LOCAL_SYNTHETIC_R2_PASS; CURRENT_PG_AUTH_AND_HOSTED_ADMISSION_NOT_ESTABLISHED_BY_THIS_PRODUCT_RECEIPT",
     "remaining_work": "docs/MASTERPLAN_REMAINING_EXECUTABLE_20261203.md",
     "local_verification": {
-      "ui": 1103,
-      "contract_security_protocol": 293,
-      "source_inventory": 63,
-      "browser": {
-        "training_browser": 745,
-        "preferences_browser": 984,
-        "progress_browser": 210,
-        "checkin_time_browser": 395,
-        "checkin_completion_regression": 494,
-        "nutrition_regression": 509
+      "unit": {
+        "tests": 1221,
+        "pass": 1221,
+        "fail": 0
       },
-      "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
+      "browser": {
+        "preferences": {
+          "checks": 528,
+          "combinations": 12
+        },
+        "composition": {
+          "checks": 504,
+          "combinations": 12
+        }
+      },
+      "counts_separate": true,
+      "scope": "LOCAL_SYNTHETIC_PRODUCT_R2_ONLY",
       "actual_pg_auth": false,
       "counts_are_not_completion_percentage": true
-    }
+    },
+    "local_checkpoint_history": [
+      {
+        "checkpoint": "docs/PRODUCT_CORE_FINISHING_20261203.md",
+        "verification_status": "LOCAL_VERIFICATION_PASS; CURRENT_PG_AUTH_AND_HOSTED_INTEGRATION_PENDING",
+        "local_verification": {
+          "ui": 1103,
+          "contract_security_protocol": 293,
+          "source_inventory": 63,
+          "browser": {
+            "training_browser": 745,
+            "preferences_browser": 984,
+            "progress_browser": 210,
+            "checkin_time_browser": 395,
+            "checkin_completion_regression": 494,
+            "nutrition_regression": 509
+          },
+          "scope": "PURE_DOUBLES_AND_SYNTHETIC_HTTP_AUTH_ONLY",
+          "actual_pg_auth": false,
+          "counts_are_not_completion_percentage": true
+        }
+      }
+    ],
+    "latest_local_evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+    "latest_local_source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac"
   },
   "implementation_evidence_scope": "Feature state/built and historical local_ci statuses retain their original implementation evidence. Current app-CI fields refer only to CI40354972820 at commit 06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4 and current_source_binding's exact candidate/archive. They do not establish current or later HEAD PASS, full-chain PASS, hosted admission or owner acceptance.",
   "current_ci_receipt": "_offline/phase6e_server_v1/receipts/ci-40354972820/result.json",
@@ -1184,7 +1221,10 @@
   },
   "parallel_work_20261208": {
     "historical_checkpoint": true,
-    "superseded_by": ["parallel_ui_20261208", "reward_owner_acceptance_20261208"],
+    "superseded_by": [
+      "parallel_ui_20261208",
+      "reward_owner_acceptance_20261208"
+    ],
     "status": "LOCAL_MODULES_TESTED_NOT_MOUNTED",
     "source_base": "66d61210371ec74205d3aaafc9e286f8f55dc46b",
     "workers": 4,
@@ -1213,7 +1253,27 @@
   },
   "reward_owner_acceptance_20261208": {
     "scope": "OFFLINE_SYNTHETIC_PRODUCT_RULES_ONLY",
-    "rules": {"meals":[1,10,50],"own_workouts":[1,5],"workouts":[1,10,25],"checkins":[1,7,30]},
+    "rules": {
+      "meals": [
+        1,
+        10,
+        50
+      ],
+      "own_workouts": [
+        1,
+        5
+      ],
+      "workouts": [
+        1,
+        10,
+        25
+      ],
+      "checkins": [
+        1,
+        7,
+        30
+      ]
+    },
     "edits_and_replay_count_extra": false,
     "earned_history_retained_after_source_change": true,
     "daily_opening_streak": "Once per explicit-zone calendar day; no backfill; best and history retained",
@@ -1225,8 +1285,14 @@
     "unit_tests": 708,
     "browser_checks": 504,
     "browser_combinations": 12,
-    "synthetic_source_hooks": ["finish12", "recovery"],
-    "unconnected_source_hooks": ["meals", "own_workouts"],
+    "synthetic_source_hooks": [
+      "finish12",
+      "recovery"
+    ],
+    "unconnected_source_hooks": [
+      "meals",
+      "own_workouts"
+    ],
     "storage": "PROCESS_MEMORY_ONLY",
     "real_Auth_revocation": false,
     "implementation_owner_accepted": false,
@@ -1258,7 +1324,11 @@
     "status": "LOCAL_SYNTHETIC_IMPLEMENTED_BACKEND_PENDING",
     "source_base": "eea5e06afbdc0b1eeb4c5e3dcd4f88d0fd02c6b1",
     "behavior": "Read active synthetic body measurements with original sources and metric/imperial view; prevent login input loss during pending logout",
-    "components": ["body_progress_v1", "body_progress_ui", "auth_form_pending"],
+    "components": [
+      "body_progress_v1",
+      "body_progress_ui",
+      "auth_form_pending"
+    ],
     "report": "docs/PRODUCT_BODY_AUTH_INTEGRATION_20261208.md",
     "evidence": "docs/PRODUCT_BODY_AUTH_TEST_RECEIPT_20261208.json",
     "source_kind": "EXPLICIT_ADDITIONAL_SYNTHETIC_ACTIVE_DASHBOARD_ROWS",
@@ -1280,7 +1350,12 @@
     "integrator": "main",
     "report": "docs/PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md",
     "entrypoint": "product_extensions_preview.cjs",
-    "components": ["nutrition_discovery_ui", "trainer_detail_ui", "account_tools_ui", "reward_feedback"],
+    "components": [
+      "nutrition_discovery_ui",
+      "trainer_detail_ui",
+      "account_tools_ui",
+      "reward_feedback"
+    ],
     "public_runtime_changed": false,
     "synthetic_http_auth": true,
     "durable_storage": false,
@@ -1292,5 +1367,47 @@
     "exact_badge_rules": "OWNER_QUESTION_PENDING",
     "phone_test_ready": false,
     "READY": false
+  },
+  "nutrition_preferences_20261208": {
+    "status": "LOCAL_SYNTHETIC_PASS_BACKEND_PENDING",
+    "source_base": "e46aa99dda7a8173478ea251e3e9fffb2573f2bb",
+    "run": "nutrition-followup-20261208-r2",
+    "source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac",
+    "report": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
+    "evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+    "behavior": "Route B nutrition favorites/excluded preferences: explicit review/save through existing intake; active plans and other source fields preserved; old proposals invalidated; no automatic build/apply.",
+    "components": [
+      "nutrition_preferences_v1",
+      "nutrition_preferences_ui",
+      "intake_readback_preservation"
+    ],
+    "verification": {
+      "unit": {
+        "tests": 1221,
+        "pass": 1221,
+        "fail": 0
+      },
+      "browser": {
+        "preferences": {
+          "checks": 528,
+          "combinations": 12
+        },
+        "composition": {
+          "checks": 504,
+          "combinations": 12
+        }
+      },
+      "counts_separate": true
+    },
+    "missing_source_policy": "FAIL_CLOSED_NO_NEW_REPAIR_POLICY",
+    "copy_policy": "COPY_DAY_REPLACEMENT_RECOVERY_POLICY_STILL_BLOCKED",
+    "synthetic_http_auth": true,
+    "durable_storage": false,
+    "new_pg_auth_execution": false,
+    "public_runtime_changed": false,
+    "hosted": false,
+    "READY": false,
+    "private_execution_scope": "Separate Main-owned four-role execution; not claimed or updated by this product receipt.",
+    "historical_run": "nutrition-followup-20261208-r1 TIMEOUT_INCOMPLETE_NOT_PASS"
   }
 }

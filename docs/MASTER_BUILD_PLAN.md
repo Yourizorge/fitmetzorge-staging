@@ -1,3 +1,6 @@
+<!-- product-nutrition-preferences-20261208 -->
+> Nieuwste lokale productcheckpoint: [voedingsvoorkeuren met expliciete intake-review](PRODUCT_NUTRITION_PREFERENCES_20261208.md) en [gesaniteerd brongebonden r2-testreceipt](PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json). Afzonderlijk: 1221/1221 unitchecks, 528 voorkeurenchecks in 12 browsercombinaties, 504 compositiechecks in 12 browsercombinaties PASS. R1 blijft historisch timeout/incomplete, niet PASS. Alleen synthetische HTTP/Auth; READY blijft false. De afzonderlijke private vierrollenuitvoering van Main valt buiten dit productbewijs. Oudere checkpoints hieronder behouden hun oorspronkelijke bronbinding.
+
 <!-- product-core-finishing-20261203 -->
 > Nieuwste afwerking van de productbranch: [kernapp en integratievoorbereiding](PRODUCT_CORE_FINISHING_20261203.md). Afzonderlijk toepassen, exacte teruglezing en behoudtests; huidige echte PG/Auth-integratie en telefoonvrijgave blijven open. Historische statuses hieronder gelden alleen voor hun oorspronkelijke bronnen. Geen main-/Pages-release.
 
