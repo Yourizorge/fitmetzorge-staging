@@ -1,0 +1,93 @@
+'use strict';
+// Opt-in composition for the existing loopback candidate only. No global app
+// publication, provider, entitlement, badge ledger or authoritative browser role.
+(()=>{
+ const controllers=[];let generation=0;
+ const rewards=FMZRewardFeedback.create({document});
+ const languageCode=()=>['nl','en','de'][language]||'nl';
+ const context=()=>current?{actor:current.actor,workspace:current.workspace,session:'ui-'+uiSessionEpoch(),version:current.version}:null;
+ const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
+ function clear(){generation++;controllers.splice(0).forEach(c=>c.destroy());rewards.clear();}
+ async function request(view,epoch,operation,input={}){
+  if(!same(view,epoch))throw Error('changed');
+  const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
+  if(!same(view,epoch))throw Error('changed');
+  if(!response.ok)throw Error('unavailable');
+  const data=await response.json();if(!same(view,epoch))throw Error('changed');return data;
+ }
+ function mountHost(id){const host=document.createElement('section');host.id=id;
+  // Component controls never fall through to the legacy data-action dispatcher.
+  host.addEventListener('click',e=>e.stopPropagation());host.addEventListener('submit',e=>e.stopPropagation());
+  $('#content').append(host);return host;}
+ async function rewardContext(view,epoch){
+  if(!same(view,epoch)||view.role!=='member'||view.state?.consent!==true)return null;
+  const source=await FMZDraftQueue.fingerprint(JSON.parse(JSON.stringify(view.state)));
+  if(!same(view,epoch))return null;
+  return {...context(),epoch,source,language:languageCode()};
+ }
+ function mount(){
+  const id=++generation;controllers.splice(0).forEach(c=>c.destroy());
+  // Hide old-context text synchronously, before any asynchronous fingerprint.
+  // Keep the dedupe/quiet state; setContext later decides the new identity.
+  rewards.dismiss();
+  const view=current,epoch=uiSessionEpoch();
+  if(!view||$('#app').hidden){rewards.clear();return;}
+  void rewardContext(view,epoch).then(c=>{if(id===generation)rewards.setContext(c);}).catch(()=>{if(id===generation)rewards.clear();});
+  if(tab==='account'&&view.role==='member'){
+   controllers.push(FMZAccountToolsUI.create({document,host:mountHost('account-tools-host'),context,language:()=>language,
+    readAccess:()=>request(view,epoch,'access'),previewExport:selection=>request(view,epoch,'export_preview',{selection})}));
+  }
+  if(view.role==='trainer'&&['clients','review'].includes(tab)){
+   controllers.push(FMZTrainerDetailUI.create({document,host:mountHost('trainer-detail-host'),context,language:()=>language,read:()=>request(view,epoch,'trainer_detail',{language:languageCode()})}));
+  }
+  if(tab==='nutrition'&&view.role==='member'&&view.state.route==='B'&&!view.capabilities.registration12){
+   const host=mountHost('nutrition-discovery-host');
+   host.textContent=['Voedingsbron laden…','Loading nutrition source…','Ernährungsquelle laden…'][language];
+   void request(view,epoch,'nutrition_bind').then(binding=>{
+    if(!same(view,epoch)||id!==generation||!host.isConnected)return;
+    host.replaceChildren();
+    const ctx=()=>({...context(),binding:binding.binding,enabled:binding.ok===true,destinations:binding.destinations||[]});
+    const component=FMZNutritionDiscoveryUI.create({document,host,context:ctx,language:()=>language,
+     read:input=>request(view,epoch,'nutrition_read',{...input,binding:binding.binding}),
+     prepare:input=>request(view,epoch,'nutrition_prepare',{...input,binding:binding.binding}),
+     onPrepared:prepared=>{
+      if(!same(view,epoch)||busy||authInFlight||pendingRequest||prepared?.action!=='edit'||prepared.data?.domain!=='nutrition_item')throw Error('changed');
+      const x=prepared.data.value,form=$(`form[data-portion="${x.meal}:${x.item}"]`);
+      if(!form||!Number.isSafeInteger(x.meal)||!Number.isSafeInteger(x.item))throw Error('unavailable');
+      const food=form.querySelector('[name=food]'),grams=form.querySelector('[name=grams]');
+      if(!food||!grams||![...food.options].some(o=>o.value===x.food))throw Error('unavailable');
+      // Do not overwrite an existing unsaved edit in this destination.
+      if(navigationEdits().fields.some(el=>el.form===form))throw Error('unsaved_destination');
+      food.value=x.food;grams.value=String(x.grams);openNutritionPlanReview(form);
+     }});
+    controllers.push(component);
+   }).catch(()=>{if(same(view,epoch)&&id===generation&&host.isConnected)host.textContent=['Bron niet beschikbaar. Je invoer in het plan blijft behouden.','Source unavailable. Your plan input is retained.','Quelle nicht verfügbar. Deine Planeingaben bleiben erhalten.'][language];});
+  }
+ }
+ const previousRender=render;
+ render=function(...args){controllers.splice(0).forEach(c=>c.destroy());const result=previousRender(...args);mount();return result;};
+ const previousLock=lockQueueSession;
+ lockQueueSession=function(...args){clear();return previousLock(...args);};
+ const previousSubmit=submitRequest;
+ submitRequest=async function(payload){
+  const before=current,epoch=uiSessionEpoch(),action=payload?.request?.action;
+  const finishBinding=action==='finish12'&&before?FMZPanels.finishBinding(before,epoch):null;
+  const outcome=await previousSubmit(payload);
+  const after=current;
+  if(outcome!=='confirmed'||!before||!after||before.actor!==after.actor||before.workspace!==after.workspace||epoch!==uiSessionEpoch()||after.version!==before.version+1||payload.workspace!==before.workspace||payload.version!==before.version)return outcome;
+  const kind={recovery:'checkin_saved',complete:'checkin_saved',apply:'applied',finish12:'workout_finished'}[action];
+  if(!kind)return outcome;
+  try{
+  // Generic action success is insufficient for workout closure. Reuse its exact
+  // independent snapshot/registration readback, not a congratulatory shortcut.
+  if(finishBinding&&!await FMZPanels.finishConfirmed(finishBinding,after,epoch))return outcome;
+  const ctx=await rewardContext(after,epoch);if(!ctx)return outcome;
+  rewards.setContext(ctx);
+  const {language:unused,...binding}=ctx;
+  rewards.notify({...binding,receiptId:payload.request_id,requestId:payload.request_id,action:kind,outcome:'confirmed',readback:'matched'});
+  }catch{rewards.clear();} // Optional feedback must never replace a committed result.
+  return outcome;
+ };
+ // Loading while a valid preview session already exists is supported.
+ if(current&&!$('#app').hidden)mount();
+})();

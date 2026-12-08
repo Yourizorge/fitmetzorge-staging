@@ -1,5 +1,17 @@
 # Beloningen — concrete voorbeelden voor ownerkeuze
 
+## Actuele ownerupdate
+
+De owner heeft op 8 december de brede beloningsrichting geaccepteerd en expliciet
+gevraagd om meldingen die in beeld verschijnen. De lokale popupkoppeling staat in
+[de geïntegreerde appkandidaat](PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md).
+Exacte aantallen, correctiebeleid en streakregels zijn niet stilzwijgend afgeleid.
+Een gebundeld voorstel voor de eerste telregels is voorgelegd; zolang dat niet is
+beantwoord wordt geen blijvende badgeledger geactiveerd. De oorspronkelijke
+voorstellen hieronder blijven herkenbaar als hun historische ontwerpbron.
+
+## Oorspronkelijk voorstel
+
 **PROPOSAL ONLY.** De owner vraagt op 8 december om beloningen voor meer dan
 afgeronde workouts, met expliciet voedingstracking en zelf workouts maken.
 Dit is nog geen akkoord op onderstaande telregels. De eerdere vraag over

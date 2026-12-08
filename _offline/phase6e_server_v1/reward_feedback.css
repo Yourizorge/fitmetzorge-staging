@@ -1,0 +1,58 @@
+.fmz-reward-feedback {
+  position: fixed;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  width: min(26rem, calc(100% - 24px));
+  z-index: 40;
+  pointer-events: none;
+  color: var(--fg, #17251d);
+  font: inherit;
+}
+.fmz-reward-feedback__card {
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--line, #83968a);
+  border-inline-start: 4px solid var(--green, #217a49);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: 0 4px 20px rgb(0 0 0 / .18);
+  pointer-events: auto;
+  max-height: min(45dvh, 20rem);
+  overflow: auto;
+  animation: fmz-reward-appear 160ms ease-out;
+}
+.fmz-reward-feedback__card[hidden] { display: none; }
+.fmz-reward-feedback__heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.fmz-reward-feedback__heading strong { font-size: 1.125em; min-width: 0; }
+.fmz-reward-feedback__icon { display: inline-grid; place-items: center; flex: 0 0 1.75em; height: 1.75em; border: 1px solid var(--green, #217a49); border-radius: 50%; font-weight: 700; }
+.fmz-reward-feedback p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.fmz-reward-feedback__controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.fmz-reward-feedback button {
+  font: inherit;
+  color: inherit;
+  background: var(--bg, #eef3ef);
+  border: 1px solid var(--line, #83968a);
+  border-radius: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.fmz-reward-feedback button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.fmz-reward-feedback__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes fmz-reward-appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fmz-reward-feedback__card { animation: none; transform: none; } }
+@media (max-width: 360px) { .fmz-reward-feedback__controls { display: grid; grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .fmz-reward-feedback__card { border: 2px solid CanvasText; box-shadow: none; } }

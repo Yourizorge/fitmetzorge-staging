@@ -106,7 +106,10 @@ const assets=new Map(FILES.map(name=>['/'+name,path.join(__dirname,name)]));
 require('./candidate_assets.cjs').mount(assets);
 assets.set('/',path.join(__dirname,'ui.html'));assets.set('/workout-model.js',path.join(root,'assets/training-workout-model.js'));assets.set('/brand.png',path.join(root,'assets/fit-met-zorge-logo-cropped.png'));
 function html(raw){return previewHtml(raw).replace('trainer@example.invalid','member@example.invalid').replace('geen database, geen opslag.','alleen servergeheugen, geen database of duurzame opslag.').replace('no database, no saving.','server memory only, no database or durable saving.').replace('keine Datenbank, keine Speicherung.','nur Serverspeicher, keine Datenbank oder dauerhafte Speicherung.').replace('</body>',`<script>words.saved=['Simulatie verwerkt in servergeheugen; geen database.','Simulation processed in server memory; no database.','Simulation im Serverspeicher verarbeitet; keine Datenbank.'];</script></body>`);}
-function createServer(profile='meal'){
+function createServer(profile='meal',options={}){
+ if(Object.keys(options).some(k=>k!=='extensions')||options.extensions!==undefined&&typeof options.extensions!=='boolean'||options.extensions&&profile!=='cohesion')throw Error('fixture_options');
+ const extensions=options.extensions?require('./product_extensions.cjs'):null;
+ const served=new Map(assets);if(extensions)for(const name of extensions.ASSETS)served.set('/'+name,path.join(__dirname,name));
  const model=createModel(profile);
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(JSON.stringify(value));};
@@ -123,14 +126,18 @@ function createServer(profile='meal'){
    }
    if(req.url==='/api/logout')return req.method==='POST'?reply(200,{}, {'Set-Cookie':'meal_fixture=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict'}):reply(405,{code:'fixture_method'});
    const account=/(?:^|; )meal_fixture=([a-z0-9]+)(?:;|$)/.exec(req.headers.cookie||'')?.[1];
+   if(req.url==='/api/extensions'&&extensions){
+    if(req.method!=='POST'||!model.accounts.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
+    return reply(200,extensions.read(model,account,body));
+   }
    if(req.url==='/api/today')return req.method!=='GET'?reply(405,{code:'fixture_method'}):model.accounts.includes(account)?reply(200,{csrf:'synthetic-meal-csrf',views:model.views(account)}):reply(401,{code:'login_required'});
    if(req.url==='/api/action'){
     if(req.method!=='POST'||!model.accounts.includes(account)||req.headers['x-csrf']!=='synthetic-meal-csrf')return reply(403,{code:'fixture_scope'});
     return reply(200,model.execute(account,body));
    }
    if(req.method!=='GET')return reply(405,{code:'fixture_method'});
-   const file=assets.get(req.url);if(!file)return reply(404,{code:'route'});let raw=fs.readFileSync(file);
-   if(file===assets.get('/'))raw=Buffer.from(html(raw.toString()));
+   const file=served.get(req.url);if(!file)return reply(404,{code:'route'});let raw=fs.readFileSync(file);
+   if(file===assets.get('/'))raw=Buffer.from(extensions?extensions.html(html(raw.toString())):html(raw.toString()));
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(raw);
   }catch(error){if(!res.headersSent)reply(409,{code:['version_conflict','duplicate_conflict','schedule','consent','approvals','actor'].includes(error.message)?error.message:'fixture_request'});else res.end();}
  });return server;

@@ -1,0 +1,28 @@
+.nutrition-discovery{box-sizing:border-box;min-width:0;margin-block:1rem;padding:1rem;border:1px solid var(--line,#aab8bc);border-radius:8px;background:var(--surface,#fff);color:var(--fg,#172a28)}
+.nutrition-discovery *{box-sizing:border-box;min-width:0}
+.nutrition-discovery [hidden]{display:none!important}
+.nutrition-discovery h3,.nutrition-discovery h4{margin:0 0 .5rem}
+.nutrition-discovery p{overflow-wrap:anywhere;margin:.5rem 0}
+.nutrition-discovery .nd-note,.nutrition-discovery .nd-source{color:var(--muted,#52635f);font-size:.875rem}
+.nutrition-discovery .nd-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.375rem;margin-block:1rem}
+.nutrition-discovery button,.nutrition-discovery input,.nutrition-discovery select{font:inherit;min-height:44px;max-width:100%;border:1px solid var(--line,#aab8bc);border-radius:5px;padding:.5rem .625rem;background:var(--surface,#fff);color:var(--fg,#172a28)}
+.nutrition-discovery button{cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.nutrition-discovery button:disabled{opacity:.55;cursor:not-allowed}
+.nutrition-discovery [role=tab][aria-selected=true]{border-bottom:3px solid var(--green,#176d47);font-weight:700;color:var(--green,#176d47)}
+.nutrition-discovery :is(button,input,select,[role=tabpanel]):focus-visible{outline:3px solid #ce8f34;outline-offset:3px}
+.nutrition-discovery .nd-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.75rem}
+.nutrition-discovery label{display:flex;flex-direction:column;gap:.375rem;font-size:.875rem;color:var(--fg,#172a28)}
+.nutrition-discovery input,.nutrition-discovery select{width:100%}
+.nutrition-discovery .nd-status{min-height:1.5em}
+.nutrition-discovery .nd-status:is([data-state=error],[data-state=stale],[data-state=blocked],[data-state=invalid]){color:var(--warn,#973600)}
+.nutrition-discovery .nd-results{padding:0;list-style:none;margin:0}
+.nutrition-discovery .nd-results li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line,#aab8bc)}
+.nutrition-discovery .nd-results strong{overflow-wrap:anywhere}
+.nutrition-discovery .nd-results .nd-source{grid-column:1}
+.nutrition-discovery .nd-results button{grid-column:2;grid-row:1/3;align-self:center}
+.nutrition-discovery .nd-actions{display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-block:.75rem}
+.nutrition-discovery .nd-selection{border-top:1px solid var(--line,#aab8bc);padding-top:1rem;margin-top:1rem}
+.nutrition-discovery .nd-selection-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,.6fr);gap:.75rem;align-items:end}
+.nutrition-discovery .nd-selection-form button{grid-column:1/-1;justify-self:start}
+@media(max-width:480px){.nutrition-discovery{padding:.75rem}.nutrition-discovery .nd-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.nutrition-discovery .nd-selection-form{grid-template-columns:minmax(0,1fr)}.nutrition-discovery .nd-selection-form button{width:100%}.nutrition-discovery .nd-results li{column-gap:.5rem}}
+@media(forced-colors:active){.nutrition-discovery [role=tab][aria-selected=true]{border:3px solid Highlight}.nutrition-discovery :focus-visible{outline-color:Highlight}}

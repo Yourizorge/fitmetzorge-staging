@@ -1208,5 +1208,25 @@
       "nutrition_including_regressions": 220,
       "trainer_including_regressions": 118
     }
+  },
+  "parallel_ui_20261208": {
+    "status": "LOCAL_SYNTHETIC_APP_INTEGRATED",
+    "source_base": "c08fe0ae84296c83969d6aa6cdddfe4702fcd47f",
+    "workers": 5,
+    "integrator": "main",
+    "report": "docs/PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md",
+    "entrypoint": "product_extensions_preview.cjs",
+    "components": ["nutrition_discovery_ui", "trainer_detail_ui", "account_tools_ui", "reward_feedback"],
+    "public_runtime_changed": false,
+    "synthetic_http_auth": true,
+    "durable_storage": false,
+    "new_pg_auth_execution": false,
+    "hosted": false,
+    "actual_export_delete": false,
+    "badge_ledger_enabled": false,
+    "reward_direction_and_popup_owner_accepted": true,
+    "exact_badge_rules": "OWNER_QUESTION_PENDING",
+    "phone_test_ready": false,
+    "READY": false
   }
 }

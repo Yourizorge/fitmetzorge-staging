@@ -1,0 +1,26 @@
+/* Scoped account-tab extension; inherits existing light/dark theme variables. */
+.account-tools { color:var(--fg,#19242a); background:var(--surface,#fff); min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.account-tools > section { border-top:1px solid var(--line,#c6d1d3); padding-block:16px; }
+.account-tools h2,.account-tools h3,.account-tools h4 { margin:0 0 12px; }
+.account-tools p { margin:8px 0 12px; }
+.account-tools fieldset { min-width:0; margin:16px 0; padding:12px; border:1px solid var(--line,#c6d1d3); border-radius:6px; }
+.account-tools legend { padding-inline:6px; }
+.account-tools-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px; }
+.account-tools-categories label { display:flex; flex-direction:row; align-items:center; gap:10px; min-height:44px; font-size:1rem; color:inherit; cursor:pointer; }
+.account-tools input[type=checkbox] { width:22px; min-height:22px; flex:0 0 22px; margin:0; accent-color:var(--green,#116b4e); }
+.account-tools button { min-height:44px; max-width:100%; padding:10px 14px; white-space:normal; font:inherit; color:inherit; background:var(--surface,#fff); border:1px solid var(--line,#c6d1d3); border-radius:6px; cursor:pointer; }
+.account-tools button:disabled { opacity:.65; cursor:not-allowed; }
+.account-tools button:focus-visible,.account-tools input:focus-visible { outline:3px solid var(--green,#116b4e); outline-offset:3px; }
+.account-tools [data-access-status] { font-weight:700; }
+.account-tools-source { border-top:1px solid var(--line,#c6d1d3); padding-block:12px; }
+.account-tools-source dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); gap:6px 12px; margin:0; }
+.account-tools-source dt { color:var(--muted,#566367); }
+.account-tools-source dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+@media (max-width:480px) {
+  .account-tools button { width:100%; }
+  .account-tools-source dl { grid-template-columns:minmax(0,1fr); }
+  .account-tools-source dd { margin-bottom:8px; }
+}
+@media (forced-colors:active) {
+  .account-tools button:focus-visible,.account-tools input:focus-visible { outline-color:Highlight; }
+}

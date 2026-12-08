@@ -1,3 +1,6 @@
+<!-- parallel-ui-integration-20261208 -->
+> Actuele lokale aansluiting: [dezelfde appkandidaat met voedingskeuze, trainerdetails, accountmetadata en bevestigde pop-ups](PRODUCT_PARALLEL_UI_INTEGRATION_20261208.md). Opt-in synthetische HTTP/Auth/geheugenflow; geen nieuwe echte PG/Auth-toelating, main-merge of Pages-release. Geen blijvende badges of volledige export/deletion afgeleid.
+
 <!-- parallel-followup-20261208 -->
 > Nieuwe parallelle voorbereiding: [vier afgebakende lokale modules](PARALLEL_MASTERPLAN_WORK_20261208.md) voor access, gegevensbeheer, voeding en trainerdetails. Getest, nog niet in de app/server gemount. Beloningsvoorbeelden zijn voorstellen; geen extra PG/Auth-poging, main-merge of Pages-release.
 

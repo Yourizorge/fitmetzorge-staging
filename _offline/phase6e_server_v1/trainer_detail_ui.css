@@ -1,0 +1,52 @@
+/* Optional component only; inherits the existing light/dark product tokens. */
+.fmz-trainer-detail {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 1rem;
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border: 1px solid var(--line, #c6d1d3);
+  border-radius: .75rem;
+  background: var(--surface, #fff);
+  color: var(--fg, #19242a);
+  overflow-wrap: anywhere;
+}
+.fmz-trainer-detail *, .fmz-trainer-detail *::before, .fmz-trainer-detail *::after { box-sizing: border-box; }
+.fmz-trainer-detail [hidden] { display: none; }
+.fmz-trainer-detail h3, .fmz-trainer-detail h4, .fmz-trainer-detail h5 { margin: 0 0 .75rem; font-size: 1rem; }
+.fmz-trainer-detail h3 { font-size: 1.15rem; }
+.fmz-trainer-detail p { margin-block: .75rem; }
+.fmz-trainer-detail .fmz-td-fixture { color: var(--muted, #566367); font-size: .9rem; }
+.fmz-trainer-detail .fmz-td-controls { display: flex; flex-wrap: wrap; gap: .75rem; }
+.fmz-trainer-detail button, .fmz-trainer-detail summary {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .65rem .8rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.fmz-trainer-detail button { border: 1px solid var(--line, #c6d1d3); border-radius: .5rem; background: var(--surface, #fff); }
+.fmz-trainer-detail button:disabled { cursor: wait; opacity: .65; }
+.fmz-trainer-detail :is(button, summary, [data-td-heading]):focus-visible { outline: 3px solid var(--green, #116b4e); outline-offset: 3px; }
+.fmz-trainer-detail .fmz-td-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem 1rem; margin-block: .75rem; }
+.fmz-trainer-detail dl > div { min-width: 0; }
+.fmz-trainer-detail dt { color: var(--muted, #566367); font-size: .9rem; }
+.fmz-trainer-detail dd { margin: .2rem 0 .75rem; }
+.fmz-trainer-detail code { white-space: normal; overflow-wrap: anywhere; font-size: .85rem; }
+.fmz-trainer-detail .fmz-td-plan { margin-block-start: 1.5rem; }
+.fmz-trainer-detail .fmz-td-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; }
+.fmz-trainer-detail .fmz-td-set { min-width: 0; padding: 1rem; border: 1px solid var(--line, #c6d1d3); border-radius: .5rem; }
+.fmz-trainer-detail details { min-width: 0; margin-block: .75rem; border-block-start: 1px solid var(--line, #c6d1d3); }
+.fmz-trainer-detail details > dl, .fmz-trainer-detail details > p { padding-inline: .5rem; }
+.fmz-trainer-detail[data-td-state="invalid"] [data-td-status],
+.fmz-trainer-detail[data-td-state="error"] [data-td-status],
+.fmz-trainer-detail[data-td-state="revoked"] [data-td-status],
+.fmz-trainer-detail[data-td-state="expired"] [data-td-status] { color: var(--warn, #933a2d); }
+@media (max-width: 480px) {
+  .fmz-trainer-detail .fmz-td-controls > button { flex: 1 1 9rem; }
+  .fmz-trainer-detail .fmz-td-set { padding: .75rem; }
+}
+/* No animation or automatic pop-up: this is an explicit read-only detail panel. */
