@@ -3,6 +3,17 @@ const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>
 let language=0,tab='today',views=[],current=null,csrf='',busy=false,guide=0;
 let pendingRequest=null;
 let authInFlight=false;
+let authFormStatus=null;
+function paintAuthFormPending(){
+ const form=$('#login');
+ // Form reset in the queue lock preserves disabled controls. Capture FormData
+ // before this paint; keep the form locked through the verified login readback.
+ for(const control of Array.from(form.elements||[]))control.disabled=authInFlight;
+ form.setAttribute('aria-busy',String(authInFlight));
+ if(!authFormStatus){authFormStatus=document.createElement('p');authFormStatus.setAttribute('role','status');authFormStatus.setAttribute('aria-live','polite');form.append(authFormStatus);}
+ authFormStatus.hidden=!authInFlight;
+ authFormStatus.textContent=authInFlight?['Even wachten…','Please wait…','Bitte warten…'][language]:'';
+}
 const mealMoment=FMZPanels.createMealMoment();
 const guideSteps=[
  ['Controleer route, planversie en geplande waarden. Dit zijn geen uitgevoerde registraties.','Check route, plan version and planned values. These are not actual records.','Route, Planversion und Sollwerte prüfen. Dies sind keine Istwerte.'],
@@ -332,23 +343,23 @@ $('#lang').onchange=e=>{
 };$('#theme').onchange=e=>document.body.dataset.theme=e.target.value;$('#workspace').onchange=e=>{const next=e.target.value;if(current)e.target.value=current.workspace;openWorkspace(next,tab,e.target);};
 $('#login').onsubmit=async e=>{
  e.preventDefault();if(authInFlight||busy)return;
- const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;clientFilter.clear();mealMoment.clear();
+ const data=Object.fromEntries(new FormData(e.target));authInFlight=true;busy=true;paintAuthFormPending();clientFilter.clear();mealMoment.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   // The queue wrapper changes the generation synchronously for authentication.
   const request=api('login',data);epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
   await request;checkUiSession(epoch);e.target.reset();await refresh();checkUiSession(epoch);message('');
  }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null)error(err);}
- finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
+ finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;paintAuthFormPending();}
 };
 $('#logout').onclick=async()=>{
- if(authInFlight||busy)return;authInFlight=true;busy=true;clientFilter.clear();mealMoment.clear();
+ if(authInFlight||busy)return;authInFlight=true;busy=true;paintAuthFormPending();clientFilter.clear();mealMoment.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
   const request=api('logout',{});epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
   await request;checkUiSession(epoch);current=null;views=[];csrf='';pendingRequest=null;tab='today';for(const id of ['content','tabs','status','workspace'])$('#'+id).replaceChildren();$('#app').hidden=true;$('#logout').hidden=true;$('#login').hidden=false;$('#login').reset();message('');
  }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null)error(err);}
- finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
+ finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;paintAuthFormPending();}
 };
 function workoutFinishInputs(view){
  const form=$('[data-registration12]');if(!form||!Array.isArray(view?.state?.draft?.sets))return null;

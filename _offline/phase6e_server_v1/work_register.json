@@ -1,6 +1,6 @@
 {
   "scope": "local_synthetic_candidate",
-  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; ACCOUNT_PROBE47133974075_OBSERVATIONS_ONLY_ATTEMPT_CONSUMED; NO_NEW_DISPATCH_AUTHORIZED",
+  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; FOUR_ROLE47179389002_CONSUMED_INCOMPLETE_BEFORE_PG_AUTH; INTENT_ONLY_CANDIDATE_PREPARED_NOT_AUTHORIZED",
   "historical_hosted11_status": "NO_GO_READONLY_METADATA_WAL_IN_CI40354914899; NEW_6F8C_RUN_UNUSED_2349_CONDITIONAL; OLD_4B_CONSUMED_NO_GO",
   "current_source_evidence": "CURRENT_COMPOSITION_OFFLINE_AND_SYNTHETIC_HTTP_ONLY; NOT_EXECUTED_ON_PG17_GOTRUE",
   "historical_previous_current_source_evidence": "CI40354972820 PASS at06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4; private candidate93a6798; real disposable PG17/GoTrue/browser; not hosted admission",
@@ -1230,6 +1230,23 @@
     "storage": "PROCESS_MEMORY_ONLY",
     "real_Auth_revocation": false,
     "implementation_owner_accepted": false,
+    "public_runtime_changed": false,
+    "hosted": false,
+    "READY": false
+  },
+  "body_auth_followup_20261208": {
+    "status": "LOCAL_SYNTHETIC_IMPLEMENTED_BACKEND_PENDING",
+    "source_base": "eea5e06afbdc0b1eeb4c5e3dcd4f88d0fd02c6b1",
+    "behavior": "Read active synthetic body measurements with original sources and metric/imperial view; prevent login input loss during pending logout",
+    "components": ["body_progress_v1", "body_progress_ui", "auth_form_pending"],
+    "report": "docs/PRODUCT_BODY_AUTH_INTEGRATION_20261208.md",
+    "evidence": "docs/PRODUCT_BODY_AUTH_TEST_RECEIPT_20261208.json",
+    "source_kind": "EXPLICIT_ADDITIONAL_SYNTHETIC_ACTIVE_DASHBOARD_ROWS",
+    "revision_history_available": false,
+    "new_body_write_route": false,
+    "synthetic_http_auth": true,
+    "durable_storage": false,
+    "new_pg_auth_execution": false,
     "public_runtime_changed": false,
     "hosted": false,
     "READY": false

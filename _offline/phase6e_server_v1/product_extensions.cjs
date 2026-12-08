@@ -6,7 +6,7 @@ const NF=require('./parallel_nutrition_v1/fixtures.cjs');
 const T=require('./parallel_trainer_v1/projection.cjs');
 const TF=require('./parallel_trainer_v1/fixtures.cjs');
 const A=require('./parallel_access_v1/adapter.cjs'), E=require('./parallel_data_v1/request_plan.cjs');
-const ASSETS=['reward_feedback.js','reward_feedback.css','nutrition_discovery_ui.js','nutrition_discovery_ui.css','trainer_detail_ui.js','trainer_detail_ui.css','account_tools_ui.js','account_tools_ui.css','reward_cabinet_ui.js','reward_cabinet_ui.css','product_extensions_ui.js'];
+const ASSETS=['reward_feedback.js','reward_feedback.css','nutrition_discovery_ui.js','nutrition_discovery_ui.css','trainer_detail_ui.js','trainer_detail_ui.css','account_tools_ui.js','account_tools_ui.css','reward_cabinet_ui.js','reward_cabinet_ui.css','body_progress_ui.js','body_progress_ui.css','product_extensions_ui.js'];
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 function html(raw){return raw.replace('</head>',ASSETS.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('')+'</head>').replace('</body>',ASSETS.filter(x=>x.endsWith('.js')).map(x=>`<script src="/${x}"></script>`).join('')+'</body>');}
 function read(model,account,body){
@@ -15,6 +15,13 @@ function read(model,account,body){
  const v=model.views(account).find(x=>x.workspace===body.workspace);
  if(!v||v.version!==body.version)throw Error('version_conflict');
  const {operation,input}=body;
+ if(operation==='body_progress'){
+  if(v.role!=='member'||v.capabilities.registration12||!exact(input,['unitSystem','language'])||!['metric','imperial'].includes(input.unitSystem)||!['nl','en','de'].includes(input.language))throw Error('fixture_scope');
+  const B=require('./body_progress_v1/adapter.cjs'),F=require('./body_progress_v1/fixtures.cjs');
+  // Explicit additional synthetic source, never real health/body records.
+  const {source,expected}=F.fromView(v,{session:'fixture-'+account});
+  return B.read(source,expected,input);
+ }
  if(operation.startsWith('nutrition_')){
   if(v.role!=='member'||v.capabilities.registration12||v.state.route!=='B')throw Error('fixture_scope');
   const ctx={view:v,session:'fixture-'+account,source:NF.syntheticSource(v)};

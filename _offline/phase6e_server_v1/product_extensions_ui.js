@@ -51,6 +51,11 @@
    controllers.push(FMZAccountToolsUI.create({document,host:mountHost('account-tools-host'),context,language:()=>language,
     readAccess:()=>request(view,epoch,'access'),previewExport:selection=>request(view,epoch,'export_preview',{selection})}));
   }
+  if(tab==='progress'&&view.role==='member'&&!view.capabilities.registration12){
+   controllers.push(FMZBodyProgressUI.create({document,host:mountHost('body-progress-host'),context,language:()=>language,
+    units:()=>view.state.preferences?.units,
+    read:input=>request(view,epoch,'body_progress',input)}));
+  }
   if(view.role==='trainer'&&['clients','review'].includes(tab)){
    controllers.push(FMZTrainerDetailUI.create({document,host:mountHost('trainer-detail-host'),context,language:()=>language,read:()=>request(view,epoch,'trainer_detail',{language:languageCode()})}));
   }

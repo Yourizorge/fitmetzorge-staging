@@ -272,3 +272,14 @@ Workoutafronding en nieuwe check-inregistratie gebruiken de bestaande kandidaat;
 maaltijd- en schema-aanmaakbronnen zijn nog niet aangesloten. Package21 blijft uit.
 De kast en popup maken geen authentieke of duurzame backend van de fixture.
 De bestaande PG/Auth-/servergrens en overige inhoudelijke besluiten blijven open.
+
+## Lichaamsmetingen en login — vervolg 8 december 2026
+
+De read-only koppeling van de bestaande Phase 5-meetvelden naar de lokale
+productkandidaat is nu gebouwd: expliciete synthetische gewichts-/meetrijen,
+metrische/imperiale weergave, originele bronwaarden en fout/herstelbediening.
+Daarnaast voorkomt een loginformulierblokkade invoerverlies tijdens logout.
+Zie `PRODUCT_BODY_AUTH_INTEGRATION_20261208.md` en de bijbehorende testreceipt.
+Geen nieuwe invoer-/correctieroute, volledige meetrevisiehistorie of echte
+servertoegang wordt hiermee geclaimd. Deze concrete leeshandeling hoeft niet
+opnieuw gebouwd; bronopslag en serverautorisatie blijven INTEGRATION-PENDING.

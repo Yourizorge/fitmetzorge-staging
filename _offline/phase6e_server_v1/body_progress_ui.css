@@ -1,0 +1,12 @@
+.fmz-body-progress{border:1px solid var(--line);border-radius:12px;padding:1rem;margin-block:1rem;min-width:0;background:var(--surface);color:var(--fg)}
+.fmz-body-progress *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.fmz-body-progress label{display:block;margin-block:.5rem}
+.fmz-body-progress select,.fmz-body-progress button,.fmz-body-progress summary{font:inherit;min-height:44px;max-width:100%;padding:.5rem;color:var(--fg);background:var(--surface)}
+.fmz-body-progress button{margin:.5rem 0;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.fmz-body-progress .bp-boundary{color:var(--muted);font-size:.875rem}
+.fmz-body-progress .bp-record{border:1px solid var(--line);border-radius:8px;padding:.75rem;margin:.75rem 0}
+.fmz-body-progress h5{font-size:1rem;margin:.25rem 0}
+.fmz-body-progress dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:.5rem 0}
+.fmz-body-progress dt{color:var(--muted);font-size:.875rem}.fmz-body-progress dd{margin:0;font-weight:650}
+.fmz-body-progress :focus-visible{outline:3px solid #ce8f34;outline-offset:3px}
+@media(max-width:380px){.fmz-body-progress dl{grid-template-columns:minmax(0,1fr)}}
