@@ -759,4 +759,10 @@ Object.assign(FMZPanels,(()=>{
  }
  return {checkinTimeWords,checkinTimeBinding,checkinTimeInput,checkinTimeCurrent,checkinTimeConfirmed,checkinTimeForm,checkinTimeDialog};
 })());
+FMZPanels.restoreReadbackWords={
+ read:['Voorstel opnieuw controleren','Check proposal again','Vorschlag erneut prüfen'],
+ reading:['Het verstuurde voorstel teruglezen…','Reading back the submitted proposal…','Der gesendete Vorschlag wird zurückgelesen…'],
+ open:['Dit terugzetvoorstel bekijken','View this restore proposal','Diesen Wiederherstellungsvorschlag ansehen'],
+ input:['Je invoer blijft staan. Bewaar of herstel deze eerst voordat je het voorstel opnieuw terugleest.','Your input is retained. Save or revert it before reading the proposal again.','Deine Eingaben bleiben erhalten. Speichere sie oder setze sie zurück, bevor du den Vorschlag erneut liest.']
+};
 if(typeof module!=='undefined')module.exports=FMZPanels;

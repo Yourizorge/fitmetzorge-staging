@@ -75,7 +75,7 @@ function error(e){const code=e.message;message(words[code]?t(code):code.includes
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
 function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
-async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null,checkinReadback=null,preferencesReadback=null,checkinTimeReadback=null,trainingReadback=null,restoreReadback=null,reminderReadback=null,planApplyReadback=null,intakeReadback=null}={}){const epoch=uiSessionEpoch(),j=await api('today');checkUiSession(epoch);const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null,checkinReadback=null,preferencesReadback=null,checkinTimeReadback=null,trainingReadback=null,restoreReadback=null,reminderReadback=null,planApplyReadback=null,intakeReadback=null}={}){const epoch=uiSessionEpoch(),restoreOrigin=restoreReadback?current:null,j=await api('today');checkUiSession(epoch);if(restoreReadback&&current!==restoreOrigin)return false;const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
  const accessReadback=intakeReadback||checkinTimeReadback||preferencesReadback||checkinReadback||nutritionReadback||recoveryReadback||reminderReadback||restoreReadback||trainingReadback||planApplyReadback;
  if(accessReadback&&!acceptRecoveryReadAccess(j,accessReadback.binding?.view||accessReadback.binding||previous))return 'access_lost';
  if(!accessReadback&&previous?.role==='member'&&!acceptRecoveryReadAccess(j,previous))return 'access_lost';
@@ -93,7 +93,7 @@ async function refresh({applyPreferences=false,recoveryReadback=null,nutritionRe
  if(reminderReadback&&!acceptRecoveryReadAccess(j,reminderReadback.binding.view))return 'access_lost';
  if(reminderReadback){const verified=await FMZReminderReview.confirmed(reminderReadback.binding,next,epoch,reminderReadback.data,reminderReadback.action);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,reminderReadback.binding.view))return 'access_lost';if(!verified||!FMZReminderReview.current(reminderReadback.binding,previous,epoch))return false;}
  if(restoreReadback&&!acceptRecoveryReadAccess(j,restoreReadback.binding||previous))return 'access_lost';
- if(restoreReadback&&(!FMZRestoreReview.current(restoreReadback.binding,previous,epoch)||!FMZRestoreReview.confirmed(restoreReadback.binding,next,epoch,restoreReadback.data)))return false;
+ if(restoreReadback&&(current!==previous||!FMZRestoreReview.current(restoreReadback.binding,previous,epoch)||!FMZRestoreReview.confirmed(restoreReadback.binding,next,epoch,restoreReadback.data)))return false;
  if(planApplyReadback&&!acceptRecoveryReadAccess(j,planApplyReadback.binding||previous))return 'access_lost';
  if(planApplyReadback){const verified=await FMZPlanApplyReview.confirmed(planApplyReadback.binding,next,epoch);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,planApplyReadback.binding||previous))return 'access_lost';if(!verified||!FMZPlanApplyReview.current(planApplyReadback.binding,previous,epoch))return false;}
  if(trainingReadback&&!acceptRecoveryReadAccess(j,trainingReadback.binding||previous))return 'access_lost';
@@ -139,7 +139,7 @@ async function submitRequest(payload){
   if(planApplyOperation){if(refreshed==='access_lost')return 'auth';const target=current,verified=refreshed!==false&&await FMZPlanApplyReview.confirmed(planApplyBinding,target,epoch);checkUiSession(epoch);if(current!==target)return 'stale';message(t(verified?'applied':'savedReadFailed'),!verified);return verified?'confirmed':'unverified';}
   if(reminderOperation){if(refreshed==='access_lost')return 'auth';const target=current,verified=refreshed!==false&&await FMZReminderReview.confirmed(reminderBinding,target,epoch,payload.request.data,payload.request.action);checkUiSession(epoch);if(current!==target)return 'stale';return verified?'confirmed':'unverified';}
   if(checkinTimeOperation){if(refreshed==='access_lost')return 'auth';const confirmedView=current,verified=refreshed!==false&&await FMZPanels.checkinTimeConfirmed(checkinTimeBinding,confirmedView,epoch,payload.request.data);checkUiSession(epoch);if(current!==confirmedView)return 'stale';message(FMZPanels.checkinTimeWords[verified?'saved':'unverified'][language],!verified);if(verified){const link=document.createElement('button');link.type='button';link.dataset.tab='review';link.textContent=FMZPanels.checkinTimeWords.review[language];$('#message').append(link);}return verified?'confirmed':'unverified';}
-  if(restoreOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZRestoreReview.confirmed(restoreBinding,current,epoch,payload.request.data);message(FMZRestoreUI.words[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
+  if(restoreOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZRestoreReview.confirmed(restoreBinding,current,epoch,payload.request.data);showRestoreReadback(restoreBinding,payload.request.data,verified);return verified?'confirmed':'unverified';}
   if(trainingOperation){if(refreshed==='access_lost')return 'auth';const confirmedView=current,verified=refreshed!==false&&await FMZTrainingEditReview.confirmed(trainingBinding,confirmedView,epoch,payload.request.data);checkUiSession(epoch);if(current!==confirmedView)return 'stale';message(FMZTrainingEditUI.words[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(preferencesOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZPanels.preferencesConfirmed(preferencesBinding,current,epoch,payload.request.data);message(FMZPanels.preferencesWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
   if(checkinOperation){if(refreshed==='access_lost')return 'auth';const confirmedView=current,verified=refreshed!==false&&await FMZPanels.checkinConfirmed(checkinBinding,confirmedView,epoch);checkUiSession(epoch);if(current!==confirmedView)return 'stale';message(FMZPanels.checkinWords[verified?'saved':'unverified'][language],!verified);return verified?'confirmed':'unverified';}
@@ -158,7 +158,7 @@ async function submitRequest(payload){
   if(restoreOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},restoreBinding||current);return 'auth';}
   if(trainingOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},trainingBinding||current);return 'auth';}
   if(preferencesOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},preferencesBinding||current);return 'auth';}
-  if(committed){message(t('savedReadFailed'),true);return 'committed_unread';}
+  if(committed){if(restoreOperation)showRestoreReadback(restoreBinding,payload.request.data,false);else message(t('savedReadFailed'),true);return 'committed_unread';}
   else if(e.confirmed){pendingRequest=null;error(e);return 'rejected';}
   else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace){if(pendingRequest.request?.action==='apply')return planApplyEditor().open(null,pendingRequest);if(pendingRequest.request?.action==='reminder_preferences')return reminderEditor().open($('[data-reminder-form]'),pendingRequest);if(pendingRequest.request?.action==='reminder_seen')return reminderEditor().openSeen(null,pendingRequest);if(pendingRequest.request?.action==='restore'){const ui=restoreEditor();return ui.open(ui.find(pendingRequest.request.data),pendingRequest);}if(pendingRequest.request?.action==='edit'&&['training_session','training_exercise'].includes(pendingRequest.request.data?.domain)){const ui=trainingEditor();return ui.open(ui.find(pendingRequest.request.data),b,pendingRequest);}if(pendingRequest.request?.action==='edit'&&pendingRequest.request.data?.domain==='time')return openCheckinTimeReview($('form[data-time]'),b,pendingRequest);if(pendingRequest.request?.action==='preferences')return openPreferencesReview($('form[data-preferences]'),b,pendingRequest);if(pendingRequest.request?.action==='complete')return openCheckinComplete(b,pendingRequest);return submitRequest(pendingRequest);}};$('#message').append(b);return 'uncertain';}
  }finally{if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
@@ -179,6 +179,41 @@ let restoreController=null,reminderController=null,planApplyController=null;
 function planApplyEditor(){return planApplyController||(planApplyController=FMZPlanApplyUI.create({document,view:()=>current,epoch:uiSessionEpoch,language:()=>language,busy:()=>busy||authInFlight,pending:()=>pendingRequest,dirtyFields:()=>navigationEdits().fields,hasOtherInput:()=>navigationEdits().meal,planSummary,message,submit:submitRequest,confirmed:(b,v)=>FMZPlanApplyReview.confirmed(b,v,uiSessionEpoch())}));}
 function reminderEditor(){return reminderController||(reminderController=FMZReminderUI.create({document,view:()=>current,epoch:uiSessionEpoch,language:()=>language,busy:()=>busy||authInFlight,pending:()=>pendingRequest,dirtyFields:()=>navigationEdits().fields,hasOtherInput:()=>navigationEdits().meal,message,submit:submitRequest,confirmed:(b,v,data,action='reminder_preferences')=>FMZReminderReview.confirmed(b,v,uiSessionEpoch(),data,action)}));}
 function restoreEditor(){return restoreController||(restoreController=FMZRestoreUI.create({document,view:()=>current,epoch:uiSessionEpoch,language:()=>language,busy:()=>busy||authInFlight,pending:()=>pendingRequest,dirtyFields:()=>navigationEdits().fields,hasOtherInput:()=>navigationEdits().meal,planSummary,message,submit:submitRequest}));}
+// Only an acknowledged restore reaches this follow-up. Retain its exact original
+// verifier binding; recovery reads today and never repeats the accepted mutation.
+function showRestoreReadback(binding,data,verified){
+ const epoch=uiSessionEpoch(),view=current,w=k=>FMZPanels.restoreReadbackWords[k][language];
+ const sameContext=()=>epoch===uiSessionEpoch()&&current===view&&views.includes(view)&&current?.actor===binding?.actor&&current?.workspace===binding?.workspace&&current?.role==='member'&&current?.state?.consent===true;
+ if(!sameContext()||binding.epoch!==epoch)return;
+ if(verified?!FMZRestoreReview.confirmed(binding,current,epoch,data):!FMZRestoreReview.current(binding,current,epoch))return;
+ document.querySelectorAll('[data-restore-followup],[data-restore-read-again]').forEach(n=>n.remove());
+ message(FMZRestoreUI.words[verified?'saved':'unverified'][language],!verified);
+ const group=document.createElement('div');group.dataset.restoreFollowup='';group.className='actions';$('#content').prepend(group);
+ const button=document.createElement('button');button.type='button';button.textContent=w(verified?'open':'read');button.setAttribute('aria-describedby','message');group.append(button);
+ if(verified){
+  button.dataset.restoreOpenProposal='';
+  button.onclick=()=>{if(!sameContext()||!FMZRestoreReview.confirmed(binding,current,epoch,data))return;requestNavigation(()=>{if(sameContext()&&FMZRestoreReview.confirmed(binding,current,epoch,data)){tab='review';render();$('#tab-review')?.focus();}},button);};
+  button.focus();return;
+ }
+ button.dataset.restoreReadAgain='';const buttons=[button],dialog=$('#restore-review-dialog');
+ if(dialog){const local=button.cloneNode(true);dialog.querySelector('.actions').append(local);buttons.push(local);}
+ const feedback=text=>{message(text,true);const status=$('#restore-review-dialog [data-restore-feedback]');if(status)status.textContent=text;};
+ const read=async()=>{
+  if(busy||authInFlight||!sameContext()||!FMZRestoreReview.current(binding,current,epoch))return;
+  const edits=navigationEdits();
+  if(edits.fields.length||edits.meal||edits.pending){feedback(w('input'));edits.fields[0]?.focus();return;}
+  busy=true;buttons.forEach(b=>b.disabled=true);let failureEpoch=epoch;
+  try{
+   message(w('reading'));
+   const result=await refresh({restoreReadback:{binding,data}});checkUiSession(epoch);
+   if(result==='access_lost')return;
+   if(result!==false&&FMZRestoreReview.confirmed(binding,current,epoch,data)){showRestoreReadback(binding,data,true);return;}
+   if(sameContext())feedback(FMZRestoreUI.words.unverified[language]);
+  }catch(e){failureEpoch=uiFailureEpoch(e,epoch);if(failureEpoch===epoch&&sameContext())feedback(FMZRestoreUI.words.unverified[language]);}
+  finally{if(failureEpoch!==null&&failureEpoch===uiSessionEpoch())busy=false;if(sameContext())buttons.forEach(b=>b.disabled=false);}
+ };
+ buttons.forEach(b=>b.onclick=read);
+}
 function trainingEditor(){return trainingEditController||(trainingEditController=FMZTrainingEditUI.create({document,view:()=>current,epoch:uiSessionEpoch,language:()=>language,busy:()=>busy||authInFlight,pending:()=>pendingRequest,dirtyFields:()=>navigationEdits().fields,message,submit:submitRequest}));}
 function planEditor(s){if(s.route!=='B'||!s.pair)return '';const p=s.review?.target||s.active;
 return `<h2>${t('planned')}</h2>${p.training.sessions.map((w,si)=>w.exercises.map((e,ei)=>`<form class="record" data-exercise="${si}:${ei}"><h3>${esc(w.day)} · ${esc(e.exercise)}</h3><p class="small">${esc(e.rule)} v${e.ruleVersion}</p><div class="fields">${num('sets',e.sets,'min="1" step="1"')}${num('reps',e.reps,'min="1" step="1"')}${num('rest',e.rest,'min="0" step="1"')}<button>${t('review')}</button></div></form>`).join('')).join('')}${p.nutrition.meals.map((m,mi)=>m.items.map((i,ii)=>`<form class="record" data-portion="${mi}:${ii}"><h3>${esc(m.moment)} · ${esc(label(i.name))}</h3><p class="small">${i.bounds.min}–${i.bounds.max} g · ${i.bounds.step} g · ${esc(i.food)} v${i.foodVersion}</p><div class="row">${num('grams',i.grams,`min="${i.bounds.min}" max="${i.bounds.max}" step="${i.bounds.step}"`)}<button>${t('review')}</button></div></form>`).join('')).join('')}`;}
