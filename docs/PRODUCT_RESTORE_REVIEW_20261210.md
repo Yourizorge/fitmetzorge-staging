@@ -35,6 +35,9 @@ already accepted proposal without leaving the review flow.
   exact verifier. It never repeats the accepted POST or manufactures an approval.
 - A failed or mismatched read keeps the original view and retry control. Unsaved
   input or a pending request blocks the read before it can rerender that input.
+  R2 additionally checks input after the GET/async projection check and before
+  adoption. This closes the late-input gap found in Main's review of r1;
+  access-loss/session checks and the original binding retain priority.
 - Only exact readback exposes and focuses **View this restore proposal**. This
   opens the existing proposal tab through its existing input-preserving navigation
   gate. It does not confirm, approve or apply the proposal.
@@ -53,7 +56,7 @@ Paths below are relative to the product worktree.
 |---|---|
 | `_offline/phase6e_server_v1/ui.js` | Acknowledged-restore read-only recovery, exact proposal handoff and late-view guard. |
 | `_offline/phase6e_server_v1/panels.js` | Four localized readback/handoff/input messages. |
-| `_offline/phase6e_server_v1/restore_review_recovery.test.cjs` | 22 focused checks using the actual UI functions, existing domain and verifier. |
+| `_offline/phase6e_server_v1/restore_review_recovery.test.cjs` | 27 focused checks using the actual UI functions, existing domain and verifier, including held-GET late input. |
 | `_offline/phase6e_server_v1/restore_review_recovery_browser.cjs` | Existing cohesion preview, 12-combination control checks and established restore regression runner. |
 | `docs/PRODUCT_RESTORE_REVIEW_20261210.md` | This delivery report. |
 
@@ -63,18 +66,29 @@ Main's concurrent `registration12_host_v1` work is outside this delivery.
 
 ## Verification
 
-- **419 targeted tests PASS**, including 22 new recovery checks. Existing suites
+Final verification below is r2. R1 remains intact: its 419 unit tests and
+504/504 browser checks applied to its original source and did not cover input
+entered during a pending restore recovery GET. The added pre-fix run recorded
+24 passing and three failing checks; r2 closes those late-input failures.
+
+- **455 combined targeted tests PASS**, including 27 restore recovery checks
+  and 31 Apply recovery checks. Existing suites
   cover restore, apply review/host, navigation, exercise history, nutrition
   preferences UI/composition, reward integration and reward feedback.
-- **504 new browser checks PASS** across all 12 combinations: NL/EN/DE ×
-  light/dark × 390/1440px. Each case observes exactly one restore POST and two
-  explicit recovery reads: a deliberately mismatched result followed by the
-  exact result. The initial post-action read is separately failed with HTTP 503.
+- **672 recovery browser checks PASS** across all 12 combinations: NL/EN/DE ×
+  light/dark × 390/1440px. The existing history-button scenario observes one
+  restore POST and two recovery reads: a mismatched result followed by the exact
+  result. Each combination adds a separate synthetic account scenario using the
+  existing generic `act('restore')` handler on the existing editable proposal
+  screen. A held recovery GET preserves newly typed input and the original view;
+  after reverting that input, the next explicit GET confirms the exact proposal.
+  No new fixture UI is introduced. Each scenario's initial post-action read is
+  separately failed with HTTP 503; neither recovery sends another POST.
 - Browser checks cover effective language/theme after login, keyboard
   open/Enter/Escape, focus restoration, modal/page overflow, button size,
   unverified versus verified controls, preserved active plan/history/records/
   preferences/source, no automatic approval/application, and real proposal-form
-  input preservation when cancelling navigation.
+  input preservation when cancelling navigation and during the held GET.
 - **504 existing restore browser checks PASS** across its six established
   combinations, including Route A trainer approval, Route B member approval,
   separate application/new version, lost-response exact-request replay,
@@ -89,9 +103,11 @@ Main's concurrent `registration12_host_v1` work is outside this delivery.
 
 Evidence retained locally:
 
-- `supabase/.temp/restore-review-20261210/unit-r1.txt`
-- `supabase/.temp/restore-review-20261210/r1/receipt.json`
+- `supabase/.temp/restore-review-20261210/unit-r2.txt` (shared final 455-test run)
+- `supabase/.temp/restore-review-20261210/r2/receipt.json`
+- `supabase/.temp/restore-review-20261210/unit-r2-before-fix.txt` (three reproduced failures)
 - Screenshots alongside that receipt.
+- Original `unit-r1.txt` and `r1/receipt.json` retained without modification.
 
 The browser runner starts and closes the existing
 `meal_moment_preview.createServer('cohesion')` on ephemeral `127.0.0.1` ports.
@@ -103,14 +119,14 @@ node --test _offline/phase6e_server_v1/restore_review_recovery.test.cjs
 node _offline/phase6e_server_v1/restore_review_recovery_browser.cjs <existing-playwright-path> <new-unused-output-directory>
 ```
 
-Final tested SHA-256 values:
+Final r2 SHA-256 values (shared UI includes the accepted Apply recovery work):
 
 | File | SHA-256 |
 |---|---|
-| `ui.js` | `8567217663479e27c69afc869103a225bc824e3cbac8e1498bbd36fa004c5e60` |
-| `panels.js` | `d8883e2d8b0d6a3f95d7625fe9df803f6da97cd5037374b21d99273f763c8b2d` |
-| `restore_review_recovery.test.cjs` | `e4eead8f0d6b188fc73703d16323ddb6c0209babab9f562dad715c90da82d33e` |
-| `restore_review_recovery_browser.cjs` | `b0f32e6202431950e56f9b429581e72752a105e751811ae76c3cda05cf81538d` |
+| `ui.js` | `253963938511cc524e822d97bf75d8e09e36e68038d8136778ec9c4cb3611266` |
+| `panels.js` | `082d9edc200961d5130d619f8d1b69754c71fa481bb53f26fb8b3bc047d93aa1` |
+| `restore_review_recovery.test.cjs` | `da837dd903dcf947f875538a2903c1798c59fbd157826f46ac699319a2572fe7` |
+| `restore_review_recovery_browser.cjs` | `9b2ee6ca67d227c8fa7f54bf31387630ca25243bc3fb435a0a59c5917da0dc61` |
 
 ## Limits and handoff
 

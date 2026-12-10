@@ -765,4 +765,10 @@ FMZPanels.restoreReadbackWords={
  open:['Dit terugzetvoorstel bekijken','View this restore proposal','Diesen Wiederherstellungsvorschlag ansehen'],
  input:['Je invoer blijft staan. Bewaar of herstel deze eerst voordat je het voorstel opnieuw terugleest.','Your input is retained. Save or revert it before reading the proposal again.','Deine Eingaben bleiben erhalten. Speichere sie oder setze sie zurück, bevor du den Vorschlag erneut liest.']
 };
+FMZPanels.planApplyRecoveryWords={
+ read:['Toegepaste versie opnieuw controleren','Check applied version again','Angewendete Version erneut prüfen'],
+ reading:['De toegepaste planversie en historie teruglezen…','Reading back the applied plan version and history…','Angewendete Planversion und Verlauf werden zurückgelesen…'],
+ open:['Bekijk opgeslagen planversie','View saved plan version','Gespeicherte Planversion ansehen'],
+ input:['Je invoer blijft staan. Bewaar of herstel deze eerst voordat je de toegepaste versie opnieuw terugleest.','Your input is retained. Save or revert it before reading the applied version again.','Deine Eingaben bleiben erhalten. Speichere sie oder setze sie zurück, bevor du die angewendete Version erneut liest.']
+};
 if(typeof module!=='undefined')module.exports=FMZPanels;

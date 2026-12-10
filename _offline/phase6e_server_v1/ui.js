@@ -75,7 +75,7 @@ function error(e){const code=e.message;message(words[code]?t(code):code.includes
 const uiSessionEpoch=()=>globalThis.FMZQueueSession?.epoch()??0;
 function checkUiSession(epoch){if(epoch!==uiSessionEpoch())throw Object.assign(Error('login_required'),{staleSession:true});}
 function uiFailureEpoch(err,epoch){const now=uiSessionEpoch();if(err.invalidatedSession&&err.invalidatedEpoch===now)mealMoment.clear();return !err.staleSession&&(epoch===now||err.invalidatedSession&&err.invalidatedEpoch===now)?now:null;}
-async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null,checkinReadback=null,preferencesReadback=null,checkinTimeReadback=null,trainingReadback=null,restoreReadback=null,reminderReadback=null,planApplyReadback=null,intakeReadback=null}={}){const epoch=uiSessionEpoch(),restoreOrigin=restoreReadback?current:null,j=await api('today');checkUiSession(epoch);if(restoreReadback&&current!==restoreOrigin)return false;const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
+async function refresh({applyPreferences=false,recoveryReadback=null,nutritionReadback=null,checkinReadback=null,preferencesReadback=null,checkinTimeReadback=null,trainingReadback=null,restoreReadback=null,reminderReadback=null,planApplyReadback=null,intakeReadback=null}={}){const epoch=uiSessionEpoch(),readbackOrigin=restoreReadback||planApplyReadback?current:null,j=await api('today');checkUiSession(epoch);if((restoreReadback||planApplyReadback)&&current!==readbackOrigin)return false;const previous=current,next=j.views.find(v=>v.workspace===previous?.workspace)||j.views.find(v=>!v.capabilities.registration12)||j.views[0]||null;
  const accessReadback=intakeReadback||checkinTimeReadback||preferencesReadback||checkinReadback||nutritionReadback||recoveryReadback||reminderReadback||restoreReadback||trainingReadback||planApplyReadback;
  if(accessReadback&&!acceptRecoveryReadAccess(j,accessReadback.binding?.view||accessReadback.binding||previous))return 'access_lost';
  if(!accessReadback&&previous?.role==='member'&&!acceptRecoveryReadAccess(j,previous))return 'access_lost';
@@ -94,8 +94,9 @@ async function refresh({applyPreferences=false,recoveryReadback=null,nutritionRe
  if(reminderReadback){const verified=await FMZReminderReview.confirmed(reminderReadback.binding,next,epoch,reminderReadback.data,reminderReadback.action);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,reminderReadback.binding.view))return 'access_lost';if(!verified||!FMZReminderReview.current(reminderReadback.binding,previous,epoch))return false;}
  if(restoreReadback&&!acceptRecoveryReadAccess(j,restoreReadback.binding||previous))return 'access_lost';
  if(restoreReadback&&(current!==previous||!FMZRestoreReview.current(restoreReadback.binding,previous,epoch)||!FMZRestoreReview.confirmed(restoreReadback.binding,next,epoch,restoreReadback.data)))return false;
+ if(restoreReadback?.retainInput){const edits=navigationEdits();if(edits.fields.length||edits.meal||edits.pending)return false;}
  if(planApplyReadback&&!acceptRecoveryReadAccess(j,planApplyReadback.binding||previous))return 'access_lost';
- if(planApplyReadback){const verified=await FMZPlanApplyReview.confirmed(planApplyReadback.binding,next,epoch);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,planApplyReadback.binding||previous))return 'access_lost';if(!verified||!FMZPlanApplyReview.current(planApplyReadback.binding,previous,epoch))return false;}
+ if(planApplyReadback){const verified=await FMZPlanApplyReview.confirmed(planApplyReadback.binding,next,epoch);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,planApplyReadback.binding||previous))return 'access_lost';if(!verified||!FMZPlanApplyReview.current(planApplyReadback.binding,previous,epoch))return false;if(planApplyReadback.retainInput){const edits=navigationEdits();if(edits.fields.length||edits.meal||edits.pending)return false;}}
  if(trainingReadback&&!acceptRecoveryReadAccess(j,trainingReadback.binding||previous))return 'access_lost';
  if(trainingReadback){const verified=await FMZTrainingEditReview.confirmed(trainingReadback.binding,next,epoch,trainingReadback.data);checkUiSession(epoch);if(current!==previous)return false;if(!acceptRecoveryReadAccess(j,trainingReadback.binding||previous))return 'access_lost';if(!verified||!FMZTrainingEditReview.current(trainingReadback.binding,previous,epoch))return false;}
  if(intakeReadback){
@@ -136,7 +137,7 @@ async function submitRequest(payload){
  const checkinTimeOperation=payload.request?.action==='edit'&&payload.request.data?.domain==='time';
  const checkinTimeBinding=checkinTimeOperation&&payload.workspace===current?.workspace&&payload.version===current.version?FMZPanels.checkinTimeBinding(current,epoch):null;
  try{if(planApplyOperation&&(!planApplyBinding||!FMZPlanApplyReview.current(planApplyBinding,current,epoch)||FMZPlanApplyReview.request(planApplyBinding,payload)!==true))throw Object.assign(Error('apply_source'),{confirmed:true});if(reminderOperation&&(!reminderBinding||!FMZReminderReview.current(reminderBinding,current,epoch)))throw Object.assign(Error('reminder_source'),{confirmed:true});if(restoreOperation&&!restoreBinding)throw Object.assign(Error('restore_source'),{confirmed:true});await api('action',payload);checkUiSession(epoch);committed=true;pendingRequest=null;const refreshed=planApplyOperation?await refresh({planApplyReadback:{binding:planApplyBinding}}):reminderOperation?await refresh({reminderReadback:{binding:reminderBinding,data:payload.request.data,action:payload.request.action}}):restoreOperation?await refresh({restoreReadback:{binding:restoreBinding,data:payload.request.data}}):trainingOperation?await refresh({trainingReadback:{binding:trainingBinding,data:payload.request.data}}):checkinTimeOperation?await refresh({checkinTimeReadback:{binding:checkinTimeBinding,data:payload.request.data}}):preferencesOperation?await refresh({applyPreferences:true,preferencesReadback:{binding:preferencesBinding,data:payload.request.data}}):checkinOperation?await refresh({checkinReadback:{binding:checkinBinding}}):nutritionOperation?await refresh({nutritionReadback:{binding:nutritionBinding,data:payload.request.data}}):recoveryOperation?await refresh({recoveryReadback:{binding:recoveryBinding,data:payload.request.data}}):intakeOperation?await refresh({intakeReadback:{binding:intakeBinding,data:payload.request.data,action:payload.request.action}}):await refresh({applyPreferences:payload.request?.action==='preferences'});checkUiSession(epoch);
-  if(planApplyOperation){if(refreshed==='access_lost')return 'auth';const target=current,verified=refreshed!==false&&await FMZPlanApplyReview.confirmed(planApplyBinding,target,epoch);checkUiSession(epoch);if(current!==target)return 'stale';message(t(verified?'applied':'savedReadFailed'),!verified);return verified?'confirmed':'unverified';}
+  if(planApplyOperation){if(refreshed==='access_lost')return 'auth';const target=current,verified=refreshed!==false&&await FMZPlanApplyReview.confirmed(planApplyBinding,target,epoch);checkUiSession(epoch);if(current!==target)return 'stale';message(t(verified?'applied':'savedReadFailed'),!verified);if(!verified)showPlanApplyRecovery(planApplyBinding);return verified?'confirmed':'unverified';}
   if(reminderOperation){if(refreshed==='access_lost')return 'auth';const target=current,verified=refreshed!==false&&await FMZReminderReview.confirmed(reminderBinding,target,epoch,payload.request.data,payload.request.action);checkUiSession(epoch);if(current!==target)return 'stale';return verified?'confirmed':'unverified';}
   if(checkinTimeOperation){if(refreshed==='access_lost')return 'auth';const confirmedView=current,verified=refreshed!==false&&await FMZPanels.checkinTimeConfirmed(checkinTimeBinding,confirmedView,epoch,payload.request.data);checkUiSession(epoch);if(current!==confirmedView)return 'stale';message(FMZPanels.checkinTimeWords[verified?'saved':'unverified'][language],!verified);if(verified){const link=document.createElement('button');link.type='button';link.dataset.tab='review';link.textContent=FMZPanels.checkinTimeWords.review[language];$('#message').append(link);}return verified?'confirmed':'unverified';}
   if(restoreOperation){if(refreshed==='access_lost')return 'auth';const verified=refreshed!==false&&FMZRestoreReview.confirmed(restoreBinding,current,epoch,payload.request.data);showRestoreReadback(restoreBinding,payload.request.data,verified);return verified?'confirmed':'unverified';}
@@ -158,10 +159,46 @@ async function submitRequest(payload){
   if(restoreOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},restoreBinding||current);return 'auth';}
   if(trainingOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},trainingBinding||current);return 'auth';}
   if(preferencesOperation&&e.confirmed&&/consent|workspace_denied/.test(e.message)){pendingRequest=null;acceptRecoveryReadAccess({views:[],csrf:''},preferencesBinding||current);return 'auth';}
-  if(committed){if(restoreOperation)showRestoreReadback(restoreBinding,payload.request.data,false);else message(t('savedReadFailed'),true);return 'committed_unread';}
+  if(committed){if(restoreOperation)showRestoreReadback(restoreBinding,payload.request.data,false);else{message(t('savedReadFailed'),true);if(planApplyOperation)showPlanApplyRecovery(planApplyBinding);}return 'committed_unread';}
   else if(e.confirmed){pendingRequest=null;error(e);return 'rejected';}
   else{pendingRequest=payload;message(t('uncertain'),true);const b=document.createElement('button');b.textContent=t('retry');b.onclick=()=>{if(uiSessionEpoch()===epoch&&!busy&&pendingRequest&&current?.workspace===pendingRequest.workspace){if(pendingRequest.request?.action==='apply')return planApplyEditor().open(null,pendingRequest);if(pendingRequest.request?.action==='reminder_preferences')return reminderEditor().open($('[data-reminder-form]'),pendingRequest);if(pendingRequest.request?.action==='reminder_seen')return reminderEditor().openSeen(null,pendingRequest);if(pendingRequest.request?.action==='restore'){const ui=restoreEditor();return ui.open(ui.find(pendingRequest.request.data),pendingRequest);}if(pendingRequest.request?.action==='edit'&&['training_session','training_exercise'].includes(pendingRequest.request.data?.domain)){const ui=trainingEditor();return ui.open(ui.find(pendingRequest.request.data),b,pendingRequest);}if(pendingRequest.request?.action==='edit'&&pendingRequest.request.data?.domain==='time')return openCheckinTimeReview($('form[data-time]'),b,pendingRequest);if(pendingRequest.request?.action==='preferences')return openPreferencesReview($('form[data-preferences]'),b,pendingRequest);if(pendingRequest.request?.action==='complete')return openCheckinComplete(b,pendingRequest);return submitRequest(pendingRequest);}};$('#message').append(b);return 'uncertain';}
  }finally{if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;}
+}
+// Acknowledged Apply only: retain the original approved proposal binding, never
+// repeat its mutation. Unknown POSTs continue through the existing replay path.
+function showPlanApplyRecovery(binding){
+ const host=$('#content'),epoch=uiSessionEpoch(),view=current;
+ const sameContext=()=>epoch===uiSessionEpoch()&&current===view&&views.includes(view)&&current?.actor===binding?.actor&&current?.workspace===binding?.workspace&&current?.role==='member'&&current?.state?.consent===true;
+ if(!host?.isConnected||!sameContext()||!FMZPlanApplyReview.current(binding,current,epoch))return;
+ const w=k=>FMZPanels.planApplyRecoveryWords[k][language];
+ document.querySelectorAll('[data-apply-recovery],[data-apply-read-again]').forEach(n=>n.remove());
+ const group=document.createElement('div');group.dataset.applyRecovery='';group.className='actions';host.prepend(group);
+ const button=document.createElement('button');button.type='button';button.dataset.applyReadAgain='';button.textContent=w('read');button.setAttribute('aria-describedby','message');group.append(button);
+ const buttons=[button],dialog=$('#plan-apply-review-dialog');
+ if(dialog){const local=button.cloneNode(true);dialog.querySelector('.actions').append(local);buttons.push(local);}
+ const feedback=text=>{message(text,true);const status=$('#plan-apply-review-dialog [data-plan-apply-feedback]');if(status)status.textContent=text;};
+ const dirty=()=>{const edits=navigationEdits();return edits.fields.length||edits.meal||edits.pending;};
+ const read=async()=>{
+  if(busy||authInFlight||!sameContext()||!FMZPlanApplyReview.current(binding,current,epoch))return;
+  if(dirty()){feedback(w('input'));navigationEdits().fields[0]?.focus();return;}
+  busy=true;buttons.forEach(b=>b.disabled=true);let failureEpoch=epoch;
+  try{
+   message(w('reading'));
+   const result=await refresh({planApplyReadback:{binding,retainInput:true}});checkUiSession(epoch);
+   if(result==='access_lost')return;
+   const after=current,verified=result!==false&&await FMZPlanApplyReview.confirmed(binding,after,epoch);checkUiSession(epoch);
+   if(current!==after)return;
+   if(!verified){if(sameContext())feedback(dirty()?w('input'):FMZPlanApplyUI.words.unverified[language]);return;}
+   message(FMZPlanApplyUI.words.saved[language]);
+   const follow=document.createElement('div');follow.dataset.applyRecovery='';follow.className='actions';$('#content').prepend(follow);
+   const open=document.createElement('button');open.type='button';open.dataset.applyOpenHistory='';open.textContent=w('open')+' '+binding.nextVersion;follow.append(open);
+   const live=()=>epoch===uiSessionEpoch()&&current===after&&views.includes(after)&&after.role==='member'&&after.state.consent===true;
+   open.onclick=async()=>{if(busy||authInFlight||!live())return;const exact=await FMZPlanApplyReview.confirmed(binding,after,epoch);if(!live()||!exact)return;requestNavigation(()=>{if(live()){tab='history';render();$('#tab-history')?.focus();}},open);};
+   open.focus();
+  }catch(e){failureEpoch=uiFailureEpoch(e,epoch);if(failureEpoch===epoch&&sameContext())feedback(FMZPlanApplyUI.words.unverified[language]);}
+  finally{if(failureEpoch!==null&&failureEpoch===uiSessionEpoch())busy=false;if(sameContext())buttons.forEach(b=>b.disabled=false);}
+ };
+ buttons.forEach(b=>b.onclick=read);
 }
 async function act(action,data={}){if(busy||pendingRequest||!current)return;return submitRequest({workspace:current.workspace,request_id:crypto.randomUUID(),version:current.version,request:{action,data}});}
 const button=(a,k,attrs='')=>`<button type="button" data-action="${a}" ${attrs}>${esc(t(k))}</button>`;
@@ -205,7 +242,7 @@ function showRestoreReadback(binding,data,verified){
   busy=true;buttons.forEach(b=>b.disabled=true);let failureEpoch=epoch;
   try{
    message(w('reading'));
-   const result=await refresh({restoreReadback:{binding,data}});checkUiSession(epoch);
+   const result=await refresh({restoreReadback:{binding,data,retainInput:true}});checkUiSession(epoch);
    if(result==='access_lost')return;
    if(result!==false&&FMZRestoreReview.confirmed(binding,current,epoch,data)){showRestoreReadback(binding,data,true);return;}
    if(sameContext())feedback(FMZRestoreUI.words.unverified[language]);

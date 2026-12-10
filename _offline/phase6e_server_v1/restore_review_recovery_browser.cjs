@@ -11,7 +11,7 @@ async function run(url,playwright,output){
  const ok=(v,n)=>{a.ok(v,n);checks++;};
  try{for(const [i,[language,theme,width]]of COMBOS.entries()){
   const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(15000);
-  const posts=[],errors=[];let reads=0,external=0,mode='normal',phase='setup';
+  const posts=[],errors=[];let reads=0,external=0,mode='normal',phase='setup',heldResolve,release,caseError;
   page.on('pageerror',()=>errors.push('page_exception'));
   await ctx.route('**/*',async r=>{
    const q=r.request(),target=new URL(q.url());if(target.origin!==url){external++;return r.abort();}
@@ -20,6 +20,7 @@ async function run(url,playwright,output){
     reads++;
     if(mode==='unread'){mode='normal';return r.fulfill({status:503,json:{code:'fixture_read_unavailable'}});}
     if(mode==='mismatch'){mode='normal';const response=await r.fetch(),body=await response.json();body.views.find(v=>!v.capabilities.registration12).state.review.restores=999;return r.fulfill({response,json:body});}
+    if(mode==='hold'){mode='normal';const response=await r.fetch();await new Promise(resolve=>{release=resolve;heldResolve();});return r.fulfill({response});}
    }
    return r.continue();
   });
@@ -55,8 +56,25 @@ async function run(url,playwright,output){
    phase='proposal_handoff';await page.keyboard.press('Enter');ok(await page.locator('#tab-review').getAttribute('aria-selected')==='true','explicit_handoff');ok(await page.locator('#tab-review').evaluate(b=>b===document.activeElement),'proposal_tab_focus');ok(posts.length===count+1,'handoff_no_write');ok(same(await snapshot(),after),'handoff_no_autoapply');
    // Existing proposal form input must still be protected by the same navigation gate.
    const grams=page.locator('form[data-portion] input').first();const original=await grams.inputValue();await grams.fill(String(Number(original)+1));await page.locator('#tab-history').click();await page.locator('#navigation-review-dialog').waitFor();await page.locator('[data-navigation-stay]').click();ok(await grams.inputValue()===String(Number(original)+1),'proposal_input_preserved');ok(posts.length===count+1,'navigation_cancel_no_write');
-   ok(errors.length===0,'no_page_errors');ok(external===0,'zero_external_requests');cases.push({language,theme,width,status:'PASS',restore_posts:1,recovery_reads:2});
-  }catch(e){e.diagnostic={phase,language,theme,width};throw e;}finally{await ctx.close();}
+   // Exercise the same generic app restore handler on its existing editable
+   // proposal screen. No fixture UI or fabricated input is added. The primary
+   // scenario above still uses the real history restore button and dialog.
+   phase='held_read_input';await grams.fill(original);await page.locator('#logout').click();await page.locator('#login').waitFor({state:'visible'});await settle();
+   const editableAccount=(i<6?'intake':'lostintake')+(i%6+1);
+   await page.locator('[name=email]').fill(editableAccount+'@example.invalid');await page.locator('[name=password]').fill('fixture-only');await page.locator('#login button').click();await page.locator('#app').waitFor({state:'visible'});await settle();
+   await page.locator('#lang').selectOption(language);await page.locator('#theme').selectOption(theme);
+   ok(await page.locator('html').getAttribute('lang')===['nl','en','de'][Number(language)]&&await page.locator('body').getAttribute('data-theme')===theme,'held_case_effective_preferences');
+   for(const [action,data]of [['edit',{domain:'nutrition_moment',value:'20:00'}],['confirm',{}],['apply',{}]]){ok(await page.evaluate(async({action,data})=>act(action,data),{action,data})==='confirmed','held_fixture_setup_'+action);await settle();}
+   await page.locator('#tab-review').click();const editBefore=await snapshot(),editPosts=posts.length;
+   ok(await page.evaluate(()=>act('restore',{version:1}))==='committed_unread','generic_restore_accepted_unread');await settle();
+   const retry=page.locator('[data-restore-read-again]'),edit=page.locator('form[data-portion] input').first(),saved=await edit.inputValue(),typed=String(Number(saved)+1),beforeReads=reads;
+   mode='hold';const held=new Promise(resolve=>heldResolve=resolve);await retry.click();await Promise.race([held,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('held_read_timeout')),10000);timer.unref();})]);
+   await edit.fill(typed);release();release=null;await settle();
+   ok(reads===beforeReads+1,'held_get_single_read');ok(posts.length===editPosts+1,'held_get_no_new_post');ok(await edit.inputValue()===typed,'held_get_new_input_preserved');ok(same(await snapshot(),editBefore),'held_get_original_binding_view_preserved');ok(await page.locator('[data-restore-open-proposal]').count()===0,'held_get_no_false_success');ok(await retry.isEnabled(),'held_get_recovery_still_available');
+   await edit.fill(saved);await retry.focus();await page.keyboard.press('Enter');await settle();await page.locator('[data-restore-open-proposal]').waitFor();
+   const recovered=await snapshot();ok(recovered.version===editBefore.version+1&&recovered.state.review.restores===1,'held_get_later_exact_recovery');ok(same(recovered.state.active,editBefore.state.active)&&same(recovered.state.history,editBefore.state.history),'held_get_no_apply_or_history_rewrite');ok(reads===beforeReads+2&&posts.length===editPosts+1,'held_get_recovery_get_only');
+   ok(errors.length===0,'no_page_errors');ok(external===0,'zero_external_requests');cases.push({language,theme,width,status:'PASS',restore_posts:2,recovery_reads:4,held_get_input_preserved:true});
+  }catch(e){caseError=e;e.diagnostic={phase,language,theme,width};throw e;}finally{release?.();try{await ctx.close();}catch(e){if(!caseError)throw e;caseError.context_cleanup_failed=true;}}
  }}catch(e){primary=e;throw e;}finally{try{await browser.close();}catch(e){if(!primary)throw e;primary.browser_cleanup_failed=true;}}
  return {status:'PASS',checks,cases,images};
 }
