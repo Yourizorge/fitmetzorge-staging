@@ -1,0 +1,66 @@
+{
+  "status": "LOCAL_CANDIDATE_REVIEW_PASS_EXECUTION_NOT_AUTHORIZED",
+  "READY": false,
+  "candidate_manifest_sha256": "548af2f36cac98eba8f4153b032a5d5012f3ef5914c4edcccde6ae57dfbd7aee",
+  "workflow_sha256": "5a35c0bca0079ed4e192ac06c181918240aabb2b122ee99ca1e03bbd4c5f2294",
+  "operator_register_sha256": "0e0d61f5ea7ce1f1785411e5d853f825dbd8f800584dd902d05ec35074e4f158",
+  "source_files": 22,
+  "tests": {
+    "guard": {
+      "tests": 14,
+      "original": "supabase/.temp/guarded-cleanup-final-local-20261210-r1/guard.err",
+      "sha256": "dc9ed113504899313958629a82acb606081e8ea88f4de5490eb34cc9c7fbc28b",
+      "actual_pg_auth": false
+    },
+    "candidate": {
+      "tests": 51,
+      "original": "supabase/.temp/gc4/stderr.txt",
+      "sha256": "905539941a4b61d1c8ae575da2c601a704eecb596be7953322b4ff32beca8d75",
+      "actual_pg_auth": false
+    },
+    "bootstrap": {
+      "tests": 25,
+      "original": "supabase/.temp/guarded-cleanup-final-local-20261210-r2/bootstrap.err",
+      "sha256": "18dee68cd3f2468226c742829bbd139453261af7307eaa6bceae923feab7269e",
+      "actual_pg_auth": false
+    },
+    "consumer": {
+      "tests": 29,
+      "original": "supabase/.temp/guarded-cleanup-final-local-20261210-r2/consumer.err",
+      "sha256": "c4da4b37846cf8ad5be5da25aea989c751270cf94ce366e5d97437229bb5f41f",
+      "actual_pg_auth": false
+    },
+    "operator": {
+      "tests": 45,
+      "original": "supabase/.temp/guarded-cleanup-operator-20261210/r3/stderr.txt",
+      "sha256": "fd8ac620fcdb5c7d9024f36f244bea1666b6c23ac827af0a31cd87873e029897",
+      "actual_pg_auth": false
+    }
+  },
+  "actionlint": {
+    "version": "1.7.12\ninstalled by downloading from release page\nbuilt with go1.26.1 compiler for windows/amd64\n",
+    "exe_sha256": "54ca21be3de4c7cfa26914aa8b61bd76bf573ef3caac5f80d110558cdf241718",
+    "workflow_sha256": "5a35c0bca0079ed4e192ac06c181918240aabb2b122ee99ca1e03bbd4c5f2294",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "executed_four_role_source_preserved": true,
+  "executed_four_role_manifest_sha256": "8b2bbac7cf050bba70038421f6245b9590aba8209d7f63c544b1f12e497d1021",
+  "new_private_dispatches": 0,
+  "private_installation": false,
+  "hosted": false,
+  "full_SQL": null,
+  "full_WAL": false,
+  "hosted_cap_unchanged": 2349,
+  "historical_local_failures": [
+    "candidate r1/r2 expectation and source corrections retained",
+    "final-local-r2 candidate setup missing FOUR_ROLE_TEST_ROOT; old regressions passed",
+    "final-local-r3 Windows path length; rerun gc4 with short in-worktree directory passed",
+    "operator r1 expectation counts; r2 passed44; independent review found filename and close count defects; r3 passed45 after exact corrections"
+  ],
+  "review": "Herschel read-only source review; two operator defects corrected; no remaining concrete findings",
+  "external_AI_calls": 0,
+  "cost_EUR": 0,
+  "production_touched": false
+}
