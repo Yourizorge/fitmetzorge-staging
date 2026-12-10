@@ -1,0 +1,442 @@
+{
+  "schema": "registration12-consumer-auth-budget-v1",
+  "classification": "SOURCE_DERIVED_PARTIAL_COST",
+  "sources": {
+    "store.py": "ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7",
+    "server.py": "322573f0b0ab24a07bceb7a3a21b2f702f9adb8054ffd1e4c866388dd7ff954f",
+    "registration_store.py": "254c3de235907877ba91b5f32132c4e532183a198e463b2e1562a991d156021e",
+    "protocol.py": "5bb1221cb2acb06a2186c3e1401d0d7dda757dc5046b4ce1b8136f3cb566227d",
+    "registration_proof.py": "24b4fde0f40a4c6884d163efad32ceb613e5cd22d794bffc10f0810a75d9f702",
+    "registration12_consumer_v1/consumer.py": "7a987acb2e87736f48fd414bb7468ae38d7a6886ca863142193e1d6aaa7604b5",
+    "release_matrix.py": "b36619bb91cc75ab4e8d45c130b9d046e7838b79ab38dbe95ee0ca934c43c11e",
+    "registration12_host_v1/auth_budget.py": "f43b069fbaaaa8da16a79d96b83de5c139938e6513c58df7e7ccd50ed02c9285",
+    "registration12_host_v1/auth_transport.py": "e3ecffd2d4d10fa3ff50f09e444227664d01a728d349bccc0ae64b1f159952c7",
+    "registration12_host_v1/http_lifecycle.py": "2eb248fc0829e286cd29ba8371dfe5a9c1aafab635b1fec9a27fe8f8a7642a30",
+    "registration12_host_v1/scoped_sample.py": "69db9def79e18598e6a86724c9d986805ec776fa00a5a47049c7eda968fc3807",
+    "registration12_host_v1/loopback_binding.py": "d42ecc09fa11b9ed1f80a7760f51ebd75ccf50a71c8015a35f13181afc5f46ed"
+  },
+  "phases": [
+    {
+      "phase": "fixture",
+      "operations": [],
+      "explicit_requests": 0
+    },
+    {
+      "phase": "http_start",
+      "operations": [],
+      "explicit_requests": 0
+    },
+    {
+      "phase": "login_b",
+      "operations": [
+        "token",
+        "user",
+        "user",
+        "user"
+      ],
+      "explicit_requests": 4
+    },
+    {
+      "phase": "read_original",
+      "operations": [
+        "user"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "register",
+      "operations": [
+        "user",
+        "user"
+      ],
+      "explicit_requests": 2
+    },
+    {
+      "phase": "read_registered",
+      "operations": [
+        "user"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "logout_b",
+      "operations": [
+        "logout"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "logged_out_denial",
+      "operations": [],
+      "explicit_requests": 0
+    },
+    {
+      "phase": "relogin_b",
+      "operations": [
+        "token",
+        "user",
+        "user",
+        "user"
+      ],
+      "explicit_requests": 4
+    },
+    {
+      "phase": "read_relogin",
+      "operations": [
+        "user"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "same_id_replay",
+      "operations": [
+        "user",
+        "user"
+      ],
+      "explicit_requests": 2
+    },
+    {
+      "phase": "read_replay",
+      "operations": [
+        "user"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "trainer_denial",
+      "operations": [
+        "token",
+        "user",
+        "user",
+        "user"
+      ],
+      "explicit_requests": 4
+    },
+    {
+      "phase": "outsider_denial",
+      "operations": [
+        "token",
+        "user",
+        "user",
+        "user"
+      ],
+      "explicit_requests": 4
+    },
+    {
+      "phase": "rollback_after_receipt",
+      "operations": [
+        "user",
+        "user"
+      ],
+      "explicit_requests": 2
+    },
+    {
+      "phase": "read_rollback",
+      "operations": [
+        "user"
+      ],
+      "explicit_requests": 1
+    },
+    {
+      "phase": "logout_final",
+      "operations": [
+        "logout"
+      ],
+      "explicit_requests": 1
+    }
+  ],
+  "normal_explicit_consumer_requests": 29,
+  "failure_prefixes": [
+    {
+      "phase": "login_b",
+      "operation": "token",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 1,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "login_b",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 2,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "login_b",
+      "operation": "user",
+      "ordinal_in_phase": 3,
+      "charged_consumer_requests": 3,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "login_b",
+      "operation": "user",
+      "ordinal_in_phase": 4,
+      "charged_consumer_requests": 4,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "read_original",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 5,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "register",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 6,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "register",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 7,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "read_registered",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 8,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "logout_b",
+      "operation": "logout",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 9,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "relogin_b",
+      "operation": "token",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 10,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "relogin_b",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 11,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "relogin_b",
+      "operation": "user",
+      "ordinal_in_phase": 3,
+      "charged_consumer_requests": 12,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "relogin_b",
+      "operation": "user",
+      "ordinal_in_phase": 4,
+      "charged_consumer_requests": 13,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "read_relogin",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 14,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "same_id_replay",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 15,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "same_id_replay",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 16,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "read_replay",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 17,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "trainer_denial",
+      "operation": "token",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 18,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "trainer_denial",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 19,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "trainer_denial",
+      "operation": "user",
+      "ordinal_in_phase": 3,
+      "charged_consumer_requests": 20,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "trainer_denial",
+      "operation": "user",
+      "ordinal_in_phase": 4,
+      "charged_consumer_requests": 21,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "outsider_denial",
+      "operation": "token",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 22,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "outsider_denial",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 23,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "outsider_denial",
+      "operation": "user",
+      "ordinal_in_phase": 3,
+      "charged_consumer_requests": 24,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "outsider_denial",
+      "operation": "user",
+      "ordinal_in_phase": 4,
+      "charged_consumer_requests": 25,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "rollback_after_receipt",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 26,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "rollback_after_receipt",
+      "operation": "user",
+      "ordinal_in_phase": 2,
+      "charged_consumer_requests": 27,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "read_rollback",
+      "operation": "user",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 28,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    },
+    {
+      "phase": "logout_final",
+      "operation": "logout",
+      "ordinal_in_phase": 1,
+      "charged_consumer_requests": 29,
+      "cleanup_reserve": null,
+      "full_bound": null,
+      "admitted": false
+    }
+  ],
+  "unbounded": {
+    "bootstrap": null,
+    "endpoint_verification": null,
+    "admission_witnesses": null,
+    "auth_after_witnesses": null,
+    "workspace_cleanup": null,
+    "parent_auth_cleanup": null,
+    "internal_auth_sql": null,
+    "native_startup_shutdown": null,
+    "complete_wal": null
+  },
+  "source_path_SQL_only": {
+    "registration_reads": {
+      "count": 10,
+      "commands_each": 8
+    },
+    "first_write": 12,
+    "exact_replay": 8,
+    "injected_after_receipt_rollback": 11,
+    "independent_samples": {
+      "count": 11,
+      "commands_each": 4
+    },
+    "explicit_partial_total": 155,
+    "basis": "existing source executed against fake connection; no internal SQL or cleanup bound"
+  },
+  "full_bound": null,
+  "READY": false,
+  "execution_authorized": false,
+  "previous_probe_21_requests_not_reused": true
+}
