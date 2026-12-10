@@ -339,3 +339,19 @@ routes staan in `PRODUCT_RESTORE_REVIEW_20261210.md` en
 `PRODUCT_APPLY_RECOVERY_20261210.md`. Dit sluit lokale foutbediening; het sluit
 geen echte opslag-, Auth- of hosted gate. Het gezamenlijke huidige checkpoint
 is `PRODUCT_PARALLEL_CHECKPOINT_20261210.md`.
+
+## Samengestelde registratiehost en uitvoeringsregister — vervolg 10 december
+
+`REGISTRATION12_HOST_COMPOSITION_20261210.md` sluit de lokale wiring tussen de
+oorspronkelijke registratie12-consumer, HTTP-lifecycle, Auth-teller en scoped
+sampler. De volledige hostselectie heeft 90 PASS op gelijke begin-/eindbron.
+HTTP is lokaal echt; Auth, PG, domain en witnesses zijn expliciete doubles.
+De actuele appbackend, RLS en duurzame opslag zijn hiermee niet toegelaten.
+
+`REGISTRATION12_EXECUTION_REGISTER_20261210.md` bindt 93 commandoblokken aan de
+oorspronkelijke bronnen. Onderbouwde deelkosten zijn 49 Auth-aanvragen en
+255 expliciete SQL-dispatches normaal, met 287 SQL-componentcapaciteit.
+22 providerscopes en de volledige stop-/cleanupreserve blijven onbekend;
+admission faalt hard. De volgende aansluiting is de echte eigen endpoint-/
+contextprovider, gevolgd door oorspronkelijke witnesses en dependencycleanup.
+Geen heropening van de gebruikte private poging, nieuwe dispatch of hosted GO.

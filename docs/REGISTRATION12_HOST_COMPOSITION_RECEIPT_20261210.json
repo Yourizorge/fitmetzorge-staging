@@ -1,0 +1,83 @@
+{
+  "schema": "registration12-composition-local-v1",
+  "at": "2026-12-10T20:17:10.957987+00:00",
+  "status": "LOCAL_COMPOSITION_PASS_NOT_ADMITTED",
+  "base_commit": "4d73e9f5996594ceb0bfc65c8132b8a93f31f428",
+  "new_and_existing_host_tests": 90,
+  "test_exit": 0,
+  "source_stable": true,
+  "source_hashes": {
+    "_offline/phase6e_server_v1/registration12_host_v1/auth_budget.py": "f43b069fbaaaa8da16a79d96b83de5c139938e6513c58df7e7ccd50ed02c9285",
+    "_offline/phase6e_server_v1/registration12_host_v1/auth_transport.py": "e3ecffd2d4d10fa3ff50f09e444227664d01a728d349bccc0ae64b1f159952c7",
+    "_offline/phase6e_server_v1/registration12_host_v1/composition.py": "8c8d4e26e9bcd0a8be33b61504644c8630ad776562108f1966d86c0d3b740c87",
+    "_offline/phase6e_server_v1/registration12_host_v1/execution_register.py": "5711a2c96d1b74c5337d7611fab0f296d6b42230c5f632f445773d119139f1a9",
+    "_offline/phase6e_server_v1/registration12_host_v1/http_lifecycle.py": "2eb248fc0829e286cd29ba8371dfe5a9c1aafab635b1fec9a27fe8f8a7642a30",
+    "_offline/phase6e_server_v1/registration12_host_v1/loopback_binding.py": "d42ecc09fa11b9ed1f80a7760f51ebd75ccf50a71c8015a35f13181afc5f46ed",
+    "_offline/phase6e_server_v1/registration12_host_v1/scoped_sample.py": "69db9def79e18598e6a86724c9d986805ec776fa00a5a47049c7eda968fc3807",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_auth_transport.py": "c644157e9cad134c88305b08d86261a0c76808de54aa972e4d0493f0b64bc66c",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_composition.py": "ce3570d6fc7021bea1f569dbeb0b92eb0339b04c1bb19b438159e8b1606ab649",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_consumer_http.py": "3b7c16663f06dfae8cf1e047f006ebef49157066387b165890f9e9b729e2b948",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_execution_register.py": "2895a39d0fbaccac918ae60ba99728b8b7919af1e221a4f103f37a02da514760",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_http_lifecycle.py": "e2298fbacfa8f69e8c71f997e3b2f68a8b3c7ad68907d3c779696bc31bbf1f6a",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_loopback_binding.py": "6bc0012f80459b6b07db1cd4d3efdabe89b7b5164da6125c0d90deece67bd00e",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_scoped_sample.py": "9e287e0f94ec43a4d6c49146d842c2f7652b0147c5600545253639a3c2e1ab65",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_source_sql_cost.py": "453543140e65db94a917ac8656e1ec05e9700494aaf1841ca15df44735b223b0"
+  },
+  "register_source_hashes": {
+    "selected_auth_bootstrap.py": "f0e240b8e10bb3cadbc48431fc9cece01cc8aed4d60184ec0369a6c66c4a298e",
+    "selected_auth_metadata.py": "bd3ae8d804e944a69cb02cf5281524776c46cedd5e58cc2b8a589e9ef2677ec1",
+    "protocol.py": "5bb1221cb2acb06a2186c3e1401d0d7dda757dc5046b4ce1b8136f3cb566227d",
+    "registration_store.py": "254c3de235907877ba91b5f32132c4e532183a198e463b2e1562a991d156021e",
+    "store.py": "ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7",
+    "server.py": "322573f0b0ab24a07bceb7a3a21b2f702f9adb8054ffd1e4c866388dd7ff954f",
+    "registration_proof.py": "24b4fde0f40a4c6884d163efad32ceb613e5cd22d794bffc10f0810a75d9f702",
+    "release_matrix.py": "b36619bb91cc75ab4e8d45c130b9d046e7838b79ab38dbe95ee0ca934c43c11e",
+    "registration12_consumer_v1/consumer.py": "7a987acb2e87736f48fd414bb7468ae38d7a6886ca863142193e1d6aaa7604b5",
+    "registration12_cleanup_v1/guard.py": "cd16291558a72e6b4808a90a594451b607e3243bd4109ee26a6467989a9f5cec",
+    "registration12_host_v1/auth_budget.py": "f43b069fbaaaa8da16a79d96b83de5c139938e6513c58df7e7ccd50ed02c9285",
+    "registration12_host_v1/auth_transport.py": "e3ecffd2d4d10fa3ff50f09e444227664d01a728d349bccc0ae64b1f159952c7",
+    "registration12_host_v1/http_lifecycle.py": "2eb248fc0829e286cd29ba8371dfe5a9c1aafab635b1fec9a27fe8f8a7642a30",
+    "registration12_host_v1/scoped_sample.py": "69db9def79e18598e6a86724c9d986805ec776fa00a5a47049c7eda968fc3807",
+    "registration12_host_v1/loopback_binding.py": "d42ecc09fa11b9ed1f80a7760f51ebd75ccf50a71c8015a35f13181afc5f46ed",
+    "registration12_host_v1/composition.py": "8c8d4e26e9bcd0a8be33b61504644c8630ad776562108f1966d86c0d3b740c87"
+  },
+  "evidence": {
+    "supabase/.temp/registration12-composition-20261210/r2/register.json": "d3f08bba9bf20994233594fc17abb8bdbce115090fb5edf1e0f45b4247e05d7e",
+    "supabase/.temp/registration12-composition-20261210/r2/stderr.txt": "cc131822853fdc31b4be584eecb7c89c7835ce39211567fae39cf1eaf82bb7bc",
+    "supabase/.temp/registration12-composition-20261210/r2/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "totals_by_scope_unit": {
+    "bootstrap:auth_http": {
+      "normal": 20,
+      "explicit_capacity": 20
+    },
+    "bootstrap:explicit_sql": {
+      "normal": 100,
+      "explicit_capacity": 120
+    },
+    "consumer:auth_http": {
+      "normal": 29,
+      "explicit_capacity": 29
+    },
+    "application:explicit_sql": {
+      "normal": 111,
+      "explicit_capacity": 123
+    },
+    "sample:explicit_sql": {
+      "normal": 44,
+      "explicit_capacity": 44
+    }
+  },
+  "unbounded_provider_categories": 22,
+  "full_budget": null,
+  "READY": false,
+  "original_loopback_handlers": true,
+  "Auth_PG_domain_admission": "explicit_test_doubles",
+  "new_private_dispatches": 0,
+  "new_PG_Auth_execution": false,
+  "hosted_Supabase": false,
+  "database_writes": false,
+  "external_AI_calls": 0,
+  "cost_EUR": "0.00",
+  "production_touched": false
+}

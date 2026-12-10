@@ -1070,8 +1070,8 @@
     "full_day21": false,
     "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "native_lifecycle": "OPT_IN_STORE_REGISTRATION_SCOPED_MEASUREMENT_AND_BACKEND_CALLBACK_WIRED; DURABLE_METADATA_READER_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; AUTHENTIC_PRODUCER_TERMINAL_AUTH_IO_CLEANUP_ADMISSION_PENDING",
-    "latest_checkpoint": "docs/PRODUCT_PARALLEL_CHECKPOINT_20261210.md",
-    "previous_checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
+    "latest_checkpoint": "docs/REGISTRATION12_HOST_COMPOSITION_20261210.md",
+    "previous_checkpoint": "docs/PRODUCT_PARALLEL_CHECKPOINT_20261210.md",
     "previous_local_verification": {
       "ui": 790,
       "contract_security_protocol": 241,
@@ -1094,7 +1094,7 @@
       "restore_readback": "ACKNOWLEDGED_POST_EXACT_GET_RECOVERY; NO_RESTORE_REPLAY; LATE_INPUT_PRESERVED",
       "apply_readback": "ACKNOWLEDGED_POST_EXACT_GET_RECOVERY; NO_SECOND_APPLY; VERIFIED_HISTORY_HANDOFF"
     },
-    "verification_status": "LOCAL_SCOPED_UI_AND_HOST_PREPARATION_PASS; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
+    "verification_status": "LOCAL_HOST_COMPOSITION_90_PASS; UI_UNCHANGED_PRIOR_SCOPED_EVIDENCE; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
     "remaining_work": "docs/MASTERPLAN_REMAINING_EXECUTABLE_20261203.md",
     "local_verification": {
       "unit_targeted": 455,
@@ -1105,7 +1105,9 @@
       "host_preparation_tests": 57,
       "counts_separate_overlap_not_additive": true,
       "actual_pg_auth": false,
-      "evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json"
+      "evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json",
+      "host_composition_and_register_tests": 90,
+      "host_composition_evidence": "docs/REGISTRATION12_HOST_COMPOSITION_RECEIPT_20261210.json"
     },
     "local_checkpoint_history": [
       {
@@ -1181,10 +1183,10 @@
         "scope": "historical source set retained; not rerun or current full suite"
       }
     ],
-    "latest_local_evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json",
+    "latest_local_evidence": "docs/REGISTRATION12_HOST_COMPOSITION_RECEIPT_20261210.json",
     "latest_local_source_manifest_sha256": null,
     "registration12_host_preparation": {
-      "status": "BUILT_UNMOUNTED_NOT_ADMITTED",
+      "status": "LOCAL_COMPOSITION_BUILT_UNMOUNTED_NOT_ADMITTED",
       "evidence": "docs/REGISTRATION12_HOST_PREPARATION_20261210.md",
       "normal_consumer_auth_subtotal": 29,
       "normal_explicit_sql_subtotal": 155,
@@ -1193,9 +1195,15 @@
       "internal_Auth_SQL": null,
       "complete_WAL": false,
       "used_private_attempt_reopened": false,
-      "new_dispatch_authorized_by_local_tests": false
+      "new_dispatch_authorized_by_local_tests": false,
+      "composition_evidence": "docs/REGISTRATION12_HOST_COMPOSITION_20261210.md",
+      "execution_register": "docs/REGISTRATION12_EXECUTION_REGISTER_20261210.md",
+      "known_auth_HTTP_components": 49,
+      "known_explicit_SQL_normal_components": 255,
+      "known_explicit_SQL_component_capacity": 287,
+      "unbounded_provider_categories": 22
     },
-    "previous_local_evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+    "previous_local_evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json",
     "previous_local_source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac",
     "latest_local_source_binding": "Per-file hashes and original receipt hashes; scoped local checks, not a new whole-app execution manifest"
   },
