@@ -1494,6 +1494,29 @@
       "original_Auth_protected_terminal_IO_WAL_providers",
       "complete_profile_budget_and_separate_execution_authorization"
     ],
+    "READY": false,
+    "current_followup": "Guard subclass built and locally checked on 2026-12-10; actual dependency cleanup and LocalAuth binding remain unproven. Original historical scope unchanged."
+  },
+  "cleanup_guard_preparation_20261210": {
+    "status": "LOCAL_REVIEW_PASS_NEW_PRIVATE_ATTEMPT_NOT_AUTHORIZED",
+    "source": "ec097ce8eb3c7566cda1adf818c2c6a92e8494a4",
+    "report": "docs/GUARDED_CLEANUP_PROPOSAL_20261210.md",
+    "operator_receipt": "docs/GUARDED_CLEANUP_OPERATOR_RECEIPT_20261210.json",
+    "old_executed_bootstrap_unchanged": true,
+    "guard_tests": 14,
+    "candidate_tests": 51,
+    "operator_tests": 45,
+    "actual_PG_Auth": false,
+    "registration12_mounting_allowed": false,
+    "READY": false
+  },
+  "exercise_history_20261210": {
+    "status": "LOCAL_SYNTHETIC_UI_PASS_BACKEND_PENDING",
+    "behavior": "Read original saved sets for one exercise and registration revision without overwriting current draft",
+    "report": "docs/PRODUCT_EXERCISE_HISTORY_20261210.md",
+    "receipt": "docs/PRODUCT_EXERCISE_HISTORY_RECEIPT_20261210.json",
+    "cross_session_history": false,
+    "simulated_HTTP_Auth": true,
     "READY": false
   }
 }

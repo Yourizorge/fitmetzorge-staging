@@ -1,0 +1,25 @@
+{
+  "source_commit": "ec097ce8eb3c7566cda1adf818c2c6a92e8494a4",
+  "status": "LOCAL_REVIEW_PASS_EXECUTION_NOT_AUTHORIZED",
+  "READY": false,
+  "files": {
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\intent_operator.py": "5cefb47a46c5edaaeabbfe449424cfee549a2ac85b50f95065a0cc1a94cf12da",
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\preflight.py": "2f4d95c17fc165e8a768a4a6f742c7cc9810c20374130b2e27727cce350226a5",
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\safe_api.py": "6485168f54816478eb1fe7cbdcdc275003ab1a72469810668a4e55a8a37d8936",
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\test_four_role_operator.py": "e7724f5b16726100b21cc81475710c365ada01617f8eccff512927668932f102",
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\test_preflight.py": "13dad7e49cccf9f4ab429957b42da63bbd829cba4f09973d25d19c6a25d68bed",
+    "supabase\\.temp\\guarded-cleanup-operator-20261210\\main\\test_safe_api.py": "05c4363d2153c135b12b1ba4fb9e5c4ac7ca254007d49f84ef4579b8b63efee6"
+  },
+  "tests": 45,
+  "original": "supabase/.temp/guarded-cleanup-operator-20261210/r4/command.json",
+  "original_sha256": "10ad2435d9b3f2723a62fa54aeb5c6ceff97f090ca0b67c27fd12bb89491f6fb",
+  "test_output_sha256": "007e279b7cc90a1aa3bd1bbb5a864be58df40260974e166955a2f1b1f1d99590",
+  "production_source_unset_during_prebinding_tests": true,
+  "final_source_bound_tests": true,
+  "owner_go_exists": false,
+  "private_installation": false,
+  "new_dispatches": 0,
+  "review": "Herschel; failure filename and retired workflow count fixed; real producer filename regression and len(OLD) assertion included",
+  "operator_requests_max": 114,
+  "runner_GETs": 32
+}

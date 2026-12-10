@@ -286,3 +286,19 @@ Zie `PRODUCT_BODY_AUTH_INTEGRATION_20261208.md` en de bijbehorende testreceipt.
 Geen nieuwe invoer-/correctieroute, volledige meetrevisiehistorie of echte
 servertoegang wordt hiermee geclaimd. Deze concrete leeshandeling hoeft niet
 opnieuw gebouwd; bronopslag en serverautorisatie blijven INTEGRATION-PENDING.
+
+## Oefeningshistorie en cleanupgrens — 10 december 2026
+
+De bestaande registratiehistorie kan nu per oefening worden geopend en gefilterd,
+met behoud van de oorspronkelijke sessiesnapshot, registratieversie en huidige
+invoer. Zie `PRODUCT_EXERCISE_HISTORY_20261210.md`. Dit sluit die concrete
+leeshandeling; cross-session historie, templates, notities en PR-berekening zijn
+niet hiermee opgeleverd. HTTP/Auth in de preview blijven gesimuleerd.
+
+De onvoorwaardelijke parent-cleanupguard is afzonderlijk gebouwd en lokaal getest,
+zonder de eerder uitgevoerde bootstrap te wijzigen. Het exacte nieuwe voorstel
+en de uitvoeringsgrens staan in `GUARDED_CLEANUP_OPERATOR_REVIEW_20261210.md`.
+De geplande proef observeert één eigen dependencyrij en pre-context failure-
+cleanup; zij bewijst geen volledige appintegratie, SQL-begroting of WAL-dekking.
+De registratie12-consumer blijft ongemount tot de echte guard-/LocalAuth-binding
+en originele serverproviders afzonderlijk bewezen zijn. READY blijft false.
