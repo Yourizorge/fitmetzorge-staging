@@ -139,3 +139,14 @@ Een lid kan nu de exact opgeslagen herstelrij bewust als check-in afronden, met 
 ## Actuele voortzetting: gedeelde instellingen, training, check-inmoment en voortgang
 
 De 186-stappenstand hierboven is historisch. De huidige voorbereiding telt 205 stappen; native SQL/lifecycleobservatie is optioneel aangesloten zonder admissionclaim. Vier concrete lokale gebruikershandelingen zijn afgebouwd en bronstabiel getest. Zie [actuele uitvoering](PRODUCT_MASTERPLAN_EXECUTION_20261203.md) en [resterend masterplanwerk](MASTERPLAN_REMAINING_EXECUTABLE_20261203.md). Geen nieuwe PG/Auth-run, main-merge, Pages- of hosted-publicatie.
+
+## Nieuwste lokale voortzetting — 10 december 2026
+
+De actuele voortgang staat in `PRODUCT_PARALLEL_CHECKPOINT_20261210.md`:
+exact teruglezen na bevestigde terugzet-/toepasacties, invoerbehoud bij vertraagde
+responses en vijf concrete modules voor de nog uitgeschakelde registratiehost.
+De oorspronkelijke 205-stappenvoorbereiding is hierdoor niet uitgevoerd of
+toegelaten. De beperkte cleanup-proef run48591742805 is afzonderlijk afgerond
+als OBSERVATIONS_ONLY en verbruikt; zie `GUARDED_CLEANUP_EXECUTION_20261210.md`.
+Actuele appcompositie, volledige kosten/WAL en serverintegratie blijven pending.
+Geen automatische retry, main-merge, Pages-wijziging of ownertelefoontest.

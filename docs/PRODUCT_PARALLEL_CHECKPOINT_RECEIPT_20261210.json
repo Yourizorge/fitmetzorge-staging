@@ -1,0 +1,82 @@
+{
+  "schema": "product-parallel-checkpoint-v1",
+  "at": "2026-12-10T18:21:34.222754+00:00",
+  "status": "LOCAL_SYNTHETIC_PASS_INTEGRATION_PENDING",
+  "READY": false,
+  "branch": "product-parallel-next",
+  "base_commit": "e13ed95b3bcdc0806959cf0c8e6facd12ac3ab27",
+  "evidence": {
+    "restore": {
+      "path": "supabase/.temp/restore-review-20261210/r2/receipt.json",
+      "sha256": "5cd8a7c05c3154f07abd9fa270205021044988633d179677250019c4d3f046e9"
+    },
+    "apply": {
+      "path": "supabase/.temp/apply-recovery-20261210/r2/receipt.json",
+      "sha256": "14287f4f49e5b27ea74fcf82356eca0a2d386cfd6509a7e995968e9cc3b959d8"
+    },
+    "host": {
+      "path": "docs/REGISTRATION12_HOST_RECEIPT_20261210.json",
+      "sha256": "1109e0dddd1d2d2ec7c8fa83ea44339de9c1844157f082a3f786cf70ebecd7fb"
+    }
+  },
+  "unit": {
+    "count": 455,
+    "failures": 0,
+    "path": "supabase/.temp/restore-review-20261210/unit-r2.txt",
+    "sha256": "53bc0fab86e079a97254ce0c1ee72492e52905a2c5bbbc767f98bcd3a2736d32"
+  },
+  "browser": {
+    "restore": {
+      "new_checks": 672,
+      "source_stable": true,
+      "scope": "synthetic loopback HTTP/Auth/process-memory"
+    },
+    "apply": {
+      "new_checks": 540,
+      "source_stable": true,
+      "scope": "synthetic loopback HTTP/Auth/process-memory"
+    }
+  },
+  "host_tests": {
+    "total": 57,
+    "passed": 57,
+    "HTTP_lifecycle": 19,
+    "Auth_counter": 13,
+    "consumer_actual_loopback_fake_Auth_store": 1,
+    "loopback_inspection": 6,
+    "scoped_sample_fake_connection": 13,
+    "original_SQL_paths_fake_connection": 5
+  },
+  "tests_overlap_not_additive": true,
+  "source_hashes": {
+    "_offline/phase6e_server_v1/ui.js": "253963938511cc524e822d97bf75d8e09e36e68038d8136778ec9c4cb3611266",
+    "_offline/phase6e_server_v1/panels.js": "082d9edc200961d5130d619f8d1b69754c71fa481bb53f26fb8b3bc047d93aa1",
+    "_offline/phase6e_server_v1/restore_review_recovery.test.cjs": "da837dd903dcf947f875538a2903c1798c59fbd157826f46ac699319a2572fe7",
+    "_offline/phase6e_server_v1/restore_review_recovery_browser.cjs": "9b2ee6ca67d227c8fa7f54bf31387630ca25243bc3fb435a0a59c5917da0dc61",
+    "_offline/phase6e_server_v1/plan_apply_recovery.test.cjs": "11d7459a6cd76061478590658fe80419e698323b0ab94f6f4507bf62401a4dbc",
+    "_offline/phase6e_server_v1/plan_apply_recovery_browser.cjs": "316fafc4827516e010df6fc80a4f9358efe6de9e710e688437adaa77cd299fc0"
+  },
+  "new_private_dispatches": 0,
+  "new_PG_Auth_execution": false,
+  "hosted_Supabase": false,
+  "main_merge": false,
+  "Pages_runtime_changed": false,
+  "owner_window": "CLOSED",
+  "external_AI_calls": 0,
+  "cost_EUR": "0.00",
+  "real_member_AI": false,
+  "production_touched": false,
+  "preservation": {
+    "path": "supabase/.temp/product-continuation-20261203/parallel-final-preservation-20261210.json",
+    "sha256": "11f89447155abe9a91a742db00e77293b3b667c52f3824913c1bfe911f5b0f76",
+    "runtime_assets_each_tree": 152,
+    "original_changes": 5,
+    "historical_receipts": 40
+  },
+  "implementation_commits": [
+    "c599d88a7f8970b750957ced254197ef254e0259",
+    "50a03b7fcc5ea6b6acc283c3a77695e597416e27",
+    "45ed098483b8eddb879818ed43bc27e231b81016"
+  ],
+  "work_register_validation": "VALID_NOT_FEATURE_PASS"
+}

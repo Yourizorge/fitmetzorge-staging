@@ -111,6 +111,22 @@ De latere hosted grens 2.349 blijft ongewijzigd en verleent nu geen uitvoering.
 
 De lokale bronhashes en gedeeltelijke begroting staan in
 `REGISTRATION12_HOST_RECEIPT_20261210.json` en `REGISTRATION12_HOST_BUDGET_20261210.json`.
+
+## Officiële documentatie voor de volgende endpointkandidaat
+
+Op 10 december zijn de officiële [Docker-poortbindingsdocumentatie](https://docs.docker.com/engine/network/port-publishing/)
+en [Supabase-signoutdocumentatie](https://supabase.com/docs/guides/auth/signout)
+geraadpleegd. Docker meldt dat releases vóór 28.0.0 een beperking hebben bij
+afscherming van gepubliceerde localhostpoorten. Daarom moet de volgende echte
+endpointkandidaat ook de runner-/Engine-versie en netwerkafscherming vooraf
+aantoonbaar vastleggen; deze inspectievalidator alleen bewijst dat niet. Er is
+nu geen poort gepubliceerd en geen Engine-upgrade uitgevoerd.
+
+Supabase onderscheidt expliciete lokale logout van globale logout. De bestaande
+app gebruikt `scope=local`; de bootstrap-cleanup heeft een afzonderlijk contract.
+De nieuwe teller verandert die scopes niet en claimt geen globale intrekking of
+volledige Auth-tabellencleanup op basis van een geslaagde lokale logout.
+
 Geen main-merge, Pages-runtimewijziging, hosted Supabase/JIT/migration/Auth/cleanup,
 echte ledengegevens, externe AI, owneracceptatie of freeze. Package21 blijft uit.
 

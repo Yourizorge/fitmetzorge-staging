@@ -1,6 +1,6 @@
 {
   "scope": "local_synthetic_candidate",
-  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; FOUR_ROLE48056416150_OBSERVATIONS_ONLY_NOT_APP_RLS; HISTORICAL_INCOMPLETE_EVIDENCE_PRESERVED",
+  "hosted11": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; GUARDED_CLEANUP48591742805_OBSERVATIONS_ONLY_NOT_APP_INTEGRATION; HISTORICAL_INCOMPLETE_EVIDENCE_PRESERVED",
   "historical_hosted11_status": "NO_GO_READONLY_METADATA_WAL_IN_CI40354914899; NEW_6F8C_RUN_UNUSED_2349_CONDITIONAL; OLD_4B_CONSUMED_NO_GO",
   "current_source_evidence": "CURRENT_COMPOSITION_OFFLINE_AND_SYNTHETIC_HTTP_ONLY; NOT_EXECUTED_ON_PG17_GOTRUE",
   "historical_previous_current_source_evidence": "CI40354972820 PASS at06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4; private candidate93a6798; real disposable PG17/GoTrue/browser; not hosted admission",
@@ -1070,8 +1070,8 @@
     "full_day21": false,
     "previous_selected_integration": "156_STEP_ORCHESTRATION_PREPARED_NOT_EXECUTED; 14_NOTICE_STEPS_WITH_UNKNOWN_TOTAL_COST; ORIGINAL_AUTH_IO_TERMINAL_AND_CLEANUP_WITNESSES_REQUIRED",
     "native_lifecycle": "OPT_IN_STORE_REGISTRATION_SCOPED_MEASUREMENT_AND_BACKEND_CALLBACK_WIRED; DURABLE_METADATA_READER_OBSERVATIONS_ONLY; DRIVER_OUTCOME_IS_NOT_SERVER_COMMIT; AUTHENTIC_PRODUCER_TERMINAL_AUTH_IO_CLEANUP_ADMISSION_PENDING",
-    "latest_checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
-    "previous_checkpoint": "docs/PRODUCT_CHECKIN_AND_INTEGRATION_CHECKPOINT_20261203.md",
+    "latest_checkpoint": "docs/PRODUCT_PARALLEL_CHECKPOINT_20261210.md",
+    "previous_checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
     "previous_local_verification": {
       "ui": 790,
       "contract_security_protocol": 241,
@@ -1090,31 +1090,22 @@
       "checkin_time": "EXPLICIT_REVIEW_NO_DIRTY_INPUT_LOSS; EXISTING_APPROVAL_APPLY_STEPS_SEPARATE",
       "training_edit": "FROZEN_CATALOG_VALIDATION_EXACT_TARGET_READBACK; NO_IMPLICIT_APPLICATION",
       "progress": "READABLE_EXISTING_COMPARISON_WITH_SOURCE_VERSIONS; MISSING_NOT_ZERO; NO_NEW_ADVICE",
-      "nutrition_preferences": "EXPLICIT_INTAKE_REVIEW_AND_SAVE; EXACT_PRE_RENDER_READBACK; PLAN_AND_OTHER_INPUT_PRESERVED; NO_AUTO_BUILD_APPLY"
+      "nutrition_preferences": "EXPLICIT_INTAKE_REVIEW_AND_SAVE; EXACT_PRE_RENDER_READBACK; PLAN_AND_OTHER_INPUT_PRESERVED; NO_AUTO_BUILD_APPLY",
+      "restore_readback": "ACKNOWLEDGED_POST_EXACT_GET_RECOVERY; NO_RESTORE_REPLAY; LATE_INPUT_PRESERVED",
+      "apply_readback": "ACKNOWLEDGED_POST_EXACT_GET_RECOVERY; NO_SECOND_APPLY; VERIFIED_HISTORY_HANDOFF"
     },
-    "verification_status": "LOCAL_SYNTHETIC_R4_PASS_PLUS_21_COPY_CHECKS; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
+    "verification_status": "LOCAL_SCOPED_UI_AND_HOST_PREPARATION_PASS; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
     "remaining_work": "docs/MASTERPLAN_REMAINING_EXECUTABLE_20261203.md",
     "local_verification": {
-      "unit": {
-        "tests": 1221,
-        "pass": 1221,
-        "fail": 0
-      },
-      "browser": {
-        "preferences": {
-          "checks": 552,
-          "combinations": 12
-        },
-        "composition": {
-          "checks": 504,
-          "combinations": 12
-        }
-      },
-      "final_copy_tests": 21,
+      "unit_targeted": 455,
+      "browser_restore_new": 672,
+      "browser_restore_existing": 504,
+      "browser_apply_new": 540,
+      "browser_apply_existing": 408,
+      "host_preparation_tests": 57,
       "counts_separate_overlap_not_additive": true,
-      "scope": "R4_PLUS_EXPLICIT_3_TRANSLATION_DELTA",
-      "evidence": "docs/PRODUCT_NUTRITION_STATUS_FOLLOWUP_RECEIPT_20261208.json",
-      "actual_pg_auth": false
+      "actual_pg_auth": false,
+      "evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json"
     },
     "local_checkpoint_history": [
       {
@@ -1161,10 +1152,52 @@
           "actual_pg_auth": false,
           "counts_are_not_completion_percentage": true
         }
+      },
+      {
+        "checkpoint": "docs/PRODUCT_NUTRITION_PREFERENCES_20261208.md",
+        "verification_status": "LOCAL_SYNTHETIC_R4_PASS_PLUS_21_COPY_CHECKS; CURRENT_APP_PG_AUTH_AND_HOSTED_PENDING",
+        "local_verification": {
+          "unit": {
+            "tests": 1221,
+            "pass": 1221,
+            "fail": 0
+          },
+          "browser": {
+            "preferences": {
+              "checks": 552,
+              "combinations": 12
+            },
+            "composition": {
+              "checks": 504,
+              "combinations": 12
+            }
+          },
+          "final_copy_tests": 21,
+          "counts_separate_overlap_not_additive": true,
+          "scope": "R4_PLUS_EXPLICIT_3_TRANSLATION_DELTA",
+          "evidence": "docs/PRODUCT_NUTRITION_STATUS_FOLLOWUP_RECEIPT_20261208.json",
+          "actual_pg_auth": false
+        },
+        "scope": "historical source set retained; not rerun or current full suite"
       }
     ],
-    "latest_local_evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
-    "latest_local_source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac"
+    "latest_local_evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json",
+    "latest_local_source_manifest_sha256": null,
+    "registration12_host_preparation": {
+      "status": "BUILT_UNMOUNTED_NOT_ADMITTED",
+      "evidence": "docs/REGISTRATION12_HOST_PREPARATION_20261210.md",
+      "normal_consumer_auth_subtotal": 29,
+      "normal_explicit_sql_subtotal": 155,
+      "complete_total": null,
+      "cleanup_reserve": null,
+      "internal_Auth_SQL": null,
+      "complete_WAL": false,
+      "used_private_attempt_reopened": false,
+      "new_dispatch_authorized_by_local_tests": false
+    },
+    "previous_local_evidence": "docs/PRODUCT_NUTRITION_PREFERENCES_TEST_RECEIPT_20261208.json",
+    "previous_local_source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac",
+    "latest_local_source_binding": "Per-file hashes and original receipt hashes; scoped local checks, not a new whole-app execution manifest"
   },
   "implementation_evidence_scope": "Feature state/built and historical local_ci statuses retain their original implementation evidence. Current app-CI fields refer only to CI40354972820 at commit 06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4 and current_source_binding's exact candidate/archive. They do not establish current or later HEAD PASS, full-chain PASS, hosted admission or owner acceptance.",
   "current_ci_receipt": "_offline/phase6e_server_v1/receipts/ci-40354972820/result.json",
@@ -1531,5 +1564,14 @@
     "full_WAL": false,
     "full_SQL": null,
     "READY": false
+  },
+  "previous_hosted11_status": "NO_GO_CURRENT_COMPOSITION_NOT_ADMITTED; FOUR_ROLE48056416150_OBSERVATIONS_ONLY_NOT_APP_RLS; HISTORICAL_INCOMPLETE_EVIDENCE_PRESERVED",
+  "latest_private_cleanup_evidence": {
+    "run_id": 48591742805,
+    "status": "OBSERVATIONS_ONLY",
+    "attempt_consumed": true,
+    "workflow_disabled": true,
+    "report": "docs/GUARDED_CLEANUP_EXECUTION_20261210.md",
+    "current_app_integration_proven": false
   }
 }

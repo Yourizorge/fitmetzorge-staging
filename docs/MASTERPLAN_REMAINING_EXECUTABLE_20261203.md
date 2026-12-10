@@ -315,3 +315,27 @@ De eerstvolgende onafhankelijke voorbereiding is de loopback host/context-provid
 voor de bestaande registratie12-B-consumer, met oorspronkelijke meetproviders,
 foutpaden en een volledig nieuw uitvoeringsregister. Geen nieuwe dispatch volgt
 automatisch; READY blijft false.
+
+## Registratiehost en herstel van teruglezing — 10 december 2026
+
+De onafhankelijke voorbereiding is nu concreet gebouwd: een begrensde eigen
+HTTP-lifecycle, Auth-aanvragenteller, exacte loopback-inspectie, afzonderlijke
+read-only scoped sampler en controle van de oorspronkelijke SQL-paden.
+Zie `REGISTRATION12_HOST_PREPARATION_20261210.md`: 57 gerichte nieuwe lokale
+tests slagen. De bestaande consumer en handlers draaien in de sockettest;
+Auth, database en toelatingsproviders zijn daar expliciete doubles. Echte
+endpoint-/TLS-/identiteitsbinding, originele witnesses, cleanupcompositie en
+volledige kosten-/WAL-toelating blijven open. Dit is geen nieuwe private proef.
+
+Het consumer-subtotaal is 29 Auth-aanvragen en afzonderlijk 155 expliciete SQL-
+dispatches. Dit is geen complete bovengrens: onbekende inrichting, afsluiting,
+interne Auth-SQL en WAL zijn geen nul en er is nog geen uitvoeringsvoorstel dat
+op basis hiervan mag starten. De gebruikte 21-aanvragenproef wordt niet heropend.
+
+Ook herstel na een bevestigde planwijziging met mislukte teruglezing is gebouwd:
+de gebruiker kan uitsluitend het exacte resultaat opnieuw ophalen, zonder een
+nieuwe wijziging, goedkeuring of toepassing. De concrete terugzet- en toepas-
+routes staan in `PRODUCT_RESTORE_REVIEW_20261210.md` en
+`PRODUCT_APPLY_RECOVERY_20261210.md`. Dit sluit lokale foutbediening; het sluit
+geen echte opslag-, Auth- of hosted gate. Het gezamenlijke huidige checkpoint
+is `PRODUCT_PARALLEL_CHECKPOINT_20261210.md`.
