@@ -1,0 +1,225 @@
+{
+  "status": "OBSERVATIONS_ONLY_SCOPED_CLEANUP_CONFIRMED",
+  "READY": false,
+  "source_commit": "ec097ce8eb3c7566cda1adf818c2c6a92e8494a4",
+  "private_commit": "db383bae8d2d7ea4f314ec355d1d4000184b83f4",
+  "run_id": 48591742805,
+  "run_url": "https://github.com/Yourizorge/fitmetzorge-staging-evidence/actions/runs/48591742805",
+  "run_attempt": 1,
+  "attempt_consumed": true,
+  "workflow_disabled": true,
+  "prior_disabled_workflows": 9,
+  "private_retention_days": 90,
+  "originals": {
+    "intent": {
+      "artifact_id": 16427011514,
+      "archive_sha256": "ad8cc0653f992c301df7cebb9f18c649bc233a823d18902c3cf43c8468ab865b",
+      "expires_at": "2027-03-10T16:21:39Z",
+      "member_sha256": {
+        "intent.json": "b26e6c2d4708038a16807e47c2cd2f708b0e4253408a8d21867b8ab410a7215a"
+      },
+      "member_bytes": {
+        "intent.json": 2310
+      },
+      "native_hash_verified": true,
+      "anonymous_status": 404
+    },
+    "metadata": {
+      "artifact_id": 16426599523,
+      "archive_sha256": "e28f721aa1eda16d13d28907871c2c603bc881d9f1816736e62bd90396b80754",
+      "expires_at": "2027-03-10T16:21:39Z",
+      "member_sha256": {
+        "auth-intent.json": "a770d2c5b6ab618b1f6c66cf2138ff5f031f223eca22d7dcb1217dc3d65fdfdc",
+        "intent.json": "8fe78c30335654d93530ad2c71e59aa2366a2b224d3bdd1a9fd27c1a79297fed",
+        "migrate-intent.json": "30dbbe9f54613e156531f7ff5a34ee530a4231fe577dde044254dc3baafa893e",
+        "network-intent.json": "a552012140cf4932ccd69f06488205b71ec2d07ea1d20ea0112f86ef2c3b3656",
+        "pg-intent.json": "a998edb2bb4a28a9990493852cb7ab1dcf0e4f027209a71c10fdaa7a844f89db",
+        "progress.json": "996362edc1ab513cb2fd3d3c83a58c7794ee5db76f3e2ea69644d8dfe4d87d0d",
+        "result.json": "a7035819790e2c68e5cf816f1b6f5d9ae3fb2229651d8a360c30ef81905e8c71",
+        "role-evidence.json": "d6094882cd09bd8503f520d0f772c7cfb85cffd96281c577313f4187b2025654"
+      },
+      "member_bytes": {
+        "auth-intent.json": 429,
+        "intent.json": 1513,
+        "migrate-intent.json": 432,
+        "network-intent.json": 265,
+        "pg-intent.json": 429,
+        "progress.json": 117190,
+        "result.json": 34770,
+        "role-evidence.json": 98097
+      },
+      "native_hash_verified": true,
+      "anonymous_status": 404
+    }
+  },
+  "readback_receipt_sha256": "78ce5e418a4f00108e9717ff08298dcdb2d44e0ae01014fbbc6632825846c786",
+  "source_check_sha256": "767d75454e74d128bcf5768d80e2f3d981b887bc1540a575c8b0ef1ee3d93fc5",
+  "close_receipt_sha256": "1f8999e9bd2dddfcdea789a12a0eef3afdaaf581f65016b996dc46a21d3aa3f5",
+  "operator_identity_correction": {
+    "wrong_local_id": 438528114,
+    "original_restored_id": 438528109,
+    "before_external_requests": true,
+    "candidate_unchanged": true,
+    "review": "Herschel found no further accidental identity changes",
+    "local_tests": 46,
+    "receipt_sha256": "9495eb8135457aa9b9c6c713a34d90fb6966bee650cdd07a0bc4eb377f47c48a",
+    "files": {
+      "intent_operator.py": "5cefb47a46c5edaaeabbfe449424cfee549a2ac85b50f95065a0cc1a94cf12da",
+      "preflight.py": "4322ce1872054bca02dbfd3f79affea97d76468a6abdd0615bea0751c214661b",
+      "safe_api.py": "ae8885302bb10707e459cff97a2b559a57ab9a6a1d7391371ac3677f91620e8f",
+      "test_four_role_operator.py": "e7724f5b16726100b21cc81475710c365ada01617f8eccff512927668932f102",
+      "test_preflight.py": "a9e0f8a34c73e8afb0b2815341f062e666e02fc5258adb31d2879d8fbb442b29",
+      "test_safe_api.py": "05c4363d2153c135b12b1ba4fb9e5c4ac7ca254007d49f84ef4579b8b63efee6"
+    }
+  },
+  "guard": {
+    "fixture_insert_count": 1,
+    "fixture_delete_count": 1,
+    "seed_pair": [
+      0,
+      1
+    ],
+    "delete_pair": [
+      1,
+      0
+    ],
+    "insert_delete_same_actor_hash": true,
+    "distinct_recorded_transaction_ids": true,
+    "fresh_zero_reads": 5,
+    "verified_guard_checks": 5,
+    "pre_context_planned_error_preserved": true,
+    "bootstrap_result_still": "INCOMPLETE",
+    "bootstrap_error_categories": [
+      {
+        "category": "external_error",
+        "phase": "consumer"
+      }
+    ],
+    "scope": "one newly owned dependency table, no app workspace or app producer"
+  },
+  "auth_roles": {
+    "a": {
+      "after_delete_absent": true,
+      "create_attempted": true,
+      "logout_sessions_absent": true,
+      "outcome_unknown": false,
+      "session_verified": true,
+      "subject_confirmed": true
+    },
+    "b": {
+      "after_delete_absent": true,
+      "create_attempted": true,
+      "logout_sessions_absent": true,
+      "outcome_unknown": false,
+      "session_verified": true,
+      "subject_confirmed": true
+    },
+    "outsider": {
+      "after_delete_absent": true,
+      "create_attempted": true,
+      "logout_sessions_absent": true,
+      "outcome_unknown": false,
+      "session_verified": true,
+      "subject_confirmed": true
+    },
+    "trainer": {
+      "after_delete_absent": true,
+      "create_attempted": true,
+      "logout_sessions_absent": true,
+      "outcome_unknown": false,
+      "session_verified": true,
+      "subject_confirmed": true
+    }
+  },
+  "cleanup": {
+    "users_sessions_final": {
+      "sessions": 0,
+      "users": 0
+    },
+    "owned_containers_absent": true,
+    "owned_network_absence_confirmed": true,
+    "physical_cleanup_calls": 19,
+    "all_close_events_confirmed": true,
+    "all_auth_objects_absent_proven": false,
+    "jwt_revocation_proven": false
+  },
+  "usage": {
+    "seconds": 32.864,
+    "docker_work": [
+      103,
+      128
+    ],
+    "docker_cleanup": [
+      19,
+      24
+    ],
+    "psql_dispatches": [
+      34,
+      34
+    ],
+    "explicit_SQL_slots": [
+      160,
+      160
+    ],
+    "auth_requests": [
+      21,
+      21
+    ],
+    "operator_calls": [
+      94,
+      114
+    ],
+    "operator_by_phase": {
+      "preflight": 19,
+      "install": 32,
+      "dispatch_guard": 16,
+      "dispatch": 1,
+      "poll": 2,
+      "close": 14,
+      "readback": 10
+    },
+    "runner_explicit_GETs": 32,
+    "native_internal_HTTP": null,
+    "internal_SQL": null,
+    "hosted_cap_unchanged": 2349
+  },
+  "IO": {
+    "sample_count": 4,
+    "postgres_version_number": 170006,
+    "sampled_temp_blocks_written": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sampled_wal_delta_bytes": 1349499,
+    "startup_capture_complete": false,
+    "shutdown_capture_complete": false,
+    "full_WAL": false,
+    "attribution_complete": false
+  },
+  "unknown_events": [
+    {
+      "ordinal": 14,
+      "phase": "pg_ready",
+      "domain": "docker_cli"
+    }
+  ],
+  "preservation_before_sha256": "a04e2fae9226f246657cb0bfb185b62a2d70e1d2371ac4c92466fc77ab0c64d2",
+  "preservation_after_sha256": "6895c502e76cd8efecd950718c69fab9bd55f99593fcd4ff42c642aa3bfb1a28",
+  "runtime_assets_preserved": 152,
+  "canonical_changes_preserved": 5,
+  "historical_receipts_preserved": 40,
+  "hosted_Supabase": false,
+  "Pages_changed": false,
+  "full_app_admission": false,
+  "owner_phone_ready": false,
+  "external_AI_calls": 0,
+  "external_cost_EUR": 0,
+  "real_member_AI": false,
+  "production_touched": false,
+  "manifest_sha256": "548af2f36cac98eba8f4153b032a5d5012f3ef5914c4edcccde6ae57dfbd7aee",
+  "workflow_sha256": "5a35c0bca0079ed4e192ac06c181918240aabb2b122ee99ca1e03bbd4c5f2294",
+  "operator_all_response_receipts_present": true,
+  "operator_unknown_transports": []
+}

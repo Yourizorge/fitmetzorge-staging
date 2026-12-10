@@ -1518,5 +1518,18 @@
     "cross_session_history": false,
     "simulated_HTTP_Auth": true,
     "READY": false
+  },
+  "cleanup_guard_execution_20261210": {
+    "status": "OBSERVATIONS_ONLY_SCOPED_CLEANUP_CONFIRMED",
+    "source": "ec097ce8eb3c7566cda1adf818c2c6a92e8494a4",
+    "private_run": 48591742805,
+    "attempt_consumed": true,
+    "workflow_disabled": true,
+    "receipt": "docs/GUARDED_CLEANUP_EXECUTION_RECEIPT_20261210.json",
+    "report": "docs/GUARDED_CLEANUP_EXECUTION_20261210.md",
+    "registration12_mounting_allowed": false,
+    "full_WAL": false,
+    "full_SQL": null,
+    "READY": false
   }
 }

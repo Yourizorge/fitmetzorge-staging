@@ -302,3 +302,16 @@ De geplande proef observeert één eigen dependencyrij en pre-context failure-
 cleanup; zij bewijst geen volledige appintegratie, SQL-begroting of WAL-dekking.
 De registratie12-consumer blijft ongemount tot de echte guard-/LocalAuth-binding
 en originele serverproviders afzonderlijk bewezen zijn. READY blijft false.
+
+## Echte beperkte cleanupwaarneming — vervolg 10 december 2026
+
+Na exact owner-GO is de nieuwe private run48591742805 eenmaal uitgevoerd:
+`OBSERVATIONS_ONLY`, met één eigen dependency-insert/delete, vijf bevestigde
+guard-/nulcontroles, vier Auth-cleanuppaden en verwijderde eigen infrastructuur.
+De oorspronkelijke geplande consumerfout blijft zichtbaar; de workflow is disabled
+en de poging verbruikt. Zie `GUARDED_CLEANUP_EXECUTION_20261210.md`.
+Dit bewijst niet de appworkspace-/LocalAuth-binding of volledige SQL/WAL-dekking.
+De eerstvolgende onafhankelijke voorbereiding is de loopback host/context-provider
+voor de bestaande registratie12-B-consumer, met oorspronkelijke meetproviders,
+foutpaden en een volledig nieuw uitvoeringsregister. Geen nieuwe dispatch volgt
+automatisch; READY blijft false.
