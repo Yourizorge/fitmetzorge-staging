@@ -1,0 +1,31 @@
+{
+  "status": "LOCAL_SYNTHETIC_PASS_BACKEND_PENDING",
+  "READY": false,
+  "browser_original": "supabase/.temp/exercise-history-20261210/r3/receipt.json",
+  "browser_original_sha256": "7e7b995ee90f7874b52fbbf478012b4cc6dd4f9475ea096e8d7c35235a75ee13",
+  "unit_targeted": 103,
+  "browser_new_checks": 529,
+  "browser_existing_regression_checks": 218,
+  "broad_unit_run": {
+    "tests": 2391,
+    "pass": 2390,
+    "fail": 1,
+    "cause": "FMZ_PYTHON not set; Windows Store python alias exit9009",
+    "original": "supabase/.temp/exercise-history-20261210/main-unit/command.json",
+    "output_sha256": "258bfdb1bd3899788035b008a5a1819d2ce915947361b3276f05c202c0e2711d"
+  },
+  "targeted_environment_correction": {
+    "tests": 41,
+    "pass": 41,
+    "fail": 0,
+    "code_changed": false,
+    "original": "supabase/.temp/exercise-history-20261210/python-outbox-correction/command.json",
+    "output_sha256": "1b52fd27b693d3e79bc210626c7cf9231de3451fb3f48e141a81f59a66f15734"
+  },
+  "broad_suite_repeated": false,
+  "totals_overlap_do_not_add": true,
+  "simulated_HTTP_Auth": true,
+  "actual_database": false,
+  "physical_owner_test": false,
+  "pages_publication": false
+}

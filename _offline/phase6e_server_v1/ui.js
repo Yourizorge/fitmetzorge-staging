@@ -321,6 +321,13 @@ function renderRegistration(){
   const banner=document.createElement('section');banner.innerHTML=`<p>${t('historicalNote')}</p><p>${t(phase.status)}</p>${s.consent?(phase.status==='started'?button('finish12','finish12'):button('start12','start12')):''}`;$('#content').prepend(banner);
   const facts=document.createElement('section');facts.innerHTML=`<h2>${t('facts')}</h2>${phase.closures.map(c=>`<p>${t('version')} ${c.registration_revision}: ${c.completed}/${c.total} ${t('recorded')} · ${c.completed<c.total?t('partialWorkout'):t('finished')}</p>`).join('')}`;$('#content').append(facts);
  }
+ // Read-only shortcuts remain usable when consent or workout phase disables
+ // entry controls. Open the existing history dialog without rendering the form.
+ const historyExercises=new Set();
+ for(const [i,row] of draft.sets.entries())if(!historyExercises.has(row.exercise_id)){
+  historyExercises.add(row.exercise_id);
+  $('[name=load'+i+']').closest('article').insertAdjacentHTML('beforeend',FMZPanels.historyExerciseButton(current,row.exercise_id,language));
+ }
 }
 const registrationHistoryContexts=new WeakMap();
 function bindRegistrationHistory(view,dialog){
@@ -333,20 +340,21 @@ function bindRegistrationHistory(view,dialog){
 function openRegistrationHistory(button){
  const view=current,dialog=$('#registration-history-dialog'),valid=registrationHistoryContexts.get(dialog);
  if(!button?.isConnected||!dialog?.isConnected||dialog.open||!valid||!valid())return;
- const revision=Number(button.dataset.historyRevision);
- dialog.innerHTML=FMZPanels.historyDialog(view,revision,language);
+ let revision=button.dataset.historyRevision===undefined?Math.max(...(FMZPanels.historyRows(view)||[]).map(r=>r.revision)):Number(button.dataset.historyRevision),exercise=button.dataset.historyExercise??null;
+ dialog.innerHTML=FMZPanels.historyDialog(view,revision,language,exercise);
  const paint=value=>{
   if(!valid()){if(dialog.open)dialog.close();dialog.replaceChildren();return;}
-  const detail=FMZPanels.historyDetail(view,value,language);
+  const detail=FMZPanels.historyDetail(view,value,language,exercise);
   dialog.querySelector('[data-history-body]').innerHTML=detail.html;
   dialog.querySelector('[data-history-status]').textContent=detail.ok?t('historyVersion')+' '+value:t('historyUnavailable');
  };
  dialog.querySelector('[data-history-close]').onclick=()=>dialog.close();
- dialog.querySelector('#history-revision-select').onchange=e=>paint(Number(e.target.value));
+ dialog.querySelector('#history-revision-select').onchange=e=>{revision=Number(e.target.value);paint(revision);};
+ dialog.querySelector('#history-exercise-select').onchange=e=>{exercise=e.target.value||null;paint(revision);};
  dialog.onclose=()=>{dialog.replaceChildren();if(valid()&&button.isConnected)button.focus();};
  paint(revision);dialog.showModal();dialog.querySelector('#registration-history-title').focus();
 }
-$('#content').addEventListener('click',e=>{const b=e.target.closest('[data-history-revision]');if(b)openRegistrationHistory(b);});
+$('#content').addEventListener('click',e=>{const b=e.target.closest('[data-history-revision],[data-history-exercise]');if(b)openRegistrationHistory(b);});
 
 document.addEventListener('submit',e=>{if(!e.target.hasAttribute('data-registration12'))return;e.preventDefault();const values=Object.fromEntries(new FormData(e.target)),input=structuredClone(current.state.draft);
  input.sets.forEach((r,i)=>{r.load.value=values['load'+i]===''?null:Number(values['load'+i]);for(const k of ['reps','rir','rpe'])r[k]=values[k+i]===''?null:Number(values[k+i]);r.completed=values['done'+i]==='on';});act('register12',{input});});

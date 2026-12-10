@@ -54,7 +54,7 @@ async function run(url,playwright,output,channel='msedge',{firstOnly=false}={}){
    await logout();await login('invalid');await load.fill('88');await page.locator('[data-history-revision="1"]').click();await dialog.waitFor({state:'visible'});
    ok(await page.locator('[data-history-unavailable]').isVisible()&&await page.locator('[data-history-set]').count()===0,'mismatched_source_hides_values');await screenshot('unavailable');
    await page.locator('#history-revision-select').selectOption('2');ok((await body.textContent()).includes('66 kg'),'explicit_valid_version_after_source_error');await close();ok(await load.inputValue()==='88','source_error_keeps_input');
-   await logout();await login('revoked');ok(await page.locator('[data-registration12] button').isDisabled(),'revoked_save_disabled');
+   await logout();await login('revoked');ok(await page.locator('[data-registration12] button:not([type=button])').isDisabled(),'revoked_save_disabled');
    await page.locator('[data-history-revision="1"]').click();await dialog.waitFor({state:'visible'});ok((await body.textContent()).includes('0 kg'),'revoked_history_still_read_only');await close();
    ok(actionPosts===0,'all_history_cases_zero_action_posts');ok(errors.length===0,'no_page_exception');ok(await noOverflow(),'page_no_overflow');
   }catch(error){

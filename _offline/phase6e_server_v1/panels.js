@@ -225,6 +225,8 @@ const words={nutrition_moment:['Eetmoment eerste maaltijd','First meal time','Es
  savedReadFailed:['Opgeslagen; het bijgewerkte overzicht kon niet worden geladen.','Saved; the updated overview could not be loaded.','Gespeichert; die aktualisierte Übersicht konnte nicht geladen werden.'],
  recordHistory:['Registratiehistorie','Registration history','Eintragsverlauf'],
  historyOpen:['Details bekijken','View details','Details ansehen'],historyClose:['Sluiten · invoer behouden','Close · keep input','Schließen · Eingaben behalten'],
+ historyExercise:['Oefening','Exercise','Übung'],historyAllExercises:['Alle oefeningen','All exercises','Alle Übungen'],
+ historyExerciseOpen:['Opgeslagen sets bekijken','View saved sets','Gespeicherte Sätze ansehen'],
  historyReadOnly:['Alleen-lezen registratie uit de oorspronkelijke sessiesnapshot. Dit wijzigt je invoer of plan niet en bewijst niet dat de workout is afgerond.','Read-only record from the original session snapshot. This does not change your input or plan and does not prove that the workout was finished.','Schreibgeschützter Eintrag aus dem ursprünglichen Sitzungssnapshot. Eingaben und Plan bleiben unverändert; dies ist kein Nachweis eines abgeschlossenen Trainings.'],
  historyEmpty:['Nog geen opgeslagen registratieversies voor deze sessie.','No saved registration versions for this session yet.','Noch keine gespeicherten Eintragsversionen für diese Sitzung.'],
  historyUnavailable:['Deze registratie past niet bij de beschikbare oorspronkelijke bron. Details kunnen niet betrouwbaar worden getoond. Je huidige invoer blijft behouden.','This record does not match the available original source. Details cannot be shown reliably. Your current input is kept.','Dieser Eintrag passt nicht zur verfügbaren ursprünglichen Quelle. Details können nicht zuverlässig angezeigt werden. Aktuelle Eingaben bleiben erhalten.'],
@@ -249,7 +251,19 @@ function historyIndex(view,language){
  if(!records.length)return title+`<p data-history-empty>${w('historyEmpty')}</p></section>`;
  return title+`<p>${w('historyReadOnly')}</p><ul class="history-version-list">${records.map(r=>`<li><button type="button" data-history-revision="${r.revision}" aria-haspopup="dialog" aria-controls="registration-history-dialog">${w('historyOpen')} · ${w('historyVersion')} ${e(r.revision)}</button></li>`).join('')}</ul><dialog id="registration-history-dialog" aria-labelledby="registration-history-title"></dialog></section>`;
 }
-function historyDetail(view,revision,language){
+const historyExerciseName=(id,language)=>({'syn-squat':['Squat','Squat','Kniebeuge'],'syn-row':['Roeien','Row','Rudern'],'syn-press':['Drukken','Press','Drücken']})[id]?.[language]||id;
+function historyExercises(view,language){
+ const exercises=view?.state?.snapshot?.exercises;
+ if(!historyRows(view)||!Array.isArray(exercises)||exercises.some(x=>typeof x?.exercise_id!=='string'||!x.exercise_id||x.exercise_id.length>160))return [];
+ return [...new Set(exercises.map(x=>x.exercise_id))].map(id=>({id,label:historyExerciseName(id,language)}));
+}
+function historyExerciseButton(view,exercise,language){
+ const rows=historyRows(view);
+ if(!rows?.length||!historyExercises(view,language).some(x=>x.id===exercise))return '';
+ const e=historyEscape;
+ return `<button type="button" class="history-shortcut" data-history-exercise="${e(exercise)}" aria-haspopup="dialog" aria-controls="registration-history-dialog">${historyWord('historyExerciseOpen',language)} · ${e(historyExerciseName(exercise,language))}</button>`;
+}
+function historyDetail(view,revision,language,exercise=null){
  const w=k=>historyWord(k,language),e=historyEscape,unavailable=()=>({ok:false,html:`<p class="warning" data-history-unavailable>${w('historyUnavailable')}</p>`});
  try{
   const records=historyRows(view),s=view.state,snap=s.snapshot,r=records?.find(row=>row.revision===revision);
@@ -271,18 +285,23 @@ function historyDetail(view,revision,language){
    if(!p||actual.has(key)||set.subject_id!==snap.subject_id||set.session_id!==snap.session_id||set.snapshot_id!==snap.id||typeof set.completed!=='boolean'||!['confirmed','disputed'].includes(set.quality)||set.load?.unit!==p.set.load.unit||!nullable(set.load.value)||!nullable(set.reps)||set.reps!==null&&!Number.isSafeInteger(set.reps)||!nullable(set.rir)||!nullable(set.rpe))return unavailable();
    actual.set(key,set);
   }
-  const value=n=>n===null?w('historyMissing'):e(n),caption=id=>({'syn-squat':['Squat','Squat','Kniebeuge'],'syn-row':['Roeien','Row','Rudern'],'syn-press':['Drukken','Press','Drücken']})[id]?.[language]||id;
+  const value=n=>n===null?w('historyMissing'):e(n),caption=id=>historyExerciseName(id,language);
   const measurements=(set,isPlan)=>`<dl><dt>${w('historyWeight')}</dt><dd>${value(set.load.value)} ${e(set.load.unit)}</dd><dt>${w('historyReps')}</dt><dd>${isPlan?`${e(set.reps.min)}–${e(set.reps.max)}`:value(set.reps)}</dd><dt>RIR</dt><dd>${value(set.rir)}</dd><dt>RPE</dt><dd>${value(set.rpe)}</dd></dl>`;
-  const marked=r.sets.filter(set=>set.completed).length;
-  const html=`<p data-history-summary>${w('historyVersion')} ${e(r.revision)} · ${marked}/${planned.size} ${w('historyMarked')}</p><p class="small">${w('historyPlan')} ${e(snap.plan_ref.revision)} · ${e(snap.workout_id)}</p>`+[...planned].map(([key,p])=>{
+  // Validate the entire original revision before filtering. A corrupt hidden
+  // exercise must not become a valid record just because it is not selected.
+  if(exercise!==null&&(typeof exercise!=='string'||!historyExercises(view,language).some(x=>x.id===exercise)))return unavailable();
+  const selected=[...planned].filter(([,p])=>exercise===null||p.exercise===exercise);
+  if(!selected.length)return unavailable();
+  const marked=selected.filter(([key])=>actual.get(key)?.completed).length;
+  const html=`${exercise===null?'':`<h3 data-history-exercise-title>${e(historyExerciseName(exercise,language))}</h3>`}<p data-history-summary>${w('historyVersion')} ${e(r.revision)} · ${marked}/${selected.length} ${w('historyMarked')}</p><p class="small">${w('historyPlan')} ${e(snap.plan_ref.revision)} · ${e(snap.workout_id)}</p>`+selected.map(([key,p])=>{
    const a=actual.get(key);return `<article data-history-set><h3>${e(caption(p.exercise))} · ${w('historySet')} ${e(p.set.index)}</h3><div class="history-measurements"><section><h4>${w('historyPlanned')}</h4>${measurements(p.set,true)}</section><section><h4>${w('historyActual')}</h4>${a?`${measurements(a,false)}<p>${w(a.completed?'historyMarked':'historyUnmarked')}</p><p class="small">${w(a.quality==='confirmed'?'historyConfirmed':'historyDisputed')}</p>`:`<p>${w('historyAbsent')}</p>`}</section></div></article>`;
   }).join('');
   return {ok:true,html};
  }catch(_){return unavailable();}
 }
-function historyDialog(view,revision,language){
+function historyDialog(view,revision,language,exercise=null){
  const records=historyRows(view)||[],w=k=>historyWord(k,language);
- return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
+ return `<div class="history-dialog-heading"><h2 id="registration-history-title" tabindex="-1">${w('recordHistory')}</h2><button type="button" data-history-close>${w('historyClose')}</button></div><p>${w('historyReadOnly')}</p><div class="history-filters"><label for="history-revision-select">${w('historyVersion')}<select id="history-revision-select">${records.map(r=>`<option value="${r.revision}" ${r.revision===revision?'selected':''}>${w('historyVersion')} ${r.revision}</option>`).join('')}</select></label><label for="history-exercise-select">${w('historyExercise')}<select id="history-exercise-select"><option value="" ${exercise===null?'selected':''}>${w('historyAllExercises')}</option>${historyExercises(view,language).map(x=>`<option value="${historyEscape(x.id)}" ${x.id===exercise?'selected':''}>${historyEscape(x.label)}</option>`).join('')}</select></label></div><p data-history-status role="status" aria-live="polite"></p><div data-history-body></div>`;
 }
 const navigationWords={
  title:['Je hebt nog open invoer','You have unfinished input','Du hast noch offene Eingaben'],
@@ -579,7 +598,7 @@ function panel(s,current,tab,h){
  if(tab==='settings')return `<form data-preferences><h2>${w('settings')}</h2><div class="form-grid">${select('language',[['nl','Nederlands'],['en','English'],['de','Deutsch']],s.preferences.language)}${select('theme',[['light',t('light')],['dark',t('dark')]],s.preferences.theme)}${select('units',[['metric',w('metric')],['imperial',w('imperial')]],s.preferences.units)}</div><p>${w('sourceUnits')}</p><button>${FMZPanels.preferencesWords.check[language]}</button></form>${FMZAccountCenter.notifications(current,language,t)}<p><button type="button" data-account-tab="account">${t('account')}</button></p>`;
  return null;
 }
-return {words,panel,historyRows,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm,nutritionPlanWords,nutritionPlanBinding,nutritionPlanInput,nutritionPlanCurrent,nutritionPlanConfirmed,nutritionPlanDialog,nutritionPlanPanel,nutritionTotalsHTML};})();
+return {words,panel,historyRows,historyExercises,historyExerciseButton,historyIndex,historyDetail,historyDialog,momentWords,momentSource,createMealMoment,momentPanel,finishWords,finishSource,finishInputsMatch,finishBinding,finishCurrent,finishDispatch,finishConfirmed,finishDialog,navigationWords,navigationFieldChanged,navigationBinding,navigationCurrent,navigationDialog,noticeWords,noticeRows,noticeList,noticeBinding,noticeCurrent,noticeConfirmed,noticeEventKey,noticeTarget,noticeDialog,noticeFacts,intakeWords,intakeBinding,intakeCurrent,intakeData,intakeChanges,intakeConfirmed,intakeJourney,intakeDialog,recoveryWords,recoveryBinding,recoveryInput,recoveryCurrent,recoveryConfirmed,recoveryDialog,recoveryFacts,recoveryForm,nutritionPlanWords,nutritionPlanBinding,nutritionPlanInput,nutritionPlanCurrent,nutritionPlanConfirmed,nutritionPlanDialog,nutritionPlanPanel,nutritionTotalsHTML};})();
 Object.assign(FMZPanels,(()=>{
  const P=FMZPanels,e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const checkinWords={
