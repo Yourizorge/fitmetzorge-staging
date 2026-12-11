@@ -1183,7 +1183,7 @@
         "scope": "historical source set retained; not rerun or current full suite"
       }
     ],
-    "latest_local_evidence": "docs/REGISTRATION12_HOST_COMPOSITION_RECEIPT_20261210.json",
+    "latest_local_evidence": "docs/REGISTRATION12_ADAPTER_RECEIPT_20261211.json",
     "latest_local_source_manifest_sha256": null,
     "registration12_host_preparation": {
       "status": "LOCAL_COMPOSITION_BUILT_UNMOUNTED_NOT_ADMITTED",
@@ -1205,7 +1205,8 @@
     },
     "previous_local_evidence": "docs/PRODUCT_PARALLEL_CHECKPOINT_RECEIPT_20261210.json",
     "previous_local_source_manifest_sha256": "b12b98d2e9176ddb53c6e8decfdef6b77ff10abed4c134d54f9f6969289609ac",
-    "latest_local_source_binding": "Per-file hashes and original receipt hashes; scoped local checks, not a new whole-app execution manifest"
+    "latest_local_source_binding": "Per-file hashes and original receipt hashes; scoped local checks, not a new whole-app execution manifest",
+    "previous_host_composition_evidence": "docs/REGISTRATION12_HOST_COMPOSITION_RECEIPT_20261210.json"
   },
   "implementation_evidence_scope": "Feature state/built and historical local_ci statuses retain their original implementation evidence. Current app-CI fields refer only to CI40354972820 at commit 06b9ac0ad961705a3f7fc8de2fb80d3cf82637a4 and current_source_binding's exact candidate/archive. They do not establish current or later HEAD PASS, full-chain PASS, hosted admission or owner acceptance.",
   "current_ci_receipt": "_offline/phase6e_server_v1/receipts/ci-40354972820/result.json",
@@ -1581,5 +1582,30 @@
     "workflow_disabled": true,
     "report": "docs/GUARDED_CLEANUP_EXECUTION_20261210.md",
     "current_app_integration_proven": false
+  },
+  "registration12_adapters_20261211": {
+    "status": "LOCAL_ADAPTER_COMPOSITION_PASS_NOT_ADMITTED",
+    "base_commit": "aab31f95d097578c61b59b3f88c25630532e2df8",
+    "report": "docs/REGISTRATION12_ENDPOINT_MEASUREMENT_20261211.md",
+    "receipt": "docs/REGISTRATION12_ADAPTER_RECEIPT_20261211.json",
+    "tests": 160,
+    "new_tests": 70,
+    "existing_tests_included": 90,
+    "actual_PG_Auth": false,
+    "original_handler_loopback_HTTP": true,
+    "admission_and_driver_doubles": true,
+    "new_dispatches": 0,
+    "READY": false,
+    "full_bound": null,
+    "full_WAL": false,
+    "remaining": [
+      "original_endpoint_and_rotating_session_sources",
+      "subject_write_observer",
+      "independent_dependency_and_server_terminal_providers",
+      "complete_Auth_write_and_control_evidence",
+      "complete_budget_and_WAL_coverage",
+      "separate_new_probe_authorization"
+    ],
+    "main_and_pages_changed": false
   }
 }

@@ -1,0 +1,125 @@
+{
+  "schema": "registration12-adapter-local-v1",
+  "at": "2026-12-11T05:45:20.142567+00:00",
+  "base_commit": "aab31f95d097578c61b59b3f88c25630532e2df8",
+  "suite": "host_adapter_and_composition",
+  "exit_code": 0,
+  "tests": 160,
+  "seconds": 15.906,
+  "source_stable": true,
+  "source_hashes": {
+    "_offline/phase6e_server_v1/registration12_host_v1/adapter_register.py": "524affd0a3cdee93e92afe7aef88fa715f8ba062942aa6e5ee62a73fc1d49563",
+    "_offline/phase6e_server_v1/registration12_host_v1/auth_budget.py": "f43b069fbaaaa8da16a79d96b83de5c139938e6513c58df7e7ccd50ed02c9285",
+    "_offline/phase6e_server_v1/registration12_host_v1/auth_transport.py": "e3ecffd2d4d10fa3ff50f09e444227664d01a728d349bccc0ae64b1f159952c7",
+    "_offline/phase6e_server_v1/registration12_host_v1/composition.py": "8c8d4e26e9bcd0a8be33b61504644c8630ad776562108f1966d86c0d3b740c87",
+    "_offline/phase6e_server_v1/registration12_host_v1/dependency_cleanup.py": "4245498173e4efa0746fc7af5f131d78fa53c3c8677060c2bb3729ecc82ed46a",
+    "_offline/phase6e_server_v1/registration12_host_v1/endpoint_context.py": "e0c75e19615ed6fb8e56b17c4c6040369f26989e8e1b236cc8eac90e4a7abf31",
+    "_offline/phase6e_server_v1/registration12_host_v1/execution_register.py": "5711a2c96d1b74c5337d7611fab0f296d6b42230c5f632f445773d119139f1a9",
+    "_offline/phase6e_server_v1/registration12_host_v1/http_lifecycle.py": "2eb248fc0829e286cd29ba8371dfe5a9c1aafab635b1fec9a27fe8f8a7642a30",
+    "_offline/phase6e_server_v1/registration12_host_v1/loopback_binding.py": "d42ecc09fa11b9ed1f80a7760f51ebd75ccf50a71c8015a35f13181afc5f46ed",
+    "_offline/phase6e_server_v1/registration12_host_v1/measurement_collector.py": "f941d6b6bf4668e5e6626877dd5f5c31e7292c15388e547be8d64ca4202616dd",
+    "_offline/phase6e_server_v1/registration12_host_v1/scoped_sample.py": "69db9def79e18598e6a86724c9d986805ec776fa00a5a47049c7eda968fc3807",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_adapter_register.py": "fc945fb5f52682a1c89a2b5a5cc6c04f2d809eaedbe0578956592de50ca6aefa",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_adapter_wiring.py": "c6d63e366488a57cbe118022d70444e2a67b89ac4f77192e0d42fb0d6e667b4f",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_auth_transport.py": "c644157e9cad134c88305b08d86261a0c76808de54aa972e4d0493f0b64bc66c",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_composition.py": "ce3570d6fc7021bea1f569dbeb0b92eb0339b04c1bb19b438159e8b1606ab649",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_consumer_http.py": "3b7c16663f06dfae8cf1e047f006ebef49157066387b165890f9e9b729e2b948",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_dependency_cleanup.py": "286f0729a00169bb7f3ce95612879755ebab7de6810dc46d878f59e96a7ce74d",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_endpoint_context.py": "6042df271cc8b077dadce93911af90597a802b34a64da1b69aa40b9d85465092",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_execution_register.py": "2895a39d0fbaccac918ae60ba99728b8b7919af1e221a4f103f37a02da514760",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_http_lifecycle.py": "e2298fbacfa8f69e8c71f997e3b2f68a8b3c7ad68907d3c779696bc31bbf1f6a",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_loopback_binding.py": "6bc0012f80459b6b07db1cd4d3efdabe89b7b5164da6125c0d90deece67bd00e",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_measurement_collector.py": "a8c59c0c7a013db60a8ce6e46b7b92b8cd1e1130f9dc6c15a0ee7c213fec22d9",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_scoped_sample.py": "9e287e0f94ec43a4d6c49146d842c2f7652b0147c5600545253639a3c2e1ab65",
+    "_offline/phase6e_server_v1/registration12_host_v1/test_source_sql_cost.py": "453543140e65db94a917ac8656e1ec05e9700494aaf1841ca15df44735b223b0",
+    "_offline/phase6e_server_v1/selected_auth_bootstrap.py": "f0e240b8e10bb3cadbc48431fc9cece01cc8aed4d60184ec0369a6c66c4a298e",
+    "_offline/phase6e_server_v1/selected_auth_metadata.py": "bd3ae8d804e944a69cb02cf5281524776c46cedd5e58cc2b8a589e9ef2677ec1",
+    "_offline/phase6e_server_v1/protocol.py": "5bb1221cb2acb06a2186c3e1401d0d7dda757dc5046b4ce1b8136f3cb566227d",
+    "_offline/phase6e_server_v1/registration_store.py": "254c3de235907877ba91b5f32132c4e532183a198e463b2e1562a991d156021e",
+    "_offline/phase6e_server_v1/store.py": "ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7",
+    "_offline/phase6e_server_v1/server.py": "322573f0b0ab24a07bceb7a3a21b2f702f9adb8054ffd1e4c866388dd7ff954f",
+    "_offline/phase6e_server_v1/registration_proof.py": "24b4fde0f40a4c6884d163efad32ceb613e5cd22d794bffc10f0810a75d9f702",
+    "_offline/phase6e_server_v1/release_matrix.py": "b36619bb91cc75ab4e8d45c130b9d046e7838b79ab38dbe95ee0ca934c43c11e",
+    "_offline/phase6e_server_v1/registration12_consumer_v1/consumer.py": "7a987acb2e87736f48fd414bb7468ae38d7a6886ca863142193e1d6aaa7604b5",
+    "_offline/phase6e_server_v1/registration12_cleanup_v1/guard.py": "cd16291558a72e6b4808a90a594451b607e3243bd4109ee26a6467989a9f5cec",
+    "_offline/phase6e11/endchain_v1/integral_io.py": "f3f78e4540931cd1a067f7baba69ef4dc8985a419d285768f7961e4bd27c0de3",
+    "_offline/phase6e11/endchain_v1/auth_protocol.py": "2dcc1c464ff339925396e724a60616ab16ce8c1b837938ff6da328205c07e617",
+    "_offline/phase6e_server_v1/selected_security_witness.py": "43f4e65772a139897773df70d8e99a04d27ef589a4a5b07a2caa3aba094dff0f",
+    "_offline/phase6e_server_v1/test_selected_auth_metadata.py": "3f07aba0395d479b0918f4af41eec0e9ed20b785c3c2cbfb7b87527e6adf8d9a",
+    "_offline/phase6e_server_v1/test_selected_security_witness.py": "db6e7318c5be79c9aff7966a1825145e651fdb6ad5fe76b59553065b79e7471a",
+    "_offline/phase6e_server_v1/registration12_consumer_v1/test_consumer.py": "88bcacc0008ce3bfe5b48bd9e109f1be38743ffd82e03b5e0e83717976af0a38",
+    "_offline/phase6e_server_v1/selected_security.py": "2a6671fa412edc836249722a4f971e6f1d2ad2cbc262184eee8e781ebe43b98f",
+    "_offline/phase6e_server_v1/selected_integration_backend.py": "d616620cbd301615574e7f85dcc7ee35d3fceb3fb584ea7488821fa5d2b836b1",
+    "_offline/phase6e_server_v1/registration_database.py": "ce48b88dea583596f7b3f088a5b9fab61a84ed5a20511f4e2a494f1db62e1317",
+    "_offline/phase6e_server_v1/supabase/migrations/20261014105919_phase6e_synthetic_server_candidate.sql": "51953e164c2431299bf8825d08e30fe776434a99c8766a9e1faeb3c956d05b0d"
+  },
+  "adapter_register_sha256": "ff4c1c7f46b2ddaf783536ea25482ed1c416e837e2eb13758bbb4d8358d98b1c",
+  "evidence": {
+    "supabase/.temp/registration12-adapters-20261211/r3/register.json": "6677c3de2996df1b7a50cd27d8d2c770700f71473d49b879a43f6e9ac8cd5ac9",
+    "supabase/.temp/registration12-adapters-20261211/r3/stderr.txt": "7b6be9f7fda37adcd4803beef7139cfd9ba8b6bb0394009feced18617a745186",
+    "supabase/.temp/registration12-adapters-20261211/r3/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "actual_pg_auth": false,
+  "actual_local_handler_http": true,
+  "driver_auth_and_original_admission_doubles": true,
+  "new_dispatches": 0,
+  "old_attempt_consumed": true,
+  "READY": false,
+  "full_wal": false,
+  "full_bound": null,
+  "status": "LOCAL_ADAPTER_PASS_NOT_ADMITTED",
+  "original_receipt_sha256": "20efa35a2fadbf9c5aa7cb6d85fff96f22b7e5e9c847a1f4f771c7cf97631320",
+  "preservation": {
+    "path": "supabase/.temp/product-continuation-20261203/adapters-before-commit-preservation-20261211.json",
+    "sha256": "69b8e806d1e5b99b05c49dc9650cce9afae2ff8ff29c4bd418e76779c924347b",
+    "result": {
+      "at": "2026-12-11T05:41:53.294582+00:00",
+      "trees": {
+        "proof": {
+          "branch": "phase6e11-proof",
+          "head": "7a13d7a18d852a62e2ae01ebcdecba10809baeb8",
+          "public_assets_preserved": 152
+        },
+        "product": {
+          "branch": "product-parallel-next",
+          "head": "aab31f95d097578c61b59b3f88c25630532e2df8",
+          "public_assets_preserved": 152
+        }
+      },
+      "five_original_changes_and_status_preserved": true,
+      "executed_candidates_preserved": {
+        "measurement_v1": {
+          "files": 9,
+          "manifest_sha256": "32c1fb14eb863f5dfef6e34072d93db2704feeba91a42af8b6ff8c8206316d4d"
+        },
+        "health_diagnostic_v1": {
+          "files": 12,
+          "manifest_sha256": "b4b2d4b3621e5bf30e8d3c0c4af612472ae8d9b86a874d19d47bc7f7d1d01568"
+        },
+        "route_diagnostic_v1": {
+          "files": 14,
+          "manifest_sha256": "2815c7c9070f7206dd956318c81eaffd30eb37ea0be647fbee28c8c9ae1a61e7"
+        },
+        "owned_route_candidate_v1": {
+          "files": 16,
+          "manifest_sha256": "d769bf0c4d5dd8b5a3c223964370698818ea70b55665201f34d7388fd749976f"
+        }
+      },
+      "historical_receipts_preserved": 40,
+      "hosted": false
+    }
+  },
+  "review": {
+    "independent_agent": "Herschel",
+    "fixed": [
+      "endpoint_expiry_during_readback_and_context",
+      "unexpected_registered_query_family_activity"
+    ],
+    "independent_targeted_tests": 2,
+    "overlap_not_additive": true
+  },
+  "previous_local_attempts": {
+    "supabase/.temp/registration12-adapters-20261211/r1/receipt.json": "78e3b6428d28dfd46e3bcc9589331d62551c22a6f9ed7006c14a498eddd7e1a3",
+    "supabase/.temp/registration12-adapters-20261211/r2/preflight.json": "daed37cd75a89757517454cc699104bbcdfc8e22d91d7ebbce60beda0f837650"
+  }
+}

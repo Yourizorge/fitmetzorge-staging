@@ -355,3 +355,26 @@ oorspronkelijke bronnen. Onderbouwde deelkosten zijn 49 Auth-aanvragen en
 admission faalt hard. De volgende aansluiting is de echte eigen endpoint-/
 contextprovider, gevolgd door oorspronkelijke witnesses en dependencycleanup.
 Geen heropening van de gebruikte private poging, nieuwe dispatch of hosted GO.
+
+## Endpoint-, meet- en cleanupadapters — 11 december 2026
+
+`REGISTRATION12_ENDPOINT_MEASUREMENT_20261211.md` en de bijbehorende receipt
+leggen de volgende lokale aansluiting vast. De endpointfacade bindt de bestaande
+Auth-handle en oorspronkelijke context-export aan een expliciete Auth-/PG-
+identiteitscontrole met korte bewijslevensduur. De meetcollector voert de
+oorspronkelijke tekstvrije queries uit, bewaart afzonderlijke immutable meetparen
+en houdt numerieke waarneming gescheiden van volledige write-/WAL-toelating.
+De dependencycleanup is aangesloten op de originele consumer-callback.
+
+160 tests slagen op dezelfde begin-/eindbron: 70 nieuwe plus de 90 bestaande
+hosttests, geen optelling van overlappende eerdere runs. PG/Auth en oorspronkelijke
+admission/witnessproviders zijn doubles; de lokale HTTP-handler is echt.
+Er is geen nieuwe private componentpoging of hosted uitvoering gestart.
+
+De concrete volgende gates blijven originele actuele stack-/sessiebronnen,
+een toegelaten subject-write-observer en onafhankelijke dependency-/terminal-
+providers, plus de volledige kosten-/WAL-/controlketen. M45 audit subjectdeletes
+niet zelf; de adapter blokkeert zonder dit afzonderlijke bewijs vóór mutatie.
+Een illustratieve fasebegroting is geen volledig runbudget. `READY=false` en
+geen ownertelefoontest; main, Pages, frozen bronnen en 152 runtime-assets blijven
+behouden. Bestaande productbediening wordt in dit onderdeel niet veranderd.
