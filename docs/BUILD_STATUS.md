@@ -1,3 +1,6 @@
+<!-- product-observer-endpoint-20261211 -->
+> Nieuwste lokale integratiecheckpoint: [oorspronkelijke obserververbindingen](REGISTRATION12_OBSERVER_ENDPOINT_20261211.md). 343 hostadaptertests PASS op dezelfde bron; actuele echte PG/Auth/servertoelating blijft open. Geen main-/Pages-release of telefoonvrijgave.
+
 <!-- product-store-transactions-20261211 -->
 > Actuele afzonderlijke productbranch: [oorspronkelijke registratieketen](REGISTRATION12_STORE_TRANSACTIONS_20261211.md), [kernappbediening](CORE_APP_PARALLEL_CHECKPOINT_20261211.md) en [resterende integratie](CORE_APP_REMAINING_ROUTE_20261211.md). 303 lokale hostadaptertests PASS; echte actuele PG/Auth/servertoelating blijft open. Geen main-/Pages-release of telefoonvrijgave. Historische resultaten hieronder behouden hun eigen bronbinding.
 
