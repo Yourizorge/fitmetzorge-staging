@@ -419,3 +419,31 @@ prebinding/seal, concrete deadlineproviders, observerterminal en volledige
 WAL/begroting blijven open. Geen complete admission uit component-PASS.
 Geen nieuwe private poging, hosted Supabase, mainmerge of Pages-wijziging.
 De historische checkpoints blijven intact. READY=false.
+
+
+## Grote kernappcyclus: besluiten, login en oorspronkelijke backendbinding — 11 december 2026
+
+Actueel checkpoint: `CORE_APP_PARALLEL_CHECKPOINT_20261211.md`.
+Exacte bevestigings-/goedkeurings-/afwijzingsreadback, begrijpelijke volgende stap
+en herstel na onduidelijk antwoord zijn nu geïntegreerd. Een late initiële
+toegangscontrole kan logininvoer niet meer wissen; expliciet lokaal onderbreken
+en aanmelden blijft mogelijk. Bestaande beide routes, aparte toepassing,
+bronbehoud, herstelflow en trainerprivacy blijven gehandhaafd.
+
+784 relevante JS-tests en de onafhankelijke Python-outboxvergelijking slagen.
+De complete core-browsermatrix omvat twaalf taal/thema/viewportcombinaties;
+42 negatieve besluitcases en 16 vertraagde-loginzaken slagen, evenals de
+bestaande product- en workoutbrowserregressies. Dit is synthetische HTTP/Auth
+en procesgeheugen, geen duurzame actuele serverintegratie of fysieke test.
+
+De oorspronkelijke backendprebinding vóór SQL is nu een concrete lokale
+provider voor de bestaande terminalmodule; 236 hosttests PASS met doubles.
+Capture en terminal kosten ieder vier aparte SQL per ongepland target.
+De volledige begroting, werkelijke providers/deadlines, observerafsluiting,
+Auth-/delete-/WAL- en protected-controlbewijs blijven open. Geen nieuwe poging.
+Volgende concrete codeaansluiting: oorspronkelijke RegistrationStore.read via
+zijn bestaande hooks, zonder extra doeltransactie of frozen bronwijziging.
+
+`CORE_APP_REMAINING_ROUTE_20261211.md` verbindt de beschikbare kernbediening met
+de resterende server-/inhoudelijke grenzen. Geen mainmerge, Pageswijziging,
+hosted Supabase, owneracceptatie of Package21. READY=false.

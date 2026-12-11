@@ -1668,5 +1668,42 @@
     "new_dispatches": 0,
     "READY": false
   },
-  "recovery_terminal_checkpoint_20261211": "docs/PARALLEL_RECOVERY_AND_TERMINAL_CHECKPOINT_20261211.md"
+  "recovery_terminal_checkpoint_20261211": "docs/PARALLEL_RECOVERY_AND_TERMINAL_CHECKPOINT_20261211.md",
+  "core_app_parallel_20261211": {
+    "status": "LOCAL_PRODUCT_PASS_SERVER_GATES_OPEN",
+    "report": "docs/CORE_APP_PARALLEL_CHECKPOINT_20261211.md",
+    "receipt": "docs/CORE_APP_PARALLEL_RECEIPT_20261211.json",
+    "unit_tests": 784,
+    "new_decision_tests": 33,
+    "new_startup_tests": 16,
+    "included_auth_tests": 20,
+    "python_outbox_tests": 1,
+    "core_browser_cases": 12,
+    "decision_negative_cases": 42,
+    "startup_browser_cases": 16,
+    "existing_product_browser_cases": 12,
+    "existing_workout_browser_cases": 12,
+    "synthetic_HTTP_Auth": true,
+    "same_process_memory_only": true,
+    "READY": false
+  },
+  "backend_binding_20261211": {
+    "status": "LOCAL_ORIGINAL_TRANSACTION_BINDING_PROVIDER_PASS",
+    "report": "docs/REGISTRATION12_BACKEND_BINDING_20261211.md",
+    "receipt": "docs/REGISTRATION12_BINDING_RECEIPT_20261211.json",
+    "combined_host_tests": 236,
+    "new_binding_tests": 21,
+    "new_register_tests": 1,
+    "previous_tests_included": 214,
+    "capture_SQL_per_target": 4,
+    "terminal_SQL_per_target_separate": 4,
+    "target_count": null,
+    "concrete_factories_deadlines_and_full_witness_pending": true,
+    "actual_PG_Auth": false,
+    "new_dispatches": 0,
+    "full_bound": null,
+    "full_WAL": false,
+    "READY": false
+  },
+  "core_app_latest_checkpoint_20261211": "docs/CORE_APP_PARALLEL_CHECKPOINT_20261211.md"
 }
