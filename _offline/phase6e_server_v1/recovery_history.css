@@ -1,0 +1,7 @@
+.fmz-recovery-history{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:1rem;overflow-wrap:anywhere}
+.fmz-recovery-history h2{margin-top:0}.fmz-recovery-history button{min-height:44px;max-width:100%;white-space:normal}
+.fmz-recovery-history-dialog{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:1.2rem;border:1px solid currentColor;border-radius:1rem;background:#fff;color:#152a2c;overflow:auto;overflow-wrap:anywhere}
+body[data-theme=dark] .fmz-recovery-history-dialog{background:#152022;color:#f5faf9}.fmz-recovery-history-dialog::backdrop{background:rgb(0 0 0 / .6)}
+.fmz-recovery-history-dialog select{display:block;width:100%;min-height:44px;margin:.5rem 0 1rem}.fmz-recovery-history-dialog button{min-height:44px;white-space:normal;max-width:100%}
+.fmz-recovery-history-dialog .rh-versions{padding-left:1.5rem}.fmz-recovery-history-dialog .rh-versions li{padding:.5rem 0;border-top:1px solid currentColor}.fmz-recovery-history-dialog h4{margin:.5rem 0}.fmz-recovery-history-dialog .rh-meta{font-size:.875rem;line-height:1.5}.fmz-recovery-history-dialog .rh-warning{border-left:3px solid currentColor;padding-left:.75rem}
+.fmz-recovery-history-dialog :focus-visible,.fmz-recovery-history :focus-visible{outline:3px solid currentColor;outline-offset:3px}

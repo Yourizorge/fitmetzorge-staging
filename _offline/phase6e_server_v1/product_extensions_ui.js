@@ -33,6 +33,10 @@
   rewards.dismiss();
   const view=current,epoch=uiSessionEpoch();
   if(!view||$('#app').hidden){rewards.clear();return;}
+  if(view.role==='member'&&tab==='recovery'&&!view.capabilities.registration12){
+   const host=mountHost('recovery-history-host');$('#content').prepend(host);
+   controllers.push(FMZRecoveryHistory.create({document,host,getView:()=>current,isCurrent:v=>same(v,epoch),epoch:uiSessionEpoch,language:()=>language,isBusy:()=>busy||authInFlight}));
+  }
   if(view.role==='member'&&(tab==='today'||(tab==='training'&&view.capabilities?.journey12))){
    const host=mountHost('workout-handoff-host');$('#content').prepend(host);
    controllers.push(FMZWorkoutHandoff.create({document,host,getView:()=>current,getViews:()=>views,epoch:uiSessionEpoch,language:()=>language,
