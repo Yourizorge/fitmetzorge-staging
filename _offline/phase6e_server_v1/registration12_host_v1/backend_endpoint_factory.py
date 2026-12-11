@@ -1,6 +1,6 @@
-"""One admitted original Store.connect for a capture/terminal observer.
+"""One admitted original Store.connect for an explicit target or observer.
 
-No target adapter, default authority, SQL, transport retry or deadline invention.
+No default authority, added SQL, transport retry or deadline invention.
 Construction is inert. Authentic providers must bind the Store/driver/runtime,
 endpoint, complete reservation and ENFORCED deadline originals. Positive numbers
 alone are not deadline evidence. Source verification includes driver provenance:
@@ -19,6 +19,7 @@ from types import MethodType
 import backend_terminal as T
 
 PINNED={**T.PINNED,'store.py':'ae9c3ca9ee0545f2f14bf3642cf6a605088d18002de08417cd683d06184978c7'}
+TARGET_PINNED={**PINNED,'registration_store.py':'254c3de235907877ba91b5f32132c4e532183a198e463b2e1562a991d156021e'}
 DEADLINES=('connect_timeout_ms','statement_timeout_ms','close_timeout_ms','io_timeout_ms')
 MAX_BYTES=16384
 
@@ -37,7 +38,23 @@ def text_sha(value):
     return hashlib.sha256(value.encode() if type(value) is str else value).hexdigest()
 
 
+def _target_capacity(scope):
+    need(type(scope) is dict and T.uid(scope.get('workspace')),'endpoint_target_scope')
+    if scope.get('operation')=='registration12_read':
+        need(set(scope)=={'workspace','operation'},'endpoint_target_scope')
+        return 9
+    need(set(scope)=={'workspace','request_id','expected','payload_sha256','action','operation','fault'}
+         and scope['operation']=='registration12_write' and scope['action']=='register12'
+         and T.uid(scope['request_id']) and type(scope['expected']) is int and 0<=scope['expected']<=250
+         and T.digest(scope['payload_sha256']) and scope['fault'] in (None,'after_receipt'),
+         'endpoint_target_scope')
+    return 13
+
+
 def costs():
+    # All kinds consume the EXISTING connection/close slots; configuration
+    # checks are pure and add no provider operation. Target SQL remains charged
+    # and capped by the original Store observers/Binding (read 9, write 13).
     return {'explicit_sql':0,'connect_attempts':1,'close_attempts':1,
         'native_connect_charged_by':'original_binding_or_terminal',
         'native_close_charged_by':'factory_only_before_handoff_otherwise_original_owner',
@@ -92,7 +109,7 @@ class _Handle:
 
 
 class BackendEndpointFactory:
-    """Single-use original observer factory with bounded immutable provenance.
+    """Single-use original connection factory with bounded immutable provenance.
 
     providers:
       verify_sources(scope,pins,original_store_class,original_connect) -> True
@@ -105,10 +122,19 @@ class BackendEndpointFactory:
     the existing native connect slot. This factory charges an existing close slot
     only when it must close a newly owned handle BEFORE returning it. Once handed
     off, Binding/Terminal retain their original unconditional close path.
+
+    Target-only target_scope is EXACT original technical metadata: read has
+    workspace/operation; write additionally request_id/expected/payload_sha256/
+    action/fault. No token or registration data is accepted. Before connect,
+    verify_configuration(Binding.configuration(), technical_scope) must pass.
+    It is a reusable PURE identity/capacity check, never admission. The original
+    admission provider receives target_scope too and must authenticate it.
+    Binding alone supplies the original protocol call-ID/prebinding/seal; this
+    factory's artifact UUID is not a transaction ID or a consumer witness.
     """
-    def __init__(self,*,binding,kind,endpoint,original_store_class,original_connect,protocol,providers,clock):
+    def __init__(self,*,binding,kind,endpoint,original_store_class,original_connect,protocol,providers,clock,target_scope=None):
         keys={'run_id','action_id','source_sha256','register_sha256'}|({'call_id'} if kind=='terminal' else set())
-        need(kind in ('observer','terminal') and type(binding) is dict and set(binding)==keys
+        need(kind in ('observer','terminal','target') and type(binding) is dict and set(binding)==keys
              and all(T.uid(binding[k]) for k in keys if k.endswith('_id'))
              and T.digest(binding['source_sha256']) and T.digest(binding['register_sha256']),'endpoint_binding')
         need(type(endpoint) is dict and set(endpoint)=={'reference','host','hostaddr','port','database_sha256',
@@ -124,6 +150,13 @@ class BackendEndpointFactory:
         need(type(providers) is dict and set(providers)==required and all(callable(v) for v in providers.values())
              and callable(clock) and callable(getattr(protocol,'_secondary',None)),'endpoint_providers')
         self._scope={'binding':copy.deepcopy(binding),'kind':kind,'endpoint':copy.deepcopy(endpoint)}
+        self._target_config=None;self._configuration_verified=False
+        if kind=='target':
+            capacity=_target_capacity(target_scope)
+            self._scope['target_scope']=copy.deepcopy(target_scope)
+            self._target_config={'binding':copy.deepcopy(binding),'operation':target_scope['operation'],
+                                 'max_target_sql':capacity}
+        else:need(target_scope is None,'endpoint_target_scope')
         self._class=original_store_class;self._connect=original_connect;self._code=original_connect.__func__.__code__
         self._dsn=original_connect.__self__.dsn  # Private comparison only; never evidence.
         self._p=dict(providers);self._protocol=protocol;self._clock=clock;self._last_time=None
@@ -134,7 +167,31 @@ class BackendEndpointFactory:
         self._failed=False;self._failure_saved=False;self._receipt=None;self._metadata=None;self._proof=None
         self._sql_count=0;self._originals={};self._stage='configuration'
 
-    def __repr__(self): return '<BackendEndpointFactory observer-only original-provenance no-credentials>'
+    def __repr__(self): return '<BackendEndpointFactory original-provenance no-credentials>'
+
+    def configuration(self):
+        """Inert immutable-by-copy scope. No provider/clock/handle observation."""
+        return copy.deepcopy(self._scope)
+
+    def uses_original_connect(self,connect):
+        """Identity check, not source verification or admission."""
+        return (isinstance(connect,MethodType) and connect.__self__ is self._connect.__self__
+                and connect.__func__ is self._connect.__func__)
+
+    def verify_configuration(self,config,technical_scope):
+        """Reusable before IO and after close; never verifies server outcome."""
+        need(self._scope['kind']=='target','endpoint_target_only')
+        try:
+            capacity=_target_capacity(technical_scope)
+            need(type(config) is dict and set(config)=={'binding','operation','max_target_sql'}
+                 and type(config['max_target_sql']) is int and config['max_target_sql']==capacity
+                 and config==self._target_config and technical_scope==self._scope['target_scope'],
+                 'endpoint_target_configuration')
+        except BaseException:
+            self._configuration_verified=False
+            raise
+        self._configuration_verified=True
+        return True
 
     def _time(self):
         now=self._clock()
@@ -147,6 +204,7 @@ class BackendEndpointFactory:
         need(self._receipt is not None and self._time()<self._receipt['expires_at'],'endpoint_expired')
 
     def _class_current(self):
+        need(self._scope['kind']!='target' or self._configuration_verified,'endpoint_target_configuration_required')
         need(sys.modules.get('store') is not None and sys.modules['store'].Store is self._class
              and self._class.connect is self._connect.__func__ and self._class.connect.__code__ is self._code
              and self._connect.__self__.dsn==self._dsn,
@@ -154,7 +212,8 @@ class BackendEndpointFactory:
 
     def _sources(self):
         self._class_current()
-        need(self._p['verify_sources'](copy.deepcopy(self._scope),dict(PINNED),self._class,self._connect) is True,
+        pins=TARGET_PINNED if self._scope['kind']=='target' else PINNED
+        need(self._p['verify_sources'](copy.deepcopy(self._scope),dict(pins),self._class,self._connect) is True,
              'endpoint_sources')
         self._class_current()
 
@@ -217,6 +276,7 @@ class BackendEndpointFactory:
         if self._used:self._lock.release();raise EndpointFactoryBlocked('endpoint_single_use')
         self._used=True;self._thread=threading.get_ident()
         try:
+            need(self._scope['kind']!='target' or self._configuration_verified,'endpoint_target_configuration_required')
             self._stage='sources';self._sources()
             self._stage='admission';receipt=self._p['admit'](copy.deepcopy(self._scope),costs())
             need(type(receipt) is dict and set(receipt)=={'scope','reference','deadline_reference','deadlines','expires_at'}
@@ -260,13 +320,21 @@ class BackendEndpointFactory:
         need(not self._verify_attempted,'endpoint_verification_single_use');self._verify_attempted=True
         try:
             self._stage='binding_handle'
-            need(kind=='observer' and self._scope['kind']=='observer','endpoint_observer_only')
+            expected_kind=self._scope['kind']
+            need(expected_kind in ('observer','target') and kind==expected_kind,
+                 'endpoint_target_only' if expected_kind=='target' else 'endpoint_observer_only')
+            if expected_kind=='target':
+                need(self._configuration_verified,'endpoint_target_configuration_required')
+                need(type(admission) is dict and set(admission)=={'binding','endpoint_reference','reference',
+                     'direct_endpoint','exclusive_target','complete_reservation',*DEADLINES}
+                     and all(admission[k] is True for k in ('direct_endpoint','exclusive_target','complete_reservation'))
+                     and T.digest(admission['reference']),'endpoint_binding_admission')
             self._check(handle)
             need(type(admission) is dict and admission.get('binding')==self._scope['binding']
                  and admission.get('endpoint_reference')==self._scope['endpoint']['reference']
                  and all(admission.get(k)==self._receipt['deadlines'][k] for k in DEADLINES),
                  'endpoint_binding_admission')
-            self._save('verified',{'scope':self._scope,'metadata':self._metadata,'kind':'observer','complete':False})
+            self._save('verified',{'scope':self._scope,'metadata':self._metadata,'kind':expected_kind,'complete':False})
             self._class_current();self._fresh();self._verified=True;self._ever_verified=True
             return True
         except BaseException as error:self._failure(error);raise

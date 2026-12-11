@@ -29,8 +29,10 @@ uitgevoerd. Een werkende geheugensimulatie is geen duurzame serverintegratie.
 
 1. De oorspronkelijke Store-read/write-transacties zijn lokaal aangesloten;
    zie `REGISTRATION12_STORE_TRANSACTIONS_20261211.md`. De volgende codekoppeling
-   is oorspronkelijke connectieprovenance aan de handle-verifiers. Authentieke
-   factories/readback en afgedwongen deadlines blijven verplicht.
+   was oorspronkelijke connectieprovenance aan de handle-verifiers. Ook die
+   target/observer-codekoppeling is nu gebouwd en lokaal getest; zie
+   `REGISTRATION12_TARGET_ENDPOINT_20261211.md`. Authentieke actuele
+   endpoint-/driver-/admission/readback en afgedwongen deadlines blijven verplicht.
 2. De bestaande registratie12-consumer gebruikt nu die oorspronkelijke
    transactiecode in de loopbacktests. Echte uitvoering, oorspronkelijke
    call-ID's, meetparen en deletebewijs blijven afzonderlijk nodig.

@@ -1,3 +1,6 @@
+<!-- product-large-workpackage-20261211 -->
+> Actuele afzonderlijke productbranch: [gezamenlijk bouwresultaat](CORE_APP_LARGE_WORKPACKAGE_RESULT_20261211.md) en [oorspronkelijke targetverbinding](REGISTRATION12_TARGET_ENDPOINT_20261211.md). 369 hostadaptertests PASS; appbediening en backendbewijs blijven gescheiden. Geen nieuwe echte PG/Auth-uitvoering, main-/Pages-release of telefoonvrijgave. READY=false.
+
 <!-- product-observer-endpoint-20261211 -->
 > Nieuwste lokale integratiecheckpoint: [oorspronkelijke obserververbindingen](REGISTRATION12_OBSERVER_ENDPOINT_20261211.md). 343 hostadaptertests PASS op dezelfde bron; actuele echte PG/Auth/servertoelating blijft open. Geen main-/Pages-release of telefoonvrijgave.
 

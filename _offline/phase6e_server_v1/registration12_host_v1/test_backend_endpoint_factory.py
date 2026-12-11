@@ -18,8 +18,10 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parent)]
 import backend_endpoint_factory as E
 import backend_terminal as T
+import backend_binding as B
 import protocol as P
 from test_backend_terminal import Fake as TerminalFake
+from test_backend_binding import Fake as BindingFake
 
 
 class Tests(unittest.TestCase):
@@ -120,7 +122,7 @@ class Tests(unittest.TestCase):
     def test_constructor_inert_and_mandatory_authority(self):
         self.make();self.assertEqual(self.calls,[]);self.assertEqual(self.options,[]);self.assertEqual(self.saved,{})
         with self.assertRaisesRegex(E.EndpointFactoryBlocked,'providers'):self.make(providers={})
-        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'binding'):self.make(kind='target')
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'target_scope'):self.make(kind='target')
         with self.assertRaisesRegex(E.EndpointFactoryBlocked,'original_connect'):
             self.make(original_connect=lambda:self.store.connect())
         self.assertEqual(self.options,[])
@@ -360,6 +362,193 @@ class Tests(unittest.TestCase):
             self.assertLessEqual(self.counts[key],E.costs()[costkey])
         self.assertTrue(all(len(v)<=E.MAX_BYTES for v in self.saved.values()))
         self.assertEqual(self.closes,1);self.assertEqual(self.charges,[])
+
+    def target_scope(self,writing=False):
+        scope={'workspace':'71000000-0000-4000-8000-000000000001',
+               'operation':'registration12_write' if writing else 'registration12_read'}
+        if writing:scope.update(request_id='71000000-0000-4000-8000-000000000002',expected=0,
+            payload_sha256='f'*64,action='register12',fault=None)
+        return scope
+
+    def target_config(self,scope):
+        return {'binding':copy.deepcopy(self.binding),'operation':scope['operation'],
+                'max_target_sql':13 if scope['operation']=='registration12_write' else 9}
+
+    def target_binding(self,writing=False,route_verifier=True):
+        f=BindingFake();self.binding=copy.deepcopy(f.base);scope=self.target_scope(writing)
+        endpoint=copy.deepcopy(self.endpoint);endpoint['role_sha256']=E.text_sha('synthetic_actor')
+        def driver(dsn,**options):
+            self.options.append((dsn,options));conn=f.target_connect();self.native=conn
+            conn.pgconn.ssl_in_use=True
+            conn.info=SimpleNamespace(get_parameters=lambda:dict(self.params))
+            close=conn.close
+            def closed():self.closes+=1;return close()
+            conn.close=closed
+            return conn
+        driver_patch=patch.object(self.module.psycopg,'connect',driver)
+        driver_patch.start();self.addCleanup(driver_patch.stop)
+        factory=self.make('target',endpoint=endpoint,target_scope=scope)
+        providers=f.providers();prior=providers['verify_handle']
+        providers['verify_handle']=lambda kind,handle,receipt:(
+            (factory.verify_handle(kind,handle,receipt) if route_verifier else True)
+            if kind=='target' else prior(kind,handle,receipt))
+        effective_connect=factory.connect
+        binding=f.make(connect_target=effective_connect,providers=providers,
+            operation=scope['operation'],max_target_sql=13 if writing else 9)
+        self.assertTrue(factory.verify_configuration(binding.configuration(),scope))
+        return factory,binding,f,scope
+
+    def test_target_configuration_is_inert_copy_and_exact_original_instance(self):
+        scope=self.target_scope();factory=self.make('target',target_scope=scope)
+        config=self.target_config(scope);view=factory.configuration()
+        self.assertEqual(view,{'binding':self.binding,'kind':'target','endpoint':self.endpoint,'target_scope':scope})
+        view['binding']['source_sha256']='0'*64;view['target_scope']['workspace']='changed'
+        self.assertTrue(factory.verify_configuration(config,scope))
+        self.assertTrue(factory.verify_configuration(config,copy.deepcopy(scope)))
+        self.assertTrue(factory.uses_original_connect(self.store.connect))
+        with patch.object(Path,'is_file',return_value=True):
+            other=self.module.Store('PRIVATE-SYNTHETIC-DSN',object(),enabled=True)
+        self.assertFalse(factory.uses_original_connect(other.connect))
+        self.assertFalse(factory.uses_original_connect(lambda:self.store.connect()))
+        self.assertFalse(factory.uses_original_connect(object()))
+        self.assertEqual(self.calls,[]);self.assertEqual(self.options,[]);self.assertEqual(self.saved,{})
+
+    def test_target_missing_configuration_blocks_before_provider_or_connect(self):
+        factory=self.make('target',target_scope=self.target_scope())
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'configuration_required'):factory.connect()
+        self.assertEqual(self.calls,[]);self.assertEqual(self.options,[]);self.assertEqual(self.saved,{})
+
+    def test_target_scope_rejects_data_tokens_bad_ids_actions_versions_and_faults(self):
+        mutations=[lambda s:s.update(token='PRIVATE-token'),lambda s:s.update(data={}),
+            lambda s:s.update(workspace='bad'),lambda s:s.update(request_id='bad'),
+            lambda s:s.update(expected=True),lambda s:s.update(expected=251),
+            lambda s:s.update(payload_sha256='bad'),lambda s:s.update(action='delete'),
+            lambda s:s.update(operation='other'),lambda s:s.update(fault='after_commit')]
+        for mutate in mutations:
+            scope=self.target_scope(True);mutate(scope)
+            with self.subTest(scope_keys=tuple(scope)):
+                with self.assertRaisesRegex(E.EndpointFactoryBlocked,'target_scope'):self.make('target',target_scope=scope)
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'target_scope'):
+            self.make(target_scope=self.target_scope())
+        self.assertEqual(self.calls,[]);self.assertEqual(self.options,[])
+
+    def test_target_read_write_configuration_rejects_cross_scope_and_wrong_capacity(self):
+        for writing in (False,True):
+            scope=self.target_scope(writing);expected=self.target_config(scope)
+            for mode in ('binding','capacity','bool_capacity','operation','extra','workspace','request'):
+                if mode=='request' and not writing:continue
+                with self.subTest(writing=writing,mode=mode):
+                    factory=self.make('target',target_scope=scope);config=copy.deepcopy(expected);given=copy.deepcopy(scope)
+                    if mode=='binding':config['binding']['action_id']=self.fake.binding['call_id']
+                    if mode=='capacity':config['max_target_sql']+=1
+                    if mode=='bool_capacity':config['max_target_sql']=True
+                    if mode=='operation':config['operation']='registration12_write' if not writing else 'registration12_read'
+                    if mode=='extra':config['authorized']=True
+                    if mode=='workspace':given['workspace']='71000000-0000-4000-8000-000000000099'
+                    if mode=='request':given['request_id']='71000000-0000-4000-8000-000000000099'
+                    with self.assertRaisesRegex(E.EndpointFactoryBlocked,'target_configuration'):
+                        factory.verify_configuration(config,given)
+                    with self.assertRaisesRegex(E.EndpointFactoryBlocked,'configuration_required'):factory.connect()
+        self.assertEqual(self.calls,[]);self.assertEqual(self.options,[])
+
+    def test_target_write_configuration_captures_every_technical_field(self):
+        scope=self.target_scope(True);config=self.target_config(scope)
+        changes={'expected':1,'payload_sha256':'0'*64,'fault':'after_receipt'}
+        for key,value in changes.items():
+            with self.subTest(key=key):
+                factory=self.make('target',target_scope=scope);changed=copy.deepcopy(scope);changed[key]=value
+                with self.assertRaisesRegex(E.EndpointFactoryBlocked,'target_configuration'):
+                    factory.verify_configuration(config,changed)
+        self.assertEqual(self.options,[])
+
+    def test_target_original_binding_read_and_write_call_id_without_added_transaction(self):
+        for writing in (False,True):
+            with self.subTest(writing=writing):
+                factory,binding,f,scope=self.target_binding(writing)
+                self.assertEqual(binding.run(f.work),{'synthetic':True})
+                info=binding.terminal_input()
+                self.assertEqual(info['binding']['call_id'],f.captured_session.call_id)
+                self.assertEqual(f.target_sql,['BEGIN','select synthetic_bound_metadata','COMMIT'])
+                self.assertEqual(len(f.targets),1)
+                self.assertTrue(f.targets[0].closed)
+                self.assertTrue(factory.verify_configuration(binding.configuration(),scope))  # Closed is not a new gate.
+                artifacts=[json.loads(v) for v in self.saved.values()]
+                original=next(r for r in artifacts if r.get('scope',{}).get('target_scope')==scope and 'admission' in r)
+                self.assertEqual(original['admission']['scope']['target_scope'],scope)
+                self.assertNotIn('call_id',factory.configuration()['binding'])
+                self.assertEqual(self.charges,[])
+        self.assertEqual(len(self.options),2)
+
+    def test_target_missing_routed_verifier_blocks_sql_even_if_other_provider_returns_true(self):
+        factory,binding,f,scope=self.target_binding(route_verifier=False)
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'sql_unverified'):binding.run(f.work)
+        self.assertEqual(f.target_sql,[]);self.assertTrue(f.targets[0].closed)
+        with self.assertRaises(B.BindingBlocked):binding.terminal_input()
+
+    def test_target_admission_must_bind_complete_shape_flags_and_deadlines(self):
+        for mode in ('scope','endpoint','deadline','exclusive','reference','extra'):
+            with self.subTest(mode=mode):
+                factory,binding,f,scope=self.target_binding()
+                original=factory.verify_handle
+                def altered(kind,handle,receipt):
+                    value=copy.deepcopy(receipt)
+                    if mode=='scope':value['binding']['source_sha256']='0'*64
+                    if mode=='endpoint':value['endpoint_reference']='0'*64
+                    if mode=='deadline':value['statement_timeout_ms']+=1
+                    if mode=='exclusive':value['exclusive_target']=False
+                    if mode=='reference':value['reference']='bad'
+                    if mode=='extra':value['extra']=True
+                    return original(kind,handle,value)
+                factory.verify_handle=altered
+                with self.assertRaisesRegex(E.EndpointFactoryBlocked,'binding_admission'):binding.run(f.work)
+                self.assertEqual(f.target_sql,[]);self.assertTrue(f.targets[0].closed)
+
+    def test_target_provider_original_scope_cannot_be_substituted(self):
+        factory,binding,f,scope=self.target_binding(True)
+        def change(receipt):receipt['scope']['target_scope']['payload_sha256']='0'*64
+        self.on_admit=change
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'admission_shape'):binding.run(f.work)
+        self.assertEqual(self.options,[]);self.assertEqual(f.target_sql,[])
+
+    def test_target_unknown_commit_keeps_primary_and_safety_rollback_after_expiry(self):
+        factory,binding,f,scope=self.target_binding(True);f.target_failure='COMMIT'
+        def work(session):
+            f.captured_session=session;handle=session.connection
+            original=handle._owner._native.execute
+            def dispatch(q,args=None):
+                if q=='COMMIT':self.now=11
+                return original(q,args)
+            handle._owner._native.execute=dispatch
+            return session.execute('select synthetic_bound_metadata').fetchone()
+        with self.assertRaises(TimeoutError) as seen:binding.run(work)
+        self.assertIs(seen.exception,f.f.error)
+        self.assertEqual(f.target_sql,['BEGIN','select synthetic_bound_metadata','COMMIT','ROLLBACK'])
+        self.assertTrue(f.targets[0].closed)
+        with self.assertRaises(B.BindingBlocked):binding.terminal_input()
+        failure=self.failure();self.assertEqual(failure['stage'],'sql_driver')
+        self.assertEqual(failure['error_type'],'provider_failure');self.assertFalse(failure['complete'])
+        self.assertTrue(factory.verify_configuration(binding.configuration(),scope))
+
+    def test_target_expiry_before_commit_blocks_commit_and_preserves_known_rollback(self):
+        factory,binding,f,scope=self.target_binding(True)
+        def work(session):
+            value=f.work(session);self.now=11;return value
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'expired'):binding.run(work)
+        self.assertEqual(f.target_sql,['BEGIN','select synthetic_bound_metadata','ROLLBACK'])
+        self.assertTrue(f.targets[0].closed)
+        # Protocol conservatively recorded the failed COMMIT attempt; do not
+        # promote facade-local no-dispatch knowledge into an original seal.
+        with self.assertRaises(B.BindingBlocked):binding.terminal_input()
+
+    def test_target_rejected_configuration_inside_admit_stops_before_connect(self):
+        scope=self.target_scope();factory=self.make('target',target_scope=scope);config=self.target_config(scope)
+        factory.verify_configuration(config,scope)
+        def reject(receipt):
+            wrong=copy.deepcopy(config);wrong['max_target_sql']=13
+            with self.assertRaises(E.EndpointFactoryBlocked):factory.verify_configuration(wrong,scope)
+        self.on_admit=reject
+        with self.assertRaisesRegex(E.EndpointFactoryBlocked,'configuration_required'):factory.connect()
+        self.assertEqual(self.options,[])
 
 
 if __name__=='__main__':unittest.main()

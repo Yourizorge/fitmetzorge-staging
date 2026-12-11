@@ -15,6 +15,7 @@ from types import MappingProxyType, FunctionType
 
 import backend_binding as B
 import backend_terminal as T
+import backend_endpoint_factory as E
 import protocol as P
 
 PINNED={**B.PINNED,
@@ -71,7 +72,8 @@ def _write_request(workspace,request_id,expected,request,fault):
         'action':'register12','operation':'registration12_write','fault':fault}
 
 
-def bound_store_type(original_class,*,binding_factory,complete_read,verify_store_sources,writes=None):
+def bound_store_type(original_class,*,binding_factory,complete_read,verify_store_sources,writes=None,
+                     target_connect_factory=None):
     """Return an opt-in subclass with exactly one Binding per explicit read.
 
     binding_factory(store,workspace,original_connect,costs) -> BackendBinding
@@ -95,11 +97,18 @@ def bound_store_type(original_class,*,binding_factory,complete_read,verify_store
     Complete's scope additionally includes admission_reference. No callback gets
     registration data/token. No complete receipt or original authority is minted
     here. Missing write providers leave execute blocked, as before.
+
+    Optional target_connect_factory(store,original_connect,technical_scope,costs)
+    returns an exact source-verified BackendEndpointFactory of kind target.
+    Its effective connect callable is captured ONCE and supplied to the Binding
+    factory and attach. Binding factories then receive target_adapter=... and
+    must route their target verify_handle to it. Frozen Store/protocol stay intact.
     """
     need(isinstance(original_class,type) and original_class.__module__=='registration_store'
          and original_class.__name__=='RegistrationStore','store_binding_original_class')
     need(all(callable(f) for f in (binding_factory,complete_read,verify_store_sources)),
          'store_binding_providers')
+    need(target_connect_factory is None or callable(target_connect_factory),'store_binding_target_factory')
     need(writes is None or type(writes) is dict and set(writes)==
          {'binding_factory','admit','verify_original','complete'} and all(callable(f) for f in writes.values()),
          'store_binding_write_providers')
@@ -137,6 +146,7 @@ def bound_store_type(original_class,*,binding_factory,complete_read,verify_store
                  and getattr(self.connect,'__func__',None) is BoundStore.connect,'store_binding_hooks_changed')
             hooks=MappingProxyType({'pins':MappingProxyType(dict(PINNED)),
                 'binding_factory':binding_factory,'complete_read':complete_read,
+                'target_connect_factory':target_connect_factory,
                 'writes':writes,
                 'sql_observer':self._backend_sql,'lifecycle_observer':self._backend_life,
                 'bound_class':BoundStore})
@@ -171,20 +181,35 @@ def bound_store_type(original_class,*,binding_factory,complete_read,verify_store
         def _perform(self,method,args,technical=None):
             need(self._backend_lock.acquire(blocking=False),'store_binding_parallel')
             primary=value=binding=None; checked=False
-            receipt=scope=None;admitted=False;workspace=args[0]
+            receipt=scope=None;admitted=False;workspace=args[0];target_adapter=None
             writing=method=='execute';budget=write_costs() if writing else costs()
             self._backend_thread=threading.get_ident(); self._backend_observation=None
             try:
                 self._source()
                 checked=True
                 original_connect=methods['connect'].__get__(self,BoundStore)
-                candidate=(writes['binding_factory'](self,copy.deepcopy(technical),original_connect,copy.deepcopy(budget))
-                           if writing else binding_factory(self,workspace,original_connect,copy.deepcopy(budget)))
+                effective_connect=original_connect
+                technical_scope=copy.deepcopy(technical if writing else {
+                    'workspace':workspace,'operation':'registration12_read'})
+                extra={}
+                if target_connect_factory is not None:
+                    target_adapter=target_connect_factory(self,original_connect,copy.deepcopy(technical_scope),copy.deepcopy(budget))
+                    need(type(target_adapter) is E.BackendEndpointFactory
+                         and target_adapter.configuration().get('kind')=='target'
+                         and target_adapter.uses_original_connect(original_connect) is True,
+                         'store_binding_target_adapter')
+                    effective_connect=target_adapter.connect
+                    extra={'target_adapter':target_adapter}
+                candidate=(writes['binding_factory'](self,copy.deepcopy(technical),effective_connect,copy.deepcopy(budget),**extra)
+                           if writing else binding_factory(self,workspace,effective_connect,copy.deepcopy(budget),**extra))
                 need(type(candidate) is B.BackendBinding,'store_binding_binding_type')
                 binding=candidate
                 config=binding.configuration()
                 need(config['operation']==budget['operation'] and config['max_target_sql']==budget['target_sql_capacity'],
                      'store_binding_capacity_or_operation')
+                if target_adapter is not None:
+                    need(target_adapter.verify_configuration(config,copy.deepcopy(technical_scope)) is True,
+                         'store_binding_target_configuration')
                 self._backend_current=binding
                 self._source()
                 scope={**(technical if writing else {'workspace':workspace,'operation':'registration12_read'}),
@@ -203,10 +228,14 @@ def bound_store_type(original_class,*,binding_factory,complete_read,verify_store
                 def work():
                     self._source()
                     need(binding.configuration()==config,'store_binding_configuration_changed')
+                    if target_adapter is not None:
+                        need(target_adapter.uses_original_connect(original_connect) is True
+                             and target_adapter.verify_configuration(config,copy.deepcopy(technical_scope)) is True,
+                             'store_binding_target_configuration')
                     if writing:
                         need(self.journey is False,'store_binding_write_journey')
                     return methods[method](self,*args)
-                value=binding.attach(work,connect_target=original_connect,
+                value=binding.attach(work,connect_target=effective_connect,
                     sql_observer=self._backend_sql,lifecycle_observer=self._backend_life)
             except BaseException as error:
                 primary=error
