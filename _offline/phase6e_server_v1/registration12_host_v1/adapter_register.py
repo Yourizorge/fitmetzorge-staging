@@ -12,6 +12,7 @@ import re
 
 import dependency_cleanup as D
 import backend_terminal as T
+import backend_binding as B
 import dependency_measurement as I
 import endpoint_context as E
 import execution_register as R
@@ -42,7 +43,7 @@ def build(slots):
             raise AdapterRegisterBlocked('adapter_incomplete_pair')
     endpoint=E.costs(); cleanup=D.costs(); inventory=I.costs()
     hashes={**E.sources(),**{'repository:'+k:v for k,v in M.sources().items()}}
-    for name in ('adapter_register.py','dependency_cleanup.py','dependency_measurement.py','measurement_collector.py','backend_terminal.py'):
+    for name in ('adapter_register.py','dependency_cleanup.py','dependency_measurement.py','measurement_collector.py','backend_terminal.py','backend_binding.py'):
         path=root/'registration12_host_v1'/name
         hashes['registration12_host_v1/'+name]=hashlib.sha256(path.read_bytes()).hexdigest()
     normal=sum(row['normal'] for row in base['rows'] if row['unit']=='explicit_sql')
@@ -66,7 +67,13 @@ def build(slots):
             'unscheduled_components':[{'component':'backend_terminal','per_target_costs':T.costs(),
                 'target_count':None,'included_in_known_projection':False,
                 'original_prebinding_and_seal_required':True,'observer_terminal_still_unproven':True,
-                'deadline_provider_admission_required':True}],
+                'deadline_provider_admission_required':True},
+                {'component':'backend_prebinding','per_target_costs':B.costs(),
+                 'target_count':None,'included_in_known_projection':False,
+                 'additional_sql_per_target_capture':4,
+                 'target_work_counted_by_original_action_not_twice':True,
+                 'terminal_sample_is_separate':True,
+                 'original_providers_and_deadlines_still_required':True}],
             'known_projection':{'explicit_sql_normal':normal+sum(c['explicit_sql_normal'] for c in costs),
                 'explicit_sql_capacity':capacity+sum(c['explicit_sql_capacity'] for c in costs),
                 'auth_http':auth+endpoint['auth_http']},
@@ -77,6 +84,7 @@ def build(slots):
                 'latest registered session scopes after login/relogin; no inferred identity',
                 'independent writer and reader server terminal witnesses',
                 'backend absence observer: original direct prebinding/seal, authorized deadline providers and explicit target schedule',
+                'pre-dispatch original-handle binding built locally; concrete authentic factories/deadlines and target schedule not admitted',
                 'original subject write observer, independent seed/schema/dependency and terminal attestations',
                 'actual source-bound read-only dependency inventory; driver-double tests are not server evidence',
                 'original transaction-bound Auth writes including deletes',

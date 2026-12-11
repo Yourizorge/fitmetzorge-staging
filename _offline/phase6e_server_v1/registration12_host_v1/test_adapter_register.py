@@ -70,5 +70,19 @@ class Tests(unittest.TestCase):
             bad=copy.deepcopy(r);bad['unscheduled_components'][0][field]=value
             with self.assertRaises(A.AdapterRegisterBlocked): A.validate(bad)
 
+    def test_prebinding_is_added_cost_not_a_free_or_double_counted_target(self):
+        r=A.build(schedule()); binding=r['unscheduled_components'][1]
+        self.assertEqual(binding['component'],'backend_prebinding')
+        self.assertEqual(binding['additional_sql_per_target_capture'],4)
+        self.assertIsNone(binding['target_count'])
+        self.assertFalse(binding['included_in_known_projection'])
+        self.assertTrue(binding['target_work_counted_by_original_action_not_twice'])
+        self.assertTrue(binding['terminal_sample_is_separate'])
+        self.assertTrue(binding['original_providers_and_deadlines_still_required'])
+        self.assertIsNone(binding['per_target_costs']['provider_costs'])
+        self.assertIn('registration12_host_v1/backend_binding.py',r['source_hashes'])
+        bad=copy.deepcopy(r);bad['unscheduled_components'][1]['target_count']=0
+        with self.assertRaises(A.AdapterRegisterBlocked): A.validate(bad)
+
 
 if __name__=='__main__': unittest.main()
