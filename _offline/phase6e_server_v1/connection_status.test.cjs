@@ -36,6 +36,13 @@ for(const language of ['0','1','2'])test(`shell language ${language}: explicit s
 test('busy action defers manual check with explicit feedback; no mutation authority',async()=>{
  const h=shell();h.result(false);const pending=h.get('#connection-check').onclick();h.finish();await pending;assert.match(h.get('#connection-status').textContent,/geen extra aanvraag/);
 });
+for(const language of ['0','1','2'])test('new input feedback is localized, read-only and clears on a later request '+language,async()=>{
+ const h=shell(),button=h.get('#connection-check');h.get('#lang').value=language;h.result('input_retained');
+ const work=button.onclick();h.finish();await work;
+ assert.match(h.get('#connection-status').textContent,[/Nieuwe invoer.*niet vernieuwd/,/New input.*not refreshed/,/Neue Eingaben.*nicht aktualisiert/][Number(language)]);
+ assert.equal(h.reads(),1);assert.equal(button.disabled,false);
+ h.c.begin();assert.doesNotMatch(h.get('#connection-status').textContent,/Nieuwe invoer|New input|Neue Eingaben/);assert.equal(h.reads(),1);
+});
 test('cold shell never exposes authenticated recheck or initializes network monitor',()=>{
  const h=shell(true);assert.equal(h.get('#connection-check').onclick,undefined);h.events.online();assert.equal(h.reads(),0);assert.equal(h.c.state(),'unchecked');
 });
