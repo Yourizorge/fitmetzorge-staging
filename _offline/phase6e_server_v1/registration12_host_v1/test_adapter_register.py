@@ -55,5 +55,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(r['measurement_schedule']),12)
         self.assertTrue(A.validate(r))
 
+    def test_terminal_costs_are_explicit_but_unscheduled_not_free_or_admitted(self):
+        r=A.build(schedule()); terminal=r['unscheduled_components'][0]
+        self.assertIsNone(terminal['target_count'])
+        self.assertFalse(terminal['included_in_known_projection'])
+        self.assertEqual(terminal['per_target_costs']['explicit_sql_capacity'],4)
+        self.assertEqual(terminal['per_target_costs']['native_connect_attempts'],1)
+        self.assertIsNone(terminal['per_target_costs']['provider_costs'])
+        self.assertIsNone(terminal['per_target_costs']['full_wal'])
+        self.assertTrue(terminal['observer_terminal_still_unproven'])
+        self.assertTrue(terminal['deadline_provider_admission_required'])
+        self.assertIn('registration12_host_v1/backend_terminal.py',r['source_hashes'])
+        for field,value in [('target_count',0),('included_in_known_projection',True)]:
+            bad=copy.deepcopy(r);bad['unscheduled_components'][0][field]=value
+            with self.assertRaises(A.AdapterRegisterBlocked): A.validate(bad)
+
 
 if __name__=='__main__': unittest.main()

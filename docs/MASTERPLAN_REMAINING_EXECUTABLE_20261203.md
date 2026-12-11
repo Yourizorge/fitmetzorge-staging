@@ -400,3 +400,22 @@ De oude 160-testreceipt en 319/353-deelprojectie blijven historisch intact.
 
 Nieuwe private pogingen: nul. Main, Pages, frozen bronnen en 152 runtime-assets
 blijven behouden. Geen hosted Supabase of ownertelefoontest. READY=false.
+
+
+## Herstelhistorie en terminalobserver — 11 december 2026
+
+Vervolgcheckpoint: `PARALLEL_RECOVERY_AND_TERMINAL_CHECKPOINT_20261211.md`.
+Een lid kan opgeslagen slaap-/herstelwaarden en correcties per bronversie lezen,
+zonder formulierinvoer te verliezen of een plan te wijzigen. Nul/ontbrekend,
+bronconflicten, gewijzigde sessie en trainerprivacy worden afzonderlijk bewaakt.
+247 relevante JS-tests en de nieuwe 12-case browsermatrix zijn PASS, plus
+bestaande product- en herstelbrowserregressies. HTTP/Auth en opslag blijven
+synthetisch/procesgeheugen; geen nieuwe duurzame serverclaim.
+
+De nieuwe `BackendTerminal` observeert één oorspronkelijk gebonden backend.
+214 samengestelde hosttests PASS met lokale driver-/provider-doubles. Vier SQL
+per target staan expliciet als ongeplande kosten in het register; targets,
+prebinding/seal, concrete deadlineproviders, observerterminal en volledige
+WAL/begroting blijven open. Geen complete admission uit component-PASS.
+Geen nieuwe private poging, hosted Supabase, mainmerge of Pages-wijziging.
+De historische checkpoints blijven intact. READY=false.
