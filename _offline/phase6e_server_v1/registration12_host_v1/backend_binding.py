@@ -87,6 +87,7 @@ class BackendBinding:
         self._native=None; self._admission=None; self._target=None; self._pre=None; self._seal=None
         self._originals={}; self._proofs={}; self._verified=set(); self._count=0
         self._closed=False; self._failed=False; self._failure_saved=False; self._observer_receipt=None
+        self._attachment=None; self._attachment_active=False
 
     def __repr__(self): return '<BackendBinding opt-in original-session no-credentials no-admission>'
 
@@ -146,9 +147,10 @@ class BackendBinding:
             if phase==('connect','lifecycle_started'):
                 need(self._binding is None and T.uid(event['session_id']),'binding_call_id')
                 self._binding={**self._base,'call_id':event['session_id']}
-                self._p['charge']('native_connect',1)
+                if self._attachment is None: self._p['charge']('native_connect',1)
             need(event['session_id']==self._binding['call_id'],'binding_call_changed')
-            if phase==('close','lifecycle_started'): self._p['charge']('native_close',1)
+            if self._attachment is not None: self._attachment[1](copy.deepcopy(event))
+            elif phase==('close','lifecycle_started'): self._p['charge']('native_close',1)
             self._native.lifecycle(event)
             if phase==('connect','lifecycle_completed') and event['outcome']=='driver_returned':
                 self._capture()
@@ -163,13 +165,16 @@ class BackendBinding:
             self._phase='target_sql'
             need(threading.get_ident()==self._thread,'binding_cross_thread')
             need(self._pre is not None and not self._closed and event['call_id']==self._binding['call_id'],'binding_sql_before_capture')
+            need(event['operation']==self._operation,'binding_operation_changed')
             if event['phase']=='started':
                 pg,pid=self._target_identity()
                 need(pid==self._target['pid'],'binding_target_reset')
                 rollback=event['template_sha256']==hashlib.sha256(b'ROLLBACK').hexdigest()
                 cap=self._cost['target_sql_capacity'] if rollback else self._cost['target_sql_capacity']-1
                 need(self._count<cap,'binding_target_sql_capacity')
-                self._count+=1; self._p['charge']('explicit_sql',1)
+                self._count+=1
+                if self._attachment is None: self._p['charge']('explicit_sql',1)
+            if self._attachment is not None: self._attachment[0](copy.deepcopy(event))
             self._native.sql(event)
         except BaseException as error:
             self._tainted=True
@@ -254,12 +259,64 @@ class BackendBinding:
         self._target=target; self._pre={**copy.deepcopy(pre),'reference':reference}
         self._observer_receipt=observer_proof; self._proofs['prebinding']=copy.deepcopy(self._pre)
 
+    def configuration(self):
+        """Non-secret immutable-by-copy identity/capacity, never admission."""
+        return {'binding':copy.deepcopy(self._base),'operation':self._operation,
+                'max_target_sql':self._cost['target_sql_capacity']}
+
+    def invalidate(self,error):
+        """An owning adapter's failed source/after gate revokes usable seals.
+
+        Original events stay intact. Failure diagnostics cannot replace error.
+        This grants no retry, refund, cleanup or execution authority.
+        """
+        need(isinstance(error,BaseException),'binding_invalidation_error')
+        self._tainted=True
+        self._failure(error)
+
+    def attach(self,work,*,connect_target,sql_observer,lifecycle_observer):
+        """Observe an unchanged owner's transaction; do not open a second one.
+
+        work() must use attached_connect/sql/lifecycle. Original observers own
+        target precharge (including connect/close), and must be source/admission
+        bound. Binding counts the same target dispatches locally WITHOUT charging
+        them twice; its own capture still charges its independent provider.
+        """
+        need(connect_target is self._target_connect,'binding_attachment_factory')
+        need(callable(sql_observer) and callable(lifecycle_observer),'binding_attachment_observers')
+        return self._run(work,(sql_observer,lifecycle_observer))
+
+    def _attached(self):
+        try:
+            need(self._attachment_active and self._attachment is not None
+                 and threading.get_ident()==self._thread,'binding_attachment_lifetime')
+        except BaseException as error:
+            self._tainted=True; self._failure(error); raise
+
+    def attached_connect(self):
+        self._attached()
+        return self._connect()
+
+    def attached_sql(self,event):
+        self._attached()
+        return self._sql(event)
+
+    def attached_lifecycle(self,event):
+        self._attached()
+        return self._life(event)
+
     def run(self,work):
+        return self._run(work)
+
+    def _run(self,work,attachment=None):
         need(callable(work),'binding_work')
         need(self._lock.acquire(blocking=False),'binding_parallel')
         if self._used:
             self._lock.release(); raise BindingBlocked('binding_single_use')
         self._used=True; self._thread=threading.get_ident(); primary=None; value=None
+        self._attachment=attachment
+        if attachment is not None:
+            self._cost.update(target_charge_owner='original_observers',original_target_observers_required=True)
         try:
             self._phase='sources'; self._sources(work)
             self._phase='admission'
@@ -280,12 +337,18 @@ class BackendBinding:
             self._native=self._runtime['native_observation'].NativeObservation(Journal(),run_id=self._base['run_id'],
                 action_id=self._base['action_id'],source_sha256=self._base['source_sha256'],max_events=self._cost['target_native_records_max'])
             self._phase='target_transaction'
-            with self._runtime['protocol'].transaction(self._connect,self._sql,self._operation,lifecycle_observer=self._life) as session:
-                need(session.call_id==self._binding['call_id'] and session.connection is self._handle,'binding_session_identity')
-                self._phase='target_work'; value=work(session)
+            if attachment is not None:
+                self._attachment_active=True
+                value=work()
+                need(self._pre is not None,'binding_attached_transaction_missing')
+            else:
+                with self._runtime['protocol'].transaction(self._connect,self._sql,self._operation,lifecycle_observer=self._life) as session:
+                    need(session.call_id==self._binding['call_id'] and session.connection is self._handle,'binding_session_identity')
+                    self._phase='target_work'; value=work(session)
         except BaseException as error:
             primary=error; self._failure(error)
         finally:
+            self._attachment_active=False
             if self._pre is not None and self._native is not None:
                 try:
                     self._phase='seal'
