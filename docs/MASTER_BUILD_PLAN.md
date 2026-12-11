@@ -1,3 +1,6 @@
+<!-- product-store-transactions-20261211 -->
+> Actuele afzonderlijke productbranch: [oorspronkelijke registratieketen](REGISTRATION12_STORE_TRANSACTIONS_20261211.md), [kernappbediening](CORE_APP_PARALLEL_CHECKPOINT_20261211.md) en [resterende integratie](CORE_APP_REMAINING_ROUTE_20261211.md). 303 lokale hostadaptertests PASS; echte actuele PG/Auth/servertoelating blijft open. Geen main-/Pages-release of telefoonvrijgave. Historische resultaten hieronder behouden hun eigen bronbinding.
+
 <!-- current-continuation-20261208 -->
 > Gecombineerd eindcheckpoint: [uitgevoerde vierrollenproef, voedingsvoorkeuren en afgebakende registratievoorbereiding](STAGING_CONTINUATION_RESULT_20261208.md). De beperkte Auth-proef is OBSERVATIONS_ONLY en verbruikt. Appbediening lokaal/synthetisch getest; actuele backendintegratie en telefoonvrijgave blijven geblokkeerd. Geen main-/Pages-release.
 

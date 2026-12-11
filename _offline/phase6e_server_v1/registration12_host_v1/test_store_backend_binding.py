@@ -96,7 +96,7 @@ class Tests(unittest.TestCase):
             self.assertEqual(Path(methods['read'].__code__.co_filename).resolve(),(APP/'registration_store.py').resolve())
             with self.assertRaises(TypeError): methods['read']=None
             if self.source_mutator: self.source_mutator()
-            return self.source_ok and (not self.source_after or len(self.sources)<3)
+            return self.source_ok and (not self.source_after or len(self.sources)<4)
         def factory(store,workspace,connect,cost):
             self.workspaces.append(workspace)
             self.assertEqual(cost,S.costs());self.assertIs(connect.__func__,self.original_base.Store.connect)
@@ -135,7 +135,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(result['state']['original_projection_call'],'registration_view')
         self.assertEqual(len(self.fake.targets),1);queries=self.fake.targets[0].queries
         self.assertEqual(len(queries),8);self.assertEqual(queries[:2],['BEGIN','set transaction read only']);self.assertEqual(queries[-1],'COMMIT')
-        self.assertEqual(self.auth_calls,['verify']);self.assertEqual(len(self.sources),3)
+        self.assertEqual(self.auth_calls,['verify']);self.assertEqual(len(self.sources),4)
         info=self.binders[0].terminal_input();sid=info['binding']['call_id']
         self.assertEqual({e['call_id'] for e in self.reads},{sid});self.assertEqual({e['session_id'] for e in self.lives},{sid})
         self.assertEqual(len(self.reads),16);self.assertEqual(len(self.lives),4)

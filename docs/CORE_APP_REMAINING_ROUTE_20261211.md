@@ -27,13 +27,16 @@ uitgevoerd. Een werkende geheugensimulatie is geen duurzame serverintegratie.
 
 ## Eerstvolgende serverketen, zonder achterdeur
 
-1. De gebouwde oorspronkelijke endpoint/context-, prebinding- en terminaladapters
-   aan concrete authentieke factories en afgedwongen deadlines koppelen.
-2. De bestaande registratie12-consumer per echte oorspronkelijke transactie
-   laten observeren; oorspronkelijke call-ID's, meetparen en deletebewijs
-   blijven verplicht. Geen achteraf gereconstrueerde receipts.
+1. De oorspronkelijke Store-read/write-transacties zijn lokaal aangesloten;
+   zie `REGISTRATION12_STORE_TRANSACTIONS_20261211.md`. De volgende codekoppeling
+   is oorspronkelijke connectieprovenance aan de handle-verifiers. Authentieke
+   factories/readback en afgedwongen deadlines blijven verplicht.
+2. De bestaande registratie12-consumer gebruikt nu die oorspronkelijke
+   transactiecode in de loopbacktests. Echte uitvoering, oorspronkelijke
+   call-ID's, meetparen en deletebewijs blijven afzonderlijk nodig.
+   Geen achteraf gereconstrueerde receipts.
 3. Observerafsluiting, subject-delete-observer, Auth-writes, beschermde controles,
-   WAL en volledige fout-/cleanupreserve sluiten. De 351/385-SQL-deelprojectie
+   WAL en volledige fout-/cleanupreserve sluiten. De 455/495-SQL-deelprojectie
    is geen volledige bovengrens; ongeplande targets en providerkosten zijn
    onbekend, niet nul. De latere grens 2.349 blijft ongewijzigd.
 4. Alleen een volledig concreet bron-/kostenvoorstel kan een **nieuwe** begrensde

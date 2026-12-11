@@ -36,6 +36,7 @@ class StoreDriver:
     def __init__(self, env):
         self.env = env; self.connections = []; self.calls = []; self.fail = None
         self.session_live = True; self.close_error = None; self.read_hook = None
+        self.locked_version_conflict = False; self.corrupt_audit = False
         self.native = {'pid':12345, 'db':b'synthetic_db', 'user':b'synthetic_actor'}
 
     def connect(self):
@@ -63,7 +64,8 @@ class StoreDriver:
                     raw = json.dumps(self.state, separators=(',', ':'))
                     return Cursor({'member_id':d.env.fixture['member_id'],
                         'expires_at':datetime.datetime(2099,1,1), 'server_now':datetime.datetime(2026,12,11),
-                        'state_text':raw, 'state_sha':C.text_sha(raw), 'version':self.state['revision'],
+                        'state_text':raw, 'state_sha':C.text_sha(raw),
+                        'version':self.state['revision']+(1 if d.locked_version_conflict and q.endswith(' for update') else 0),
                         'consent':self.state['consent']})
                 elif q.startswith('select actor_id'):
                     return Cursor(self.requests.get(args[1]))
@@ -76,7 +78,10 @@ class StoreDriver:
                 elif q.startswith('insert into '+C.SCHEMA+'.requests'):
                     self.requests[args[1]] = {'actor_id':args[2], 'payload_sha':args[3], 'version':args[4]}
                     self.add('requests','INSERT',[args[0],args[1]])
-                elif q.startswith('select table_name'): return Cursor(self.writes)
+                elif q.startswith('select table_name'):
+                    result=copy.deepcopy(self.writes)
+                    if d.corrupt_audit and result:result[-1]['actor_sha']='0'*64
+                    return Cursor(result)
                 elif q not in ('BEGIN','COMMIT','ROLLBACK','set transaction read only','set local role fmz6e_integration_server') \
                         and not q.startswith("select set_config('fmz6e.verified_session'"):
                     raise AssertionError('unregistered synthetic query')

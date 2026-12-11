@@ -1,5 +1,9 @@
 # Kernapp — grotere parallelle bouw- en herstelcyclus
 
+Vervolg na dit checkpoint: `REGISTRATION12_STORE_TRANSACTIONS_20261211.md`
+sluit oorspronkelijke reads én writes aan en bevat het nieuwe 303-testbewijs.
+De onderstaande eerdere getallen blijven bij hun oorspronkelijke bron horen.
+
 Status: **LOCAL PRODUCT PASS / SERVER GATES OPEN**. Basis `d4cb890`,
 `product-parallel-next`; twee werkers, gescheiden bestanden, hoofdthread
 integreert en publiceert alleen gecontroleerde branchcode. Geen mainmerge/Pages.

@@ -1705,5 +1705,22 @@
     "full_WAL": false,
     "READY": false
   },
-  "core_app_latest_checkpoint_20261211": "docs/CORE_APP_PARALLEL_CHECKPOINT_20261211.md"
+  "core_app_latest_checkpoint_20261211": "docs/CORE_APP_PARALLEL_CHECKPOINT_20261211.md",
+  "store_transactions_20261211": {
+    "status": "LOCAL_ORIGINAL_STORE_PASS_NOT_ADMITTED",
+    "report": "docs/REGISTRATION12_STORE_TRANSACTIONS_20261211.md",
+    "receipt": "docs/REGISTRATION12_STORE_TRANSACTIONS_RECEIPT_20261211.json",
+    "combined_host_tests": 303,
+    "included_previous_tests": 269,
+    "new_tests": 34,
+    "original_domain_worker": true,
+    "driver_Auth_attestation_doubles": true,
+    "known_SQL_normal_illustrative_subset": 455,
+    "known_SQL_capacity_illustrative_subset": 495,
+    "actual_PG_Auth": false,
+    "new_dispatches": 0,
+    "full_bound": null,
+    "full_WAL": false,
+    "READY": false
+  }
 }

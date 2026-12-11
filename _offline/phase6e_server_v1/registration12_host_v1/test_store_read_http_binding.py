@@ -23,39 +23,66 @@ from test_backend_terminal import Fake as TerminalFake
 
 
 class Tests(unittest.TestCase):
-    def make(self, *, incomplete_terminal=False, capture_failure=False, terminal_failure=False):
+    def make(self, *, incomplete_terminal=False, capture_failure=False, terminal_failure=False,
+             writes=False, real_domain=False, deny_write=False, fail_write_terminal=False):
         self.t = O.Tests(); self.addCleanup(self.t.doCleanups)
-        self.bindings = []; self.terminals = []; self.source_checks = []
+        self.bindings = []; self.terminals = []; self.source_checks = []; self.write_admissions = {}
         def adapt(original, driver, env):
+            if real_domain:
+                import test_original_domain_store_http as D
+                import json
+                domain=D.domain_runtime()
+                original.read.__globals__['domain']=domain
+                env.runtime.update(domain=domain,data_for=D.data_runtime())
+                env.state=domain('registration_initial',scenario='no_trainer')
+                self.initial_domain_state=copy.deepcopy(env.state)
+                raw=json.dumps(env.state,separators=(',',':'))
+                env.fixture.update(state_text=raw,state_sha=C.text_sha(raw))
             module = SimpleNamespace(RegistrationStore=original)
             self.module_patch = patch.dict(sys.modules, {'registration_store':module})
             self.module_patch.start(); self.addCleanup(self.module_patch.stop)
             def verify(cls, methods, hooks):
                 self.source_checks.append(cls)
                 return cls is original and methods['read'] is original.read and hooks['sql_observer'] is not None
-            def factory(store, workspace, connect, costs):
+            def bind(store, workspace, connect, costs, operation):
                 f = BindingFake(); f.targets = driver.connections
                 f.base.update(run_id=env.binding['run_id'],source_sha256=env.binding['source_sha256'],
                               register_sha256=env.binding['register_sha256'])
                 if capture_failure: f.f.fail_sql = T.SAMPLE
-                wrapper = f.make(connect_target=connect,operation='registration12_read',max_target_sql=9)
+                wrapper = f.make(connect_target=connect,operation=operation,
+                                 max_target_sql=13 if operation=='registration12_write' else 9)
                 self.bindings.append((wrapper,f,env.step))
                 return wrapper
+            def factory(store,workspace,connect,costs):
+                return bind(store,workspace,connect,costs,'registration12_read')
             def complete(binding, scope):
                 info = binding.terminal_input(); f = TerminalFake()
                 f.binding = info['binding']; f.target = info['target']; f.observer = info['observer']
                 p = f.providers(); original_verify = p['verify_original']
                 p['verify_original'] = lambda kind,v: binding.verify_original(kind,v) \
                     if kind in ('prebinding','seal') else original_verify(kind,v)
-                if terminal_failure: f.fail_sql = T.SAMPLE
+                if terminal_failure or (fail_write_terminal and scope['operation']=='registration12_write'):
+                    f.fail_sql = T.SAMPLE
                 terminal = T.BackendTerminal(binding=info['binding'],target=info['target'],observer=info['observer'],
                     runtime={'protocol':P,'native_observation':N},connect=f.connect,providers=p)
                 self.terminals.append((f,scope))
                 result = terminal.observe(info['evidence'])
                 if incomplete_terminal: result['complete'] = True
                 return result
+            write_providers=None
+            if writes:
+                def admit(scope,cost):
+                    if deny_write:return {}
+                    value={'scope':copy.deepcopy(scope),'reference':C.sha(scope)}
+                    self.write_admissions[value['reference']]=copy.deepcopy(value)
+                    return value
+                write_providers={
+                    'binding_factory':lambda store,scope,connect,costs:bind(store,scope['workspace'],connect,costs,'registration12_write'),
+                    'admit':admit,
+                    'verify_original':lambda receipt,scope:receipt==self.write_admissions.get(receipt['reference']) and receipt['scope']==scope,
+                    'complete':complete}
             return S.bound_store_type(original,binding_factory=factory,complete_read=complete,
-                                      verify_store_sources=verify)
+                                      verify_store_sources=verify,writes=write_providers)
         self.host = self.t.make(adapt=adapt)
         return self.host
 

@@ -1,3 +1,6 @@
+<!-- product-store-transactions-20261211 -->
+> Actuele afzonderlijke productbranch: [oorspronkelijke registratieketen](REGISTRATION12_STORE_TRANSACTIONS_20261211.md), [kernappbediening](CORE_APP_PARALLEL_CHECKPOINT_20261211.md) en [resterende integratie](CORE_APP_REMAINING_ROUTE_20261211.md). 303 lokale hostadaptertests PASS; echte actuele PG/Auth/servertoelating blijft open. Geen main-/Pages-release of telefoonvrijgave. Historische resultaten hieronder behouden hun eigen bronbinding.
+
 <!-- product-core-finishing-20261203 -->
 > Nieuwste afwerking van de productbranch: [kernapp en integratievoorbereiding](PRODUCT_CORE_FINISHING_20261203.md). Afzonderlijk toepassen, exacte teruglezing en behoudtests; huidige echte PG/Auth-integratie en telefoonvrijgave blijven open. Historische statuses hieronder gelden alleen voor hun oorspronkelijke bronnen. Geen main-/Pages-release.
 

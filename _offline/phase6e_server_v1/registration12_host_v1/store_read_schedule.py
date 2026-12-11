@@ -10,6 +10,7 @@ from pathlib import Path
 
 import adapter_register as A
 import execution_register as R
+import store_backend_binding as W
 
 
 PHASES = ('login_b', 'read_original', 'register', 'read_registered', 'relogin_b',
@@ -26,6 +27,10 @@ class ScheduleBlocked(RuntimeError): pass
 def build(measurement_slots):
     base = A.build(measurement_slots)
     original = R.build(Path(__file__).resolve().parent.parent)
+    cost = W.costs()
+    if any(cost.get(k) != v for k,v in {'target_sql_normal':8,'target_sql_capacity':9,
+            'capture_sql_capacity':4,'terminal_sql_capacity':4}.items()):
+        raise ScheduleBlocked('read_schedule_adapter_cost_drift')
     reads = [r for r in original['rows'] if r['slot'].endswith('.read')]
     if (tuple(r['phase'] for r in reads) != PHASES or
             any((r['normal'], r['explicit_capacity'], r['scope'], r['unit']) !=
@@ -54,6 +59,8 @@ def build(measurement_slots):
     result = {'schema': 'registration12-store-read-schedule-v1',
         'base_adapter_sha256': base['sha256'],
         'source_hashes': {**base['source_hashes'],
+            'registration12_host_v1/store_backend_binding.py':
+                hashlib.sha256(Path(W.__file__).read_bytes()).hexdigest(),
             'registration12_host_v1/store_read_schedule.py':
                 hashlib.sha256(Path(__file__).read_bytes()).hexdigest()},
         'measurement_slots': copy.deepcopy(measurement_slots), 'rows': rows,
