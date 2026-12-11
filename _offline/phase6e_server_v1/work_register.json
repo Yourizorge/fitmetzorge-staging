@@ -1607,5 +1607,34 @@
       "separate_new_probe_authorization"
     ],
     "main_and_pages_changed": false
-  }
+  },
+  "today_workout_handoff_20261211": {
+    "status": "LOCAL_SYNTHETIC_UI_PASS_BACKEND_PENDING",
+    "report": "docs/PRODUCT_TODAY_WORKOUT_HANDOFF_20261211.md",
+    "receipt": "docs/PRODUCT_TODAY_WORKOUT_RECEIPT_20261211.json",
+    "unit_tests": 125,
+    "handoff_browser_cases": 12,
+    "existing_product_browser_cases": 12,
+    "synthetic_HTTP_Auth": true,
+    "same_process_memory_only": true,
+    "READY": false
+  },
+  "dependency_inventory_20261211": {
+    "status": "LOCAL_ADAPTER_PASS_NOT_ADMITTED",
+    "report": "docs/REGISTRATION12_DEPENDENCY_MEASUREMENT_20261211.md",
+    "receipt": "docs/REGISTRATION12_DEPENDENCY_RECEIPT_20261211.json",
+    "combined_tests": 188,
+    "new_reader_tests": 25,
+    "new_host_wiring_tests": 3,
+    "previous_host_tests_included": 160,
+    "known_SQL_normal_illustrative_subset": 351,
+    "known_SQL_capacity_illustrative_subset": 385,
+    "full_bound": null,
+    "full_WAL": false,
+    "original_providers_pending": true,
+    "actual_PG_Auth": false,
+    "new_dispatches": 0,
+    "READY": false
+  },
+  "latest_parallel_checkpoint_20261211": "docs/PARALLEL_APP_AND_DEPENDENCY_CHECKPOINT_20261211.md"
 }

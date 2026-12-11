@@ -22,11 +22,14 @@ class Tests(unittest.TestCase):
     def test_exact_costs_original_base_unchanged(self):
         r=A.build(schedule())
         self.assertEqual(len(r['measurement_schedule']),12)
-        self.assertEqual(r['known_projection'],{'explicit_sql_normal':319,'explicit_sql_capacity':353,'auth_http':50})
+        self.assertEqual(r['known_projection'],{'explicit_sql_normal':351,'explicit_sql_capacity':385,'auth_http':50})
         self.assertTrue(A.validate(r)); self.assertIsNone(r['full_bound']); self.assertIsNone(r['full_cleanup_reserve'])
         self.assertFalse(r['READY']); self.assertFalse(r['execution_authorized'])
         self.assertEqual(r['components'][1]['explicit_sql_normal'],48)
         self.assertEqual(r['components'][2]['explicit_sql_capacity'],14)
+        self.assertEqual(r['components'][3]['explicit_sql_capacity'],32)
+        self.assertEqual(r['components'][3]['native_connect_attempts'],4)
+        self.assertIsNone(r['components'][3]['provider_sql'])
 
     def test_partial_schedule_cannot_self_admit_or_steal_old_authorization(self):
         r=A.build(schedule())

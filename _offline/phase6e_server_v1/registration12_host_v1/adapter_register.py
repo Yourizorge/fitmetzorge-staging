@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 import dependency_cleanup as D
+import dependency_measurement as I
 import endpoint_context as E
 import execution_register as R
 import measurement_collector as M
@@ -38,9 +39,9 @@ def build(slots):
         group=[r for r in slots.values() if r['pair']==pair]
         if len(group)!=2 or {r['side'] for r in group}!={'before','after'} or len({(r['kind'],r['role']) for r in group})!=1:
             raise AdapterRegisterBlocked('adapter_incomplete_pair')
-    endpoint=E.costs(); cleanup=D.costs()
+    endpoint=E.costs(); cleanup=D.costs(); inventory=I.costs()
     hashes={**E.sources(),**{'repository:'+k:v for k,v in M.sources().items()}}
-    for name in ('adapter_register.py','dependency_cleanup.py','measurement_collector.py'):
+    for name in ('adapter_register.py','dependency_cleanup.py','dependency_measurement.py','measurement_collector.py'):
         path=root/'registration12_host_v1'/name
         hashes['registration12_host_v1/'+name]=hashlib.sha256(path.read_bytes()).hexdigest()
     normal=sum(row['normal'] for row in base['rows'] if row['unit']=='explicit_sql')
@@ -53,7 +54,12 @@ def build(slots):
             'auth_http':0,'native_connect_attempts':len(slots),'native_close_attempts':len(slots),'docker_inspection_commands':0},
            {'component':'dependency_cleanup','explicit_sql_normal':cleanup['normal_explicit_sql'],
             'explicit_sql_capacity':cleanup['component_reservation'],'auth_http':0,
-            'native_connect_attempts':2,'native_close_attempts':2,'docker_inspection_commands':0}]
+            'native_connect_attempts':2,'native_close_attempts':2,'docker_inspection_commands':0},
+           {'component':'dependency_inventory','explicit_sql_normal':inventory['explicit_sql_capacity_all_slots'],
+            'explicit_sql_capacity':inventory['explicit_sql_capacity_all_slots'],'auth_http':0,
+            'native_connect_attempts':4,'native_close_attempts':4,'docker_inspection_commands':0,
+            'provider_sql':None,'artifact_byte_limit_per_sample':inventory['artifact_byte_limit'],
+            'query_hashes':inventory['query_hashes']}]
     result={'schema':'registration12-adapter-register-v1','base_register_sha256':base['register_sha256'],
             'source_hashes':hashes,'measurement_schedule':copy.deepcopy(slots),'components':costs,
             'known_projection':{'explicit_sql_normal':normal+sum(c['explicit_sql_normal'] for c in costs),
@@ -65,7 +71,8 @@ def build(slots):
                 'actual source-bound endpoint run and TLS/Auth/session result',
                 'latest registered session scopes after login/relogin; no inferred identity',
                 'independent writer and reader server terminal witnesses',
-                'subject write observer and dependency measurements',
+                'original subject write observer, independent seed/schema/dependency and terminal attestations',
+                'actual source-bound read-only dependency inventory; driver-double tests are not server evidence',
                 'original transaction-bound Auth writes including deletes',
                 'protected control and full IO/WAL coverage',
                 'startup/close/internal SQL/storage bounds and whole-run safety reserve',

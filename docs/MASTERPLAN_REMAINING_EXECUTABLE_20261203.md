@@ -378,3 +378,25 @@ niet zelf; de adapter blokkeert zonder dit afzonderlijke bewijs vóór mutatie.
 Een illustratieve fasebegroting is geen volledig runbudget. `READY=false` en
 geen ownertelefoontest; main, Pages, frozen bronnen en 152 runtime-assets blijven
 behouden. Bestaande productbediening wordt in dit onderdeel niet veranderd.
+
+
+## Vandaag-workoutkoppeling en begrensde dependencyreader — 11 december 2026
+
+Het actuele parallelcheckpoint is `PARALLEL_APP_AND_DEPENDENCY_CHECKPOINT_20261211.md`.
+Vandaag opent nu de bestaande historische trainingssessie van hetzelfde lid en
+toont de oorspronkelijke planning, opgeslagen registratieversie en expliciete
+afrondingsstatus. Terugnavigeren beschermt onopgeslagen invoer. 125 gerichte
+tests en twee afzonderlijke browsermatrices van twaalf gevallen zijn PASS;
+opslag/Auth blijven procesgeheugensimulatie, geen actuele servertoelating.
+
+`REGISTRATION12_DEPENDENCY_MEASUREMENT_20261211.md` sluit de nieuwe begrensde
+read-only inventory op de oorspronkelijke cleanupinterface en consumer/HTTP-
+keten aan. 188 hosttests PASS op dezelfde eindbron, met driver-/attestatiedoubles.
+De vier reader-slots kosten 32 expliciete SQL-dispatches. De illustratieve
+deelbegroting is nu 351 normaal / 385 capaciteit, 50 Auth-aanvragen; provider-
+kosten, onafhankelijke subjectobserver/serverterminal, volledige WAL/control
+en totale stopreserve blijven open. Geen volledige begroting of admission.
+De oude 160-testreceipt en 319/353-deelprojectie blijven historisch intact.
+
+Nieuwe private pogingen: nul. Main, Pages, frozen bronnen en 152 runtime-assets
+blijven behouden. Geen hosted Supabase of ownertelefoontest. READY=false.
