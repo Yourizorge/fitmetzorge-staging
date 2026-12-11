@@ -1,0 +1,4 @@
+.fmz-workout-handoff{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:1rem;overflow-wrap:anywhere}
+.fmz-workout-handoff h2{margin-top:0}.fmz-workout-handoff .wh-note,.fmz-workout-handoff .wh-source{font-size:.9rem;line-height:1.5}
+.fmz-workout-handoff .wh-status{font-weight:700}.fmz-workout-handoff .wh-counts{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;margin:1rem 0}.fmz-workout-handoff dd{margin:0;font-weight:700}
+.fmz-workout-handoff button{min-height:44px;max-width:100%;white-space:normal}.fmz-workout-handoff button:focus-visible{outline:3px solid currentColor;outline-offset:3px}.fmz-workout-handoff .wh-feedback:empty{display:none}

@@ -33,6 +33,15 @@
   rewards.dismiss();
   const view=current,epoch=uiSessionEpoch();
   if(!view||$('#app').hidden){rewards.clear();return;}
+  if(view.role==='member'&&(tab==='today'||(tab==='training'&&view.capabilities?.journey12))){
+   const host=mountHost('workout-handoff-host');$('#content').prepend(host);
+   controllers.push(FMZWorkoutHandoff.create({document,host,getView:()=>current,getViews:()=>views,epoch:uiSessionEpoch,language:()=>language,
+    isBusy:()=>busy||authInFlight,
+    navigate:(target,destination,trigger,valid)=>requestNavigation(()=>{
+     if(!valid()||!FMZAccountCenter.tabs(target).includes(destination))return;
+     current=target;tab=destination;render();$('#tab-'+tab)?.focus();
+    },trigger)}));
+  }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();
   if(view.role==='member'&&view.state?.consent===true&&!opened.has(openKey)){
