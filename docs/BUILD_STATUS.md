@@ -1,3 +1,6 @@
+<!-- native-session-and-input-20261211 -->
+> Nieuwste productbranchcheckpoint: [proefvoorbereiding en invoerbehoud](PARALLEL_NATIVE_AND_INPUT_RESULT_20261211.md). Eén nieuwe PG17/Auth-kandidaat volledig lokaal voorbereid; uitvoering wacht op een nieuw specifiek akkoord. Appinvoer blijft behouden tijdens een verbindingscontrole. Geen main-/Pages-release of nieuwe hosted uitvoering. READY=false.
+
 <!-- product-large-workpackage-20261211 -->
 > Actuele afzonderlijke productbranch: [gezamenlijk bouwresultaat](CORE_APP_LARGE_WORKPACKAGE_RESULT_20261211.md) en [oorspronkelijke targetverbinding](REGISTRATION12_TARGET_ENDPOINT_20261211.md). 369 hostadaptertests PASS; appbediening en backendbewijs blijven gescheiden. Geen nieuwe echte PG/Auth-uitvoering, main-/Pages-release of telefoonvrijgave. READY=false.
 

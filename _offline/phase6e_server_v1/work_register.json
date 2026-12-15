@@ -1750,5 +1750,21 @@
     "full_WAL": false,
     "READY": false
   },
-  "large_workpackage_checkpoint_20261211": "docs/CORE_APP_LARGE_WORKPACKAGE_RESULT_20261211.md"
+  "large_workpackage_checkpoint_20261211": "docs/CORE_APP_LARGE_WORKPACKAGE_RESULT_20261211.md",
+  "native_session_and_input_20261211": {
+    "report": "docs/PARALLEL_NATIVE_AND_INPUT_RESULT_20261211.md",
+    "candidate_commit": "325bc79d5da6a7f189196e6f6fe148c031b2760f",
+    "candidate_status": "LOCAL_PREPARATION_PASS_EXECUTION_NOT_AUTHORIZED",
+    "candidate_tests": 61,
+    "operator_tests": 46,
+    "product_tests": 218,
+    "browser_combinations": 12,
+    "browser_assertions": 324,
+    "product_HTTP_Auth_simulated": true,
+    "actual_PG_Auth": false,
+    "new_dispatches": 0,
+    "full_SQL_bound": null,
+    "full_WAL": false,
+    "READY": false
+  }
 }
