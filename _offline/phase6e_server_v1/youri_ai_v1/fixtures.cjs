@@ -10,7 +10,7 @@ const DAY=86400000;
 // It is labelled as synthetic in the UI and never replaces the member's plan.
 const DEMO_WORKOUT=Object.freeze({
  id:'synthetic-demo-strength-a',
- title:['Synthetische voorbeeldtraining (kracht, ca. 43 min)','Synthetic example workout (strength, approx. 43 min)','Synthetisches Beispieltraining (Kraft, ca. 43 Min)'],
+ title:['Synthetische voorbeeldtraining (kracht, ca. 43 min)','Synthetic example workout (strength, approx. 43 min)','Synthetisches Beispieltraining (Kraft, ca. 43 Min.)'],
  goal:'strength',overhead_seconds:300,
  exercises:[
   {id:'squat',label:['Goblet squat','Goblet squat','Goblet-Kniebeuge'],role:'main',type:'compound',priority:false,favorite:false,goals:['strength','muscle'],equipment:'dumbbell',sets:4,reps:8,rest:120,rest_min:90,timing:{rep_seconds:3,setup_seconds:45},load:{value:16,unit:'kg'},rir:2,rpe:null},
