@@ -1,0 +1,51 @@
+/* Youri AI onboarding intake (claude/youri-intake). Mobile-first; colours follow the app theme. */
+#content.yo-onboarding-active>:not(#youri-onboarding-host){display:none!important}
+.fmz-youri-onboarding{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:1rem;overflow-wrap:anywhere;max-width:40rem}
+.fmz-youri-onboarding .yo-head{display:flex;align-items:center;gap:.75rem}
+.fmz-youri-onboarding .yo-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.fmz-youri-onboarding .yo-brand{margin:0;font-weight:700}
+.fmz-youri-onboarding h2{margin:.75rem 0 .25rem;font-size:1.35rem;line-height:1.3}
+.fmz-youri-onboarding h3{margin:1rem 0 .35rem;font-size:1.05rem}
+.fmz-youri-onboarding .yo-progress{margin-top:.75rem}
+.fmz-youri-onboarding .yo-progress-text{margin:0 0 .25rem;font-size:.9rem}
+.fmz-youri-onboarding progress{width:100%;height:.5rem;accent-color:var(--green,#116b4e)}
+.fmz-youri-onboarding .yo-help,.fmz-youri-onboarding .yo-note{font-size:.92rem;line-height:1.5;margin:.3rem 0;color:var(--muted,inherit)}
+.fmz-youri-onboarding .yo-coach{margin:.5rem 0;padding:.5rem .75rem;border-left:4px solid var(--green,currentColor);font-style:italic}
+.fmz-youri-onboarding .yo-coaching{margin:.5rem 0;padding:.5rem .75rem;border-left:4px solid var(--green,currentColor)}
+.fmz-youri-onboarding .yo-coaching p{margin:.25rem 0}
+.fmz-youri-onboarding fieldset{border:0;padding:0;margin:.5rem 0;display:grid;gap:.5rem}
+.fmz-youri-onboarding .yo-choice{display:flex;flex-direction:row;justify-content:flex-start;text-align:left;align-items:center;gap:.6rem;min-height:48px;padding:.5rem .85rem;border:1px solid var(--line,currentColor);border-radius:.75rem;cursor:pointer}
+.fmz-youri-onboarding .yo-choice:has(input:checked){border:2px solid var(--green,currentColor);font-weight:700}
+.fmz-youri-onboarding .yo-choice input{width:22px;min-width:0;height:22px;min-height:0;margin:0;padding:0;flex:none}
+.fmz-youri-onboarding .yo-choice span{flex:1}
+.fmz-youri-onboarding .yo-presets,.fmz-youri-onboarding .yo-chips,.fmz-youri-onboarding .yo-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+.fmz-youri-onboarding button{min-height:44px;max-width:100%;white-space:normal;padding:0 1rem}
+.fmz-youri-onboarding button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor}
+.fmz-youri-onboarding .yo-primary{font-weight:700}
+.fmz-youri-onboarding .yo-chip{border-radius:999px}
+.fmz-youri-onboarding .yo-link{min-height:36px;margin-left:.5rem;padding:0 .6rem}
+.fmz-youri-onboarding button:focus-visible,.fmz-youri-onboarding input:focus-visible,.fmz-youri-onboarding select:focus-visible,.fmz-youri-onboarding summary:focus-visible,.fmz-youri-onboarding [tabindex="-1"]:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.fmz-youri-onboarding .yo-prefs{display:grid;gap:.5rem}
+.fmz-youri-onboarding .yo-pref{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem}
+.fmz-youri-onboarding select,.fmz-youri-onboarding input[type=number]{min-height:44px;max-width:100%}
+.fmz-youri-onboarding .yo-body-grid{display:grid;gap:.75rem}
+.fmz-youri-onboarding .yo-body-grid label{display:grid;gap:.25rem}
+.fmz-youri-onboarding .yo-summary{display:grid;grid-template-columns:1fr;gap:.15rem}
+.fmz-youri-onboarding .yo-summary dt{font-weight:700;margin-top:.5rem}
+.fmz-youri-onboarding .yo-summary dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem}
+.fmz-youri-onboarding .yo-pending{font-weight:700}
+.fmz-youri-onboarding .yo-session{margin:.75rem 0;padding:.75rem;border:1px solid var(--line,currentColor);border-radius:.75rem}
+.fmz-youri-onboarding .yo-exercises{padding-left:1.1rem;margin:.25rem 0}
+.fmz-youri-onboarding .yo-exercises li{margin:.4rem 0}
+.fmz-youri-onboarding details summary{cursor:pointer;min-height:32px;padding:.2rem 0}
+.fmz-youri-onboarding .yo-why ul,.fmz-youri-onboarding .yo-why-all ul{font-size:.92rem;padding-left:1.1rem}
+.fmz-youri-onboarding .yo-changed,.fmz-youri-onboarding .yo-explain,.fmz-youri-onboarding .yo-together{margin:.75rem 0;padding:.75rem;border:1px dashed currentColor;border-radius:.75rem}
+.fmz-youri-onboarding .yo-explain{border-style:solid;border-color:var(--warn,currentColor)}
+.fmz-youri-onboarding .yo-warn{color:var(--warn,inherit);font-weight:700}
+.fmz-youri-onboarding .yo-ok{font-weight:700}
+.fmz-youri-onboarding .yo-steps li{margin:.25rem 0}
+.fmz-youri-onboarding .yo-steps .yo-done::marker{content:"\2713  "}
+.fmz-youri-onboarding .yo-status:empty{display:none}
+.fmz-youri-onboarding .yo-status{color:var(--warn,inherit);font-weight:700}
+.fmz-youri-onboarding .yo-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (min-width:768px){.fmz-youri-onboarding{padding:1.5rem}.fmz-youri-onboarding .yo-summary{grid-template-columns:minmax(10rem,auto) 1fr}.fmz-youri-onboarding .yo-summary dt{margin-top:0}.fmz-youri-onboarding fieldset{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}}

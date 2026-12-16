@@ -28,7 +28,10 @@ freeze(DEMO_WORKOUT);
 // account -> synthetic grant. 'member' deliberately has none (locked demo).
 const GRANTS=Object.freeze({
  member2:{id:'syn-ai-trial-member2',kind:'trial',tier:'ai',startOffset:-2*DAY,length:30*DAY},
- routea:{id:'syn-pt-routea',kind:'personal_coaching',tier:'ai',startOffset:-10*DAY,length:90*DAY}
+ routea:{id:'syn-pt-routea',kind:'personal_coaching',tier:'ai',startOffset:-10*DAY,length:90*DAY},
+ // Onboarding (claude/youri-intake): two fresh synthetic sign-ups, one AI trial, one Free.
+ member3:{id:'syn-ai-trial-member3',kind:'trial',tier:'ai',startOffset:0,length:30*DAY},
+ member4:{id:'syn-free-member4',kind:'free_signup',tier:'free',startOffset:0,length:365*DAY}
 });
 
 // Returns {envelope, expected, now} bound to the server-selected view, or null.
