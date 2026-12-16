@@ -31,7 +31,9 @@ try {
     Write-Host ''
     Write-Host "  App:    http://127.0.0.1:$port/" -ForegroundColor Green
     Write-Host '  Login:  member@example.invalid  /  fixture-only   (synthetisch testaccount)'
-    Write-Host '          member2@example.invalid /  fixture-only   (tweede account, gescheiden)'
+    Write-Host '          member2@example.invalid /  fixture-only   (tweede account, AI-proefperiode)'
+    Write-Host '          member3@example.invalid /  fixture-only   (nieuw lid: intake, AI-proefperiode)'
+    Write-Host '          member4@example.invalid /  fixture-only   (nieuw lid: intake, gratis)'
     Write-Host '  Opslag: lokale PostgreSQL, database fmz_staging_lokaal (blijft bewaard na herstart)'
     Write-Host '  Stop:   Ctrl+C'
     Write-Host ''
