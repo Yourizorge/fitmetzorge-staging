@@ -85,7 +85,8 @@ class NotifyStore:
 
     def ensure(self):
         """Apply the separate migration once; refuse if its file changed afterwards."""
-        sha=hashlib.sha256(MIGRATION.read_bytes()).hexdigest()
+        # Line endings normalised: a CRLF checkout must not look like a changed migration.
+        sha=hashlib.sha256(MIGRATION.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         with self.connect(autocommit=True) as db:
             db.execute('create schema if not exists fmz_youri_local')
             db.execute('create table if not exists fmz_youri_local.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())')
