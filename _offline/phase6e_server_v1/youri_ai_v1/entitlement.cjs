@@ -11,7 +11,9 @@ function gate({view,envelope=null,expected=null,now}){
  const locked=(reason,extra={})=>Object.freeze({status:'locked',reason,tier:null,...extra});
  const blocked=(reason,tier)=>Object.freeze({status:'blocked',reason,tier});
  if(!view||view.role!=='member')return locked('not_member');
- if(view.capabilities?.registration12!==false)return locked('unsupported_workspace');
+ // The registratie12 workout workspace is not a plan workspace. The durable
+ // local backend omits the flag on plan workspaces instead of sending false.
+ if(view.capabilities?.registration12===true)return locked('unsupported_workspace');
  const access=A.project({envelope,expected,now,preferences:null});
  if(access.status!=='PROJECTED_SYNTHETIC')return locked('entitlement_unknown',{detail:access.reason});
  if(access.tier!=='ai')return locked('entitlement_not_ai',{detail:access.tier});

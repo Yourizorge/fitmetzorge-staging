@@ -48,7 +48,7 @@
   }
   // Youri AI slice 1 ("Weinig tijd vandaag"). The server decides access; a
   // locked/unknown entitlement renders only the locked explanation.
-  if(view.role==='member'&&['today','training'].includes(tab)&&view.capabilities?.registration12===false&&typeof FMZYouriAI==='object'){
+  if(view.role==='member'&&['today','training'].includes(tab)&&view.capabilities?.registration12!==true&&typeof FMZYouriAI==='object'){
    const host=mountHost('youri-ai-host'),summary=tab==='today'?$('#content .summary'):null;
    if(summary)summary.after(host);
    controllers.push(FMZYouriAI.create({document,host,language:()=>language,
