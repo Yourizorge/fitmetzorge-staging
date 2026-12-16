@@ -216,6 +216,44 @@ class DurableChain(unittest.TestCase):
         primary=c.view(M2['primary'])
         self.assertEqual(c.act(M2['primary'],primary['version'],'record')[1]['code'],'full_day21_disabled')
 
+    def test_5_route_b_intake_recovery_nutrition_today_survive_restart(self):
+        c=Client(self.app.port);c.login('member')
+        v=c.view(M['primary']);active=v['state']['active']['version']
+        self.assertEqual((v['role'],v['state']['route'],v['capabilities']['full_day21']),('member','B',False))
+        def act(action,data=None):
+            current=c.view(M['primary'])
+            status,r=c.act(M['primary'],current['version'],action,data);self.assertEqual(status,200,(action,r))
+            self.assertEqual(r['version'],current['version']+1);return c.view(M['primary'])
+        # Route B intake -> own plan (build, confirm, separately apply).
+        pair=v['state']['pair']
+        after=act('intake',{'training':pair['training']['fixture']['intake'],'nutrition':pair['nutrition']['fixture']['intake']})
+        self.assertEqual(after['state']['active']['version'],active)
+        act('build');confirmed=act('confirm');self.assertEqual(confirmed['state']['active']['version'],active)
+        applied=act('apply');self.assertEqual(applied['state']['active']['version'],active+1)
+        # Recovery/check-in: an empty (null) row gets an explicit value as a new row version.
+        row=next(r for r in applied['state']['recovery']['rows'] if r['value'] is None)
+        after=act('recovery',{'id':row['id'],'version':row['version'],'value':7})
+        saved=next(r for r in after['state']['recovery']['rows'] if r['id']==row['id'])
+        self.assertEqual((saved['value'],saved['version']),(7,row['version']+1))
+        # Nutrition: a portion change is only a proposal until separately applied.
+        grams=after['state']['active']['nutrition']['meals'][0]['items'][0]['grams']
+        proposal=act('edit',{'domain':'nutrition_portion','value':{'meal':0,'item':0,'grams':grams+25}})
+        self.assertEqual(proposal['state']['review']['target']['nutrition']['meals'][0]['items'][0]['grams'],grams+25)
+        self.assertEqual(proposal['state']['active']['nutrition']['meals'][0]['items'][0]['grams'],grams)
+        proposal=act('confirm');self.assertTrue(proposal['state']['review']['member'])
+        self.assertEqual(proposal['state']['active']['version'],active+1)
+        # Vandaag: planning, reminders and the durable outbox notices come from the DB-backed read.
+        self.assertIsNotNone(proposal['planning']);self.assertIsNotNone(proposal['reminders'])
+        with admin() as db:
+            outbox=db.execute('select count(*) n from '+SCHEMA+'.outbox where workspace_id=%s',[M['primary']]).fetchone()['n']
+        self.assertEqual(len(proposal['notices']),outbox);self.assertGreater(outbox,0)
+        # Restart the whole app; re-login reads the identical durable state.
+        self.app.stop();self.app.start()
+        fresh=Client(self.app.port);fresh.login('member');again=fresh.view(M['primary'])
+        for key in ('version','state','notices','planning','reminders','role','actor'):
+            self.assertEqual(again[key],proposal[key],key)
+        self.assertIs(fresh.view(M['workout'])['durable'],True)
+
     def test_4_ui_is_the_candidate_preview_ui(self):
         c=Client(self.app.port);status=None
         conn=http.client.HTTPConnection('127.0.0.1',self.app.port,timeout=30);conn.request('GET','/');res=conn.getresponse();html=res.read().decode();conn.close()
