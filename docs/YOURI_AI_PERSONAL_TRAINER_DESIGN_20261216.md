@@ -413,3 +413,102 @@ node --test youri_ai_v1/little_time.test.cjs youri_ai_v1/sidecar.test.cjs
 ```
 
 De volledige kandidaat-suite (alle `*.test.cjs` in deze map) is vóór en na de wijziging gedraaid. De resultaten staan in het opleverrapport.
+
+---
+
+## 16. Aanmelden met een intake: Youri denkt mee over je eerste schema (branch `claude/youri-intake`, lokaal, synthetisch)
+
+**Wens van Youri:** bij het aanmelden eerst een intake (wat zijn je doelen), waarbij Youri AI
+meteen meedenkt met een schema dat je samen met Youri of zelf kunt aanpassen.
+
+### 16.1 Wat het nieuwe lid ziet
+
+1. **Na de eerste login** (tab Vandaag) neemt de intake het scherm over, zolang het lid nog geen
+   eigen schema heeft geactiveerd. Met "Later" klapt hij in tot een kaart "Verder met de intake".
+2. **Eén vraag per scherm**, met "Vraag n van 10", een voortgangsbalk en een terugknop:
+   doel, ervaring, trainingen per week, beschikbare dagen, minuten per training, materiaal
+   (snelkeuzes "thuis zonder spullen / met dumbbells / alles"), voorkeursoefeningen en "liever niet",
+   bewegingen die je wilt vermijden, klachten, en optioneel leeftijd/lengte/gewicht. Daarna
+   een overzicht met "Wijzig" per antwoord. NL/EN/DE en licht/donker volgen de app.
+3. **Het voorstel**: de week (dag, oefeningen, sets × herhalingen, rust, RIR/RPE als je die gebruikt,
+   geschatte duur) met per keuze "waarom" (rol, catalogusregel + versie, standaarddosering, waarom deze
+   oefening en welke eerdere oefening om welke reden is overgeslagen) en "Waarom dit schema"
+   (indeling, dagen met rust ertussen, bron).
+4. **Samen met Youri** (alleen met AI-toegang): knoppen "Korter per training", "1 dag minder", "1 dag meer",
+   "Meer focus op benen", "Meer focus op bovenlichaam", "Geen apparaten". Youri rekent opnieuw en laat zien
+   **wat er veranderde en waarom**; "Vorige versie terugzetten" kan altijd.
+5. **Zelf aanpassen**: terug naar je antwoorden; na bewaren ook oefeningen wisselen in Voorstel
+   (bestaande catalogusgebonden bewerking).
+6. **Bewaar dit voorstel** → het bestaande Route B-pad: `intake` (antwoorden) en `build` (voorstel).
+   Daarna in **Voorstel** apart **bevestigen** en apart **toepassen** (activeren). Niets gebeurt vanzelf.
+   De kaart controleert dat het bewaarde voorstel exact het getoonde schema is.
+
+### 16.2 Hoe Youri kiest (vaste regels, geen verzonnen plan)
+
+- De antwoorden worden de **bestaande** intakevelden van Route B (doel, ervaring, dagen, frequentie,
+  minuten, materiaal, favorieten, uitgesloten). "Vermijden" sluit oefeningen uit met die beperking in
+  de catalogus (`deep_knee`, `overhead`). De voeding krijgt alleen dezelfde trainingsfrequentie en,
+  als ingevuld, leeftijd/lengte/gewicht; overgeslagen = bewaarde waarden blijven.
+- Het voorstel is **exact** wat de bestaande domeinstappen `intake` → `build` op een privékopie van de
+  stand opleveren uit de **versie-gebonden catalogus** `syn16-training-rules` v1. Dagen worden binnen de
+  beschikbare dagen zo verdeeld dat er zoveel mogelijk rust tussen zit.
+- **Ontbreekt of botst een regel, dan legt Youri het uit en stelt een vraag**, zonder plan:
+  ander doel dan de trainingskoppeling (zie V13), te weinig dagen, past niet in de minuten (met de
+  kortste passende keuze), geen oefening met dit materiaal (met een passende toevoeging), minderjarig,
+  ontbrekend antwoord. Bij gemelde klachten: harde stop met de bestaande veiligheidstekst + 112, er
+  wordt **niets** opgeslagen.
+- De aanpassingsknoppen veranderen alleen antwoorden binnen de catalogus. De catalogus kent alleen 2 of
+  4 trainingen per week en per training 1 hoofd- + 1 aanvullende oefening; Youri zegt dat eerlijk
+  ("geen stap van precies 1 dag", "je schema past al, de oefeningen blijven gelijk").
+
+### 16.3 Toegang
+
+| Wie | Intake + standaardschema | Coachingteksten van Youri | Samen met Youri |
+|---|---|---|---|
+| AI-proefperiode / AI Coach / PT | ja | ja (vaste teksten) | ja |
+| Gratis / Pro | ja | nee | nee → knop "Probeer 30 dagen gratis" (start niets, betaalt niets) |
+| Onbekend | ja | nee | nee, op slot met uitleg (geen aanbod) |
+
+De server controleert dit (bestaande `entitlement.gate`); "aanpassen" wordt ook op de server geweigerd.
+
+### 16.4 Bekijken in de browser
+
+- **Geheugenpreview:** `node _offline/phase6e_server_v1/product_extensions_preview.cjs --port=18784` →
+  `http://127.0.0.1:18784`, `member3@example.invalid` (AI-proef) of `member4@example.invalid` (gratis),
+  wachtwoord `fixture-only`.
+- **Duurzame app (PostgreSQL):** `$env:FMZ_PG_DATABASE='fmz_staging_lokaal_intake'; node _offline/phase6e_server_v1/durable_local_front.cjs --port=18785`
+  (eerst eenmalig `py -3.13 durable_local.py bootstrap --database fmz_staging_lokaal_intake`). Zelfde accounts.
+  Antwoorden, voorstel en geactiveerd schema blijven na herstart staan (bestaande Store).
+- Bestaande accounts (`member`, `member2`, …) krijgen de intake niet.
+
+### 16.5 Technisch
+
+| Bestand | Rol |
+|---|---|
+| `youri_ai_v1/onboarding.cjs` | Pure motor: `propose`, `adjust`, `chips`, `phase`, `options`, `spreadDays`. |
+| `youri_ai_v1/onboarding_sidecar.cjs` | Stateless operaties `youri_onboarding_read/propose/adjust`; nieuwe accounts `member3`, `member4`. |
+| `youri_ai_v1/onboarding_ui.js`, `onboarding.css` | De schermen. |
+| `youri_ai_v1/onboarding.test.cjs`, `test_durable_onboarding.py` | Tests (eigen database `fmz_staging_lokaal_test_intake`). |
+
+Kleine, gemarkeerde integratiepunten: `product_extensions.cjs` (assets + routering), `product_extensions_ui.js`
+(mount op Vandaag; bewaren = bestaande `act('intake')` en `act('build')`), `meal_moment_preview.cjs` (2 accounts),
+`youri_ai_v1/fixtures.cjs` (2 synthetische rechten), `durable_local.py` (aparte, idempotente seed zonder
+workout-werkruimte), `durable_local_front.cjs` (routering + accountnamen + expliciete `registration12:false`
+op `/api/today`, zonder welke Bevestigen/Toepassen in de duurzame app uitgeschakeld bleef).
+
+### 16.6 Open vragen voor de owner (nieuw)
+
+- **V13 — Doel en trainingskoppeling.** De catalogus heeft regels voor fitter worden, spieren en kracht,
+  maar de synthetische trainingskoppeling (versie 1) staat vast op "fitter worden". Mag de intake een
+  nieuwe koppelingsversie maken als het lid een ander doel kiest? Tot dan legt Youri het uit en vraagt hij.
+- **V14 — Wat is een "nieuw account"?** Elke werkruimte krijgt nu een synthetisch startplan. De intake
+  verschijnt alleen voor expliciet gemarkeerde nieuwe accounts zonder zelf geactiveerd plan. Bij echte
+  aanmelding moet de registratie dit markeren. Mag een bestaand lid de intake later opnieuw starten?
+- **V15 — Klachten bij de intake.** Nu wordt bij gemelde klachten niets opgeslagen (geen permanente
+  veiligheidsvergrendeling). Moet dit antwoord wel vastgelegd worden, en zo ja met welke toestemming?
+- **V16 — Catalogusomvang.** Catalogus v1 kent alleen 2 of 4 trainingen per week, 1+1 oefening per training
+  en trainingen van ±7–15 minuten. Voor een echte eerste week is een (door Youri gereviewde) uitgebreidere
+  catalogus nodig; "korter per training" verandert daardoor nu vaak alleen het tijdsbudget.
+- **V17 — "Geen apparaten".** Nu: alleen een mat (lichaamsgewicht). Telt een elastiek ook als "geen apparaat"?
+- **V18 — Teksten.** De coachingteksten in NL/EN/DE zijn vaste concepten in Youri's toon; wie keurt ze goed?
+- **V19 — Proefperiode-knop.** Lokaal start de knop niets. Waar moet hij straks heen (betaal/proefstroom, Phase 7)?
