@@ -50,7 +50,11 @@ function createServer({backendPort}){
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
  // synthetic entitlement fixture is keyed by fixture login name. Map only the
  // seeded synthetic accounts; any other actor has no source (locked, never Free).
- const YOURI_FIXTURE_NAMES=Object.freeze({'16000000-0000-4000-8000-000000000001':'member','16000000-0000-4000-8000-000000000002':'member2'});
+ const YOURI_FIXTURE_NAMES=Object.freeze({'16000000-0000-4000-8000-000000000001':'member','16000000-0000-4000-8000-000000000002':'member2',
+  // Youri AI onboarding (claude/youri-intake): fresh synthetic sign-ups seeded by durable_local.py.
+  '16000000-0000-4000-8000-000000000003':'member3','16000000-0000-4000-8000-000000000004':'member4'});
+ // Onboarding sidecar is stateless; the durable state is the domain intake/review/plan in PG.
+ const onboarding=require('./youri_ai_v1/onboarding_sidecar.cjs').create(model,{accountName:actor=>YOURI_FIXTURE_NAMES[actor]||null});
  const youriFixtures=require('./youri_ai_v1/fixtures.cjs');
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
   const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}});
@@ -85,6 +89,14 @@ function createServer({backendPort}){
      if(actor&&after.status===200){model.cache.set(actor,after.json.views);rewards.after(actor,beforeView,body,result.json);}
     }
     const out={};if(result.headers['set-cookie'])out['Set-Cookie']=result.headers['set-cookie'];
+    // (claude/youri-intake) The original Store omits `registration12` on primary plan
+    // workspaces; the existing decision UI (decision_review.js) requires an explicit
+    // `false`, so Confirm/Apply in Voorstel stayed disabled in the durable app. Make
+    // the absent flag explicit (same shape as the preview); nothing else is changed.
+    if(req.url==='/api/today'&&result.status===200&&Array.isArray(result.json?.views)){
+     for(const v of result.json.views)if(v?.capabilities&&!Object.hasOwn(v.capabilities,'registration12'))v.capabilities.registration12=false;
+     return reply(result.status,result.json,out);
+    }
     return reply(result.status,result.raw,out);
    }
    if(req.url==='/api/extensions'){
@@ -97,6 +109,7 @@ function createServer({backendPort}){
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
+    if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return reply(200,onboarding.read(actor,body)); // Youri AI onboarding
     return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
    }
    if(req.method!=='GET')return reply(405,{code:'method'});

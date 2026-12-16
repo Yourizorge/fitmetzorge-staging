@@ -42,6 +42,13 @@ ACCOUNTS={
     'member2':{'user':_uid(2),'primary':_uid(102),'workout':_uid(202)},
 }
 EMAIL=lambda name:name+'@example.invalid'
+# Youri AI onboarding (claude/youri-intake): fresh synthetic sign-ups for the
+# onboarding demo, seeded separately and idempotently. Primary Route B workspace
+# only (no registratie12 workout workspace, so the registration bindings stay 2).
+ONBOARDING_ACCOUNTS={
+    'member3':{'user':_uid(3),'primary':_uid(103)},
+    'member4':{'user':_uid(4),'primary':_uid(104)},
+}
 
 
 def read_env(path=None):
@@ -222,7 +229,7 @@ def _bind_admin(db,user):
 
 def seed(db):
     created=[]
-    for name,ids in ACCOUNTS.items():
+    for name,ids in {**ACCOUNTS,**ONBOARDING_ACCOUNTS}.items():
         user=ids['user']
         with db.transaction():
             if not db.execute('select 1 from auth.users where id=%s',[user]).fetchone():
@@ -231,6 +238,7 @@ def seed(db):
             if not db.execute('select 1 from '+SCHEMA+'.subjects where user_id=%s',[user]).fetchone():
                 db.execute('insert into '+SCHEMA+'.subjects values(%s,true,true,%s)',[user,FAR_FUTURE])
             for kind in ('primary','workout'):
+                if kind not in ids:continue  # onboarding accounts: primary only
                 workspace=ids[kind]
                 if db.execute('select 1 from '+SCHEMA+'.workspaces where id=%s',[workspace]).fetchone():continue
                 _bind_admin(db,user)
@@ -256,7 +264,7 @@ def build_app(env,database):
     from server import Application
     from composed_store import ComposedStore
     dsn=dsn_for(env,database);auth=LocalTestAuth(dsn)
-    primary_workspaces=[a['primary'] for a in ACCOUNTS.values()]
+    primary_workspaces=[a['primary'] for a in ACCOUNTS.values()]+[a['primary'] for a in ONBOARDING_ACCOUNTS.values()]
     bindings={a['workout']:a['user'] for a in ACCOUNTS.values()}
     # Package21/full day registration stays off. Reminders follow the preview UI.
     primary=LoopbackStore(dsn,auth,enabled=True,full_day21=False,reminders_enabled=True)
