@@ -8,10 +8,19 @@
 //  - never more sets than planned, never other reps, load, RIR or RPE;
 //  - rest only shortened down to the approved rule minimum (rest_min), never
 //    below it, and never when rest_min is unknown (null);
-//  - exercises are only kept or dropped, never added or substituted;
+//  - exercises are only kept or dropped, never added; a substitute is only
+//    possible with options.substitutions=true and only from the fixed list in
+//    exercise_library.cjs (owner decision OB-6), never carrying a load;
+//  - supersets (options.supersets=true, owner decision OB-5) only pair two
+//    compatible exercises (different main muscle group, no interference) and
+//    keep every exercise's own rest between its sets at or above its plan rest;
 //  - warm-up/preparation overhead from the plan is never cut;
 //  - the proposed duration is never longer than the available minutes.
 const crypto=require('node:crypto');
+const X=require('./exercise_library.cjs');
+// Seconds to switch between the two exercises of a superset (time estimate only;
+// never counted as rest, so the rest guarantee stays conservative).
+const SUPERSET_SWITCH_SECONDS=15;
 
 const LANGS=['nl','en','de'];
 const MINUTES_MIN=10,MINUTES_MAX=120;
@@ -32,7 +41,24 @@ function freeze(x){if(x&&typeof x==='object'){Object.values(x).forEach(freeze);O
 // Same formula as training-rules-demo/model.js seconds(): setup + work + rest
 // between sets. Kept identical so a plan's stored seconds can be re-verified.
 const exerciseSeconds=e=>e.timing.setup_seconds+e.sets*e.reps*e.timing.rep_seconds+(e.sets-1)*e.rest;
-const totalSeconds=(w,rows)=>w.overhead_seconds+rows.reduce((n,e)=>n+exerciseSeconds(e),0);
+// Superset of a (done first) and b: paired rounds a-set, switch, b-set, rest R.
+// R is the smallest pause that still gives each exercise at least its own row
+// rest between two of its own sets (work of the other exercise + R >= rest).
+// Extra sets of the exercise with more sets follow with its own row rest.
+const setWork=e=>e.reps*e.timing.rep_seconds;
+function supersetRest(a,b){return Math.max(0,a.rest-setWork(b),b.rest-setWork(a));}
+function supersetSeconds(a,b){
+ const m=Math.min(a.sets,b.sets),R=supersetRest(a,b);
+ return a.timing.setup_seconds+b.timing.setup_seconds+a.sets*setWork(a)+b.sets*setWork(b)+
+  (m-1)*R+(a.sets-m)*a.rest+(b.sets-m)*b.rest+m*SUPERSET_SWITCH_SECONDS;
+}
+function totalSeconds(w,rows,pairs=[]){
+ const paired=new Set(pairs.flat());
+ let n=w.overhead_seconds;
+ for(const e of rows)if(!paired.has(e.id))n+=exerciseSeconds(e);
+ for(const [a,b] of pairs)n+=supersetSeconds(rows.find(r=>r.id===a),rows.find(r=>r.id===b));
+ return n;
+}
 
 function labels(x){
  if(typeof x==='string'&&str(x))return [x,x,x];
@@ -65,7 +91,9 @@ function validateWorkout(w){
 function validateOptions(o){
  if(!o||typeof o!=='object'||Array.isArray(o))fail('options');
  const keys=Object.keys(o).sort().join('|');
- if(keys!=='equipment|minutes')fail('options');
+ // supersets/substitutions are optional (default off) so slice-1 callers keep working.
+ if(!['equipment|minutes','equipment|minutes|substitutions|supersets'].includes(keys))fail('options');
+ if(keys!=='equipment|minutes'&&(typeof o.supersets!=='boolean'||typeof o.substitutions!=='boolean'))fail('options');
  if(!int(o.minutes,MINUTES_MIN,MINUTES_MAX))fail('minutes');
  if(o.equipment!==null&&(!Array.isArray(o.equipment)||o.equipment.length>20||!o.equipment.every(str)||new Set(o.equipment).size!==o.equipment.length))fail('equipment');
 }
@@ -112,6 +140,11 @@ const WORDS={
  too_short:['In {minutes} minuten past zelfs de belangrijkste oefening niet veilig met opwarmen erbij (minimaal ongeveer {needed} min). Kies meer minuten; Youri AI verzint geen kortere variant.','Even the most important exercise does not fit safely in {minutes} minutes including warm-up (at least about {needed} min). Choose more minutes; Youri AI does not invent a shorter variant.','In {minutes} Minuten passt selbst die wichtigste Übung mit Aufwärmen nicht sicher (mindestens etwa {needed} Min). Wähle mehr Minuten; Youri AI erfindet keine kürzere Variante.'],
  nothing_available:['Met de gekozen spullen kan geen enkele geplande oefening. Youri AI vervangt in deze versie geen oefeningen.','None of the planned exercises is possible with the chosen equipment. Youri AI does not substitute exercises in this version.','Mit der gewählten Ausrüstung ist keine geplante Übung möglich. Youri AI ersetzt in dieser Version keine Übungen.'],
  warmup:['Opwarmen en klaarzetten blijven ongeveer {minutes} min, zoals gepland.','Warm-up and setup stay about {minutes} min, as planned.','Aufwärmen und Vorbereitung bleiben etwa {minutes} Min, wie geplant.'],
+ superset:['Superset met {other}: doe om en om een set {first} en een set {second}, daarna {pause} sec pauze. Tussen twee sets van deze oefening zit zo nog steeds minstens {own} sec rust, en er komt niets zwaarders bij.','Superset with {other}: alternate one set of {first} and one set of {second}, then {pause} s pause. Between two sets of this exercise you still get at least {own} s rest, and nothing gets harder.','Supersatz mit {other}: abwechselnd ein Satz {first} und ein Satz {second}, danach {pause} s Pause. Zwischen zwei Sätzen dieser Übung hast du so weiterhin mindestens {own} s Pause, und nichts wird schwerer.'],
+ superset_summary:[' Met {n} superset(s): twee oefeningen voor verschillende spiergroepen om en om, zodat je tijd wint zonder minder rust per oefening.',' With {n} superset(s): two exercises for different muscle groups alternated, so you save time without less rest per exercise.',' Mit {n} Supersatz/Supersätzen: zwei Übungen für verschiedene Muskelgruppen im Wechsel, so sparst du Zeit ohne weniger Pause pro Übung.'],
+ substituted:['Vervangen door {sub} (zelfde spiergroep: {muscle}), omdat je geen {equipment} bij de hand hebt. Sets, herhalingen, rust en inspanning blijven gelijk; zonder extra gewicht of lichter dan gepland, nooit zwaarder. Uit de vaste vervangingslijst (ter goedkeuring door Youri).','Replaced by {sub} (same muscle group: {muscle}) because {equipment} is not available. Sets, reps, rest and effort stay the same; no extra load or lighter than planned, never heavier. From the fixed substitution list (awaiting approval by Youri).','Ersetzt durch {sub} (gleiche Muskelgruppe: {muscle}), weil {equipment} fehlt. Sätze, Wiederholungen, Pause und Anstrengung bleiben gleich; ohne Zusatzgewicht oder leichter als geplant, nie schwerer. Aus der festen Ersatzliste (wartet auf Freigabe durch Youri).'],
+ dropped_equipment_no_sub:['Valt vandaag af: geen {equipment} beschikbaar en geen goedgekeurde vervanger met jouw spullen.','Skipped today: no {equipment} available and no approved substitute with your equipment.','Entfällt heute: nicht verfügbar ({equipment}) und kein freigegebener Ersatz mit deiner Ausrüstung.'],
+ muscle:{legs:['benen','legs','Beine'],chest:['borst','chest','Brust'],back:['rug','back','Rücken'],shoulders:['schouders','shoulders','Schultern'],core:['romp','core','Rumpf']},
  equipment:{
   dumbbell:['dumbbells','dumbbells','Kurzhanteln'],band:['elastiek','resistance band','Widerstandsband'],mat:['mat','mat','Matte'],
   barbell:['halterstang','barbell','Langhantel'],kettlebell:['kettlebell','kettlebell','Kettlebell'],machine:['machine','machine','Gerät'],bench:['bank','bench','Bank']
@@ -126,6 +159,23 @@ function available(e,equipment){
  if(equipment===null||e.equipment===null||ALWAYS_AVAILABLE.has(e.equipment))return true;
  return equipment.includes(e.equipment);
 }
+// First substitute from the fixed approved list that the member can do with
+// the chosen equipment (OB-6). Never a free choice; null when none fits.
+function substituteFor(e,equipment){return X.approved(e.id).find(s=>available(s,equipment))||null;}
+function substitutionText(e,s,l){
+ return fill(WORDS.substituted[l],{sub:s.label[l],muscle:(WORDS.muscle[s.muscle]||[s.muscle,s.muscle,s.muscle])[l],equipment:equipmentName(e.equipment,l)});
+}
+// Greedy, deterministic superset pairing over the current rows (already in
+// importance order): the most important unpaired exercise with the most
+// important compatible unpaired partner. Pairs one at a time (see reduce()).
+// A pair is only used when it actually saves time.
+function nextPair(w,rows,pairs){
+ const used=new Set(pairs.flat()),now=totalSeconds(w,rows,pairs);
+ for(const a of rows){if(used.has(a.id))continue;
+  for(const b of rows){if(b===a||used.has(b.id))continue;
+   if(X.compatible(a.substitute?.id||a.id,b.substitute?.id||b.id)&&totalSeconds(w,rows,[...pairs,[a.id,b.id]])<now)return [a.id,b.id];}}
+ return null;
+}
 
 // Reduction ladder, one step at a time, stop as soon as the session fits:
 //  1. fewer sets on supporting exercises (least important first, down to 1)
@@ -136,11 +186,21 @@ function available(e,equipment){
 //  6. last resort: the remaining exercise(s) down to 1 set
 // Rationale: fewer exercises with at least 2 working sets each, instead of
 // many exercises with a single set (owner question Q-LT1 in the design doc).
-function reduce(w,rows,budget){
- const fits=()=>totalSeconds(w,rows)<=budget;
+// Owner decision OB-5 (V7): the ladder order above stays. When supersets are
+// allowed, step 0 first pairs compatible exercises (no volume lost, rest per
+// exercise kept); the ladder then continues with the pairs in place. A pair
+// whose exercise is dropped is dissolved.
+function reduce(w,rows,budget,pairs=[],supersets=false){
+ // Dissolve a pair when one exercise was dropped or when it no longer saves time.
+ const live=()=>{for(let i=pairs.length-1;i>=0;i--){
+  if(!pairs[i].every(id=>rows.some(r=>r.id===id))){pairs.splice(i,1);continue;}
+  const without=pairs.filter((_,j)=>j!==i);
+  if(totalSeconds(w,rows,without)<=totalSeconds(w,rows,pairs))pairs.splice(i,1);}};
+ const fits=()=>{live();return totalSeconds(w,rows,pairs)<=budget;};
  const byLeastImportant=pred=>[...rows].reverse().find(pred);
  const mostSets=(pred)=>{let best=null;for(const r of [...rows].reverse())if(pred(r)&&(!best||r.sets>best.sets))best=r;return best;};
  const steps=[
+  ()=>{if(!supersets)return false;const p=nextPair(w,rows,pairs);if(!p)return false;pairs.push(p);return true;},
   ()=>{const r=byLeastImportant(x=>x.role!=='main'&&x.sets>1);if(!r)return false;r.sets--;return true;},
   ()=>{const r=byLeastImportant(x=>x.role!=='main');if(!r)return false;rows.splice(rows.indexOf(r),1);return true;},
   ()=>{const r=byLeastImportant(x=>x.role==='main'&&x.rest_min!==null&&x.rest>x.rest_min&&x.sets>1);if(!r)return false;r.rest=r.rest_min;return true;},
@@ -160,14 +220,32 @@ function checkNoIncrease(workout,result){
   if(!p||seen.has(x.id))fail('invariant_unknown_exercise');seen.add(x.id);
   if(x.sets>p.sets||x.sets<1)fail('invariant_sets');
   if(x.reps!==p.reps)fail('invariant_reps');
-  if(canonical(x.load)!==canonical(p.load))fail('invariant_load');
+  if(x.substitute){
+   // OB-6: only from the fixed list, never carrying a load (never heavier).
+   if(!X.isApproved(p.id,x.substitute.id)||x.load!==null)fail('invariant_substitute');
+  }else if(canonical(x.load)!==canonical(p.load))fail('invariant_load');
   if(x.rir!==p.rir||x.rpe!==p.rpe)fail('invariant_effort');
   if(x.rest>p.rest)fail('invariant_rest_up');
   if(x.rest<p.rest&&(p.rest_min===null||x.rest<p.rest_min))fail('invariant_rest_floor');
  }
  for(const d of result.dropped)if(!planned.has(d.id)||seen.has(d.id))fail('invariant_dropped');
  if(result.exercises.length+result.dropped.length!==workout.exercises.length)fail('invariant_accounting');
- if(result.status==='proposal'&&result.proposed_seconds>result.minutes*60)fail('invariant_budget');
+ // OB-5: supersets pair two kept, compatible exercises once; each keeps at
+ // least its own rest between its sets (other exercise's work + pause).
+ const pairs=[],paired=new Set();
+ for(const s of result.supersets||[]){
+  const a=result.exercises.find(x=>x.id===s.first),b=result.exercises.find(x=>x.id===s.second);
+  if(!a||!b||a===b||paired.has(a.id)||paired.has(b.id))fail('invariant_superset');
+  if(!X.compatible(a.substitute?.id||a.id,b.substitute?.id||b.id))fail('invariant_superset_muscle');
+  const pa=planned.get(a.id),pb=planned.get(b.id);
+  if(!int(s.pause,0,900)||setWork(pb)+s.pause<a.rest||setWork(pa)+s.pause<b.rest)fail('invariant_superset_rest');
+  paired.add(a.id);paired.add(b.id);pairs.push([a.id,b.id]);
+ }
+ if(result.status==='proposal'){
+  const rows=result.exercises.map(x=>({...planned.get(x.id),sets:x.sets,rest:x.rest}));
+  if(result.proposed_seconds!==totalSeconds(workout,rows,pairs))fail('invariant_time');
+  if(result.proposed_seconds>result.minutes*60)fail('invariant_budget');
+ }
  return true;
 }
 
@@ -176,26 +254,34 @@ function shorten(workout,options,language='nl'){
  const l=LANGS.indexOf(language);if(l<0)fail('language');
  const budget=options.minutes*60,planned=totalSeconds(workout,workout.exercises);
  const ranked=rank(workout);
- const missing=ranked.filter(x=>!available(x.e,options.equipment));
- const usable=ranked.filter(x=>available(x.e,options.equipment));
+ const supersets=options.supersets===true,substitutions=options.substitutions===true;
+ // OB-6: with substitutions on, an exercise without its equipment gets the first
+ // approved substitute the member can do; otherwise it is skipped as before.
+ const subs=new Map();
+ if(substitutions)for(const x of ranked)if(!available(x.e,options.equipment)){const s=substituteFor(x.e,options.equipment);if(s)subs.set(x.e.id,s);}
+ const missing=ranked.filter(x=>!available(x.e,options.equipment)&&!subs.has(x.e.id));
+ const usable=ranked.filter(x=>available(x.e,options.equipment)||subs.has(x.e.id));
  const base={workout:workout.id,minutes:options.minutes,equipment:options.equipment===null?null:[...options.equipment],
+  supersets_allowed:supersets,substitutions_allowed:substitutions,
   planned_seconds:planned,planned_minutes:minutesOf(planned),input_hash:hash({workout,options}),
   deterministic:true,provider:'none',automatic_apply:false,requires_member_confirmation:true,
   warmup:fill(WORDS.warmup[l],{minutes:minutesOf(workout.overhead_seconds)})};
  const droppedFor=(items,code,extra={})=>items.map(x=>({id:x.e.id,label:labels(x.e.label)[l],reason:code,
-  explanation:code==='equipment'?fill(WORDS.dropped_equipment[l],{equipment:equipmentName(x.e.equipment,l)}):fill(WORDS.dropped_time[l],{minutes:options.minutes,...extra})}));
+  explanation:code==='equipment'?fill((substitutions?WORDS.dropped_equipment_no_sub:WORDS.dropped_equipment)[l],{equipment:equipmentName(x.e.equipment,l)}):fill(WORDS.dropped_time[l],{minutes:options.minutes,...extra})}));
  if(!usable.length){
   const r={...base,status:'no_exercise',proposed_seconds:0,exercises:[],dropped:droppedFor(missing,'equipment'),summary:WORDS.nothing_available[l]};
   checkNoIncrease(workout,r);return freeze(r);
  }
- if(!missing.length&&planned<=budget){
+ if(!missing.length&&!subs.size&&planned<=budget){
   const r={...base,status:'fits',proposed_seconds:planned,
-   exercises:workout.exercises.map(e=>({id:e.id,label:labels(e.label)[l],sets:e.sets,sets_planned:e.sets,reps:e.reps,rest:e.rest,rest_planned:e.rest,load:e.load,rir:e.rir,rpe:e.rpe,changed:false,reasons:[],explanation:''})),
-   dropped:[],summary:fill(WORDS.fits[l],{planned:minutesOf(planned),minutes:options.minutes})};
+   exercises:workout.exercises.map(e=>({id:e.id,label:labels(e.label)[l],sets:e.sets,sets_planned:e.sets,reps:e.reps,rest:e.rest,rest_planned:e.rest,load:e.load,rir:e.rir,rpe:e.rpe,substitute:null,superset_with:null,changed:false,reasons:[],explanation:''})),
+   dropped:[],supersets:[],summary:fill(WORDS.fits[l],{planned:minutesOf(planned),minutes:options.minutes})};
   checkNoIncrease(workout,r);return freeze(r);
  }
- const rows=usable.map(x=>({...structuredClone(x.e),_rank:x}));
- const ok=reduce(workout,rows,budget);
+ const rows=usable.map(x=>{const s=subs.get(x.e.id);return {...structuredClone(x.e),_rank:x,
+  ...(s?{substitute:{id:s.id,label:s.label[l],equipment:s.equipment,muscle:s.muscle},load:null}:{})};});
+ const pairs=[];
+ const ok=reduce(workout,rows,budget,pairs,supersets);
  if(!ok){
   const top=rows[0],needed=workout.overhead_seconds+exerciseSeconds({...top,sets:1});
   const r={...base,status:'too_short',proposed_seconds:0,exercises:[],
@@ -204,19 +290,28 @@ function shorten(workout,options,language='nl'){
   checkNoIncrease(workout,r);return freeze(r);
  }
  const keptIds=new Set(rows.map(r=>r.id));
+ const nameOf=r=>r.substitute?r.substitute.label:labels(r._rank.e.label)[l];
+ const supersetsOut=pairs.map(([a,b])=>({first:a,second:b,pause:supersetRest(rows.find(r=>r.id===a),rows.find(r=>r.id===b))}));
  const exercises=rows.map(r=>{
   const p=r._rank.e,codes=why(r._rank),parts=[];
   const setsChanged=r.sets!==p.sets,restChanged=r.rest!==p.rest;
+  if(r.substitute)parts.push(substitutionText(p,subs.get(p.id),l));
   if(setsChanged)parts.push(fill(WORDS.fewer_sets[l],{from:p.sets,to:r.sets}));
   if(restChanged)parts.push(fill(WORDS.shorter_rest[l],{from:p.rest,to:r.rest}));
-  parts.push(setsChanged||restChanged?fill(WORDS.kept_because[l],{why:joinWhy(codes,l)}):fill(WORDS.unchanged[l],{why:joinWhy(codes,l)}));
+  const s=supersetsOut.find(x=>x.first===r.id||x.second===r.id);
+  if(s){const a=rows.find(x=>x.id===s.first),b=rows.find(x=>x.id===s.second),other=r===a?b:a;
+   parts.push(fill(WORDS.superset[l],{other:nameOf(other),first:nameOf(a),second:nameOf(b),pause:s.pause,own:r.rest}));}
+  const changed=setsChanged||restChanged||Boolean(r.substitute)||Boolean(s);
+  parts.push(changed?fill(WORDS.kept_because[l],{why:joinWhy(codes,l)}):fill(WORDS.unchanged[l],{why:joinWhy(codes,l)}));
   return {id:r.id,label:labels(p.label)[l],sets:r.sets,sets_planned:p.sets,reps:r.reps,rest:r.rest,rest_planned:p.rest,
-   load:structuredClone(r.load),rir:r.rir,rpe:r.rpe,changed:setsChanged||restChanged,reasons:codes,explanation:parts.join(' ')};
+   load:structuredClone(r.load),rir:r.rir,rpe:r.rpe,substitute:r.substitute?{...r.substitute}:null,
+   superset_with:s?(s.first===r.id?s.second:s.first):null,changed,reasons:codes,explanation:parts.join(' ')};
  });
- const proposed=totalSeconds(workout,rows);
- const r={...base,status:'proposal',proposed_seconds:proposed,proposed_minutes:minutesOf(proposed),exercises,
+ const proposed=totalSeconds(workout,rows,pairs);
+ const r={...base,status:'proposal',proposed_seconds:proposed,proposed_minutes:minutesOf(proposed),exercises,supersets:supersetsOut,
   dropped:[...droppedFor(usable.filter(x=>!keptIds.has(x.e.id)),'time'),...droppedFor(missing,'equipment')],
-  summary:fill(WORDS.summary[l],{kept:exercises.length,total:workout.exercises.length,proposed:minutesOf(proposed),planned:minutesOf(planned)})};
+  summary:fill(WORDS.summary[l],{kept:exercises.length,total:workout.exercises.length,proposed:minutesOf(proposed),planned:minutesOf(planned)})+
+   (supersetsOut.length?fill(WORDS.superset_summary[l],{n:supersetsOut.length}):'')};
  checkNoIncrease(workout,r);
  return freeze(r);
 }
@@ -251,4 +346,5 @@ function fromRouteBSession(state,sessionIndex){
  return w;
 }
 
-module.exports=Object.freeze({shorten,fromRouteBSession,checkNoIncrease,validateWorkout,exerciseSeconds,totalSeconds,rank,hash,canonical,MINUTE_OPTIONS,WORDS});
+module.exports=Object.freeze({shorten,fromRouteBSession,checkNoIncrease,validateWorkout,exerciseSeconds,totalSeconds,rank,hash,canonical,MINUTE_OPTIONS,WORDS,
+ available,substituteFor,substitutionText,equipmentName,supersetRest,supersetSeconds,SUPERSET_SWITCH_SECONDS});

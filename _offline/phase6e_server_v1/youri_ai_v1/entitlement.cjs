@@ -7,7 +7,10 @@ const A=require('../parallel_access_v1/adapter.cjs');
 
 // Order matters: entitlement first (paid feature), then consent, safety,
 // route and workspace scope. Each reason maps to fixed UI copy.
-function gate({view,envelope=null,expected=null,now}){
+// allowRouteA (day coaching, owner decision OB-9): a PT client may confirm a
+// ONE-DAY change themselves; permanent plan changes stay with the trainer.
+// Slice-1 callers keep the original Route A block (default false).
+function gate({view,envelope=null,expected=null,now,allowRouteA=false}){
  const locked=(reason,extra={})=>Object.freeze({status:'locked',reason,tier:null,...extra});
  const blocked=(reason,tier)=>Object.freeze({status:'blocked',reason,tier});
  if(!view||view.role!=='member')return locked('not_member');
@@ -23,9 +26,9 @@ function gate({view,envelope=null,expected=null,now}){
  if(s.healthLatch===true)return blocked('safety','ai');
  // Route A plans carry no rule-bound timing; Youri may not pick a rule itself
  // (Decision 0047 W1). Slice 1 therefore offers nothing for PT clients yet.
- if(s.route!=='B')return blocked('route_a_not_in_slice1','ai');
+ if(s.route!=='B'&&!(allowRouteA&&s.route==='A'))return blocked('route_a_not_in_slice1','ai');
  const trial=access.projection?.trial;
- return Object.freeze({status:'available',reason:'entitlement_ai',tier:'ai',
+ return Object.freeze({status:'available',reason:'entitlement_ai',tier:'ai',route:s.route,
   trial:trial?{status:trial.status,end:trial.end}:null,source_version:access.projection.source.version});
 }
 module.exports=Object.freeze({gate});

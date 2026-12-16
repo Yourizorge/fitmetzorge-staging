@@ -19,3 +19,15 @@
 .fmz-youri-ai .ya-pending,.fmz-youri-ai .ya-outcome{font-weight:700}
 .fmz-youri-ai .ya-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .fmz-youri-ai .ya-status:empty{display:none}
+/* Day coaching (OB-5..OB-10): mode buttons, scores, missed-session choices, registration */
+.fmz-youri-ai .ya-modes{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+.fmz-youri-ai .ya-modes button{border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit}
+.fmz-youri-ai .ya-modes button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor;outline-offset:1px}
+.fmz-youri-ai .ya-scores{gap:.75rem}.fmz-youri-ai .ya-scores label{min-width:7rem}
+.fmz-youri-ai .ya-choices{display:grid;gap:.5rem}.fmz-youri-ai .ya-choice{display:grid;gap:.25rem}
+.fmz-youri-ai .ya-message{margin:.25rem 0;padding:.5rem .75rem;border-left:3px solid currentColor;font-style:italic}
+.fmz-youri-ai .ya-register{display:grid;gap:.5rem;margin-top:.75rem}
+.fmz-youri-ai .ya-reg-ex{display:grid;gap:.35rem}
+.fmz-youri-ai .ya-reg-set{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.fmz-youri-ai .ya-reg-set input[type=number]{width:6rem;min-height:44px}
+.fmz-youri-ai .ya-history summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}

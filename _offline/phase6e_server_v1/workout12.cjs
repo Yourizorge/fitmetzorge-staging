@@ -10,6 +10,9 @@ function transition(s,request){
   const saved=R.transition(s,request);saved.session12={...structuredClone(phase),status:'started'};return saved;
  }
  if(request.action==='revoke')return R.transition(s,request);
+ // Youri AI day registration (youri_ai_v1/registration.cjs, OB-10): a separate
+ // entry next to the frozen records; same store transaction path, no migration.
+ if(request.action==='youri_day_register')return require('./youri_ai_v1/registration.cjs').transition(s,request);
  if(!request.data||Object.keys(request.data).length)throw Error('payload');
  const v=R.view(s);
  if(request.action==='start12'){
@@ -28,5 +31,5 @@ function transition(s,request){
  if(s.revision>=250)throw Error('synthetic_capacity');
  next.revision++;next.events.push({revision:next.revision,action:request.action,source:s.source});return next;
 }
-function view(s){return {...R.view(s),session12:structuredClone(session(s))};}
+function view(s){return {...R.view(s),session12:structuredClone(session(s)),...require('./youri_ai_v1/registration.cjs').view(s)};} // youri_days only once present
 module.exports={transition,view};

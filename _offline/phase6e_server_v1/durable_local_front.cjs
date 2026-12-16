@@ -54,6 +54,11 @@ function createServer({backendPort}){
  const youriFixtures=require('./youri_ai_v1/fixtures.cjs');
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
   const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}});
+ // Youri AI day coaching (OB-5..OB-10). Same synthetic entitlement mapping. The
+ // adapted-day registration is executed per request through the backend's own
+ // /api/action (RegistrationStore transaction in PostgreSQL), see youriExecute.
+ const youriDay=require('./youri_ai_v1/day_sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
+  const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},clientName:()=>null});
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
   const h={Host:'127.0.0.1:'+backendPort,...headers};
   if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
@@ -97,6 +102,19 @@ function createServer({backendPort}){
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
+    if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
+     // Youri AI day registration: forward the prepared workout12 action with this
+     // session's own cookie/CSRF, then read it back from the database.
+     const youriExecute=async payload=>{
+      const done=await backend('POST','/api/action',{Cookie:cookie,'Content-Type':'application/json','X-CSRF':expected},JSON.stringify(payload));
+      if(done.status!==200)throw Error(KNOWN.includes(done.json?.code)?done.json.code:'request');
+      const after=await today(cookie);
+      const saved=after.status===200&&after.json.views.find(v=>v.workspace===payload.workspace)?.state?.youri_days?.some(d=>d.id===payload.request.data.entry.id);
+      if(!saved)throw Error('request');
+      model.cache.set(actor,after.json.views);return done.json;
+     };
+     return reply(200,await youriDay.read(actor,body,{execute:youriExecute}));
+    }
     return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
    }
    if(req.method!=='GET')return reply(405,{code:'method'});
