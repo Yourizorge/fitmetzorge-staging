@@ -42,4 +42,8 @@ function entitlementFor(account,view){
  const expected={actor:view.actor,workspace:view.workspace,sourceId:envelope.source.id,version:1,sha256:A.digest(envelope)};
  return {envelope,expected,now};
 }
-module.exports=Object.freeze({DEMO_WORKOUT,GRANTS,entitlementFor});
+// Synthetic display name a trainer sees in a Youri AI day-change note (OB-9).
+// Never a real person; accounts without an entry get a neutral label.
+const CLIENT_NAMES=Object.freeze({routea:'Sanne (synthetisch)'});
+function clientName(account){return Object.hasOwn(CLIENT_NAMES,account)?CLIENT_NAMES[account]:null;}
+module.exports=Object.freeze({DEMO_WORKOUT,GRANTS,entitlementFor,CLIENT_NAMES,clientName});
