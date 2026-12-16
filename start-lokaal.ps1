@@ -1,0 +1,45 @@
+# Start de duurzame LOKALE FitMetZorge-app op http://127.0.0.1:18780
+# Opslag: echte lokale PostgreSQL 17 (Windows-service fmz-postgres17, 127.0.0.1:5433),
+# database fmz_staging_lokaal. Alleen synthetische accounts; lokale testlogin (geen Supabase Auth).
+# Het wachtwoord van de database wordt tijdens het starten gelezen uit
+# ..\..\_lokaal\postgres-lokaal.env en nergens opgeslagen of getoond.
+# Stoppen: Ctrl+C in dit venster (de backend stopt automatisch mee).
+$ErrorActionPreference = 'Stop'
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+$port = 18780
+$dir = Join-Path $PSScriptRoot '_offline\phase6e_server_v1'
+
+if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
+    Write-Host "Poort $port is al in gebruik. Draait de lokale app al? Stop die eerst." -ForegroundColor Red
+    exit 1
+}
+if ((Get-Service fmz-postgres17 -ErrorAction SilentlyContinue).Status -ne 'Running') {
+    Write-Host 'De PostgreSQL-service fmz-postgres17 draait niet.' -ForegroundColor Red
+    exit 1
+}
+
+$python = (& py -3.13 -c "import sys;print(sys.executable)").Trim()
+if (-not $python) { Write-Host 'Python 3.13 niet gevonden (py -3.13).' -ForegroundColor Red; exit 1 }
+
+Push-Location $dir
+try {
+    # Maakt de database aan als die ontbreekt, past ontbrekende migraties toe en
+    # zet synthetische accounts klaar. Bestaande gegevens blijven altijd staan.
+    & $python durable_local.py bootstrap
+    if ($LASTEXITCODE -ne 0) { throw 'Database voorbereiden mislukt.' }
+
+    Write-Host ''
+    Write-Host "  App:    http://127.0.0.1:$port/" -ForegroundColor Green
+    Write-Host '  Login:  member@example.invalid  /  fixture-only   (synthetisch testaccount)'
+    Write-Host '          member2@example.invalid /  fixture-only   (tweede account, gescheiden)'
+    Write-Host '  Opslag: lokale PostgreSQL, database fmz_staging_lokaal (blijft bewaard na herstart)'
+    Write-Host '  Stop:   Ctrl+C'
+    Write-Host ''
+
+    $env:FMZ_PYTHON = $python
+    $env:FMZ_PG_DATABASE = 'fmz_staging_lokaal'
+    & node durable_local_front.cjs "--port=$port"
+}
+finally {
+    Pop-Location
+}
