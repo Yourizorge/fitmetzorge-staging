@@ -46,19 +46,29 @@
      current=target;tab=destination;render();$('#tab-'+tab)?.focus();
     },trigger)}));
   }
-  // Youri AI slice 1 ("Weinig tijd vandaag"). The server decides access; a
+  // Youri AI day coaching (youri_ai_v1: little time, low recovery, other
+  // equipment, missed session, registration). The server decides access; a
   // locked/unknown entitlement renders only the locked explanation.
   if(view.role==='member'&&['today','training'].includes(tab)&&view.capabilities?.registration12!==true&&typeof FMZYouriAI==='object'){
    const host=mountHost('youri-ai-host'),summary=tab==='today'?$('#content .summary'):null;
    if(summary)summary.after(host);
+   const youri=async(operation,input)=>{
+    const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
+    if(response.status===409&&(await response.clone().json().catch(()=>({}))).code==='version_conflict')throw Error('version_conflict');
+    if(!response.ok||!same(view,epoch))throw Error('unavailable');return response.json();
+   };
    controllers.push(FMZYouriAI.create({document,host,language:()=>language,
-    read:()=>request(view,epoch,'youri_little_time_read'),
-    propose:input=>request(view,epoch,'youri_little_time_propose',input),
-    decide:async input=>{
-     const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation:'youri_little_time_decide',input})});
-     if(response.status===409&&(await response.clone().json().catch(()=>({}))).code==='version_conflict')throw Error('version_conflict');
-     if(!response.ok||!same(view,epoch))throw Error('unavailable');return response.json();
-    }}));
+    read:()=>request(view,epoch,'youri_day_read'),
+    propose:input=>request(view,epoch,'youri_day_propose',input),
+    decide:input=>youri('youri_day_decide',input),
+    register:input=>youri('youri_day_register',input),
+    // The registration wrote the workout workspace: re-read so its panel is current.
+    onRegistered:()=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});}}));
+  }
+  // Youri AI (OB-9): trainer sees short notes about one-day changes of PT clients.
+  if(view.role==='trainer'&&tab==='clients'&&typeof FMZYouriAI==='object'&&FMZYouriAI.createTrainerNotes){
+   controllers.push(FMZYouriAI.createTrainerNotes({document,host:mountHost('youri-trainer-host'),language:()=>language,
+    read:()=>request(view,epoch,'youri_trainer_notes'),seen:id=>request(view,epoch,'youri_trainer_note_seen',{id})}));
   }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();
