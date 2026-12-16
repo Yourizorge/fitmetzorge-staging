@@ -35,7 +35,8 @@
   noShort:['Je trainer heeft voor dit schema nog geen tijdsregels vastgelegd. Inkorten op minuten kan daarom alleen met de synthetische voorbeeldtraining.','Your trainer has not set timing rules for this plan yet. Shortening by minutes is therefore only possible with the synthetic example workout.','Dein Trainer hat für diesen Plan noch keine Zeitregeln festgelegt. Kürzen nach Minuten geht daher nur mit dem synthetischen Beispieltraining.'],
   make:['Maak voorstel','Make proposal','Vorschlag erstellen'],
   confirm:['Ja, dit doe ik vandaag','Yes, I will do this today','Ja, das mache ich heute'],
-  confirmMissed:['Ja, zo doen we het','Yes, let us do it this way','Ja, so machen wir es'],
+  confirmMissed:['Ja, zo doen we het','Yes, let\'s do it this way','Ja, so machen wir es'],
+  restartHint:['Met "Ja" bevestig je ook deze lichtere herstartweek. Je trainingsplan zelf verandert niet.','With "Yes" you also confirm this lighter restart week. Your training plan itself does not change.','Mit „Ja" bestätigst du auch diese leichtere Neustartwoche. Dein Trainingsplan selbst ändert sich nicht.'],
   decline:['Nee, bedankt','No, thanks','Nein, danke'],
   confirmed:['Bevestigd voor vandaag. Je trainingsplan zelf is niet gewijzigd.','Confirmed for today. Your training plan itself is unchanged.','Für heute bestätigt. Dein Trainingsplan selbst bleibt unverändert.'],
   confirmedMissed:['Bevestigd. Dit geldt alleen voor deze week; je trainingsplan zelf is niet gewijzigd.','Confirmed. This applies to this week only; your training plan itself is unchanged.','Bestätigt. Das gilt nur für diese Woche; dein Trainingsplan selbst bleibt unverändert.'],
@@ -48,6 +49,8 @@
   supersetHead:['Supersets','Supersets','Supersätze'],supersetLine:['{a} + {b}: om en om, daarna {pause} sec pauze','{a} + {b}: alternate, then {pause} s pause','{a} + {b}: abwechselnd, danach {pause} s Pause'],
   replacedBy:['vervangen door','replaced by','ersetzt durch'],
   sets:['sets','sets','Sätze'],reps:['herh.','reps','Wdh.'],rest:['rust','rest','Pause'],sec:['sec','s','s'],
+  // [singular, plural]; German minutes are always "Min." (same as the proposal texts).
+  setForms:[['set','sets'],['set','sets'],['Satz','Sätze']],min:['min','min','Min.'],
   choose:['Kies wat je wilt','Choose what you want','Wähle, was du willst'],
   options:{move_week:['Verplaatsen binnen deze week','Move within this week','Innerhalb dieser Woche verschieben'],motivate:['Niets verplaatsen, alleen een bericht','Move nothing, just a message','Nichts verschieben, nur eine Nachricht'],next_free:['Naar de eerstvolgende vrije dag','To the next free day','Auf den nächsten freien Tag']},
   day:['Dag','Day','Tag'],
@@ -61,7 +64,7 @@
   marker:['Aangepast door Youri AI','Adapted by Youri AI','Von Youri AI angepasst'],
   kinds:{short:['korte versie','short version','kurze Version'],light:['lichtere versie','lighter version','leichtere Version'],substitute:['vervangende oefeningen','substitute exercises','Ersatzübungen']},
   history:['Eerder aangepast door Youri AI','Earlier adapted by Youri AI','Früher von Youri AI angepasst'],
-  completedSets:['{n} van {t} sets gedaan','{n} of {t} sets done','{n} von {t} Sätzen erledigt'],
+  completedSets:[['{n} van {t} set gedaan','{n} van {t} sets gedaan'],['{n} of {t} set done','{n} of {t} sets done'],['{n} von {t} Satz erledigt','{n} von {t} Sätzen erledigt']],
   deterministic:['Gemaakt met vaste trainingsregels in de app; er is geen externe AI gebruikt.','Made with fixed training rules in the app; no external AI was used.','Mit festen Trainingsregeln der App erstellt; keine externe KI verwendet.'],
   listStatus:['Vervangingslijst en berichten: synthetisch, ter goedkeuring door Youri.','Substitution list and messages: synthetic, awaiting approval by Youri.','Ersatzliste und Nachrichten: synthetisch, wartet auf Freigabe durch Youri.'],
   synthetic:['Synthetisch voorbeeld (alleen preview)','Synthetic example (preview only)','Synthetisches Beispiel (nur Vorschau)'],
@@ -88,9 +91,12 @@
  const pick=(x,lang)=>Array.isArray(x)?x[L(lang)]:String(x);
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]));
  const MODES=['short','light','substitute','missed'];
+ const setsText=(n,lang)=>`${n} ${words.setForms[L(lang)][n===1?0:1]}`;
+ const completedText=(n,total,lang)=>fill(words.completedSets[L(lang)][total===1?0:1],{n,t:total});
+ const minutesText=(n,lang)=>`${n} ${t('min',lang)}`;
 
  function create({document,host,language,read,propose,decide,register=null,onRegistered=null}){
-  let alive=true,busy=false,data=null,mode='short';const lang=L(language()),code=['nl','en','de'][lang];
+  let alive=true,busy=false,data=null,mode='short',wanted=null;const lang=L(language()),code=['nl','en','de'][lang];
   const root=document.createElement('section');root.className='fmz-youri-ai';root.setAttribute('aria-labelledby','youri-ai-title');host.append(root);
   const el=(tag,text,cls,parent=root)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;};
   const head=el('div',null,'ya-head');
@@ -107,14 +113,14 @@
   const select=(parent,labelText,name,options,value)=>{const lab=el('label',null,null,parent);el('span',labelText,null,lab);const s=el('select',null,null,lab);s.name=name;
    for(const [v,text] of options){const o=el('option',text,null,s);o.value=String(v);}if(value!==undefined)s.value=String(value);return s;};
   const checkbox=(parent,labelText,name,value,checked)=>{const lab=el('label',null,'ya-chip',parent);const c=el('input',null,null,lab);c.type='checkbox';c.name=name;c.value=value;c.checked=checked;el('span',labelText,null,lab);return c;};
-  const sessionText=s=>`${pick(s.title,lang)}${s.planned_minutes?` · ±${s.planned_minutes} min`:''}`;
+  const sessionText=s=>`${pick(s.title,lang)}${s.planned_minutes?` · ±${minutesText(s.planned_minutes,lang)}`:''}`;
 
   function renderExercises(box,r){
    el('h3',t('kept',lang),null,box);const ul=el('ul',null,'ya-list',box);
    for(const x of r.exercises){const li=el('li',null,null,ul);li.dataset.exercise=x.id;
     el('strong',x.substitute?`${x.label} → ${x.substitute.label}`:x.label,null,li);
     const effort=x.rir!==null?` · RIR ${x.rir}`:x.rpe!==null?` · RPE ${x.rpe}`:'';
-    el('span',` — ${x.sets} ${t('sets',lang)} × ${x.reps} ${t('reps',lang)}${x.rest!==null&&x.rest!==undefined?`, ${t('rest',lang)} ${x.rest} ${t('sec',lang)}`:''}${x.load?` · ${x.load.value} ${x.load.unit}`:''}${effort}`,null,li);
+    el('span',` — ${setsText(x.sets,lang)} × ${x.reps} ${t('reps',lang)}${x.rest!==null&&x.rest!==undefined?`, ${t('rest',lang)} ${x.rest} ${t('sec',lang)}`:''}${x.load?` · ${x.load.value} ${x.load.unit}`:''}${effort}`,null,li);
     if(x.explanation)el('p',x.explanation,'ya-why',li);}
    if(r.supersets?.length){el('h3',t('supersetHead',lang),null,box);const us=el('ul',null,'ya-list ya-supersets',box);
     const name=id=>{const x=r.exercises.find(e=>e.id===id);return x.substitute?x.substitute.label:x.label;};
@@ -136,7 +142,8 @@
    if(p.choice){const c=radios.find(x=>x.value===p.choice.option);if(c)c.checked=true;}
    if(r.restart){el('h3',t('restartHead',lang),null,box);el('p',r.restart.explanation,'ya-why',box);
     const ul=el('ul',null,'ya-list',box);
-    for(const s of r.restart.sessions)for(const x of s.rows)if(x.sets!==x.sets_planned)el('li',`${s.title}: ${x.label} ${x.sets_planned} → ${x.sets} ${t('sets',lang)}`,null,ul);}
+    for(const s of r.restart.sessions)for(const x of s.rows)if(x.sets!==x.sets_planned)el('li',`${s.title}: ${x.label} ${x.sets_planned} → ${setsText(x.sets,lang)}`,null,ul);
+    if(p.status==='pending')el('p',t('restartHint',lang),'ya-note',box).dataset.youriRestartHint='';}
    settle(box);
    return ()=>{const c=choiceBox.querySelector('input[name=youri-choice]:checked');if(!c)return null;
     return {option:c.value,day:c.value==='move_week'?choiceBox.querySelector('select[name=youri-move-day]').value:c.value==='next_free'?r.options.next_free.day:null};};
@@ -182,7 +189,8 @@
      b.onclick=()=>guard(buttons,async()=>{const next=await decide({proposal:p.id,decision,requestId:crypto.randomUUID(),choice:decision==='confirm'&&choice?choice():null});
       if(alive)renderResult(next.proposal);});}
    }else if(p.status==='confirmed'){
-    el('p',t(p.kind==='missed'?'confirmedMissed':'confirmed',lang),'ya-outcome',box);
+    // Missed session: the server text names the chosen option and the restart week.
+    el('p',p.kind==='missed'?(p.confirmation||t('confirmedMissed',lang)):t('confirmed',lang),'ya-outcome',box);
     if(p.trainer_note)el('p',t('trainerNote',lang),'ya-note',box);
     renderRegister(box,p);
    }else if(['declined','stale','superseded'].includes(p.status))el('p',t(p.status,lang),'ya-outcome',box);
@@ -203,7 +211,7 @@
     const demo=sessions.find(x=>x.source==='synthetic_demo');
     if(mode==='short'&&demo&&sessions.every(x=>x.source==='synthetic_demo'||x.planned_minutes<=Math.min(...data.minute_options)))s.value=demo.key;
     if(mode==='short'){const mf=el('fieldset',null,'ya-minutes',form);el('legend',t('minutes',lang),null,mf);
-     data.minute_options.forEach((m,i)=>{const lab=el('label',null,'ya-chip',mf);const r=el('input',null,null,lab);r.type='radio';r.name='minutes';r.value=String(m);if(m===20||i===0&&!data.minute_options.includes(20))r.checked=true;el('span',m+' min',null,lab);});}
+     data.minute_options.forEach((m,i)=>{const lab=el('label',null,'ya-chip',mf);const r=el('input',null,null,lab);r.type='radio';r.name='minutes';r.value=String(m);if(m===20||i===0&&!data.minute_options.includes(20))r.checked=true;el('span',minutesText(m,lang),null,lab);});}
     if(mode==='light'){const sf=el('fieldset',null,'ya-scores',form);
      for(const k of ['sleep','energy','recovery'])select(sf,words.scores[k][lang],'score-'+k,[['',t('noScore',lang)],...Array.from({length:10},(_,i)=>[i+1,String(i+1)])],k==='recovery'&&data.checkin?.recovery?data.checkin.recovery.value:'');
      if(data.checkin?.recovery)el('p',fill(t('lastCheckin',lang),data.checkin.recovery),'ya-note',form);
@@ -232,7 +240,7 @@
    for(const r of data.registrations){const n=r.exercises.reduce((a,x)=>a+x.sets.filter(s=>s.completed).length,0),tt=r.exercises.reduce((a,x)=>a+x.sets.length,0);
     const li=el('li',null,null,ul);li.dataset.youriRegistration=r.id;
     el('strong',`${r.date} · ${r.session.title}`,null,li);
-    el('span',` — ${t('marker',lang)} (${words.kinds[r.kind][lang]}); ${fill(t('completedSets',lang),{n,t:tt})}`,null,li);}
+    el('span',` — ${t('marker',lang)} (${words.kinds[r.kind][lang]}); ${completedText(n,tt,lang)}`,null,li);}
   }
   function renderAll(){
    body.replaceChildren();
@@ -249,9 +257,18 @@
   read().then(d=>{
    if(!alive)return;data=d;
    if(d.gate.status!=='available'){body.replaceChildren();const p=el('p',lockedText(d.gate.reason,lang),'ya-locked',body);p.dataset.youriGate=d.gate.reason;root.dataset.youriGate=d.gate.status;return;}
-   root.dataset.youriGate='available';if(d.proposal&&MODES.includes(d.proposal.kind))mode=d.proposal.kind;renderAll();
+   root.dataset.youriGate='available';if(d.proposal&&MODES.includes(d.proposal.kind))mode=d.proposal.kind;if(wanted)mode=wanted;renderAll();
   }).catch(()=>{if(alive){body.textContent=t('failed',lang);root.dataset.youriGate='error';}});
-  return {destroy(){alive=false;host.replaceChildren();}};
+  // Opens one mode from outside (Vandaag offer "Laat zien" -> 'short'), exactly
+  // like pressing its button; asked before the card loaded, it applies on load.
+  function showMode(m){
+   if(!alive||!MODES.includes(m))return false;
+   if(!data){wanted=m;return true;}
+   if(data.gate.status!=='available'||busy)return false;
+   if(m!==mode){mode=m;status.textContent='';renderAll();}
+   return true;
+  }
+  return {destroy(){alive=false;host.replaceChildren();},showMode};
  }
 
  // Trainer side (OB-9): short notes about one-day changes a PT client confirmed.
@@ -269,5 +286,5 @@
   read().then(d=>{if(alive)paint(d);}).catch(()=>{if(alive)list.textContent=t('failed',lang);});
   return {destroy(){alive=false;host.replaceChildren();}};
  }
- return {create,createTrainerNotes,words,lockedText,MODES};
+ return {create,createTrainerNotes,words,lockedText,MODES,setsText,completedText,minutesText};
 });

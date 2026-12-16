@@ -38,7 +38,12 @@ const WORDS={
  light_no_scores:['Vul minstens één score in (1–10) voor slaap, energie of herstel.','Enter at least one score (1–10) for sleep, energy or recovery.','Gib mindestens einen Wert (1–10) für Schlaf, Energie oder Erholung ein.'],
  safety:['Je meldt pijn of een klacht. Youri AI geeft je daarom geen trainingsadvies. Neem contact op met je trainer of arts. Train niet door bij ernstige klachten en zoek hulp; bel 112 bij nood.','You report pain or a complaint. Youri AI therefore gives you no training advice. Contact your trainer or doctor. Do not keep training with serious complaints and seek help; call 112 in an emergency.','Du meldest Schmerzen oder eine Beschwerde. Youri AI gibt dir deshalb keinen Trainingsrat. Wende dich an deinen Trainer oder Arzt. Trainiere bei ernsthaften Beschwerden nicht weiter und hol dir Hilfe; im Notfall 112.'],
  metric:{sleep:['slaap','sleep','Schlaf'],energy:['energie','energy','Energie'],recovery:['herstel','recovery','Erholung']},
- sub_summary:['Voorstel van Youri AI: {title} met de spullen die je hebt. {n} oefening(en) vervangen uit de vaste vervangingslijst, {d} valt/vallen af. Nooit zwaarder of technischer dan je plan. Er verandert pas iets als jij bevestigt.','Youri AI proposal: {title} with the equipment you have. {n} exercise(s) replaced from the fixed substitution list, {d} skipped. Never heavier or more technical than your plan. Nothing changes until you confirm.','Vorschlag von Youri AI: {title} mit deiner verfügbaren Ausrüstung. {n} Übung(en) aus der festen Ersatzliste ersetzt, {d} entfällt/entfallen. Nie schwerer oder technischer als dein Plan. Erst nach deiner Bestätigung ändert sich etwas.'],
+ // {changes}: the replaced and/or skipped part below, with proper singular/plural.
+ sub_summary:['Voorstel van Youri AI: {title} met de spullen die je hebt. {changes}. Nooit zwaarder of technischer dan je plan. Er verandert pas iets als jij bevestigt.','Youri AI proposal: {title} with the equipment you have. {changes}. Never heavier or more technical than your plan. Nothing changes until you confirm.','Vorschlag von Youri AI: {title} mit deiner verfügbaren Ausrüstung. {changes}. Nie schwerer oder technischer als dein Plan. Erst nach deiner Bestätigung ändert sich etwas.'],
+ sub_replaced:['{exercises} vervangen uit de vaste vervangingslijst','{exercises} replaced from the fixed substitution list','{exercises} aus der festen Ersatzliste ersetzt'],
+ sub_dropped:[['{exercises} valt af','{exercises} vallen af'],['{exercises} skipped','{exercises} skipped'],['{exercises} entfällt','{exercises} entfallen']],
+ exercise:[['oefening','oefeningen'],['exercise','exercises'],['Übung','Übungen']],
+ set:[['set','sets'],['set','sets'],['Satz','Sätze']],
  sub_fits:['Je hebt alles voor {title}. Er is niets te vervangen.','You have everything for {title}. Nothing needs replacing.','Du hast alles für {title}. Es muss nichts ersetzt werden.'],
  sub_none:['Voor geen enkele oefening is met deze spullen een goedgekeurde vervanger. Youri AI verzint zelf geen oefeningen.','No approved substitute is possible with this equipment. Youri AI does not invent exercises.','Mit dieser Ausrüstung ist kein freigegebener Ersatz möglich. Youri AI erfindet keine Übungen.'],
  unchanged:['Ongewijzigd.','Unchanged.','Unverändert.'],
@@ -51,8 +56,18 @@ const WORDS={
  next_week:[' (volgende week)',' (next week)',' (nächste Woche)'],
  today:['vandaag','today','heute'],
  route_a_missed:['Je wordt begeleid door een trainer. Verplaatsen van je schema gaat via je trainer; Youri AI stuurt je wel een motiverend bericht.','You are coached by a trainer. Moving your schedule goes through your trainer; Youri AI does send you a motivating message.','Du wirst von einem Trainer betreut. Verschieben deines Plans läuft über deinen Trainer; Youri AI schickt dir aber eine motivierende Nachricht.'],
- restart:['Herstart na {weeks}+ weken zonder training: voorstel om de eerste week ongeveer 20% minder volume te doen ({from} → {to} sets per week, -{percent}%). Gewicht en herhalingen worden nooit zwaarder; je bouwt rustig weer op.','Restart after {weeks}+ weeks without training: proposal to do about 20% less volume in the first week ({from} → {to} sets per week, -{percent}%). Load and reps never get harder; you build back up calmly.','Neustart nach {weeks}+ Wochen ohne Training: Vorschlag, in der ersten Woche etwa 20% weniger Volumen zu machen ({from} → {to} Sätze pro Woche, -{percent}%). Gewicht und Wiederholungen werden nie schwerer; du baust ruhig wieder auf.']
+ // The percentage is the real reduction of THIS plan (whole sets, so not exactly 20%).
+ restart:['Herstart na {weeks}+ weken zonder training: voorstel om de eerste week {percent}% minder volume te doen ({from} → {sets} per week). Gewicht en herhalingen worden nooit zwaarder; je bouwt rustig weer op.','Restart after {weeks}+ weeks without training: proposal to do {percent}% less volume in the first week ({from} → {sets} per week). Load and reps never get harder; you build back up calmly.','Neustart nach {weeks}+ Wochen ohne Training: Vorschlag, in der ersten Woche {percent}% weniger Volumen zu machen ({from} → {sets} pro Woche). Gewicht und Wiederholungen werden nie schwerer; du baust ruhig wieder auf.'],
+ // Confirmation of a missed-session proposal: what exactly was confirmed (OB-7).
+ confirmed:{
+  move_week:['Bevestigd: {title} is verplaatst naar {day}. Dit geldt alleen voor deze week.','Confirmed: {title} is moved to {day}. This applies to this week only.','Bestätigt: {title} ist auf {day} verschoben. Das gilt nur für diese Woche.'],
+  next_free:['Bevestigd: {title} is verplaatst naar {day}.','Confirmed: {title} is moved to {day}.','Bestätigt: {title} ist auf {day} verschoben.'],
+  motivate:['Bevestigd: er wordt niets verplaatst; je schema blijft zoals het is en je krijgt alleen een bericht van Youri.','Confirmed: nothing is moved; your schedule stays as it is and you only get a message from Youri.','Bestätigt: Es wird nichts verschoben; dein Plan bleibt, wie er ist, und du bekommst nur eine Nachricht von Youri.'],
+  restart:[' Ook bevestigd: de lichtere herstartweek ({from} → {sets} per week, -{percent}%). Doe deze week dat lagere aantal sets; gewicht en herhalingen blijven gelijk.',' Also confirmed: the lighter restart week ({from} → {sets} per week, -{percent}%). Do that lower number of sets this week; load and reps stay the same.',' Ebenfalls bestätigt: die leichtere Neustartwoche ({from} → {sets} pro Woche, -{percent}%). Mach diese Woche die geringere Satzzahl; Gewicht und Wiederholungen bleiben gleich.'],
+  tail:[' Je trainingsplan zelf is niet gewijzigd.',' Your training plan itself is unchanged.',' Dein Trainingsplan selbst bleibt unverändert.']
+ }
 };
+const plural=(n,forms,l)=>L.plural(n,forms[l]);
 // Fixed motivation text bank (OB-7 choice b). Ter goedkeuring door Youri.
 const MOTIVATION=[
  ['Gemist is gemist. Geen inhaalrace, geen schuldgevoel. De volgende training telt, en die pak je gewoon goed op. Ik reken op je.','Missed is missed. No catch-up race, no guilt. The next workout counts, and you will do it well. I am counting on you.','Verpasst ist verpasst. Kein Aufholrennen, kein schlechtes Gewissen. Das nächste Training zählt, und das machst du einfach gut. Ich zähle auf dich.'],
@@ -146,7 +161,12 @@ function substitute(workout,{equipment},language='nl'){
  let out;
  if(!exercises.length)out={...r,status:'no_exercise',input_hash:hash,exercises:[],dropped,summary:WORDS.sub_none[l]};
  else if(!replaced&&!dropped.length)out={...r,status:'fits',input_hash:hash,exercises,dropped,summary:fill(WORDS.sub_fits[l],{title:r.title})};
- else out={...r,status:'proposal',input_hash:hash,exercises,dropped,summary:fill(WORDS.sub_summary[l],{title:r.title,n:replaced,d:dropped.length})};
+ else{
+  const changes=[];
+  if(replaced)changes.push(fill(WORDS.sub_replaced[l],{exercises:plural(replaced,WORDS.exercise,l)}));
+  if(dropped.length)changes.push(fill(WORDS.sub_dropped[l][dropped.length===1?0:1],{exercises:plural(dropped.length,WORDS.exercise,l)}));
+  out={...r,status:'proposal',input_hash:hash,exercises,dropped,summary:fill(WORDS.sub_summary[l],{title:r.title,changes:changes.join(', ')})};
+ }
  checkSubstitute(workout,out);return freeze(out);
 }
 function checkSubstitute(workout,result){
@@ -176,7 +196,18 @@ function restart(workouts,language='nl'){
  }
  const percent=total?Math.round((total-volume)/total*100):0;
  return freeze({kind:'restart',weeks:RESTART_WEEKS,factor:RESTART_FACTOR,volume_planned:total,volume,percent,sessions,
-  explanation:fill(WORDS.restart[l],{weeks:RESTART_WEEKS,from:total,to:volume,percent})});
+  explanation:fill(WORDS.restart[l],{weeks:RESTART_WEEKS,from:total,sets:plural(volume,WORDS.set,l),percent})});
+}
+
+// OB-7: the text shown after "Ja" on a missed-session proposal. It names the
+// chosen option and says whether the lighter restart week is part of it.
+function missedConfirmation(result,choice,language='nl'){
+ const l=lang(language),c=WORDS.confirmed;
+ if(!choice||!Object.hasOwn(c,choice.option)||choice.option==='restart'||choice.option==='tail')fail('choice');
+ const day=choice.day?DAY_NAMES[choice.day][l]+(choice.next_week?WORDS.next_week[l]:''):'';
+ const r=result.restart;
+ return fill(c[choice.option][l],{title:result.title,day})+
+  (r?fill(c.restart[l],{from:r.volume_planned,sets:plural(r.volume,WORDS.set,l),percent:r.percent}):'')+c.tail[l];
 }
 
 const heavy=w=>w.exercises.some(e=>(e.role??'main')==='main'&&(e.type??'compound')==='compound');
@@ -220,5 +251,5 @@ function missed({session,week,today,done=[],moved=[],weeksWithout,route='B'},lan
  return freeze({...head,status:'proposal',options,summary:fill(WORDS.missed_summary[l],{title:head.title,day:DAY_NAMES[s.day][l]})});
 }
 
-module.exports=Object.freeze({lighter,checkLighter,substitute,checkSubstitute,restart,missed,localDay,validateDayWorkout,heavy,
+module.exports=Object.freeze({lighter,checkLighter,substitute,checkSubstitute,restart,missed,missedConfirmation,localDay,validateDayWorkout,heavy,
  DAYS,DAY_NAMES,LOW_SCORE,RESTART_WEEKS,RESTART_FACTOR,ZONE,WORDS,MOTIVATION,MOTIVATION_STATUS});

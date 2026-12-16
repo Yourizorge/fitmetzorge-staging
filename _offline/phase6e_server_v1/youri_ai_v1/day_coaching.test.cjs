@@ -39,7 +39,7 @@ test('OB-5 supersets keep the ladder order and save volume; explained in the pro
  for(const m of [15,20,30]){const a=short(m),b=L.shorten(DEMO,{minutes:m,equipment:null},'nl');assert.ok(volume(a)>=volume(b),String(m));}
  const r=short(20);
  assert.deepEqual(r.supersets.map(s=>[s.first,s.second]),[['row','squat'],['press','bridge']]);
- assert.match(r.summary,/Met 2 superset\(s\)/);
+ assert.match(r.summary,/Met 2 supersets:/);
  assert.match(r.exercises.find(x=>x.id==='row').explanation,/Superset met Goblet squat: doe om en om een set Dumbbell roeien en een set Goblet squat, daarna \d+ sec pauze/);
  assert.match(r.exercises.find(x=>x.id==='row').explanation,/minstens \d+ sec rust, en er komt niets zwaarders bij/);
  // Default (option absent) stays slice 1: no supersets.
@@ -154,7 +154,7 @@ test('OB-7 restart after 2+ weeks: about 20% less volume, never heavier',()=>{
  const r=D.restart([DEMO],'nl');
  assert.equal(r.volume_planned,22);assert.equal(r.volume,18);assert.ok(r.percent>=15&&r.percent<=25);
  for(const x of r.sessions[0].rows){const p=planned(x.id);assert.ok(x.sets<=p.sets&&x.sets>=1);assert.equal(x.reps,p.reps);assert.deepEqual(x.load,p.load);}
- assert.match(r.explanation,/ongeveer 20% minder volume/);
+ assert.match(r.explanation,/18% minder volume/);
 });
 
 // ---------- sidecar flow in the in-memory preview ----------
@@ -331,6 +331,174 @@ test('real loopback preview server: day card assets, propose/confirm/register ov
   const m=await login('member@example.invalid');
   assert.equal((await call(m,'youri_day_propose',{kind:'short',session:'demo',language:'nl',minutes:15,equipment:null,supersets:true,substitutions:true})).status,409);
  }finally{server.closeAllConnections();server.close();}
+});
+
+// ---------- E2E copy findings (16 Dec 2026) ----------
+test('copy: a substitute only says "stays the same" when sets and rest really stay the same',()=>{
+ const same={nl:/Sets, herhalingen, rust en inspanning blijven gelijk/,en:/Sets, reps, rest and effort stay the same/,de:/Sätze, Wiederholungen, Pause und Anstrengung bleiben gleich/};
+ let changedSeen=0,sameSeen=0;
+ for(const lang of ['nl','en','de'])for(const minutes of [10,15,20,30,45])for(const equipment of [['mat','band'],['mat'],[]]){
+  const r=L.shorten(DEMO,{minutes,equipment,supersets:true,substitutions:true},lang);
+  for(const x of r.exercises.filter(x=>x.substitute)){
+   const changed=x.sets!==x.sets_planned||x.rest!==x.rest_planned;
+   if(changed){changedSeen++;assert.doesNotMatch(x.explanation,same[lang],x.explanation);}
+   else{sameSeen++;assert.match(x.explanation,same[lang],x.explanation);}
+  }
+ }
+ assert.ok(changedSeen>0&&sameSeen>0,'both situations covered');
+ // Without a time budget the dose never changes, so it may say so.
+ for(const lang of ['nl','en','de'])for(const x of D.substitute(DEMO,{equipment:['band']},lang).exercises.filter(x=>x.substitute))assert.match(x.explanation,same[lang]);
+});
+
+test('copy: English and German equipment reasons are grammatical',()=>{
+ const en=L.shorten(DEMO,{minutes:30,equipment:['mat','band'],supersets:true,substitutions:true},'en');
+ for(const x of en.exercises.filter(x=>x.substitute)){assert.doesNotMatch(x.explanation,/dumbbells is not/);assert.match(x.explanation,/because you have no dumbbells at hand/);}
+ const de=L.shorten(DEMO,{minutes:30,equipment:['mat','band'],supersets:true,substitutions:true},'de');
+ for(const x of de.exercises.filter(x=>x.substitute))assert.doesNotMatch(x.explanation,/Kurzhanteln fehlt/);
+ const U=require('./ui.js');assert.equal(U.words.confirmMissed[1],'Yes, let\'s do it this way');
+});
+
+test('copy: singular and plural instead of "(s)", "(en)" and "valt/vallen"',()=>{
+ const one=L.shorten(DEMO,{minutes:10,equipment:['mat','band'],supersets:true,substitutions:true},'nl');
+ assert.equal(one.supersets.length,1);
+ const texts=l=>[L.shorten(DEMO,{minutes:10,equipment:['mat','band'],supersets:true,substitutions:true},l).summary,L.shorten(DEMO,{minutes:20,equipment:null,supersets:true,substitutions:true},l).summary,
+  D.substitute(DEMO,{equipment:['mat']},l).summary,D.substitute(DEMO,{equipment:['band','mat']},l).summary,D.substitute(DEMO,{equipment:['dumbbell']},l).summary];
+ for(const l of ['nl','en','de'])for(const s of texts(l))assert.doesNotMatch(s,/\(s\)|\(en\)|valt\/vallen|entfällt\/entfallen|Supersatz\/Supersätzen|Übung\(en\)/,s);
+ assert.match(texts('nl')[0],/Met 1 superset:/);assert.match(texts('nl')[1],/Met 2 supersets:/);
+ assert.match(texts('en')[0],/With 1 superset:/);assert.match(texts('de')[0],/Mit 1 Supersatz:/);assert.match(texts('de')[1],/Mit 2 Supersätzen:/);
+ assert.match(texts('nl')[2],/4 oefeningen vervangen .*1 oefening valt af/);
+ assert.match(texts('en')[2],/4 exercises replaced .*1 exercise skipped/);
+ assert.match(texts('de')[2],/4 Übungen .*ersetzt.*1 Übung entfällt/);
+ const U=require('./ui.js');
+ assert.equal(U.setsText(1,0),'1 set');assert.equal(U.setsText(3,0),'3 sets');assert.equal(U.setsText(1,1),'1 set');assert.equal(U.setsText(1,2),'1 Satz');assert.equal(U.setsText(2,2),'2 Sätze');
+ assert.equal(U.completedText(1,1,0),'1 van 1 set gedaan');assert.equal(U.completedText(2,3,2),'2 von 3 Sätzen erledigt');assert.equal(U.completedText(1,1,2),'1 von 1 Satz erledigt');
+});
+
+test('copy: German minutes are written "Min." everywhere',()=>{
+ const U=require('./ui.js');
+ assert.equal(U.minutesText(43,2),'43 Min.');assert.equal(U.minutesText(43,0),'43 min');
+ const r=L.shorten(DEMO,{minutes:20,equipment:null,supersets:true,substitutions:true},'de');
+ assert.match(r.summary,/geplant: \d+ Min\.\)/);assert.match(r.warmup,/\d+ Min\.,/);
+ assert.match(L.shorten(DEMO,{minutes:60,equipment:null},'de').summary,/etwa \d+ Min\.\)/);
+});
+
+test('copy: restart wording matches the actual numbers',()=>{
+ for(const l of ['nl','en','de']){const r=D.restart([DEMO],l);
+  assert.doesNotMatch(r.explanation,/20%/);assert.match(r.explanation,new RegExp(`${r.percent}%`));
+  assert.match(r.explanation,new RegExp(`${r.volume_planned} → ${r.volume}`));}
+ const one=D.restart([{id:'w',exercises:[{id:'a',equipment:null,sets:2,reps:5,load:null,rir:null,rpe:null}]}],'nl');
+ assert.match(one.explanation,/2 → 1 set per week/);
+});
+
+test('OB-7 confirmation says what was confirmed, including the lighter restart',()=>{
+ const m=M.createModel('cohesion');
+ const p=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:1',language:'nl',weeks_without_training:2}).proposal;
+ assert.ok(p.result.restart);assert.equal(p.restart_included,true);
+ const d=p.result.options.move_week.days[0];
+ const c=confirm(m,'member2',p,{option:'move_week',day:d}).proposal;
+ assert.equal(c.restart_included,true);
+ assert.match(c.confirmation,new RegExp(`verplaatst naar ${D.DAY_NAMES[d][0]}`));
+ assert.match(c.confirmation,new RegExp(`lichtere herstartweek.*${c.result.restart.volume_planned} → ${c.result.restart.volume} sets.*-${c.result.restart.percent}%`));
+ assert.match(c.confirmation,/trainingsplan zelf is niet gewijzigd/);
+ // Without restart: says so by not mentioning it; motivation choice in English.
+ const q=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:0',language:'en',weeks_without_training:0}).proposal;
+ assert.equal(q.restart_included,false);
+ const cq=confirm(m,'member2',q,{option:'motivate',day:null}).proposal;
+ assert.match(cq.confirmation,/nothing is moved/i);assert.doesNotMatch(cq.confirmation,/restart/i);
+ for(const l of ['nl','en','de']){
+  const t=D.missedConfirmation({title:'X',restart:{volume_planned:6,volume:5,percent:17}},{option:'next_free',day:'mon',next_week:true},l);
+  assert.match(t,/6 → 5/);assert.match(t,/17%/);assert.match(t,[/volgende week/,/next week/,/nächste Woche/][['nl','en','de'].indexOf(l)]);
+ }
+});
+
+// Minimal DOM for the browser card (ui.js uses only these parts).
+const camel=s=>s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+class FakeNode{
+ constructor(tag,doc){Object.assign(this,{tagName:tag.toUpperCase(),ownerDocument:doc,children:[],parentNode:null,attrs:{},dataset:{},_text:'',className:'',id:'',type:'',name:'',checked:false,disabled:false});}
+ get isConnected(){let n=this;while(n.parentNode)n=n.parentNode;return n._root===true;}
+ append(...ns){for(const n of ns){if(typeof n==='string'){this._text+=n;continue;}n.remove();n.parentNode=this;this.children.push(n);}}
+ prepend(n){n.remove();n.parentNode=this;this.children.unshift(n);}
+ after(n){const p=this.parentNode;n.remove();n.parentNode=p;p.children.splice(p.children.indexOf(this)+1,0,n);}
+ remove(){if(this.parentNode){const c=this.parentNode.children;c.splice(c.indexOf(this),1);this.parentNode=null;}}
+ replaceChildren(...ns){for(const c of [...this.children])c.remove();this._text='';this.append(...ns);}
+ set textContent(t){this.replaceChildren();this._text=String(t);}get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}
+ setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k]??null;}
+ get options(){return this.children.filter(c=>c.tagName==='OPTION');}
+ get value(){if(this.tagName==='SELECT'){const o=this.options;return this._value!==undefined&&o.some(x=>x.value===this._value)?this._value:(o[0]?.value??'');}return this._value??'';}
+ set value(v){this._value=String(v);}
+ get selected(){return this.parentNode?.tagName==='SELECT'&&this.parentNode.value===this.value;}
+ querySelectorAll(sel){return walkDom(this).slice(1).filter(n=>domMatches(n,sel));}
+ querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+ scrollIntoView(){}focus(){this.ownerDocument.activeElement=this;}
+}
+const walkDom=n=>[n,...n.children.flatMap(walkDom)];
+const domAttr=(n,k)=>k.startsWith('data-')?n.dataset[camel(k.slice(5))]:k in n.attrs?n.attrs[k]:(n[k]===''||n[k]===undefined?undefined:n[k]);
+function domMatches(n,sel){
+ const m=sel.match(/^([a-z0-9]+)?((?:\.[\w-]+|#[\w-]+|\[[^\]]+\]|:checked)*)$/i);if(!m)throw Error('selector '+sel);
+ if(m[1]&&n.tagName!==m[1].toUpperCase())return false;
+ for(const p of m[2].match(/\.[\w-]+|#[\w-]+|\[[^\]]+\]|:checked/g)||[]){
+  if(p[0]==='.'){if(!n.className.split(/\s+/).includes(p.slice(1)))return false;}
+  else if(p[0]==='#'){if(n.id!==p.slice(1))return false;}
+  else if(p===':checked'){if(!n.checked)return false;}
+  else{const [,k,v]=p.match(/^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/);const val=domAttr(n,k);if(val===undefined||val===null)return false;if(v!==undefined&&String(val)!==v)return false;}
+ }
+ return true;
+}
+const fakeDocument=()=>{const doc={activeElement:null,createElement:t=>new FakeNode(t,doc)};const host=doc.createElement('section');host._root=true;return {doc,host};};
+const tick=()=>new Promise(r=>setImmediate(r));
+function card(m,name,language=0){
+ const {doc,host}=fakeDocument(),U=require('./ui.js');
+ const api=U.create({document:doc,host,language:()=>language,read:async()=>day(m,name,'youri_day_read',{}),propose:async x=>day(m,name,'youri_day_propose',x),
+  decide:async x=>day(m,name,'youri_day_decide',x),register:async x=>day(m,name,'youri_day_register',x)});
+ const mode=()=>host.querySelector('form.ya-form')?.dataset.mode;
+ const pressed=()=>host.querySelectorAll('button').filter(b=>b.dataset.youriMode&&b.attrs['aria-pressed']==='true').map(b=>b.dataset.youriMode);
+ return {doc,host,api,mode,pressed,button:k=>host.querySelectorAll('button').find(b=>b.dataset.youriMode===k)};
+}
+
+test('Vandaag "Laat zien": showMode switches the day card to "Weinig tijd" and renders it',async()=>{
+ const m=M.createModel('cohesion'),c=card(m,'member2');
+ await tick();assert.equal(c.mode(),'short');
+ c.button('substitute').onclick();assert.equal(c.mode(),'substitute');assert.deepEqual(c.pressed(),['substitute']);
+ assert.equal(typeof c.api.showMode,'function');
+ assert.equal(c.api.showMode('short'),true);
+ assert.equal(c.mode(),'short');assert.deepEqual(c.pressed(),['short']);
+ assert.ok(c.host.querySelector('input[name=minutes]'),'the minutes choice of "Weinig tijd" is rendered');
+ assert.equal(c.api.showMode('heavier'),false,'unknown modes are ignored');
+ // Asked before the server answered: applied once the card is loaded.
+ const early=card(m,'member2');early.api.showMode('light');await tick();assert.equal(early.mode(),'light');
+});
+
+test('product_extensions_ui: the Vandaag offer "Laat zien" opens the day card in "Weinig tijd"',()=>{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const code=fs.readFileSync(path.join(__dirname,'..','product_extensions_ui.js'),'utf8');
+ const calls=[];let navigate=null;
+ const node=()=>({hidden:false,children:[],append(){},prepend(){},after(){},addEventListener(){},scrollIntoView(){calls.push('scroll');},focus(){calls.push('focus');}});
+ const view={actor:'a',workspace:'w',role:'member',version:1,state:{consent:false,route:'B'},capabilities:{registration12:false,journey12:false}};
+ const ctl=()=>({destroy(){}});
+ const c={current:view,views:[view],tab:'today',language:0,uiSessionEpoch:()=>0,csrf:'x',crypto:require('node:crypto').webcrypto,
+  document:{createElement:()=>node()},$:sel=>{calls.push('$'+sel);return node();},render(){},lockQueueSession(){},submitRequest:async()=>'confirmed',
+  fetch:async()=>({ok:true,json:async()=>({})}),
+  FMZRewardFeedback:{create:()=>({setContext(){},clear(){},dismiss(){}})},FMZDraftQueue:{fingerprint:async()=>'f'},
+  FMZWorkoutHandoff:{create:ctl},FMZRewardCabinetUI:{create:ctl},FMZAccountCenter:{tabs:()=>['today','training','recovery']},
+  FMZYouriAI:{create:()=>({destroy(){},showMode:m=>{calls.push('showMode:'+m);return true;}})},
+  FMZYouriNotify:{create:o=>{navigate=o.navigate;return ctl();}}};
+ vm.createContext(c);vm.runInContext(code,c);
+ assert.equal(typeof navigate,'function');
+ calls.length=0;navigate('little_time');
+ assert.equal(calls[0],'showMode:short','first switch the card to "Weinig tijd"');
+ assert.ok(calls.includes('scroll')&&calls.includes('focus'));
+});
+
+test('missed-session confirmation in the card shows what was confirmed',async()=>{
+ const m=M.createModel('cohesion'),c=card(m,'member2');
+ await tick();c.button('missed').onclick();
+ const form=c.host.querySelector('form.ya-form');
+ form.querySelector('select[name=session]').value='plan:1';form.querySelector('select[name=weeks]').value='2';
+ await form.onsubmit({preventDefault(){}});await tick();
+ assert.match(c.host.textContent,/Met "Ja" bevestig je ook deze lichtere herstartweek/);
+ c.host.querySelector('button[data-youri-decision=confirm]').onclick();await tick();await tick();
+ const out=c.host.querySelector('.ya-outcome').textContent;
+ assert.match(out,/verplaatst naar/);assert.match(out,/lichtere herstartweek/);
 });
 
 test('UI copy for the day modes exists in three languages',()=>{

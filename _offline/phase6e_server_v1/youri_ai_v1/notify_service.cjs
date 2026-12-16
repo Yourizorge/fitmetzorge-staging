@@ -16,7 +16,10 @@ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).
 const b64url=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{16,200}$/.test(x);
 const AVATAR='/youri-ai-avatar.webp';
 
-function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()=>Date.now(),push={mode:'local_simulation',vapidPublicKey:null}}){
+// The member's app day: the same server/domain clock (view.state.clock) that
+// /api/today and Youri day coaching use. The schedule itself uses `clock`.
+const appDay=(v,zone)=>Number.isSafeInteger(v?.state?.clock)?N.local(v.state.clock,zone).date:null;
+function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()=>Date.now(),memberDay=appDay,push={mode:'local_simulation',vapidPublicKey:null}}){
  if(typeof entitlementFor!=='function')fail('entitlement_source');
  function context(account,body){
   if(!model.accounts.includes(account))fail('login_required');
@@ -25,8 +28,8 @@ function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()
   if(!v||v.version!==body.version)fail('version_conflict');
   if(v.role!=='member'||v.capabilities?.registration12===true)fail('fixture_scope');
   const e=entitlementFor(account,v);
-  // Entitlement fixtures are bound to the domain clock (same as slice 1); the
-  // notification schedule uses the server wall clock.
+  // Entitlement fixtures and the member's day facts are bound to the domain clock
+  // (same as slice 1 and day coaching); the notification schedule uses the server wall clock.
   const g=N.gate({view:v,envelope:e?.envelope??null,expected:e?.expected??null,now:Number.isSafeInteger(v.state?.clock)?v.state.clock:NaN});
   const zone=typeof v.reminders?.preferences?.zone==='string'?v.reminders.preferences.zone:null;
   const language=LANG.includes(v.state?.preferences?.language)?v.state.preferences.language:'nl';
@@ -34,7 +37,7 @@ function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()
   const now=clock();if(!Number.isSafeInteger(now))fail('clock_invalid');
   const workouts=views.filter(x=>x.capabilities?.journey12===true);
   return {account,v,actor:v.actor,scope:{actor:v.actor},gate:g,zone,language,now,
-   facts:zone&&g.status==='available'?N.facts({view:v,workouts,badges,zone,now}):null};
+   facts:zone&&g.status==='available'?N.facts({view:v,workouts,badges,zone,now,day:memberDay(v,zone,now)}):null};
  }
  const settingsOf=state=>state.settings?N.validateSettings(state.settings):N.defaults();
  const pushReady=state=>state.subscriptions.length>0;
@@ -125,7 +128,7 @@ function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()
   const tip=g.status==='locked'&&['entitlement_unknown','entitlement_not_ai'].includes(g.reason)?N.freeTip({now:ctx.now,zone:ctx.zone,dismissals:state.dismissals,language:ctx.language}):null;
   return {synthetic_only:true,avatar:AVATAR,gate:{status:g.status,reason:g.reason},language:ctx.language,zone:ctx.zone,
    settings:available?settings:N.defaults(),categories:[...N.CATEGORIES],cap:N.DAILY_CAP,quiet:{...N.QUIET},
-   today:{date:ctx.facts?.date??null,items:today},messages,
+   today:{date:ctx.facts?.date??null,day:ctx.facts?.day??null,weekday:ctx.facts?.weekday??null,items:today},messages,
    offer:N.helpOffer({now:ctx.now,zone:ctx.zone,gate:g,facts:ctx.facts,dismissals:state.dismissals,language:ctx.language,route:ctx.v.state.route}),
    tip:tip&&tip.visible?tip:tip?{visible:false,reason:tip.reason,until:tip.until??null}:null,
    push:{mode:push.mode,vapid_public_key:available?push.vapidPublicKey:null,external_sending:false,
@@ -182,4 +185,4 @@ function pushConfig(env=process.env){
  const jwk=publicKey.export({format:'jwk'}),raw=Buffer.concat([Buffer.from([4]),Buffer.from(jwk.x,'base64url'),Buffer.from(jwk.y,'base64url')]);
  return Object.freeze({mode:'local_test_vapid_no_sender',vapidPublicKey:raw.toString('base64url')});
 }
-module.exports=Object.freeze({create,forModel,pushConfig,OPS});
+module.exports=Object.freeze({create,forModel,pushConfig,appDay,OPS});

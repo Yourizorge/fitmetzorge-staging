@@ -38,7 +38,9 @@
   kind:{local_simulated:['lokaal gesimuleerd apparaat','locally simulated device','lokal simuliertes Gerät'],web_push:['web push (test)','web push (test)','Web Push (Test)']},
   remove:['Afmelden','Unregister','Abmelden'],
   test:['Lokale testmelding tonen','Show local test notification','Lokale Testmitteilung anzeigen'],
-  shown:['{n} melding(en) lokaal aan de service worker gegeven; niets extern verstuurd.','{n} notification(s) handed to the local service worker; nothing sent externally.','{n} Mitteilung(en) lokal an den Service Worker übergeben; nichts extern gesendet.'],
+  shown:[['{n} melding lokaal aan de service worker gegeven; niets extern verstuurd.','{n} meldingen lokaal aan de service worker gegeven; niets extern verstuurd.'],
+   ['{n} notification handed to the local service worker; nothing sent externally.','{n} notifications handed to the local service worker; nothing sent externally.'],
+   ['{n} Mitteilung lokal an den Service Worker übergeben; nichts extern gesendet.','{n} Mitteilungen lokal an den Service Worker übergeben; nichts extern gesendet.']],
   noShow:['Deze browser toont geen meldingen (geen toestemming). Gesimuleerde inhoud:','This browser shows no notifications (no permission). Simulated content:','Dieser Browser zeigt keine Mitteilungen (keine Erlaubnis). Simulierter Inhalt:'],
   show:['Laat zien','Show me','Zeig mal'],notNow:['Niet nu','Not now','Nicht jetzt'],
   messageTitle:['Bericht van Youri AI','Message from Youri AI','Nachricht von Youri AI'],
@@ -56,6 +58,7 @@
  const SW_URL='/youri-push/sw.js',SW_SCOPE='/youri-push/';
  const L=x=>[0,1,2].includes(x)?x:0;
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'');
+ const shownText=(n,lang)=>fill(W.shown[L(lang)][n===1?0:1],{n});
  const b64=s=>{const p='='.repeat((4-s.length%4)%4),raw=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
 
  function create({document,host,place,language,request,setZone=null,navigate=()=>{},avatar='/youri-ai-avatar.webp'}){
@@ -66,7 +69,7 @@
   async function call(op,input,after){
    if(busy||!alive)return null;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{const data=await request(op,input);if(!alive)return null;paint(data);if(after)after(data);return data;}
-   catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);status().textContent=t('failed');}return null;}
+   catch{if(alive){box.querySelectorAll('button').forEach(b=>{if(b.dataset.ynRegistered===undefined)b.disabled=false;});status().textContent=t('failed');}return null;}
    finally{busy=false;}
   }
   function head(parent,title){const h=el('div',null,'yn-head',parent);const img=el('img',null,'yn-avatar',h);img.alt='';img.width=40;img.height=40;img.src=avatar;el('h2',title,null,h);return h;}
@@ -117,8 +120,10 @@
    let reg=null;try{reg=permission()==='granted'?await registration():null;}catch{reg=null;}
    if(reg){const worker=reg.active||reg.waiting||reg.installing;
     for(const p of payloads){if(worker)worker.postMessage({type:'fmz_youri_local_push',payload:p});else await reg.showNotification(p.title,{body:p.body,tag:p.tag});}
-    out.textContent=fill(t('shown'),{n:payloads.length});return;}
-   out.textContent=t('noShow');const ul=el('ul',null,'yn-list',out.parentNode);ul.dataset.ynSimulated='';
+    out.textContent=shownText(payloads.length,lang);return;}
+   // "Simulated content:" heading with the simulated messages directly below it.
+   out.textContent=t('noShow');out.parentNode.querySelectorAll('[data-yn-simulated]').forEach(x=>x.remove());
+   const ul=el('ul',null,'yn-list');ul.dataset.ynSimulated='';out.after(ul);
    for(const p of payloads)el('li',p.title+': '+p.body,null,ul);
   }
 
@@ -162,18 +167,22 @@
    el('p',t('permission')+': '+(W.perm[permission()]||W.perm.unsupported)[lang],'yn-note',dv).dataset.ynPermission=permission();
    if(d.push.subscriptions.length){const ul=el('ul',null,'yn-list',dv);for(const s of d.push.subscriptions){const li=el('li',t('registered')+': '+W.kind[s.kind][lang]+' ',null,ul);li.dataset.ynSubscription=s.kind;
     const b=el('button',t('remove'),null,li);b.type='button';b.onclick=()=>call('youri_push_unsubscribe',{id:s.id});}}
+   // Explain the local simulation first; the test output follows the buttons.
+   el('p',t('deviceNote'),'yn-note',dv);
    const row=el('div',null,'yn-actions',dv);
-   const reg=el('button',t('register'),null,row);reg.type='button';reg.dataset.ynRegister='';
-   reg.onclick=async()=>{if(busy)return;try{await registerDevice(d);}catch{if(alive)status().textContent=t('failed');}};
+   // Already registered: show the state instead of a button that would do it again.
+   const registered=d.push.subscriptions.length>0;
+   const reg=el('button',registered?t('registered'):t('register'),null,row);reg.type='button';reg.dataset.ynRegister='';
+   if(registered){reg.disabled=true;reg.dataset.ynRegistered='';}
+   else reg.onclick=async()=>{if(busy)return;try{await registerDevice(d);}catch{if(alive)status().textContent=t('failed');}};
    const test=el('button',t('test'),null,row);test.type='button';test.dataset.ynTest='';
    const out=el('p','', 'yn-note',dv);out.dataset.ynSimulation='';out.setAttribute('role','status');
    test.onclick=()=>call('youri_push_simulate',{test:true},async data=>{const o=box.querySelector('[data-yn-simulation]');if(o)await showLocal(data.simulation.payloads,o);});
-   el('p',t('deviceNote'),'yn-note',dv);
   }
   function paint(d){box.dataset.ynGate=d.gate.status;if(place==='today')paintToday(d);else paintAccount(d);}
   box.textContent=place==='account'?t('loading'):'';
   request('youri_notify_read',{}).then(d=>{if(alive)paint(d);}).catch(()=>{if(alive){box.textContent=place==='account'?t('failed'):'';}});
   return {destroy(){alive=false;host.replaceChildren();}};
  }
- return {create,words:W,ZONES,SW_URL,SW_SCOPE};
+ return {create,words:W,ZONES,SW_URL,SW_SCOPE,shownText};
 });

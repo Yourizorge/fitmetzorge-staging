@@ -65,9 +65,15 @@ function gate({view,envelope=null,expected=null,now}){
 
 // Facts from the member's own data. Missing data stays "unknown" and is never
 // read as "did not train" / "skipped": no message says or implies that.
-function facts({view,workouts=[],badges=[],zone,now}){
+// `day` (YYYY-MM-DD) is the member's app day: the same server/domain clock that
+// /api/today and day coaching use. The member's data (plan weekday, appointment,
+// check-in rows, registrations) is dated in that day; only the delivery schedule
+// (`date`, ledger keys, times) follows the wall clock `now`. In production both
+// clocks are the same; without `day` the wall-clock day is used.
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+function facts({view,workouts=[],badges=[],zone,now,day=null}){
  if(zone===null)return null;
- const today=local(now,zone).date,s=view?.state||{};
+ const today=local(now,zone).date,member=typeof day==='string'&&DATE.test(day)?day:today,s=view?.state||{};
  let training=null;
  const next=s.recovery?.agenda?.nextTraining;
  if(next&&typeof next.date==='string'&&typeof next.at==='string'){
@@ -75,21 +81,26 @@ function facts({view,workouts=[],badges=[],zone,now}){
    // Same convention as reminder_adapter: the dated appointment is a UTC instant,
    // projected (never reinterpreted) into the member zone.
    const r=P.resolveLocal({date:next.date,time:next.at,zone:'UTC'});
-   if(r.status==='unique'){const l=local(r.candidates[0],zone);if(l.date===today)training={source:'dated_appointment',time:l.time,ref:String(next.id)};}
+   if(r.status==='unique'){const l=local(r.candidates[0],zone);if(l.date===member)training={source:'dated_appointment',time:l.time,ref:String(next.id)};}
   }catch{/* unusable appointment: treated as unknown */}
  }
  if(!training&&Array.isArray(s.active?.training?.sessions)){
-  const i=s.active.training.sessions.findIndex(x=>x?.day===weekday(today));
+  const i=s.active.training.sessions.findIndex(x=>x?.day===weekday(member));
   if(i>=0)training={source:'weekly_plan',time:null,ref:'session:'+i};
  }
  let completed=null; // only explicit, dated evidence counts
- for(const w of workouts)for(const c of w?.state?.session12?.closures||[])if(Number.isSafeInteger(c?.at)&&local(c.at,zone).date===today)completed=true;
- const dayStart=Date.parse(today+'T00:00:00Z');
+ for(const w of workouts){
+  for(const c of w?.state?.session12?.closures||[])if(Number.isSafeInteger(c?.at)&&local(c.at,zone).date===member)completed=true;
+  // A registered Youri AI day (OB-10) with at least one completed set, dated in the app day.
+  for(const r of Array.isArray(w?.state?.youri_days)?w.state.youri_days:[])
+   if(r?.date===member&&(r.exercises||[]).some(x=>(x?.sets||[]).some(set=>set?.completed===true)))completed=true;
+ }
+ const dayStart=Date.parse(member+'T00:00:00Z');
  const rows=(Array.isArray(s.recovery?.rows)?s.recovery.rows:[]).filter(r=>r?.day===dayStart);
  const checkin=rows.length===0?'unknown':rows.some(r=>r.value!==null)?'done':'open';
  const milestones=(Array.isArray(badges)?badges:[]).filter(b=>b?.earned===true&&Number.isSafeInteger(b.earnedAt)&&b.earnedAt<=now&&local(b.earnedAt,zone).date===today)
   .map(b=>({id:String(b.id),category:b.category,threshold:b.threshold,earnedAt:b.earnedAt})).sort((a,b)=>a.earnedAt-b.earnedAt||(a.id<b.id?-1:1));
- return {date:today,weekday:weekday(today),training,completed,checkin,milestones};
+ return {date:today,day:member,weekday:weekday(member),training,completed,checkin,milestones};
 }
 
 const key=(scope,date,category)=>hash({kind:'youri_notification',scope,date,category});

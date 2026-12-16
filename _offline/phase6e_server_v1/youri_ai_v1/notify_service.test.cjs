@@ -4,20 +4,23 @@ const M=require('../meal_moment_preview.cjs'),X=require('../product_extensions.c
 const Svc=require('./notify_service.cjs'),S=require('./notify_store.cjs'),F=require('./fixtures.cjs'),SW=require('./push_sw.js');
 
 const at=iso=>Date.parse(iso);
-function setup(now=at('2026-12-16T07:00:00+01:00'),zone='Europe/Amsterdam'){
+// wallDay: the member's app day equals the wall-clock day (production, where the
+// domain clock IS the server clock). The synthetic fixture clock stays on 2026-10-01.
+const wallDay=(v,zone,now)=>require('./notify_planner.cjs').local(now,zone).date;
+function setup(now=at('2026-12-16T07:00:00+01:00'),zone='Europe/Amsterdam',{memberDay}={}){
  const m=M.createModel('cohesion');let clock=now;
  // The time zone is the EXISTING reminder preference; set it through the domain.
  for(const name of ['member','member2','routea']){const v=m.view(name);
   m.execute(name,{workspace:v.workspace,version:v.version,request_id:require('node:crypto').randomUUID(),request:{action:'reminder_preferences',data:{zone,enabled:{training:false,nutrition:false,checkin:false}}}});}
  const store=S.memory();
- const svc=Svc.create({model:m,entitlementFor:F.entitlementFor,store,clock:()=>clock});
+ const svc=Svc.create({model:m,entitlementFor:F.entitlementFor,store,clock:()=>clock,...(memberDay?{memberDay}:{})});
  const call=(name,operation,input={})=>{const v=m.view(name);return svc.handle(name,{workspace:v.workspace,version:v.version,operation,input});};
  return {m,svc,store,call,set:t=>{clock=t;}};
 }
 const ALL={training:true,checkin:true,mijlpaal:true,motivatie:true};
 
 test('AI member: settings are off by default, enabling plans today under the cap; version conflicts are refused',()=>{
- const {call}=setup();
+ const {call}=setup(undefined,undefined,{memberDay:wallDay}); // Wednesday training day
  let r=call('member2','youri_notify_read');
  assert.equal(r.gate.status,'available');assert.equal(r.zone,'Europe/Amsterdam');assert.equal(r.settings.version,0);
  assert.deepEqual(r.today.items,[]);assert.equal(r.cap,3);assert.deepEqual(r.quiet,{start:'22:00',end:'07:00'});assert.equal(r.email,false);
@@ -56,7 +59,7 @@ test('free tip dismissal via the service: once per day, rest week after 3, stale
 });
 
 test('delivery, seen, help offer "Niet nu" and local push simulation through the outbox',()=>{
- const {call,set}=setup();
+ const {call,set}=setup(undefined,undefined,{memberDay:wallDay}); // Wednesday training day
  call('member2','youri_notify_settings',{enabled:{training:false,checkin:true,mijlpaal:false,motivatie:false},push:true,expectedVersion:0});
  let r=call('member2','youri_push_subscribe',{kind:'local_simulated',subscription:null});
  assert.equal(r.push.subscriptions.length,1);
@@ -121,6 +124,90 @@ test('service worker shows push and local messages only for valid payloads, open
  let closed=false;listeners.notificationclick(ev({notification:{close:()=>{closed=true;},data:{url:'/'}}}));await Promise.all(wait);
  assert.ok(closed);assert.deepEqual(opened,['/']);
  assert.ok(!listeners.fetch,'no fetch handler');
+});
+
+test('member day: same app day as day coaching; a Youri registration closes the training offer',()=>{
+ const {m,call}=setup(at('2026-12-16T13:00:00+01:00'));
+ const P=X,body=(name,operation,input)=>{const v=m.view(name);return {workspace:v.workspace,version:v.version,operation,input};};
+ const coaching=P.read(m,'member2',body('member2','youri_day_read',{}));
+ let r=call('member2','youri_notify_read');
+ assert.equal(r.today.date,'2026-12-16','schedule date: server wall clock');
+ assert.equal(r.today.day,coaching.today.date,'member day: the same app day as day coaching');
+ assert.equal(r.today.weekday,coaching.today.weekday);
+ // Give member2 a plan session on the app day so the afternoon offer appears, then register the day.
+ const crypto=require('node:crypto');
+ const p=P.read(m,'member2',body('member2','youri_day_propose',{kind:'short',session:'demo',language:'nl',minutes:20,equipment:null,supersets:true,substitutions:true})).proposal;
+ P.read(m,'member2',body('member2','youri_day_decide',{proposal:p.id,decision:'confirm',requestId:crypto.randomUUID(),choice:null}));
+ const sets=p.result.exercises.flatMap(x=>Array.from({length:x.sets},(_,i)=>({exercise:x.id,index:i+1,reps:x.reps,load:x.load?x.load.value:null,rir:x.rir,rpe:x.rpe,completed:true})));
+ P.read(m,'member2',body('member2','youri_day_register',{proposal:p.id,requestId:crypto.randomUUID(),sets}));
+ const F2=require('./notify_planner.cjs');
+ const v=m.view('member2'),workouts=m.views('member2').filter(x=>x.capabilities?.journey12===true);
+ const f=F2.facts({view:{...v,state:{...v.state,active:{...v.state.active,training:{...v.state.active.training,sessions:[{day:coaching.today.weekday}]}}}},workouts,zone:'Europe/Amsterdam',now:at('2026-12-16T13:00:00+01:00'),day:r.today.day});
+ assert.equal(f.completed,true,'the registered Youri day counts as trained on the app day');
+ r=call('member2','youri_notify_read');
+ assert.ok(!r.offer||r.offer.type!=='training','no "training still open" offer after registering');
+});
+
+// Minimal DOM for notify_ui.js (only what it uses).
+const camel=s=>s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+class FakeNode{
+ constructor(tag,doc){Object.assign(this,{tagName:tag.toUpperCase(),ownerDocument:doc,children:[],parentNode:null,attrs:{},dataset:{},_text:'',className:'',id:'',type:'',name:'',checked:false,disabled:false});}
+ append(...ns){for(const n of ns){n.remove();n.parentNode=this;this.children.push(n);}}
+ after(n){const p=this.parentNode;n.remove();n.parentNode=p;p.children.splice(p.children.indexOf(this)+1,0,n);}
+ remove(){if(this.parentNode){const c=this.parentNode.children;c.splice(c.indexOf(this),1);this.parentNode=null;}}
+ replaceChildren(...ns){for(const c of [...this.children])c.remove();this._text='';this.append(...ns);}
+ set textContent(t){this.replaceChildren();this._text=String(t);}get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}
+ setAttribute(k,v){this.attrs[k]=String(v);}
+ get options(){return this.children.filter(c=>c.tagName==='OPTION');}
+ get value(){return this._value??(this.options[0]?.value||'');}set value(v){this._value=String(v);}
+ querySelectorAll(sel){return walkDom(this).slice(1).filter(n=>domMatches(n,sel));}
+ querySelector(sel){return this.querySelectorAll(sel)[0]||null;}
+}
+const walkDom=n=>[n,...n.children.flatMap(walkDom)];
+function domMatches(n,sel){
+ if(/^[a-z]+$/.test(sel))return n.tagName===sel.toUpperCase();
+ const m=sel.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/);if(!m)throw Error('selector '+sel);
+ const v=n.dataset[camel(m[1].slice(5))];return v!==undefined&&(m[2]===undefined||v===m[2]);
+}
+const tick=()=>new Promise(r=>setImmediate(r));
+function accountCard(call,name){
+ const U=require('./notify_ui.js'),doc={createElement:t=>new FakeNode(t,doc)},host=doc.createElement('section');
+ U.create({document:doc,host,place:'account',language:()=>0,request:async(op,input)=>call(name,op,input)});
+ const q=sel=>host.querySelector(sel),all=sel=>host.querySelectorAll(sel);
+ return {host,q,all};
+}
+
+test('Account device block: note before the simulated content, which sits directly under its heading',async()=>{
+ const {call}=setup(at('2026-12-16T20:03:00+01:00'));
+ call('member2','youri_notify_settings',{enabled:{training:false,checkin:true,mijlpaal:false,motivatie:false},push:true,expectedVersion:0});
+ call('member2','youri_push_subscribe',{kind:'local_simulated',subscription:null});
+ const c=accountCard(call,'member2');await tick();
+ c.q('[data-yn-test]').onclick();await tick();await tick();
+ const device=c.host.querySelector('[data-yn-simulation]').parentNode,kids=device.children;
+ const note=kids.findIndex(n=>n.textContent.startsWith('Lokale simulatie')),out=kids.findIndex(n=>n.dataset.ynSimulation!==undefined),list=kids.findIndex(n=>n.dataset.ynSimulated!==undefined);
+ assert.match(kids[out].textContent,/Gesimuleerde inhoud:/);
+ assert.ok(note>=0&&note<out,'the "Lokale simulatie" note comes before the simulated content');
+ assert.equal(list,out+1,'the simulated messages follow their heading directly');
+ assert.ok(kids[list].children.length>=1);
+});
+
+test('Account device block: a registered device shows "Aangemeld" instead of an active register button',async()=>{
+ const {call}=setup();
+ let c=accountCard(call,'member2');await tick();
+ assert.equal(c.q('[data-yn-register]').textContent,'Dit apparaat aanmelden');assert.equal(c.q('[data-yn-register]').disabled,false);
+ call('member2','youri_push_subscribe',{kind:'local_simulated',subscription:null});
+ c=accountCard(call,'member2');await tick();
+ const b=c.q('[data-yn-register]');
+ assert.equal(b.textContent,'Aangemeld');assert.equal(b.disabled,true);assert.equal(b.dataset.ynRegistered,'');
+ assert.match(c.q('[data-yn-subscription]').textContent,/Aangemeld: lokaal gesimuleerd apparaat/);
+});
+
+test('shown-count wording uses singular and plural',()=>{
+ const U=require('./notify_ui.js');
+ assert.equal(U.shownText(1,0),'1 melding lokaal aan de service worker gegeven; niets extern verstuurd.');
+ assert.equal(U.shownText(2,1),'2 notifications handed to the local service worker; nothing sent externally.');
+ assert.equal(U.shownText(1,2),'1 Mitteilung lokal an den Service Worker übergeben; nichts extern gesendet.');
+ for(const l of [0,1,2])assert.doesNotMatch(U.shownText(3,l),/\(en\)|\(s\)/);
 });
 
 test('preview HTTP: notify ops through /api/extensions, service worker served on its own scope',async()=>{

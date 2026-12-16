@@ -183,3 +183,26 @@ test('push channel only with push opt-in and a registered device; outbox payload
  const s3=run(s1,{now:at('2026-12-16T20:01:00+01:00'),settings:{...on({training:false,motivatie:false,mijlpaal:false}),push:false},pushReady:true});
  assert.deepEqual(by(s3,'checkin').channels,['in_app']);assert.equal(s3.outbox.length,0);
 });
+
+// The member's day (plan weekday, check-in, registrations) comes from the same app
+// clock as day coaching; only the delivery schedule uses the server wall clock.
+test('facts: member day from the app clock; a registered Youri day counts as trained that day',()=>{
+ const base=view(),thu='2026-10-01';
+ const v={...base,state:{...base.state,active:{...base.state.active,training:{...base.state.active.training,sessions:[{day:'mon'},{day:'thu'}]}}}};
+ const f0=N.facts({view:v,workouts:[],badges:[],zone:ZONE,now:WED_0700,day:thu});
+ assert.equal(f0.date,'2026-12-16','ledger/schedule date stays the wall-clock date');
+ assert.equal(f0.day,thu);assert.equal(f0.weekday,'thu');
+ assert.deepEqual(f0.training,{source:'weekly_plan',time:null,ref:'session:1'});assert.equal(f0.completed,null);
+ const reg={date:thu,weekday:'thu',kind:'short',exercises:[{id:'squat',sets:[{index:1,completed:true}]}]};
+ const f1=N.facts({view:v,workouts:[{state:{youri_days:[reg]}}],badges:[],zone:ZONE,now:WED_0700,day:thu});
+ assert.equal(f1.completed,true);
+ assert.equal(N.helpOffer({now:at('2026-12-16T13:00:00+01:00'),zone:ZONE,gate:AVAILABLE,facts:{...f1,date:'2026-12-16'},dismissals:[],language:'nl',route:'B'}),null,'no "training still open" after registering');
+ // A registration of another day, or with no completed set, is not evidence for today.
+ assert.equal(N.facts({view:v,workouts:[{state:{youri_days:[{...reg,date:'2026-09-30'}]}}],badges:[],zone:ZONE,now:WED_0700,day:thu}).completed,null);
+ assert.equal(N.facts({view:v,workouts:[{state:{youri_days:[{...reg,exercises:[{id:'squat',sets:[{index:1,completed:false}]}]}]}}],badges:[],zone:ZONE,now:WED_0700,day:thu}).completed,null);
+ // Check-in rows are dated in app days too.
+ const rows=[{metric:'recovery',day:Date.parse(thu+'T00:00:00Z'),value:6}];
+ assert.equal(N.facts({view:{...v,state:{...v.state,recovery:{...v.state.recovery,rows}}},zone:ZONE,now:WED_0700,day:thu}).checkin,'done');
+ // Without an app day the wall-clock day is used (production: both clocks are the same).
+ assert.equal(N.facts({view:v,zone:ZONE,now:WED_0700}).day,'2026-12-16');
+});

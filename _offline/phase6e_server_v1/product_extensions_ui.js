@@ -32,6 +32,7 @@
   // Keep the dedupe/quiet state; setContext later decides the new identity.
   rewards.dismiss();
   const view=current,epoch=uiSessionEpoch();
+  let dayCoach=null; // Youri AI day card of this mount (for the Vandaag "Laat zien" offer)
   if(!view||$('#app').hidden){rewards.clear();return;}
   if(view.role==='member'&&tab==='recovery'&&!view.capabilities.registration12){
    const host=mountHost('recovery-history-host');$('#content').prepend(host);
@@ -57,7 +58,7 @@
     if(response.status===409&&(await response.clone().json().catch(()=>({}))).code==='version_conflict')throw Error('version_conflict');
     if(!response.ok||!same(view,epoch))throw Error('unavailable');return response.json();
    };
-   controllers.push(FMZYouriAI.create({document,host,language:()=>language,
+   controllers.push(dayCoach=FMZYouriAI.create({document,host,language:()=>language,
     read:()=>request(view,epoch,'youri_day_read'),
     propose:input=>request(view,epoch,'youri_day_propose',input),
     decide:input=>youri('youri_day_decide',input),
@@ -87,7 +88,8 @@
      input.value=zone||'';form.querySelector('[data-reminder-review]').click();
     }:null,
     navigate:target=>{
-     if(target==='little_time'){$('#youri-ai-host')?.scrollIntoView({block:'start'});$('#youri-ai-host select')?.focus();return;}
+     // Switch the day card to "Weinig tijd" (also when another mode was open), then show it.
+     if(target==='little_time'){dayCoach?.showMode?.('short');$('#youri-ai-host')?.scrollIntoView({block:'start'});$('#youri-ai-host form[data-mode=short] select')?.focus();return;}
      const destination=target==='recovery'?'recovery':'training';if(FMZAccountCenter.tabs(current).includes(destination))openTab(destination);
     }}));
   }

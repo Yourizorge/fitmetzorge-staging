@@ -131,18 +131,24 @@ const WORDS={
  },
  unchanged:['Ongewijzigd. Waarom belangrijk: {why}.','Unchanged. Why it matters: {why}.','Unverändert. Warum wichtig: {why}.'],
  fewer_sets:['Sets {from} → {to}; herhalingen, gewicht en inspanning blijven gelijk.','Sets {from} → {to}; reps, load and effort stay the same.','Sätze {from} → {to}; Wiederholungen, Gewicht und Anstrengung bleiben gleich.'],
+ // A substitute carries no load, so "load stays the same" would be wrong there.
+ fewer_sets_sub:['Sets {from} → {to}; herhalingen en inspanning blijven gelijk.','Sets {from} → {to}; reps and effort stay the same.','Sätze {from} → {to}; Wiederholungen und Anstrengung bleiben gleich.'],
  shorter_rest:['Rust {from} → {to} sec, niet korter dan je schema toestaat.','Rest {from} → {to} s, not shorter than your plan allows.','Pause {from} → {to} s, nicht kürzer als dein Plan erlaubt.'],
  kept_because:['Waarom deze blijft: {why}.','Why this stays: {why}.','Warum diese bleibt: {why}.'],
  dropped_time:['Valt vandaag af om binnen {minutes} minuten te blijven; minder belangrijk dan de oefeningen die blijven.','Skipped today to stay within {minutes} minutes; less important than the exercises that stay.','Entfällt heute, um in {minutes} Minuten zu bleiben; weniger wichtig als die verbleibenden Übungen.'],
  dropped_equipment:['Valt vandaag af: geen {equipment} beschikbaar. Er wordt niets vervangen.','Skipped today: no {equipment} available. Nothing is substituted.','Entfällt heute: nicht verfügbar ({equipment}). Es wird nichts ersetzt.'],
- summary:['Voorstel van Youri AI: {kept} van {total} oefeningen in ongeveer {proposed} minuten (gepland: {planned} min). Niets wordt zwaarder dan je plan. Er verandert pas iets als jij bevestigt.','Youri AI proposal: {kept} of {total} exercises in about {proposed} minutes (planned: {planned} min). Nothing gets harder than your plan. Nothing changes until you confirm.','Vorschlag von Youri AI: {kept} von {total} Übungen in etwa {proposed} Minuten (geplant: {planned} Min). Nichts wird schwerer als dein Plan. Erst nach deiner Bestätigung ändert sich etwas.'],
- fits:['Je geplande training (ongeveer {planned} min) past al binnen {minutes} minuten. Er is geen aanpassing nodig.','Your planned workout (about {planned} min) already fits in {minutes} minutes. No change needed.','Dein geplantes Training (etwa {planned} Min) passt bereits in {minutes} Minuten. Keine Anpassung nötig.'],
- too_short:['In {minutes} minuten past zelfs de belangrijkste oefening niet veilig met opwarmen erbij (minimaal ongeveer {needed} min). Kies meer minuten; Youri AI verzint geen kortere variant.','Even the most important exercise does not fit safely in {minutes} minutes including warm-up (at least about {needed} min). Choose more minutes; Youri AI does not invent a shorter variant.','In {minutes} Minuten passt selbst die wichtigste Übung mit Aufwärmen nicht sicher (mindestens etwa {needed} Min). Wähle mehr Minuten; Youri AI erfindet keine kürzere Variante.'],
+ summary:['Voorstel van Youri AI: {kept} van {total} oefeningen in ongeveer {proposed} minuten (gepland: {planned} min). Niets wordt zwaarder dan je plan. Er verandert pas iets als jij bevestigt.','Youri AI proposal: {kept} of {total} exercises in about {proposed} minutes (planned: {planned} min). Nothing gets harder than your plan. Nothing changes until you confirm.','Vorschlag von Youri AI: {kept} von {total} Übungen in etwa {proposed} Minuten (geplant: {planned} Min.). Nichts wird schwerer als dein Plan. Erst nach deiner Bestätigung ändert sich etwas.'],
+ fits:['Je geplande training (ongeveer {planned} min) past al binnen {minutes} minuten. Er is geen aanpassing nodig.','Your planned workout (about {planned} min) already fits in {minutes} minutes. No change needed.','Dein geplantes Training (etwa {planned} Min.) passt bereits in {minutes} Minuten. Keine Anpassung nötig.'],
+ too_short:['In {minutes} minuten past zelfs de belangrijkste oefening niet veilig met opwarmen erbij (minimaal ongeveer {needed} min). Kies meer minuten; Youri AI verzint geen kortere variant.','Even the most important exercise does not fit safely in {minutes} minutes including warm-up (at least about {needed} min). Choose more minutes; Youri AI does not invent a shorter variant.','In {minutes} Minuten passt selbst die wichtigste Übung mit Aufwärmen nicht sicher (mindestens etwa {needed} Min.). Wähle mehr Minuten; Youri AI erfindet keine kürzere Variante.'],
  nothing_available:['Met de gekozen spullen kan geen enkele geplande oefening. Youri AI vervangt in deze versie geen oefeningen.','None of the planned exercises is possible with the chosen equipment. Youri AI does not substitute exercises in this version.','Mit der gewählten Ausrüstung ist keine geplante Übung möglich. Youri AI ersetzt in dieser Version keine Übungen.'],
- warmup:['Opwarmen en klaarzetten blijven ongeveer {minutes} min, zoals gepland.','Warm-up and setup stay about {minutes} min, as planned.','Aufwärmen und Vorbereitung bleiben etwa {minutes} Min, wie geplant.'],
+ warmup:['Opwarmen en klaarzetten blijven ongeveer {minutes} min, zoals gepland.','Warm-up and setup stay about {minutes} min, as planned.','Aufwärmen und Vorbereitung bleiben etwa {minutes} Min., wie geplant.'],
  superset:['Superset met {other}: doe om en om een set {first} en een set {second}, daarna {pause} sec pauze. Tussen twee sets van deze oefening zit zo nog steeds minstens {own} sec rust, en er komt niets zwaarders bij.','Superset with {other}: alternate one set of {first} and one set of {second}, then {pause} s pause. Between two sets of this exercise you still get at least {own} s rest, and nothing gets harder.','Supersatz mit {other}: abwechselnd ein Satz {first} und ein Satz {second}, danach {pause} s Pause. Zwischen zwei Sätzen dieser Übung hast du so weiterhin mindestens {own} s Pause, und nichts wird schwerer.'],
- superset_summary:[' Met {n} superset(s): twee oefeningen voor verschillende spiergroepen om en om, zodat je tijd wint zonder minder rust per oefening.',' With {n} superset(s): two exercises for different muscle groups alternated, so you save time without less rest per exercise.',' Mit {n} Supersatz/Supersätzen: zwei Übungen für verschiedene Muskelgruppen im Wechsel, so sparst du Zeit ohne weniger Pause pro Übung.'],
- substituted:['Vervangen door {sub} (zelfde spiergroep: {muscle}), omdat je geen {equipment} bij de hand hebt. Sets, herhalingen, rust en inspanning blijven gelijk; zonder extra gewicht of lichter dan gepland, nooit zwaarder. Uit de vaste vervangingslijst (ter goedkeuring door Youri).','Replaced by {sub} (same muscle group: {muscle}) because {equipment} is not available. Sets, reps, rest and effort stay the same; no extra load or lighter than planned, never heavier. From the fixed substitution list (awaiting approval by Youri).','Ersetzt durch {sub} (gleiche Muskelgruppe: {muscle}), weil {equipment} fehlt. Sätze, Wiederholungen, Pause und Anstrengung bleiben gleich; ohne Zusatzgewicht oder leichter als geplant, nie schwerer. Aus der festen Ersatzliste (wartet auf Freigabe durch Youri).'],
+ // {supersets} is "1 superset" / "2 supersets" (see plural()).
+ superset_summary:[' Met {supersets}: twee oefeningen voor verschillende spiergroepen om en om, zodat je tijd wint zonder minder rust per oefening.',' With {supersets}: two exercises for different muscle groups alternated, so you save time without less rest per exercise.',' Mit {supersets}: zwei Übungen für verschiedene Muskelgruppen im Wechsel, so sparst du Zeit ohne weniger Pause pro Übung.'],
+ plural:{superset:[['superset','supersets'],['superset','supersets'],['Supersatz','Supersätzen']]},
+ // "Stays the same" is only added (same_dose) when sets and rest really stay as planned.
+ substituted:['Vervangen door {sub} (zelfde spiergroep: {muscle}), omdat je geen {equipment} bij de hand hebt. Zonder extra gewicht of lichter dan gepland, nooit zwaarder. Uit de vaste vervangingslijst (ter goedkeuring door Youri).','Replaced by {sub} (same muscle group: {muscle}) because you have no {equipment} at hand. No extra load or lighter than planned, never heavier. From the fixed substitution list (awaiting approval by Youri).','Ersetzt durch {sub} (gleiche Muskelgruppe: {muscle}), da nicht zur Hand: {equipment}. Ohne Zusatzgewicht oder leichter als geplant, nie schwerer. Aus der festen Ersatzliste (wartet auf Freigabe durch Youri).'],
+ same_dose:['Sets, herhalingen, rust en inspanning blijven gelijk.','Sets, reps, rest and effort stay the same.','Sätze, Wiederholungen, Pause und Anstrengung bleiben gleich.'],
  dropped_equipment_no_sub:['Valt vandaag af: geen {equipment} beschikbaar en geen goedgekeurde vervanger met jouw spullen.','Skipped today: no {equipment} available and no approved substitute with your equipment.','Entfällt heute: nicht verfügbar ({equipment}) und kein freigegebener Ersatz mit deiner Ausrüstung.'],
  muscle:{legs:['benen','legs','Beine'],chest:['borst','chest','Brust'],back:['rug','back','Rücken'],shoulders:['schouders','shoulders','Schultern'],core:['romp','core','Rumpf']},
  equipment:{
@@ -151,6 +157,8 @@ const WORDS={
  }
 };
 const fill=(template,values)=>template.replace(/\{(\w+)\}/g,(_,k)=>String(values[k]));
+// "1 superset" / "2 supersets": forms = [singular, plural] in one language.
+const plural=(n,forms)=>`${n} ${forms[n===1?0:1]}`;
 const equipmentName=(id,l)=>(WORDS.equipment[id]||[id,id,id])[l];
 const joinWhy=(codes,l)=>codes.map(c=>WORDS.reason[c][l]).join('; ');
 const minutesOf=sec=>Math.ceil(sec/60);
@@ -162,8 +170,11 @@ function available(e,equipment){
 // First substitute from the fixed approved list that the member can do with
 // the chosen equipment (OB-6). Never a free choice; null when none fits.
 function substituteFor(e,equipment){return X.approved(e.id).find(s=>available(s,equipment))||null;}
-function substitutionText(e,s,l){
- return fill(WORDS.substituted[l],{sub:s.label[l],muscle:(WORDS.muscle[s.muscle]||[s.muscle,s.muscle,s.muscle])[l],equipment:equipmentName(e.equipment,l)});
+// sameDose=false when this proposal also changes sets or rest of the exercise:
+// then the sets/rest lines say what changes and nothing claims "stays the same".
+function substitutionText(e,s,l,sameDose=true){
+ return fill(WORDS.substituted[l],{sub:s.label[l],muscle:(WORDS.muscle[s.muscle]||[s.muscle,s.muscle,s.muscle])[l],equipment:equipmentName(e.equipment,l)})+
+  (sameDose?' '+WORDS.same_dose[l]:'');
 }
 // Greedy, deterministic superset pairing over the current rows (already in
 // importance order): the most important unpaired exercise with the most
@@ -295,8 +306,8 @@ function shorten(workout,options,language='nl'){
  const exercises=rows.map(r=>{
   const p=r._rank.e,codes=why(r._rank),parts=[];
   const setsChanged=r.sets!==p.sets,restChanged=r.rest!==p.rest;
-  if(r.substitute)parts.push(substitutionText(p,subs.get(p.id),l));
-  if(setsChanged)parts.push(fill(WORDS.fewer_sets[l],{from:p.sets,to:r.sets}));
+  if(r.substitute)parts.push(substitutionText(p,subs.get(p.id),l,!setsChanged&&!restChanged));
+  if(setsChanged)parts.push(fill((r.substitute?WORDS.fewer_sets_sub:WORDS.fewer_sets)[l],{from:p.sets,to:r.sets}));
   if(restChanged)parts.push(fill(WORDS.shorter_rest[l],{from:p.rest,to:r.rest}));
   const s=supersetsOut.find(x=>x.first===r.id||x.second===r.id);
   if(s){const a=rows.find(x=>x.id===s.first),b=rows.find(x=>x.id===s.second),other=r===a?b:a;
@@ -311,7 +322,7 @@ function shorten(workout,options,language='nl'){
  const r={...base,status:'proposal',proposed_seconds:proposed,proposed_minutes:minutesOf(proposed),exercises,supersets:supersetsOut,
   dropped:[...droppedFor(usable.filter(x=>!keptIds.has(x.e.id)),'time'),...droppedFor(missing,'equipment')],
   summary:fill(WORDS.summary[l],{kept:exercises.length,total:workout.exercises.length,proposed:minutesOf(proposed),planned:minutesOf(planned)})+
-   (supersetsOut.length?fill(WORDS.superset_summary[l],{n:supersetsOut.length}):'')};
+   (supersetsOut.length?fill(WORDS.superset_summary[l],{supersets:plural(supersetsOut.length,WORDS.plural.superset[l])}):'')};
  checkNoIncrease(workout,r);
  return freeze(r);
 }
@@ -347,4 +358,4 @@ function fromRouteBSession(state,sessionIndex){
 }
 
 module.exports=Object.freeze({shorten,fromRouteBSession,checkNoIncrease,validateWorkout,exerciseSeconds,totalSeconds,rank,hash,canonical,MINUTE_OPTIONS,WORDS,
- available,substituteFor,substitutionText,equipmentName,supersetRest,supersetSeconds,SUPERSET_SWITCH_SECONDS});
+ available,substituteFor,substitutionText,equipmentName,plural,supersetRest,supersetSeconds,SUPERSET_SWITCH_SECONDS});

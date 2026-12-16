@@ -7,6 +7,7 @@
 //   substitute  other equipment: only from the fixed substitution list
 //   missed      missed session: move this week / motivation only / next free day,
 //               plus a ~20% restart week after 2+ weeks without training
+//               (confirmed together with the chosen option; see missedConfirmation)
 // A confirmed short/light/substitute day can be REGISTERED (OB-10) through the
 // existing workout12 registration path (action youri_day_register). PT clients
 // (Route A) confirm one-day changes themselves and their trainer gets a short
@@ -99,7 +100,10 @@ function create(model,{entitlementFor=F.entitlementFor,clientName=F.clientName,e
  const equipmentOf=w=>[...new Set(w.exercises.map(e=>e.equipment).filter(x=>x!==null))].sort();
  function publicProposal(p){return p?structuredClone({id:p.id,kind:p.kind,status:p.status,session:p.session,source:p.source,title:p.title,
   input:p.input,result:p.result,choice:p.choice,registered:p.registered,plan_changed:false,
-  applies_to:p.kind==='missed'?'this_week_only':'today_only',route:p.route,trainer_note:Boolean(p.note),version:p.version}):null;}
+  applies_to:p.kind==='missed'?'this_week_only':'today_only',route:p.route,trainer_note:Boolean(p.note),version:p.version,
+  // OB-7: a shown restart block is part of what "Ja" confirms; the text after
+  // confirming names the chosen option and the restart (plan itself unchanged).
+  restart_included:p.kind==='missed'?Boolean(p.result.restart):null,confirmation:p.confirmation??null}):null;}
  function current(v){
   const p=proposals.get(v.actor);
   if(!p||p.workspace!==v.workspace)return null;
@@ -191,6 +195,7 @@ function create(model,{entitlementFor=F.entitlementFor,clientName=F.clientName,e
   p.decisions.push({decision:input.decision,request_id:input.requestId,version:v.version});
   receipts.set(key,raw);
   if(p.status==='confirmed'){
+   if(p.kind==='missed')p.confirmation=D.missedConfirmation(p.result,choice,p.input.language);
    // A confirmed move is a note for THIS week only; the accepted plan is not edited.
    if(choice&&choice.option!=='motivate'&&!choice.next_week){
     const list=(moves.get(v.actor)||[]).filter(m=>m.session!==p.session||m.week!==week(v).start);
