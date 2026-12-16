@@ -1,0 +1,131 @@
+'use strict';
+// Durable LOCAL front: the same candidate UI/assets as product_extensions_preview.cjs,
+// but /api/login|logout|today|action go to the original Python server.py Application
+// backed by a real loopback PostgreSQL (durable_local.py). The browser never chooses
+// actor, role or store: those come from the backend session only.
+// Rewards stay a process-memory sidecar (explicitly labelled), extensions stay read-only.
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {spawn}=require('node:child_process');
+const {FILES,previewHtml}=require('./trainer_directory_preview.cjs');
+const extensions=require('./product_extensions.cjs');
+const root=path.resolve(__dirname,'../..');
+const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
+const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
+const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
+
+function assets(){
+ const map=new Map(FILES.map(name=>['/'+name,path.join(__dirname,name)]));
+ require('./candidate_assets.cjs').mount(map);
+ map.set('/',path.join(__dirname,'ui.html'));map.set('/workout-model.js',path.join(root,'assets/training-workout-model.js'));map.set('/brand.png',path.join(root,'assets/fit-met-zorge-logo-cropped.png'));
+ for(const name of extensions.ASSETS)map.set('/'+name,path.join(__dirname,name));
+ return map;
+}
+const BANNER=[
+ ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
+ ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
+ ['Synthetic preview — no database, no saving.','Synthetic local app — saved in local PostgreSQL (this laptop only).'],
+ ['HTTP and sign-in are simulated. No real member data.','Sign-in is a local test login, not real Supabase Auth. No real member data.'],
+ ['Synthetische Vorschau — keine Datenbank, keine Speicherung.','Synthetische lokale App — in lokaler PostgreSQL gespeichert (nur dieser Laptop).'],
+ ['HTTP und Anmeldung sind simuliert. Keine echten Mitgliederdaten.','Anmeldung ist ein lokaler Testlogin, kein echtes Supabase Auth. Keine echten Mitgliederdaten.'],
+ ['trainer@example.invalid / fixture-only','member@example.invalid / fixture-only'],
+];
+function html(raw){
+ let out=previewHtml(raw);
+ for(const [from,to] of BANNER){if(!out.includes(from))throw Error('durable_banner_template');out=out.replace(from,to);}
+ return extensions.html(out);
+}
+
+// Synchronous view cache for the existing read-only extension/reward modules,
+// filled only from backend /api/today responses for the session's own actor.
+function snapshotModel(){
+ const cache=new Map();
+ return {cache,get accounts(){return [...cache.keys()];},views:account=>cache.get(account)||[],
+  view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
+}
+
+function createServer({backendPort}){
+ if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
+ const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
+ const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
+  const h={Host:'127.0.0.1:'+backendPort,...headers};
+  if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
+  const req=http.request({host:'127.0.0.1',port:backendPort,method,path:url,headers:h,timeout:30000},res=>{
+   const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>{const raw=Buffer.concat(chunks).toString();let json=null;try{json=JSON.parse(raw);}catch{}resolve({status:res.statusCode,headers:res.headers,raw,json});});
+  });
+  req.on('timeout',()=>req.destroy(Error('backend_timeout')));req.on('error',reject);
+  if(body!==undefined)req.write(body);req.end();
+ });
+ const today=cookie=>backend('GET','/api/today',cookie?{Cookie:cookie}:{});
+ const server=http.createServer(async(req,res)=>{
+  const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(typeof value==='string'?value:JSON.stringify(value));};
+  try{
+   const host='127.0.0.1:'+server.address().port;
+   if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!=='http://'+host)return reply(403,{code:'origin'});
+   let raw;
+   if(req.method==='POST'){raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>131072)return reply(400,{code:'request_size'});}}
+   const cookie=req.headers.cookie;
+   if(PROXIED.has(req.url)){
+    const headers={};if(cookie)headers.Cookie=cookie;
+    if(req.method==='POST'){headers['Content-Type']=req.headers['content-type']||'';if(req.headers['x-csrf'])headers['X-CSRF']=String(req.headers['x-csrf']);}
+    let body=null;if(req.url==='/api/action'){try{body=JSON.parse(raw);}catch{}}
+    const action=body?.request?.action,track=req.method==='POST'&&typeof action==='string'&&REWARD_ACTIONS.has(action);
+    const before=track?await today(cookie):null;
+    const result=await backend(req.method,req.url,headers,req.method==='POST'?raw:undefined);
+    if(track&&result.status===200&&before?.status===200&&result.json){
+     const actor=before.json.views[0]?.actor,beforeView=before.json.views.find(v=>v.workspace===body.workspace);
+     const after=await today(cookie);
+     if(actor&&after.status===200){model.cache.set(actor,after.json.views);rewards.after(actor,beforeView,body,result.json);}
+    }
+    const out={};if(result.headers['set-cookie'])out['Set-Cookie']=result.headers['set-cookie'];
+    return reply(result.status,result.raw,out);
+   }
+   if(req.url==='/api/extensions'){
+    if(req.method!=='POST')return reply(405,{code:'method'});
+    const current=await today(cookie);
+    if(current.status!==200)return reply(current.status,current.raw);
+    const csrf=String(req.headers['x-csrf']||''),expected=String(current.json.csrf||'');
+    if(csrf.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(csrf),Buffer.from(expected)))return reply(403,{code:'csrf'});
+    const actor=current.json.views[0]?.actor;if(!actor)return reply(403,{code:'workspace_denied'});
+    model.cache.set(actor,current.json.views);
+    const body=JSON.parse(raw);
+    return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
+   }
+   if(req.method!=='GET')return reply(405,{code:'method'});
+   const file=served.get(req.url);if(!file)return reply(404,{code:'route'});
+   let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
+   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(data);
+  }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
+ });
+ return server;
+}
+
+// Start the Python backend as a child owned through stdin (EOF => it shuts down).
+function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG_DATABASE}={}){
+ const cmd=python||'py',args=python?[]:['-3.13'];
+ args.push(path.join(__dirname,'durable_local.py'),'serve');if(database)args.push('--database',database);
+ const child=spawn(cmd,args,{cwd:__dirname,stdio:['pipe','pipe','inherit'],windowsHide:true,
+  env:{...process.env,FMZ_DURABLE_WATCH_STDIN:'1',FMZ_NODE:process.execPath}});
+ const ready=new Promise((resolve,reject)=>{
+  let buffer='';
+  child.stdout.on('data',chunk=>{buffer+=chunk;const line=buffer.split('\n')[0];if(buffer.includes('\n')){try{resolve(JSON.parse(line));}catch(e){reject(e);}}});
+  child.once('exit',code=>reject(Error('backend_exit_'+code)));
+ });
+ return {child,ready};
+}
+
+module.exports={createServer,startBackend,html};
+if(require.main===module){
+ const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
+ if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
+ const {child,ready}=startBackend();
+ const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
+ process.once('exit',stop);
+ ready.then(info=>{
+  const server=createServer({backendPort:info.backend_port});server.requestTimeout=30000;server.headersTimeout=30000;
+  server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
+  server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
+   database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));
+  const shutdown=()=>{server.closeAllConnections();server.close();stop();};process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
+  child.once('exit',()=>{console.error('durable_backend_stopped');server.closeAllConnections();server.close();});
+ },error=>{console.error('durable_backend_unavailable');stop();process.exitCode=2;});
+}
