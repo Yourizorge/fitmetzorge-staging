@@ -1,0 +1,21 @@
+.fmz-youri-notify:empty{display:none}
+.fmz-youri-notify{margin:1rem 0;overflow-wrap:anywhere}
+.fmz-youri-notify[data-youri-notify=account],.fmz-youri-notify .yn-card{padding:1rem;border:1px solid currentColor;border-radius:1rem}
+.fmz-youri-notify .yn-head{display:flex;align-items:center;gap:.6rem}
+.fmz-youri-notify .yn-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none}
+.fmz-youri-notify h2{margin:0;font-size:1.15rem}.fmz-youri-notify h3{margin:1rem 0 .35rem}
+.fmz-youri-notify .yn-body{margin:.5rem 0;line-height:1.5}
+.fmz-youri-notify .yn-note{font-size:.9rem;line-height:1.5;margin:.25rem 0}
+.fmz-youri-notify .yn-warn{font-weight:700}
+.fmz-youri-notify .yn-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.fmz-youri-notify button,.fmz-youri-notify select{min-height:44px;max-width:100%;white-space:normal;padding:0 1rem}
+.fmz-youri-notify button:focus-visible,.fmz-youri-notify input:focus-visible,.fmz-youri-notify select:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.fmz-youri-notify .yn-primary{font-weight:700}
+.fmz-youri-notify .yn-trial{border-style:dashed}
+.fmz-youri-notify .yn-tag{display:inline-block;font-size:.8rem;padding:.1rem .45rem;border:1px dashed currentColor;border-radius:.5rem}
+.fmz-youri-notify .yn-settings{display:grid;gap:.4rem;margin:.75rem 0}
+.fmz-youri-notify .yn-check{display:flex;align-items:flex-start;gap:.6rem;min-height:44px}
+.fmz-youri-notify .yn-check input{width:22px;height:22px;min-height:22px;margin:.1rem 0 0;flex:none}
+.fmz-youri-notify .yn-zone-form{display:flex;flex-wrap:wrap;gap:.5rem}
+.fmz-youri-notify .yn-list{padding-left:1.1rem}.fmz-youri-notify .yn-list li{margin:.4rem 0}
+.fmz-youri-notify .yn-status:empty{display:none}
