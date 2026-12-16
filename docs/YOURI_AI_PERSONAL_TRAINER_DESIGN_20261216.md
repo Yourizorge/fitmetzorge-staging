@@ -42,6 +42,12 @@ en gelden als vastgesteld:
 | OB-2 | **Meldingskanalen:** in de app **en** pushmeldingen op de telefoon (PWA web push). **Geen e-mail.** |
 | OB-3 | **Toon:** zoals Youri zelf coacht: persoonlijk, eerlijk en direct, met een topsportmentaliteit die haalbaar blijft. Motiverend zonder te pushen. In de taal die het lid kiest (NL/EN/DE). |
 | OB-4 | **Gratis gebruikers:** af en toe een niet-persoonlijke Youri AI-tip met een knop "probeer 30 dagen gratis". Voor gratis gebruikers geen echte LLM-kosten. Persoonlijke AI alleen met AI Coach, de proefperiode of Personal Coaching. |
+| OB-5 | **Weinig tijd (sluit V7):** de huidige volgorde van inkorten blijft. Daarnaast mogen **supersets**: twee oefeningen die elkaar niet hinderen om en om (bijv. duwen + trekken, boven + onder), nooit twee oefeningen die dezelfde hoofdspiergroep belasten. Nooit meer gewicht, sets of herhalingen; bij zware basisoefeningen nooit minder rust dan de ondergrens van het plan. De superset wordt in het voorstel uitgelegd. |
+| OB-6 | **Vervangen bij andere spullen (sluit V8):** alleen uit een vaste, goedgekeurde vervangingslijst per oefening (zelfde hoofdspiergroep, nooit zwaarder of technischer). Geen vrije AI-keuze. Altijd een voorstel. De lijst is nu synthetisch en staat **ter goedkeuring door Youri**. |
+| OB-7 | **Gemiste training (sluit V5):** Youri AI biedt drie keuzes: (a) verplaatsen naar een andere dag in dezelfde week, zonder twee zware dagen achter elkaar; (b) niets verplaatsen, alleen een motiverend bericht; (c) verplaatsen naar de eerstvolgende vrije dag. Na 2 of meer weken zonder training is het een herstart: voorstel om de eerste week ongeveer 20% minder volume te doen. Alles als voorstel. |
+| OB-8 | **Laag herstel (sluit V6):** is een check-inscore (slaap, energie of herstel, schaal 1–10) 3 of lager, dan stelt Youri AI een lichtere versie van de training van vandaag voor (minder sets, RIR +1, nooit zwaarder). Bij pijn of een klacht: geen trainingsadvies, alleen de melding "neem contact op met je trainer of arts" (bestaande veiligheidstekst). |
+| OB-9 | **PT-klanten (sluit V1 grotendeels):** een PT-klant (Route A) mag een aanpassing voor één dag (kort, licht, vervangen) zelf bevestigen; de trainer krijgt daarvan een korte melding (bijv. "Sanne deed vandaag een 20-minutenversie"). Blijvende schemawijzigingen blijven bij de trainer. |
+| OB-10 | **Registratie (sluit V9):** een bevestigde aangepaste training wordt opgeslagen onder die dag en die training, duidelijk gemarkeerd als "aangepast door Youri AI", met alleen de aangepaste oefeningen en sets. Het oorspronkelijke plan blijft ongewijzigd voor de volgende keer. In de duurzame app blijft dit in PostgreSQL staan na een herstart. |
 
 Eerdere vastgestelde regels blijven gelden. De belangrijkste:
 
@@ -311,9 +317,11 @@ server, alleen met AI-toegang, toestemming en budget.
 
 ## 14. Open vragen voor de owner
 
-Deze punten zijn **niet** besloten. Het ontwerp verzint hier geen beleid.
+Deze punten zijn **niet** besloten, tenzij hieronder staat dat ze zijn gesloten. Het ontwerp verzint hier geen beleid.
 
-- **V1 — PT-klanten en dagaanpassingen.** Volgens OB-1 hebben alleen grotere wijzigingen de trainer nodig. Mag een PT-klant een ingekorte training voor één dag dus zelf bevestigen? Moet de trainer daarvan een (beperkte) melding krijgen? En wie zet bij Route A de tijdsregels in het schema: de trainer?
+Gesloten op 16 december 2026: **V5** (OB-7), **V6** (OB-8), **V7** (OB-5), **V8** (OB-6), **V9** (OB-10) en **V1** voor het grootste deel (OB-9). Zie hoofdstuk 16 voor wat er gebouwd is.
+
+- **V1 — PT-klanten en dagaanpassingen.** *Grotendeels gesloten door OB-9:* een PT-klant bevestigt een aanpassing voor één dag zelf en de trainer krijgt een korte melding. **Nog open:** wie zet bij Route A de tijdsregels in het schema (de trainer?). Zonder tijdsregels kan Youri AI het eigen Route A-schema niet op minuten inkorten; licht en vervangen kan wel.
 - **V2 — Toestemming voor functies met vaste regels.** Hebben Youri AI-functies zonder taalmodel ook de aparte toestemming voor AI-verwerking nodig, of is de gewone verwerkingstoestemming genoeg?
 - **V3 — Meldingen en hulpaanbod.**
   - Welke nieuwe categorieën komen er (motivatie, Youri AI-check-in, mijlpalen)?
@@ -321,15 +329,15 @@ Deze punten zijn **niet** besloten. Het ontwerp verzint hier geen beleid.
   - Welke stille uren gelden?
   - Hoe vaak mag Youri AI per dag hulp aanbieden?
 - **V4 — Gratis tip.** Hoe vaak verschijnt de tip, op welke schermen, en wie schrijft en keurt de teksten?
-- **V5 — Gemiste sessies.**
+- **V5 — Gemiste sessies.** *Gesloten door OB-7.*
   - Mag Youri AI binnen de week verplaatsen?
   - Wanneer is iets een "herstart"?
   - Welke volumeverlaging hoort daarbij?
   - Telt verplaatsen als een "grotere wijziging" voor Route A?
-- **V6 — Laag herstel.** Bij welke check-inwaarden mag Youri AI een lichtere dag voorstellen? Er bestaan nog geen goedgekeurde drempels.
-- **V7 — Volgorde bij inkorten.** Klopt de gekozen trainerslogica: liever minder oefeningen met minimaal 2 sets dan veel oefeningen met 1 set, en rust inkorten tot de ondergrens van het schema? Of wil Youri het rustinkorten helemaal niet?
-- **V8 — Vervangen van oefeningen.** Mag Youri AI bij ontbrekende spullen een vervangende oefening voorstellen uit dezelfde catalogusregel (Route B)? En hoe werkt dat bij Route A?
-- **V9 — Registratie.** Moet een bevestigde, ingekorte dagtraining de registratievakjes van die dag aanpassen, of alleen als advies naast het plan staan zoals nu?
+- **V6 — Laag herstel.** *Gesloten door OB-8.* Bij welke check-inwaarden mag Youri AI een lichtere dag voorstellen? Er bestaan nog geen goedgekeurde drempels.
+- **V7 — Volgorde bij inkorten.** *Gesloten door OB-5.* Klopt de gekozen trainerslogica: liever minder oefeningen met minimaal 2 sets dan veel oefeningen met 1 set, en rust inkorten tot de ondergrens van het schema? Of wil Youri het rustinkorten helemaal niet?
+- **V8 — Vervangen van oefeningen.** *Gesloten door OB-6.* Mag Youri AI bij ontbrekende spullen een vervangende oefening voorstellen uit dezelfde catalogusregel (Route B)? En hoe werkt dat bij Route A?
+- **V9 — Registratie.** *Gesloten door OB-10.* Moet een bevestigde, ingekorte dagtraining de registratievakjes van die dag aanpassen, of alleen als advies naast het plan staan zoals nu?
 - **V10 — Zichtbaarheid voor de trainer.** Welke (beperkte) Youri AI-signalen ziet een trainer van zijn PT-klanten, en onder welke toestemming?
 - **V11 — Teksten en toon.** De toon is besloten (OB-3). Wie keurt de concrete teksten in NL, EN en DE goed? Is een taal- of juridische check nodig voor de veiligheidsteksten (PHASE6B_MEDICAL_SAFETY_COPY is nog DRAFT)?
 - **V12 — Prijzen.** Decision 0005 en het Addendum noemen andere prijzen voor AI Coach. De definitieve publieksprijs staat nog open.
@@ -413,3 +421,58 @@ node --test youri_ai_v1/little_time.test.cjs youri_ai_v1/sidecar.test.cjs
 ```
 
 De volledige kandidaat-suite (alle `*.test.cjs` in deze map) is vóór en na de wijziging gedraaid. De resultaten staan in het opleverrapport.
+
+---
+
+## 16. Dagcoaching: wat is gebouwd na de besluiten OB-5 t/m OB-10 (16 december 2026)
+
+Branch `claude/youri-dagcoaching`. Alleen lokaal en synthetisch, geen LLM, geen kosten.
+De kaart **Youri AI** op Vandaag en Training (zelfde stijl en avatar) heeft nu vier
+knoppen: **Weinig tijd**, **Laag herstel**, **Andere spullen** en **Training gemist**.
+Alles is een voorstel; er verandert niets zonder "Ja".
+
+| Besluit | Wat het lid ziet | Regels (vast, getest) |
+|---|---|---|
+| OB-5 supersets | Bij "Weinig tijd" staat "Supersets toestaan" aan. Het voorstel noemt per superset welke twee oefeningen om en om gaan, de pauze daarna, en hoeveel rust je per oefening houdt. | Stap 0 vóór de bestaande ladder: koppelen alleen als het tijd bespaart. Alleen verschillende hoofdspiergroep, en boven+onder (of romp) of duwen+trekken boven. Rust tussen twee sets van dezelfde oefening (werk van de andere oefening + pauze) ≥ de rust in het voorstel ≥ `rest_min`. Nooit meer sets/gewicht/herhalingen. `checkNoIncrease` controleert het en rekent de tijd opnieuw na. |
+| OB-6 vervangen | "Vervangers uit de vaste lijst" (bij Weinig tijd) en de knop "Andere spullen". Per vervanging: welke oefening, zelfde spiergroep, "ter goedkeuring door Youri". | Alleen `youri_ai_v1/exercise_library.cjs` → `SUBSTITUTIONS` (synthetisch, status `ter_goedkeuring_door_youri`). Bij het laden wordt elke regel gecontroleerd: zelfde hoofdspiergroep, techniek ≤, belastingsklasse ≤. Een vervanger krijgt nooit een gewicht mee. Geen vervanger beschikbaar → oefening valt af. |
+| OB-7 gemist | "Training gemist": kies de gemiste training en hoe lang je niet trainde. Drie keuzes: verplaatsen binnen deze week (met dagkeuze), alleen een bericht, eerstvolgende vrije dag. Bij 2+ weken ook een herstartblok. | Dag van vandaag uit de serverklok (zone Europe/Amsterdam). Verplaatsen: alleen dagen zonder sessie en zonder zware sessie op de dag ervoor/erna (geplande sessies vanaf vandaag, al getrainde dagen, eerder bevestigde verplaatsingen). Eerstvolgende vrije dag mag naast een zware dag liggen; dan staat er een eerlijke waarschuwing bij. Herstart: weekvolume `round(0,8 × sets)`, sets eraf bij de oefening met de meeste sets, minimaal 1; gewicht/herhalingen nooit omhoog. Motivatieteksten uit een vaste tekstenbank (ter goedkeuring). Een bevestigde verplaatsing is een notitie voor deze week; het plan zelf wordt niet gewijzigd. |
+| OB-8 laag herstel | "Laag herstel": slaap, energie, herstel (1–10); de laatste herstelscore uit de check-in staat al ingevuld. Vinkje "Ik heb pijn of een klacht". | Een score ≤ 3 → lichtere versie: 1 set minder (min. 1), RIR +1 (of RPE −1; zonder RIR/RPE de instructie "1 herhaling meer in reserve"), gewicht en herhalingen gelijk. Geen score ≤ 3 → geen voorstel. Pijn/klacht → geen trainingsadvies, alleen "Neem contact op met je trainer of arts …" (de bestaande veiligheidstekst, aangevuld). De health latch blokkeert alles zoals voorheen. |
+| OB-9 PT-klant | Route A-lid ziet dezelfde kaart. Na "Ja": "Je trainer krijgt een korte melding…". De trainer ziet op het tabblad Klanten de kaart "Youri AI — meldingen over je klanten" met "Gelezen". | Route A mag nu een dagaanpassing zelf bevestigen (`gate(..., allowRouteA:true)`; de oude slice-1-operaties blokkeren Route A nog steeds). Het eigen Route A-schema heeft geen tijdsregels (Decision 0047 W1): licht en vervangen kan, inkorten op minuten alleen met de synthetische voorbeeldtraining. Gemist bij Route A: alleen het motiverende bericht, verplaatsen via de trainer. De melding bevat geen scores of gezondheidsinfo; na registratie wordt hij "deed vandaag … en heeft die geregistreerd". |
+| OB-10 registratie | Na "Ja" bij kort/licht/vervangen: "Registreer deze aangepaste training" met per set herhalingen, gewicht en "gedaan". Daarna "Opgeslagen bij <datum> · <training> — aangepast door Youri AI" en een lijst "Eerder aangepast door Youri AI". | Zie 16.2. |
+
+### 16.1 Bestanden
+
+Nieuw in `_offline/phase6e_server_v1/youri_ai_v1/`: `exercise_library.cjs` (spiergroepen + vervangingslijst, ter goedkeuring), `day_rules.cjs` (licht, vervangen, gemist, herstart, serverdag), `day_sidecar.cjs` (operaties `youri_day_read|propose|decide|register`, `youri_trainer_notes`, `youri_trainer_note_seen`), `registration.cjs` (workout12-actie `youri_day_register`), `day_coaching.test.cjs` (21 tests). Gewijzigd: `little_time.cjs` (opties `supersets`/`substitutions`, standaard uit), `entitlement.cjs` (`allowRouteA`), `fixtures.cjs` (synthetische klantnaam), `ui.js`/`ui.css` (vier modi, registratie, trainerkaart).
+Nieuw Python-bestand: `_offline/phase6e_server_v1/test_youri_day_durable.py`.
+
+Kleine, gemarkeerde integratiepunten: `product_extensions.cjs` (2 regels), `product_extensions_ui.js` (Youri-blok gebruikt de nieuwe operaties + trainerkaart), `meal_moment_preview.cjs` (actie `youri_day_register` toegestaan in de workout12-werkruimte), `durable_local_front.cjs` (dag-sidecar + doorsturen van de registratie), `workout12.cjs` (1 tak in `transition`, `youri_days` in `view`). Geen wijziging aan `durable_local.py`, `store.py`, `registration_store.py`, `server.py`, migraties of Supabase.
+
+### 16.2 Registratie: hoe en waarom zo
+
+- De registratie is een **nieuwe actie in de bestaande workout12-werkruimte** (registratie12-journey). In de duurzame app gaat hij door de ongewijzigde `RegistrationStore.execute`: één transactie met nieuwe head, revisie, ontvangstbewijs (idempotent op `request_id`) en audit in PostgreSQL. **Geen nieuwe tabel, geen migratie.**
+- De invoer staat in een apart veld `youri_days` naast de bevroren `records`; de bevroren registratie12-kern (`phase6e12/core.cjs`) accepteert alleen sets van zijn eigen vaste snapshot en kan dus geen aangepaste training van een ander schema opslaan. `records`, de snapshot en het geaccepteerde plan worden niet aangeraakt. Het veld verschijnt pas in de view als er iets is opgeslagen.
+- Elke invoer: `marker: aangepast_door_youri_ai`, soort (kort/licht/vervangen), datum en weekdag (serverdag), training (sleutel, bron, titel), planversie, `plan_unchanged: true`, en alleen de aangepaste oefeningen met precies hun aangepaste sets (index 1..n, minstens één set gedaan). De domeinlaag valideert dit strikt; de sidecar controleert dat het bij een bevestigd voorstel hoort.
+- Let op: `workout12.cjs` staat in oudere, historische release-receipts van registratie12 met een hash. Die receipts beschrijven de oude versie; er draait geen actieve test op die hash.
+
+### 16.3 Bekende gaten
+
+- **Route A in de duurzame app:** daar is geen trainer en geen Route A geseed. De trainermelding (OB-9) werkt alleen in de geheugenpreview; in de duurzame app heeft `youri_trainer_notes` geen trainerweergave.
+- **Proces-geheugen:** voorstellen, bevestigde verplaatsingen (OB-7) en trainermeldingen staan in procesgeheugen (preview én duurzame front). Alleen de registratie (OB-10) is duurzaam. Na een herstart is een open voorstel weg; de registratie blijft.
+- **"Weken zonder training"** vult het lid zelf in; er is nog geen betrouwbare datumbron voor de laatste training (de duurzame app registreert plan-sets niet, `full_day21` staat uit). "Al getraind deze week" komt alleen uit Youri-registraties.
+- **Check-in:** de app kent alleen een herstelscore (1–10) en slaap in minuten. Slaap- en energiescores 1–10 vult het lid in de kaart in; die worden niet opgeslagen.
+- **Teksten en lijsten** (vervangingslijst, motivatieteksten, alle NL/EN/DE-teksten) zijn synthetisch en wachten op goedkeuring door Youri (V11).
+- **Zone** voor de dagbepaling is vast Europe/Amsterdam in deze kandidaat.
+- **Databasenaam:** de opdracht noemde `fmz_dag_lokaal`, maar de bestaande guard in `durable_local.py` laat alleen namen met prefix `fmz_staging_lokaal` toe. Gebruikt: `fmz_staging_lokaal_dag` (handmatig) en `fmz_staging_lokaal_test_youri_dag` / `fmz_staging_lokaal_test_dag` (tests).
+
+### 16.4 Bekijken
+
+- Preview: `node _offline/phase6e_server_v1/product_extensions_preview.cjs --port=18782` → `member2@example.invalid` / `fixture-only` → Vandaag → kaart Youri AI. `routea@example.invalid` voor de PT-klant, daarna `trainer@example.invalid` → Klanten voor de melding.
+- Duurzaam: `py -3.13 _offline/phase6e_server_v1/durable_local.py bootstrap --database fmz_staging_lokaal_dag`, dan `$env:FMZ_PG_DATABASE='fmz_staging_lokaal_dag'; node _offline/phase6e_server_v1/durable_local_front.cjs --port=18783` → `member2@example.invalid` / `fixture-only`.
+
+### 16.5 Tests
+
+```powershell
+cd _offline/phase6e_server_v1
+node --test youri_ai_v1/day_coaching.test.cjs youri_ai_v1/little_time.test.cjs youri_ai_v1/sidecar.test.cjs
+py -3.13 -m unittest test_youri_day_durable -v
+```
