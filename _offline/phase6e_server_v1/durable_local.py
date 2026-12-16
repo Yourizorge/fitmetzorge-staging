@@ -277,9 +277,20 @@ def serve_main(env,database,port):
     from server import serve
     app=build_app(env,database)
     server=serve(app,port)
+    # Youri AI notifications (youri_ai_v1/notify_store.py): its own schema in this
+    # same database, reached only over the front's private stdin/stdout pipe.
+    sys.path.insert(0,str(HERE/'youri_ai_v1'))
+    import notify_store
+    youri=notify_store.NotifyStore(dsn_for(env,database))
+    out_lock=threading.Lock()
     def watch_parent():
-        # The front process owns us through stdin: EOF means it is gone.
-        try:sys.stdin.read()
+        # The front process owns us through stdin: EOF means it is gone. Lines on
+        # stdin are Youri store requests; any other input is ignored.
+        try:
+            for line in sys.stdin:
+                reply=youri.handle_line(line)
+                if reply:
+                    with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
         finally:threading.Thread(target=server.shutdown,daemon=True).start()
     if os.environ.get('FMZ_DURABLE_WATCH_STDIN')=='1':threading.Thread(target=watch_parent,daemon=True).start()
     print(json.dumps({'backend_port':server.server_port,'database':database,'durable':True,

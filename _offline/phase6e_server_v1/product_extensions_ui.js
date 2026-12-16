@@ -70,6 +70,27 @@
    controllers.push(FMZYouriAI.createTrainerNotes({document,host:mountHost('youri-trainer-host'),language:()=>language,
     read:()=>request(view,epoch,'youri_trainer_notes'),seen:id=>request(view,epoch,'youri_trainer_note_seen',{id})}));
   }
+  // Youri AI notifications (youri_ai_v1/notify_ui.js): one Youri card on Vandaag
+  // (message, help offer or free tip) and the "Youri AI berichten" settings/list
+  // on Account. The time zone stays the existing reminder preference.
+  if(view.role==='member'&&['today','account'].includes(tab)&&view.capabilities?.registration12!==true&&typeof FMZYouriNotify==='object'){
+   const host=mountHost('youri-notify-host');if(tab==='today')$('#content').prepend(host);
+   controllers.push(FMZYouriNotify.create({document,host,place:tab,language:()=>language,
+    request:(operation,input)=>request(view,epoch,operation,input),
+    // Reuses the existing reviewed reminder form (Herstel): prefill the zone and
+    // open its own review dialog; the member confirms there. No second zone source.
+    setZone:tab==='account'?async zone=>{
+     if(!same(view,epoch)||busy||authInFlight||pendingRequest||!view.reminders?.preferences||!FMZAccountCenter.tabs(current).includes('recovery'))throw Error('changed');
+     openTab('recovery');
+     const form=$('[data-reminder-form]'),input=form?.querySelector('[data-reminder-zone]');
+     if(tab!=='recovery'||!input)throw Error('changed');
+     input.value=zone||'';form.querySelector('[data-reminder-review]').click();
+    }:null,
+    navigate:target=>{
+     if(target==='little_time'){$('#youri-ai-host')?.scrollIntoView({block:'start'});$('#youri-ai-host select')?.focus();return;}
+     const destination=target==='recovery'?'recovery':'training';if(FMZAccountCenter.tabs(current).includes(destination))openTab(destination);
+    }}));
+  }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();
   if(view.role==='member'&&view.state?.consent===true&&!opened.has(openKey)){

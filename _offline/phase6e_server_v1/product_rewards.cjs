@@ -76,6 +76,9 @@ function create(model,{now=()=>Date.now()}={}){
    notifications.set(actor+':'+body.request_id,{workspace:before.workspace,version:after.version,badgeIds});
   }catch{blocked.add(actor);} // No successful reward claim after uncertain source.
  }
- return {perform,after};
+ const api={perform,after};registry.set(model,api);return api;
 }
-module.exports={create};
+// Youri AI notifications read earned badges (milestones) of the same model.
+const registry=new WeakMap();
+const forModel=model=>registry.get(model)||null;
+module.exports={create,forModel};

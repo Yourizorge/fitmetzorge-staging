@@ -48,6 +48,12 @@ en gelden als vastgesteld:
 | OB-8 | **Laag herstel (sluit V6):** is een check-inscore (slaap, energie of herstel, schaal 1–10) 3 of lager, dan stelt Youri AI een lichtere versie van de training van vandaag voor (minder sets, RIR +1, nooit zwaarder). Bij pijn of een klacht: geen trainingsadvies, alleen de melding "neem contact op met je trainer of arts" (bestaande veiligheidstekst). |
 | OB-9 | **PT-klanten (sluit V1 grotendeels):** een PT-klant (Route A) mag een aanpassing voor één dag (kort, licht, vervangen) zelf bevestigen; de trainer krijgt daarvan een korte melding (bijv. "Sanne deed vandaag een 20-minutenversie"). Blijvende schemawijzigingen blijven bij de trainer. |
 | OB-10 | **Registratie (sluit V9):** een bevestigde aangepaste training wordt opgeslagen onder die dag en die training, duidelijk gemarkeerd als "aangepast door Youri AI", met alleen de aangepaste oefeningen en sets. Het oorspronkelijke plan blijft ongewijzigd voor de volgende keer. In de duurzame app blijft dit in PostgreSQL staan na een herstart. |
+| OB-11 | **Meldingslimieten (sluit V3):** kanalen alleen in de app + pushmelding op de telefoon (PWA web push), geen e-mail. **Maximaal 3 Youri AI-meldingen per lid per lokale dag**, over alle categorieën samen. **Stille uren 22:00–07:00** lokale tijd. Een expliciete tijdzone van het lid is verplicht; zonder tijdzone wordt niets ingepland. De bestaande regels blijven: per categorie uit te zetten, maximaal één per categorie per lokale dag, standaard alles uit tot het lid het aanzet, klokwissel-gaten en dubbele tijden worden niet stilzwijgend verschoven. |
+| OB-12 | **Hulpaanbod in de app (sluit V3):** mag vaker verschijnen dan meldingen, maar er is **maximaal één tegelijk zichtbaar**, altijd met een knop **"Niet nu"**. |
+| OB-13 | **Toon van meldingen:** zoals Youri coacht: persoonlijk, eerlijk, direct, motiverend zonder te pushen; NL/EN/DE. |
+| OB-14 | **Gratis tip (sluit V4):** maximaal **1 niet-persoonlijke tip per dag**, **alleen op Vandaag**, wegklikbaar. Na **3 keer wegklikken een week rust**. **Geen push** voor gratis tips. Met een knop **"Probeer 30 dagen gratis"**; die start nog geen echte proefperiode (er is nog geen koppeling met een toegangsuitgever) en wordt getoond als duidelijk niet-werkend voorbeeld. |
+
+Let op bij het samenvoegen (16 december 2026): de meldingenbesluiten heetten op branch `claude/youri-meldingen` OB-5 t/m OB-8 en zijn hier hernummerd tot OB-11 t/m OB-14. Waar hoofdstuk 7.1 en bijlage 15.7 "OB-5 t/m OB-8" noemen in verband met meldingen, is OB-11 t/m OB-14 bedoeld. Om dezelfde reden is de meldingenvraag V13 hernummerd tot V20.
 
 Eerdere vastgestelde regels blijven gelden. De belangrijkste:
 
@@ -181,16 +187,48 @@ server, alleen met AI-toegang, toestemming en budget.
   - Gemiste meldingen worden niet ingehaald.
 - **Inhoud van een melding.** Kort en persoonlijk, in de gekozen taal en in de toon van Youri (OB-3). Een melding bevat nooit medische of privé-chatinhoud (Decision 0048 K3).
   - Voorbeeld: "Je hebt vandaag 20 minuten? Dan pakken we de basis. Open de app voor je korte training."
-- **Nieuwe categorieën**, zoals "motivatie", "Youri AI-check-in" en "mijlpalen".
-  - Elke nieuwe categorie is apart aan of uit te zetten en staat standaard uit.
-  - Welke categorieën er komen, en de stille uren, zijn open vragen (V3).
+- **Limieten (OB-5).** Maximaal 3 Youri AI-meldingen per lid per lokale dag over alle categorieën samen; stille uren 22:00–07:00 lokale tijd.
 - **Teksten.**
-  - Motivatieteksten komen standaard uit een vaste, door Youri goedgekeurde tekstenbank (D, geen AI-kosten).
+  - Motivatieteksten komen standaard uit een vaste tekstenbank (D, geen AI-kosten). De concrete teksten moeten nog door Youri worden goedgekeurd (V11).
   - Een persoonlijke variant via Luna kan later, binnen het budget per lid.
-- **Push is nog niet gebouwd.** Hiervoor zijn nodig:
-  - toestemming voor meldingen in de browser;
-  - een opslag voor de abonnementen;
-  - een plan voor de achtergrondbezorging (Phase 8/12 in het masterplan).
+
+### 7.1 Stap "meldingen" — gebouwd (lokaal, synthetisch)
+
+**Categorieën** (elk apart aan/uit, standaard uit):
+
+| Categorie | Wanneer | Wanneer niet |
+|---|---|---|
+| Training-herinnering | Op een dag met een training: 1 uur vóór het tijdstip van de afspraak, of 17:00 als alleen het weekschema de dag noemt. | Geen training vandaag; training al aantoonbaar gedaan. |
+| Check-in | 20:00. | Check-in van vandaag al ingevuld. |
+| Mijlpaal | Op het eerstvolgende kwartier nadat vandaag een nieuwe badge is gehaald (bestaande beloningen). | Geen nieuwe badge vandaag. |
+| Motivatie | 08:30, één korte zin (trainingsdag of rustdag). | — |
+
+**Regels (vaste code, getest).**
+- Rangorde bij de daglimiet: training → check-in → mijlpaal → motivatie. Wat er al ingepland of bezorgd is, telt mee; een vierde categorie wordt "overgeslagen (daglimiet)".
+- Valt een tijdstip in de stille uren, dan wordt het **overgeslagen**, niet verschoven. Een ingeplande melding wordt in de stille uren nooit bezorgd; na 2 uur of na middernacht heet hij "niet verstuurd" en wordt niet ingehaald.
+- Tijdstippen die al voorbij zijn op het moment van plannen worden overgeslagen.
+- Klokwissel: een tijdstip dat niet bestaat of twee keer voorkomt, wordt overgeslagen met die reden (het bestaande `reminder_policy.resolveLocal`).
+- Wordt een categorie uitgezet, de tijdzone gewijzigd, de toegang/toestemming kwijtgeraakt of een gezondheidsklacht gemeld, dan worden nog niet bezorgde meldingen geannuleerd.
+- **Ontbrekende gegevens zijn "onbekend", nooit "niet getraind".** Geen enkele tekst zegt of suggereert dat iemand iets heeft gemist. Tests controleren de tekstenbank op beschuldigende en medische woorden.
+- **Alleen met AI-toegang** (proef, AI Coach, Personal Coaching — ook Route A). Onbekende toegang = geen persoonlijke meldingen.
+- **Tijdzone** = de bestaande herinneringsvoorkeur (Herstel → "Herinneringen in deze app"). Op Account kiest het lid een zone; die wordt ingevuld in het bestaande formulier en het lid bevestigt in het bestaande controlevenster. Er is geen tweede tijdzonebron.
+
+**Hulpaanbod (OB-6).** Op Vandaag maximaal één Youri-kaart: eerst een ongelezen bericht ("Gelezen"), anders één hulpaanbod ("Laat zien" / "Niet nu"): training staat open na 12:00 → korte versie; check-in staat expliciet open → naar Herstel. "Niet nu" verbergt dat aanbod voor die dag. Geen push.
+
+**Gratis tip (OB-8).** Alleen voor leden zonder bevestigde AI-toegang, alleen op Vandaag, één vaste tip per lokale dag uit 7 algemene tips, "Wegklikken"; na 3 keer een week rust (dag 1–7 na de derde keer niets, dag 8 weer). Zonder tijdzone geldt voor deze in-app-limiet de UTC-kalenderdag (er wordt niets ingepland). De knop "Probeer 30 dagen gratis" is gemarkeerd als "voorbeeld · nog niet actief" en toont alleen uitleg; er wordt niets gestart, betaald of vrijgegeven.
+
+**Push (lokaal klaar, niet echt verstuurd).**
+- Service worker `youri_ai_v1/push_sw.js`, geserveerd op `/youri-push/sw.js` met een eigen scope `/youri-push/` (vervangt de bestaande offline-worker op `/` niet). Hij toont alleen meldingen (`push`-event en een lokaal `message`-event van de eigen pagina), heeft geen fetch-handler en opent bij klikken de app.
+- "Dit apparaat aanmelden" vraagt browsertoestemming en registreert de worker. Zonder VAPID-sleutel (standaard) wordt een **lokaal gesimuleerd apparaat** opgeslagen. Met `FMZ_YOURI_TEST_VAPID=1` maakt de server bij het starten een wegwerp-P-256-testsleutelpaar in het geheugen; alleen de publieke sleutel wordt bewaard (de privésleutel wordt direct weggegooid, dus er kan niets echt verstuurd worden). Let op: `pushManager.subscribe` neemt dan contact op met de pushdienst van de browser; dat is daarom niet de standaard.
+- Bij bezorging met push aan + aangemeld apparaat komt een rij in een **aparte push-outbox** (`queued`). "Lokale testmelding tonen" zet die rijen op `simulated_local` en geeft de inhoud aan de eigen service worker van de pagina. Er wordt niets extern verstuurd.
+
+**Wat nodig is voor echte pushmeldingen op telefoons (nog niet gedaan).**
+1. Een echt VAPID-sleutelpaar; de privésleutel alleen als Supabase-secret (bijv. `YOURI_VAPID_PRIVATE_KEY`, plus `VAPID_SUBJECT`), de publieke sleutel in de frontend-config. Nooit in de repo.
+2. Supabase-tabellen voor instellingen, meldingen, dismissals, abonnementen en push-outbox (vorm: `youri_ai_v1/migrations/20261216_youri_notifications.sql`), met RLS: alleen het eigen lid leest/schrijft, de sender via service role.
+3. Een Edge Function + cron (bijv. elke 5 min via `pg_cron`/Scheduled Functions) die per lid `reconcile → plan → deliver` draait (dezelfde regels als `notify_planner.cjs`), en een sender die `queued` rijen met Web Push (aes128gcm, VAPID-JWT) naar het opgeslagen endpoint stuurt, met statussen `sent`/`failed`, opruimen bij HTTP 404/410 en een retry-limiet binnen de stille-urenregels.
+4. Server-side entitlementcontrole in de cron (geen push na verlopen proefperiode).
+5. **iPhone:** web push werkt alleen als de app als PWA op het beginscherm staat (iOS/iPadOS 16.4+), met een web app manifest (`display: standalone`) en toestemming gevraagd na een tik van het lid. Android/desktop-Chrome werken ook vanuit de browser.
+6. Owner-akkoord op de teksten (V11) en een privacytekst over pushmeldingen.
 
 ## 8. "Weinig tijd vandaag" (stap 1, gebouwd)
 
@@ -310,8 +348,8 @@ server, alleen met AI-toegang, toestemming en budget.
 2. **Stap 2:** Vervangende oefeningen bij ontbrekende spullen of op reis, uit de catalogus en binnen dezelfde regel (na V8). Daarbij de bevestigde dagversie koppelen aan de registratie (na V9).
 3. **Stap 3:** De dagkaart en het hulpaanbod op Vandaag, met limieten (na V3). Tegelijk de tekstenbank in de toon van Youri, met de teksten ter goedkeuring bij Youri.
 4. **Stap 4:** Gemiste sessies en de lichtere dag bij laag herstel (na V5/V6).
-5. **Stap 5:** Push via PWA web push: toestemming voor meldingen, opslag van abonnementen, bezorging aan de serverkant, stille uren (na V3).
-6. **Stap 6:** De gratis tip met de knop voor de proefperiode (na V4). Dit hangt af van de levenscyclus van de proefperiode (Phase 7).
+5. **Stap 5, lokaal gebouwd:** meldingenplanner, instellingen, berichtenlijst, hulpaanbod en push-voorbereiding (service worker, abonnement, aparte outbox, lokale simulatie). Nog niet: echte bezorging aan de serverkant (zie 7.1).
+6. **Stap 6, lokaal gebouwd:** de gratis tip; de knop voor de proefperiode is een niet-werkend voorbeeld tot de levenscyclus van de proefperiode (Phase 7) er is.
 7. **Stap 7:** LLM-verrijking van de uitleg via de bestaande Edge-functie (Luna, `store:false`). Pas nadat de privacy-poort voor echte leden open is en Youri dat heeft geactiveerd.
 8. **Stap 8:** Route A-varianten met trainergoedkeuring en zichtbaarheid voor de trainer (na V1/V10).
 
@@ -323,12 +361,9 @@ Gesloten op 16 december 2026: **V5** (OB-7), **V6** (OB-8), **V7** (OB-5), **V8*
 
 - **V1 — PT-klanten en dagaanpassingen.** *Grotendeels gesloten door OB-9:* een PT-klant bevestigt een aanpassing voor één dag zelf en de trainer krijgt een korte melding. **Nog open:** wie zet bij Route A de tijdsregels in het schema (de trainer?). Zonder tijdsregels kan Youri AI het eigen Route A-schema niet op minuten inkorten; licht en vervangen kan wel.
 - **V2 — Toestemming voor functies met vaste regels.** Hebben Youri AI-functies zonder taalmodel ook de aparte toestemming voor AI-verwerking nodig, of is de gewone verwerkingstoestemming genoeg?
-- **V3 — Meldingen en hulpaanbod.**
-  - Welke nieuwe categorieën komen er (motivatie, Youri AI-check-in, mijlpalen)?
-  - Hoeveel meldingen mogen er maximaal per dag zijn over alle categorieën samen?
-  - Welke stille uren gelden?
-  - Hoe vaak mag Youri AI per dag hulp aanbieden?
-- **V4 — Gratis tip.** Hoe vaak verschijnt de tip, op welke schermen, en wie schrijft en keurt de teksten?
+- ~~**V3 — Meldingen en hulpaanbod.**~~ **Gesloten op 16 december 2026 door OB-11/OB-12** (max 3 per dag, stille uren 22:00–07:00, hulpaanbod maximaal één tegelijk met "Niet nu"). De gebouwde categorieën zijn training-herinnering, check-in, mijlpaal en motivatie (hoofdstuk 7.1).
+- ~~**V4 — Gratis tip.**~~ **Gesloten op 16 december 2026 door OB-14** (1 per dag, alleen Vandaag, wegklikbaar, week rust na 3 keer, geen push). Wie de tipteksten goedkeurt valt onder V11.
+- **V20 — Dubbele herinneringen (nieuw).** De bestaande herinneringscategorieën "training" en "check-in" en de Youri AI-categorieën met dezelfde naam zijn nu twee aparte systemen. Moet Youri AI de bestaande herinnering vervangen als beide aan staan, of mogen er twee zijn?
 - **V5 — Gemiste sessies.** *Gesloten door OB-7.*
   - Mag Youri AI binnen de week verplaatsen?
   - Wanneer is iets een "herstart"?
@@ -422,6 +457,38 @@ node --test youri_ai_v1/little_time.test.cjs youri_ai_v1/sidecar.test.cjs
 
 De volledige kandidaat-suite (alle `*.test.cjs` in deze map) is vóór en na de wijziging gedraaid. De resultaten staan in het opleverrapport.
 
+### 15.7 Meldingen (stap 5/6) — bestanden en integratie
+
+Nieuw in `_offline/phase6e_server_v1/youri_ai_v1/`:
+
+| Bestand | Rol |
+|---|---|
+| `notify_planner.cjs` | Puur en deterministisch: `gate`, `facts`, `reconcile`, `plan`, `deliver`, `helpOffer`, `freeTip`, constanten (`DAILY_CAP=3`, `QUIET=22:00–07:00`, tijdsloten). Geeft alleen store-mutaties terug. |
+| `notify_copy.cjs` | Tekstenbank NL/EN/DE (meldingen, hulpaanbod, 7 gratis tips). |
+| `notify_store.cjs` | Mutatiecontract + geheugen-driver (preview) + `remote(call)` voor de duurzame app. Geen netwerkmodule. |
+| `notify_service.cjs` | Operaties voor `/api/extensions`: `youri_notify_read`, `_settings`, `_seen`, `youri_offer_dismiss`, `youri_tip_dismiss`, `youri_push_subscribe`, `_unsubscribe`, `_simulate`. Draait per aanroep reconcile → plan → deliver (lui, want er is lokaal geen achtergrondproces). `pushConfig()` voor de optionele test-VAPID-sleutel. |
+| `notify_ui.js`, `notify_ui.css` | Browserkaart (Vandaag) en instellingen/lijst/apparaat (Account). Alle serveraanroepen via de geïnjecteerde `request()`. |
+| `push_sw.js` | Service worker (alleen tonen). |
+| `notify_store.py`, `migrations/20261216_youri_notifications.sql` | PostgreSQL-opslag in een **eigen schema `fmz_youri_local`** (members, notifications, dismissals, push_subscriptions, push_outbox, eigen migratieboekhouding). |
+| `*.test.cjs`, `test_notify_store.py` | Tests. |
+
+Waarom een eigen tabel en niet de bestaande outbox: `fmz6e_integration_private.outbox` is gebonden aan werkruimterevisies, heeft een gesloten `kind`-check (`records_changed`, `proposal_pending`) en een audittrigger die een domein-request vereist. Die bevroren migratie aanpassen is groter en riskanter dan een gescheiden schema dat alleen deze functie gebruikt.
+
+Kleine integratiepunten (gemarkeerd met commentaar):
+- `product_extensions.cjs`: assets `notify_ui.*`, STATIC `/youri-push/sw.js`, doorsturen van de notify-operaties naar de geheugenservice, export `youriBadges`.
+- `product_rewards.cjs`: `forModel(model)` zodat mijlpalen de bestaande badges lezen.
+- `product_extensions_ui.js`: één mount-blok (Vandaag + Account) en hergebruik van het bestaande herinneringsformulier voor de tijdzone.
+- `durable_local_front.cjs`: notify-operaties naar de PostgreSQL-service; store-verzoeken als JSON-regels over de bestaande privé stdin/stdout-pipe van de backend (geen extra poort, zodat `test_durable_local` precies één luisterpoort blijft zien).
+- `durable_local.py`: de stdin-wachter leest nu regels en geeft Youri-verzoeken door aan `notify_store.py`; EOF stopt de backend zoals voorheen.
+
+Bekijken:
+- Preview (geheugen): `node _offline/phase6e_server_v1/product_extensions_preview.cjs --port=18786`.
+- Duurzaam: eenmalig `py -3.13 durable_local.py bootstrap --database fmz_staging_lokaal_meldingen`, daarna `$env:FMZ_PG_DATABASE='fmz_staging_lokaal_meldingen'; node durable_local_front.cjs --port=18787` (in `_offline/phase6e_server_v1`). De databasenaam moet met `fmz_staging_lokaal` beginnen (bestaande beveiliging in `durable_local.py`).
+- `member2@example.invalid` / `fixture-only` (AI-proef): Account → "Youri AI berichten" → tijdzone kiezen → bevestigen in "Herinneringskeuzes controleren" → terug naar Account → categorieën aanvinken → "Keuzes opslaan" → "Vandaag" toont de planning. Vandaag toont één Youri-kaart (bericht of hulpaanbod).
+- `member@example.invalid` (toegang onbekend): Vandaag toont de gratis tip met "Probeer 30 dagen gratis" (voorbeeld) en "Wegklikken"; op Account staan de persoonlijke berichten op slot.
+
+Klokken: de toegangsfixture blijft gebonden aan de synthetische domeinklok (zoals stap 1); de meldingsplanning gebruikt de echte serverklok.
+
 ---
 
 ## 16. Dagcoaching: wat is gebouwd na de besluiten OB-5 t/m OB-10 (16 december 2026)
@@ -484,7 +551,7 @@ py -3.13 -m unittest test_youri_day_durable -v
 **Wens van Youri:** bij het aanmelden eerst een intake (wat zijn je doelen), waarbij Youri AI
 meteen meedenkt met een schema dat je samen met Youri of zelf kunt aanpassen.
 
-### 16.1 Wat het nieuwe lid ziet
+### 17.1 Wat het nieuwe lid ziet
 
 1. **Na de eerste login** (tab Vandaag) neemt de intake het scherm over, zolang het lid nog geen
    eigen schema heeft geactiveerd. Met "Later" klapt hij in tot een kaart "Verder met de intake".
@@ -506,7 +573,7 @@ meteen meedenkt met een schema dat je samen met Youri of zelf kunt aanpassen.
    Daarna in **Voorstel** apart **bevestigen** en apart **toepassen** (activeren). Niets gebeurt vanzelf.
    De kaart controleert dat het bewaarde voorstel exact het getoonde schema is.
 
-### 16.2 Hoe Youri kiest (vaste regels, geen verzonnen plan)
+### 17.2 Hoe Youri kiest (vaste regels, geen verzonnen plan)
 
 - De antwoorden worden de **bestaande** intakevelden van Route B (doel, ervaring, dagen, frequentie,
   minuten, materiaal, favorieten, uitgesloten). "Vermijden" sluit oefeningen uit met die beperking in
@@ -524,7 +591,7 @@ meteen meedenkt met een schema dat je samen met Youri of zelf kunt aanpassen.
   4 trainingen per week en per training 1 hoofd- + 1 aanvullende oefening; Youri zegt dat eerlijk
   ("geen stap van precies 1 dag", "je schema past al, de oefeningen blijven gelijk").
 
-### 16.3 Toegang
+### 17.3 Toegang
 
 | Wie | Intake + standaardschema | Coachingteksten van Youri | Samen met Youri |
 |---|---|---|---|
@@ -534,7 +601,7 @@ meteen meedenkt met een schema dat je samen met Youri of zelf kunt aanpassen.
 
 De server controleert dit (bestaande `entitlement.gate`); "aanpassen" wordt ook op de server geweigerd.
 
-### 16.4 Bekijken in de browser
+### 17.4 Bekijken in de browser
 
 - **Geheugenpreview:** `node _offline/phase6e_server_v1/product_extensions_preview.cjs --port=18784` →
   `http://127.0.0.1:18784`, `member3@example.invalid` (AI-proef) of `member4@example.invalid` (gratis),
@@ -544,7 +611,7 @@ De server controleert dit (bestaande `entitlement.gate`); "aanpassen" wordt ook 
   Antwoorden, voorstel en geactiveerd schema blijven na herstart staan (bestaande Store).
 - Bestaande accounts (`member`, `member2`, …) krijgen de intake niet.
 
-### 16.5 Technisch
+### 17.5 Technisch
 
 | Bestand | Rol |
 |---|---|
@@ -559,7 +626,7 @@ Kleine, gemarkeerde integratiepunten: `product_extensions.cjs` (assets + routeri
 workout-werkruimte), `durable_local_front.cjs` (routering + accountnamen + expliciete `registration12:false`
 op `/api/today`, zonder welke Bevestigen/Toepassen in de duurzame app uitgeschakeld bleef).
 
-### 16.6 Open vragen voor de owner (nieuw)
+### 17.6 Open vragen voor de owner (nieuw)
 
 - **V13 — Doel en trainingskoppeling.** De catalogus heeft regels voor fitter worden, spieren en kracht,
   maar de synthetische trainingskoppeling (versie 1) staat vast op "fitter worden". Mag de intake een
