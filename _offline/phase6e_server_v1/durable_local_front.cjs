@@ -44,7 +44,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort}){
+function createServer({backendPort,youriStore=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -54,6 +54,12 @@ function createServer({backendPort}){
  const youriFixtures=require('./youri_ai_v1/fixtures.cjs');
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
   const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}});
+ // Youri AI notifications: same service as the preview, persisted in PostgreSQL
+ // (youri_ai_v1/notify_store.py) through the backend pipe. Without it: unavailable.
+ const YN=require('./youri_ai_v1/notify_service.cjs');
+ const youriNotify=youriStore?YN.create({model,store:require('./youri_ai_v1/notify_store.cjs').remote(youriStore),push:YN.pushConfig(),
+  badgesFor:extensions.youriBadges(model),
+  entitlementFor:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}}):null;
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
   const h={Host:'127.0.0.1:'+backendPort,...headers};
   if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
@@ -97,6 +103,10 @@ function createServer({backendPort}){
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
+    if(typeof body?.operation==='string'&&YN.OPS.includes(body.operation)){ // Youri AI notifications
+     if(!youriNotify)return reply(503,{code:'server_unavailable'});
+     return reply(200,await youriNotify.handle(actor,body));
+    }
     return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
    }
    if(req.method!=='GET')return reply(405,{code:'method'});
@@ -114,23 +124,34 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
  args.push(path.join(__dirname,'durable_local.py'),'serve');if(database)args.push('--database',database);
  const child=spawn(cmd,args,{cwd:__dirname,stdio:['pipe','pipe','inherit'],windowsHide:true,
   env:{...process.env,FMZ_DURABLE_WATCH_STDIN:'1',FMZ_NODE:process.execPath}});
+ // Youri AI notifications: after the ready line, stdout carries only replies to
+ // Youri store requests sent as JSON lines on the same private stdin pipe.
+ const pending=new Map();let nextId=1,started=false;
  const ready=new Promise((resolve,reject)=>{
   let buffer='';
-  child.stdout.on('data',chunk=>{buffer+=chunk;const line=buffer.split('\n')[0];if(buffer.includes('\n')){try{resolve(JSON.parse(line));}catch(e){reject(e);}}});
-  child.once('exit',code=>reject(Error('backend_exit_'+code)));
+  child.stdout.on('data',chunk=>{buffer+=chunk;let i;
+   while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
+    if(!started){started=true;try{resolve(JSON.parse(line));}catch(e){reject(e);}continue;}
+    let reply=null;try{reply=JSON.parse(line);}catch{}
+    const p=reply?.youri===1&&pending.get(reply.id);if(p){pending.delete(reply.id);clearTimeout(p.timer);p.resolve(reply);}}});
+  child.once('exit',code=>{reject(Error('backend_exit_'+code));for(const p of pending.values())p.reject(Error('store_unavailable'));pending.clear();});
  });
- return {child,ready};
+ const youriStore=request=>new Promise((resolve,reject)=>{
+  const id=nextId++,timer=setTimeout(()=>{pending.delete(id);reject(Error('store_unavailable'));},30000);
+  pending.set(id,{resolve,reject,timer});child.stdin.write(JSON.stringify({youri:1,id,...request})+'\n');
+ });
+ return {child,ready,youriStore};
 }
 
 module.exports={createServer,startBackend,html};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready}=startBackend();
+ const {child,ready,youriStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));
