@@ -110,6 +110,7 @@ function createServer(profile='meal',options={}){
  if(Object.keys(options).some(k=>k!=='extensions')||options.extensions!==undefined&&typeof options.extensions!=='boolean'||options.extensions&&profile!=='cohesion')throw Error('fixture_options');
  const extensions=options.extensions?require('./product_extensions.cjs'):null;
  const served=new Map(assets);if(extensions)for(const name of extensions.ASSETS)served.set('/'+name,path.join(__dirname,name));
+ if(extensions?.STATIC)for(const [url,file] of Object.entries(extensions.STATIC))served.set(url,file); // Youri AI avatar
  const model=createModel(profile);
  const rewards=extensions?require('./product_rewards.cjs').create(model):null;
  const server=http.createServer(async(req,res)=>{
@@ -141,7 +142,7 @@ function createServer(profile='meal',options={}){
    if(req.method!=='GET')return reply(405,{code:'fixture_method'});
    const file=served.get(req.url);if(!file)return reply(404,{code:'route'});let raw=fs.readFileSync(file);
    if(file===assets.get('/'))raw=Buffer.from(extensions?extensions.html(html(raw.toString())):html(raw.toString()));
-   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(raw);
+   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(raw);
   }catch(error){if(!res.headersSent)reply(409,{code:['version_conflict','duplicate_conflict','schedule','consent','approvals','actor'].includes(error.message)?error.message:'fixture_request'});else res.end();}
  });return server;
 }

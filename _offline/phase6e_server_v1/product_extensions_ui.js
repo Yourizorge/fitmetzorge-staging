@@ -46,6 +46,20 @@
      current=target;tab=destination;render();$('#tab-'+tab)?.focus();
     },trigger)}));
   }
+  // Youri AI slice 1 ("Weinig tijd vandaag"). The server decides access; a
+  // locked/unknown entitlement renders only the locked explanation.
+  if(view.role==='member'&&['today','training'].includes(tab)&&view.capabilities?.registration12===false&&typeof FMZYouriAI==='object'){
+   const host=mountHost('youri-ai-host'),summary=tab==='today'?$('#content .summary'):null;
+   if(summary)summary.after(host);
+   controllers.push(FMZYouriAI.create({document,host,language:()=>language,
+    read:()=>request(view,epoch,'youri_little_time_read'),
+    propose:input=>request(view,epoch,'youri_little_time_propose',input),
+    decide:async input=>{
+     const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation:'youri_little_time_decide',input})});
+     if(response.status===409&&(await response.clone().json().catch(()=>({}))).code==='version_conflict')throw Error('version_conflict');
+     if(!response.ok||!same(view,epoch))throw Error('unavailable');return response.json();
+    }}));
+  }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();
   if(view.role==='member'&&view.state?.consent===true&&!opened.has(openKey)){
