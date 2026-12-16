@@ -79,6 +79,22 @@ function createServer({backendPort,youriStore=null}){
   if(body!==undefined)req.write(body);req.end();
  });
  const today=cookie=>backend('GET','/api/today',cookie?{Cookie:cookie}:{});
+ // Performance (E2E finding): after login the UI fires several /api/extensions reads at
+ // once and each needed a full backend /api/today (≈1–1.5 s on Windows), so they queued
+ // up for 3–7 s. Share one in-flight/just-finished /api/today per exact cookie for at
+ // most SHARED_TODAY_MS. Any proxied POST (action/login/logout) clears all of them, so
+ // writes and sign-out are always followed by a fresh backend check.
+ const SHARED_TODAY_MS=2000,sharedToday=new Map();
+ const sharedTodayFor=cookie=>{
+  if(!cookie)return today(cookie);
+  const hit=sharedToday.get(cookie),now=Date.now();
+  if(hit&&now-hit.at<SHARED_TODAY_MS)return hit.promise;
+  const promise=today(cookie);
+  sharedToday.set(cookie,{at:now,promise});
+  promise.then(r=>{if(r.status!==200)sharedToday.delete(cookie);},()=>sharedToday.delete(cookie));
+  for(const [key,value] of sharedToday)if(now-value.at>=SHARED_TODAY_MS)sharedToday.delete(key);
+  return promise;
+ };
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(typeof value==='string'?value:JSON.stringify(value));};
   try{
@@ -88,6 +104,7 @@ function createServer({backendPort,youriStore=null}){
    if(req.method==='POST'){raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>131072)return reply(400,{code:'request_size'});}}
    const cookie=req.headers.cookie;
    if(PROXIED.has(req.url)){
+    if(req.method==='POST')sharedToday.clear();
     const headers={};if(cookie)headers.Cookie=cookie;
     if(req.method==='POST'){headers['Content-Type']=req.headers['content-type']||'';if(req.headers['x-csrf'])headers['X-CSRF']=String(req.headers['x-csrf']);}
     let body=null;if(req.url==='/api/action'){try{body=JSON.parse(raw);}catch{}}
@@ -112,7 +129,7 @@ function createServer({backendPort,youriStore=null}){
    }
    if(req.url==='/api/extensions'){
     if(req.method!=='POST')return reply(405,{code:'method'});
-    const current=await today(cookie);
+    const current=await sharedTodayFor(cookie);
     if(current.status!==200)return reply(current.status,current.raw);
     const csrf=String(req.headers['x-csrf']||''),expected=String(current.json.csrf||'');
     if(csrf.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(csrf),Buffer.from(expected)))return reply(403,{code:'csrf'});
@@ -124,6 +141,7 @@ function createServer({backendPort,youriStore=null}){
      // Youri AI day registration: forward the prepared workout12 action with this
      // session's own cookie/CSRF, then read it back from the database.
      const youriExecute=async payload=>{
+      sharedToday.clear();
       const done=await backend('POST','/api/action',{Cookie:cookie,'Content-Type':'application/json','X-CSRF':expected},JSON.stringify(payload));
       if(done.status!==200)throw Error(KNOWN.includes(done.json?.code)?done.json.code:'request');
       const after=await today(cookie);

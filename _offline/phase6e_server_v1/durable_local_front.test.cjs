@@ -1,0 +1,60 @@
+'use strict';
+// Durable local front: concurrent /api/extensions calls of one session share one
+// backend /api/today (short-lived, per cookie); any proxied POST drops it.
+const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http');
+const {createServer}=require('./durable_local_front.cjs');
+
+const ACTOR='16000000-0000-4000-8000-000000000002';
+function fakeBackend(){
+ const hits={today:0,action:0};
+ const server=http.createServer((req,res)=>{
+  let raw='';req.on('data',c=>raw+=c);req.on('end',()=>{
+   const send=(s,v)=>{res.writeHead(s,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
+   if(req.url==='/api/today'){
+    hits.today++;
+    if(req.headers.cookie!=='fmz_local=ok')return send(403,{code:'login_required'});
+    return setTimeout(()=>send(200,{csrf:'c'.repeat(16),views:[{actor:ACTOR,workspace:'w1',role:'member',state:{},capabilities:{}}]}),40);
+   }
+   if(req.url==='/api/action'){hits.action++;return send(200,{ok:true});}
+   if(req.url==='/api/logout')return send(200,{});
+   send(404,{code:'route'});
+  });
+ });
+ return {server,hits};
+}
+const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',()=>r(s.address().port)));
+function post(port,url,body,cookie='fmz_local=ok',csrf='c'.repeat(16)){
+ return new Promise((resolve,reject)=>{
+  const data=JSON.stringify(body),host='127.0.0.1:'+port;
+  const req=http.request({host:'127.0.0.1',port,method:'POST',path:url,headers:{Host:host,Origin:'http://'+host,Cookie:cookie,'X-CSRF':csrf,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}},res=>{
+   let raw='';res.on('data',c=>raw+=c);res.on('end',()=>resolve({status:res.statusCode,raw}));});
+  req.on('error',reject);req.end(data);
+ });
+}
+
+test('concurrent extension reads of one session share one backend /api/today',async t=>{
+ const b=fakeBackend(),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ const results=await Promise.all(Array.from({length:5},()=>post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'})));
+ for(const r of results)assert.notEqual(r.status,403,r.raw);
+ assert.equal(b.hits.today,1);
+});
+
+test('a proxied POST drops the shared /api/today so the next read is fresh',async t=>{
+ const b=fakeBackend(),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ await post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'});
+ assert.equal(b.hits.today,1);
+ await post(fport,'/api/logout',{});
+ await post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'});
+ assert.equal(b.hits.today,2);
+});
+
+test('sessions never share: another cookie gets its own backend check',async t=>{
+ const b=fakeBackend(),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ const [ok,denied]=await Promise.all([post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'}),
+  post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'},'fmz_local=other')]);
+ assert.notEqual(ok.status,403);assert.equal(denied.status,403);
+ assert.equal(b.hits.today,2);
+});
