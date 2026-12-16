@@ -47,7 +47,15 @@ const WORDS={
  sub_fits:['Je hebt alles voor {title}. Er is niets te vervangen.','You have everything for {title}. Nothing needs replacing.','Du hast alles für {title}. Es muss nichts ersetzt werden.'],
  sub_none:['Voor geen enkele oefening is met deze spullen een goedgekeurde vervanger. Youri AI verzint zelf geen oefeningen.','No approved substitute is possible with this equipment. Youri AI does not invent exercises.','Mit dieser Ausrüstung ist kein freigegebener Ersatz möglich. Youri AI erfindet keine Übungen.'],
  unchanged:['Ongewijzigd.','Unchanged.','Unverändert.'],
- missed_summary:['Je hebt {title} ({day}) gemist. Geen schuldgevoel: één gemiste training zegt niets over jou, wat je nu doet wel. Kies hoe je verder wilt; er verandert pas iets als jij bevestigt.','You missed {title} ({day}). No guilt: one missed workout says nothing about you, what you do next does. Choose how to continue; nothing changes until you confirm.','Du hast {title} ({day}) verpasst. Kein schlechtes Gewissen: ein verpasstes Training sagt nichts über dich, was du jetzt tust schon. Wähle, wie es weitergeht; erst nach deiner Bestätigung ändert sich etwas.'],
+ // {what}: see missed_what (the day is named once, never "Monday workout (Monday)").
+ missed_summary:['Je hebt {what} gemist. Geen schuldgevoel: één gemiste training zegt niets over jou, wat je nu doet wel. Kies hoe je verder wilt; er verandert pas iets als jij bevestigt.','You missed {what}. No guilt: one missed workout says nothing about you, what you do next does. Choose how to continue; nothing changes until you confirm.','Du hast {what} verpasst. Kein schlechtes Gewissen: ein verpasstes Training sagt nichts über dich, was du jetzt tust schon. Wähle, wie es weitergeht; erst nach deiner Bestätigung ändert sich etwas.'],
+ missed_what:{
+  day:['je training van {day}','the {day} workout','dein Training am {day}'],   // plan title already names the day
+  titled:['{title} ({day})','{title} ({day})','{title} ({day})'],             // other title + its day
+  title:['{title}','{title}','{title}']                                       // no planned day (e.g. Route A)
+ },
+ // The workout was already moved this week (confirmed earlier): nothing to propose.
+ already_moved:['Deze training is deze week al verplaatst naar {day}. Je hoeft niets meer te doen; je schema zelf is niet gewijzigd.','This workout was already moved to {day} this week. You do not need to do anything else; your schedule itself is unchanged.','Dieses Training wurde diese Woche schon auf {day} verschoben. Du musst nichts mehr tun; dein Plan selbst bleibt unverändert.'],
  move_week:['Verplaats naar een andere dag deze week. Alleen dagen zonder twee zware trainingen achter elkaar: {days}.','Move it to another day this week. Only days without two heavy workouts back to back: {days}.','Verschiebe es auf einen anderen Tag diese Woche. Nur Tage ohne zwei schwere Trainings hintereinander: {days}.'],
  move_week_none:['Deze week is er geen dag meer zonder twee zware trainingen achter elkaar. Kies een van de andere opties.','There is no day left this week without two heavy workouts back to back. Choose one of the other options.','Diese Woche gibt es keinen Tag mehr ohne zwei schwere Trainings hintereinander. Wähle eine der anderen Optionen.'],
  motivate:['Niets verplaatsen: je schema blijft zoals het is, je krijgt alleen een bericht van mij.','Move nothing: your schedule stays as it is, you only get a message from me.','Nichts verschieben: dein Plan bleibt, wie er ist, du bekommst nur eine Nachricht von mir.'],
@@ -223,7 +231,7 @@ function missed({session,week,today,done=[],moved=[],weeksWithout,route='B'},lan
  const options={motivate:{option:'motivate',text:WORDS.motivate[l],message,text_status:MOTIVATION_STATUS}};
  if(route==='A'||!s){
   options.motivate.text=WORDS.route_a_missed[l];
-  return freeze({...head,status:'proposal',options,summary:fill(WORDS.missed_summary[l],{title:head.title,day:s?DAY_NAMES[s.day][l]:'-'})});
+  return freeze({...head,status:'proposal',options,summary:fill(WORDS.missed_summary[l],{what:missedWhat(head.title,s?.day,l)})});
  }
  // Heavy days that really happen this week: planned sessions from today on
  // (except the missed one), days already trained, and confirmed moves.
@@ -248,8 +256,25 @@ function missed({session,week,today,done=[],moved=[],weeksWithout,route='B'},lan
   next.back_to_back=s.heavy&&(heavyAt(i-1)||heavyAt(i+1));
   options.next_free={option:'next_free',...next,text:fill(WORDS.next_free[l],{day:dayName(next.day,next.offset)})+(next.back_to_back?WORDS.next_free_heavy[l]:'')};
  }
- return freeze({...head,status:'proposal',options,summary:fill(WORDS.missed_summary[l],{title:head.title,day:DAY_NAMES[s.day][l]})});
+ return freeze({...head,status:'proposal',options,summary:fill(WORDS.missed_summary[l],{what:missedWhat(head.title,s.day,l)})});
+}
+// "the Monday workout" when the title already names the day, otherwise
+// "Title (Monday)", or just the title when there is no planned day.
+function missedWhat(title,day,l){
+ const w=WORDS.missed_what;
+ if(!day||!Object.hasOwn(DAY_NAMES,day))return fill(w.title[l],{title});
+ const name=DAY_NAMES[day][l];
+ return String(title).toLowerCase().includes(name.toLowerCase())?fill(w.day[l],{day:name}):fill(w.titled[l],{title,day:name});
+}
+// OB-7: the member asks about a workout that was already moved this week. No
+// options, nothing to confirm: only a clear, explainable answer.
+function alreadyMoved({session,day,movedTo},language='nl'){
+ const l=lang(language);
+ if(!Object.hasOwn(DAY_NAMES,movedTo))fail('day');
+ return freeze({kind:'missed',session:session.key,title:label(session.title,l),missed_day:day??null,moved_to:movedTo,deterministic:true,provider:'none',
+  automatic_apply:false,requires_member_confirmation:false,plan_changed:false,applies_to:'this_week_only',status:'already_moved',
+  summary:fill(WORDS.already_moved[l],{day:DAY_NAMES[movedTo][l]})});
 }
 
-module.exports=Object.freeze({lighter,checkLighter,substitute,checkSubstitute,restart,missed,missedConfirmation,localDay,validateDayWorkout,heavy,
+module.exports=Object.freeze({lighter,checkLighter,substitute,checkSubstitute,restart,missed,alreadyMoved,missedConfirmation,localDay,validateDayWorkout,heavy,
  DAYS,DAY_NAMES,LOW_SCORE,RESTART_WEEKS,RESTART_FACTOR,ZONE,WORDS,MOTIVATION,MOTIVATION_STATUS});

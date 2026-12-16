@@ -166,10 +166,18 @@
      const x=p.result.exercises.find(e=>e.id===row.dataset.exercise);
      return {exercise:row.dataset.exercise,index:Number(row.dataset.index),reps,load,rir:x.rir,rpe:x.rpe,completed:v('completed').checked};});
     const next=await register({proposal:p.id,requestId:crypto.randomUUID(),sets});if(!alive)return;
-    settle(form);renderResult(next.proposal);
+    settle(form);show(next.proposal);
     if(onRegistered)onRegistered(next);});};
   }
   const result=document.createElement('div');result.className='ya-result';
+  // The server texts of a proposal are in the language it was made in; one from
+  // another language is not shown under this card's headings (make a new one).
+  const own=p=>Boolean(p)&&p.input?.language===code;
+  // Every server answer replaces the remembered proposal, so a mode switch never
+  // brings back an older one (with its Ja/Nee buttons); a failure clears it.
+  function show(p){if(data)data.proposal=p||null;renderResult(own(p)?p:null);}
+  // After a confirmed move the week changed (moved workout, free days): re-read.
+  async function refresh(){try{const d=await read();if(alive&&d.gate.status==='available'){data=d;renderAll();}}catch{/* keep what is shown */}}
   function renderResult(p){
    result.replaceChildren();if(!p)return;
    const box=el('div',null,'ya-proposal',result);box.dataset.proposalStatus=p.status;box.dataset.kind=p.kind;
@@ -177,9 +185,9 @@
    el('p',p.result.summary,'ya-summary',box);
    if(p.result.warmup&&p.result.status==='proposal')el('p',p.result.warmup,'ya-note',box);
    let choice=null;
+   if(p.result.status!=='proposal')return; // informational (e.g. already moved): the summary says it all
    if(p.kind==='missed')choice=renderMissed(box,p);
-   else if(p.result.status==='proposal')renderExercises(box,p.result);
-   if(p.result.status!=='proposal')return;
+   else renderExercises(box,p.result);
    el('p',t('deterministic',lang),'ya-note',box);
    if(p.status==='pending'){
     el('p',t('pending',lang),'ya-pending',box);
@@ -187,7 +195,8 @@
     for(const decision of ['confirm','decline']){const b=el('button',decision==='confirm'?t(p.kind==='missed'?'confirmMissed':'confirm',lang):t('decline',lang),decision==='confirm'?'ya-primary':null,row);
      b.type='button';b.dataset.youriDecision=decision;buttons.push(b);
      b.onclick=()=>guard(buttons,async()=>{const next=await decide({proposal:p.id,decision,requestId:crypto.randomUUID(),choice:decision==='confirm'&&choice?choice():null});
-      if(alive)renderResult(next.proposal);});}
+      if(!alive)return;show(next.proposal);
+      if(p.kind==='missed'&&next.proposal?.status==='confirmed')await refresh();});}
    }else if(p.status==='confirmed'){
     // Missed session: the server text names the chosen option and the restart week.
     el('p',p.kind==='missed'?(p.confirmation||t('confirmedMissed',lang)):t('confirmed',lang),'ya-outcome',box);
@@ -232,7 +241,9 @@
     if(mode==='light'){const sc=k=>{const v=q(`select[name=score-${k}]`).value;return v===''?null:Number(v);};
      Object.assign(input,{scores:{sleep:sc('sleep'),energy:sc('energy'),recovery:sc('recovery')},complaint:q('input[name=complaint]').checked});}
     if(mode==='missed')input.weeks_without_training=Number(q('select[name=weeks]').value);
-    const next=await propose(input);if(!alive)return;settle(form);renderResult(next.proposal);});};
+    let next;
+    try{next=await propose(input);}catch(e){if(alive)show(null);throw e;} // the old proposal is no longer valid to act on
+    if(!alive)return;settle(form);show(next.proposal);});};
   }
   function renderHistory(){
    if(!data.registrations?.length)return;
@@ -250,14 +261,14 @@
    for(const m of MODES){const b=el('button',words.modes[m][lang],null,tabs);b.type='button';b.dataset.youriMode=m;b.setAttribute('aria-pressed',String(m===mode));
     b.onclick=()=>{if(busy||m===mode)return;mode=m;status.textContent='';renderAll();};}
    renderForm();body.append(result);
-   if(data.proposal&&data.proposal.kind===mode)renderResult(data.proposal);else result.replaceChildren();
+   if(own(data.proposal)&&data.proposal.kind===mode)renderResult(data.proposal);else result.replaceChildren();
    el('p',t('listStatus',lang),'ya-note',body);
    renderHistory();
   }
   read().then(d=>{
    if(!alive)return;data=d;
    if(d.gate.status!=='available'){body.replaceChildren();const p=el('p',lockedText(d.gate.reason,lang),'ya-locked',body);p.dataset.youriGate=d.gate.reason;root.dataset.youriGate=d.gate.status;return;}
-   root.dataset.youriGate='available';if(d.proposal&&MODES.includes(d.proposal.kind))mode=d.proposal.kind;if(wanted)mode=wanted;renderAll();
+   root.dataset.youriGate='available';if(own(d.proposal)&&MODES.includes(d.proposal.kind))mode=d.proposal.kind;if(wanted)mode=wanted;renderAll();
   }).catch(()=>{if(alive){body.textContent=t('failed',lang);root.dataset.youriGate='error';}});
   // Opens one mode from outside (Vandaag offer "Laat zien" -> 'short'), exactly
   // like pressing its button; asked before the card loaded, it applies on load.

@@ -304,13 +304,56 @@ test('bug 4/5/3/6 (UI): skip clears the step, days need at least the frequency, 
  pickRadio('health','none');h.button('Volgende').click();
  // bug 3: ranges on the inputs; bug 6: age required (no skip, Next disabled without age)
  const age=h.inputs('yo-age')[0],height=h.inputs('yo-height')[0];
- assert.equal(age.getAttribute('min'),'1');assert.equal(age.getAttribute('max'),'120');
+ assert.equal(age.getAttribute('min'),'18');assert.equal(age.getAttribute('max'),'120');
  assert.ok(Number(height.getAttribute('min'))>=50&&Number(height.getAttribute('max'))<=300);
  assert.equal(h.button('Overslaan'),undefined);
  assert.equal(h.button('Volgende').disabled,true);
  age.value='34';age.fire('input');
  const next=h.find(n=>n.tagName==='BUTTON'&&n.textContent==='Volgende');
  assert.equal(next.disabled,false,'enabled after typing an age');
+});
+// Re-test findings (16 Dec 2026).
+async function walkToBody(h,age){
+ const pickRadio=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ const tickBox=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ h.button('Start').click();
+ pickRadio('goal','fitness');h.button('Volgende').click();
+ pickRadio('experience','beginner');h.button('Volgende').click();
+ pickRadio('frequency',2);h.button('Volgende').click();
+ tickBox('days','mon');tickBox('days','thu');h.button('Volgende').click();
+ pickRadio('minutes',30);h.button('Volgende').click();
+ tickBox('equipment','mat');h.button('Volgende').click();
+ h.button('Volgende').click();h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();
+ if(age!==undefined){const a=h.inputs('yo-age')[0];a.value=String(age);a.fire('input');h.button('Volgende').click();}
+}
+test('C: the age range is 18-120 (adults only); under 18 keeps the clear 18+ message',()=>{
+ const st=fresh();
+ assert.deepEqual(O.options(st).body.age,{min:18,max:120});
+ for(const [age,lang,re] of [[0,'nl',/leeftijd tussen 18 en 120 jaar/],[150,'en',/age between 18 and 120 years/],[34.5,'de',/Alter zwischen 18 und 120 Jahren/],[-3,'nl',/tussen 18 en 120/]]){
+  const p=O.propose(st,{...base(),body:{age,height:null,weight:null}},lang);
+  assert.equal(p.status,'needs_input',String(age));assert.match(p.explanation,re);assert.doesNotMatch(p.explanation,/tussen 1 en|between 1 and|zwischen 1 und/);
+ }
+ for(const age of [1,16,17])assert.equal(O.propose(st,{...base(),body:{age,height:null,weight:null}},'nl').status,'audience',String(age));
+ assert.equal(O.propose(st,{...base(),body:{age:18,height:null,weight:null}},'nl').status,'proposal');
+});
+test('C (UI): an error result is not headed "Klopt dit?" but gets a fitting heading',async()=>{
+ const h=await mountUI();await walkToBody(h,150);
+ h.button('Laat Youri een voorstel maken').click();await tick();
+ assert.notEqual(h.title(),'Klopt dit?');assert.equal(h.title(),'Pas dit nog aan');
+ assert.match(h.text(),/tussen 18 en 120/);
+ const minor=await mountUI();await walkToBody(minor,16);
+ minor.button('Laat Youri een voorstel maken').click();await tick();
+ assert.equal(minor.title(),'Alleen voor volwassenen (18+)');
+ const UI=require('./onboarding_ui.js');for(const k of Object.keys(UI.words.statusTitle))assert.equal(UI.words.statusTitle[k].length,3,k);
+});
+test('D (UI): the preferences step shows no mat for wall push-ups',async()=>{
+ const h=await mountUI();await walkToBody(h);
+ for(let i=0;i<3;i++)h.button('Terug').click(); // body -> health -> limits -> preferences
+ const wall=h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-wallpress').parent;
+ assert.doesNotMatch(wall.textContent,/Mat/);assert.match(wall.textContent,/Muurdrukken · Geen materiaal/);
+ const bridge=h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-bridge').parent;
+ assert.match(bridge.textContent,/Heupbrug · Mat/,'other mat exercises unchanged');
 });
 test('no network, keys or LLM calls in the onboarding files; UI module and assets are wired',()=>{
  for(const f of ['onboarding.cjs','onboarding_sidecar.cjs','onboarding_ui.js']){

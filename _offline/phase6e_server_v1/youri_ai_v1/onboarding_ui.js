@@ -103,8 +103,21 @@
   safetyTitle:['Geen trainingsschema bij gemelde klachten','No training schema with reported symptoms','Kein Trainingsplan bei gemeldeten Beschwerden'],
   safetyText:['Je hebt een gezondheidsklacht gemeld. Youri maakt dan geen trainingsvoorstellen. Train niet door bij ernstige klachten en zoek hulp; bel 112 bij nood.','You reported a health complaint. Youri then makes no training proposals. Do not keep training with serious complaints and seek help; call 112 in an emergency.','Du hast eine Beschwerde gemeldet. Youri macht dann keine Trainingsvorschläge. Trainiere bei ernsthaften Beschwerden nicht weiter und hol dir Hilfe; im Notfall 112.'],
   backToAnswers:['Terug naar je antwoorden','Back to your answers','Zurück zu deinen Antworten'],
-  rir:['RIR {n}','RIR {n}','RIR {n}'],rpe:['RPE {n}','RPE {n}','RPE {n}']
+  rir:['RIR {n}','RIR {n}','RIR {n}'],rpe:['RPE {n}','RPE {n}','RPE {n}'],
+  // Heading above an explained result that is no proposal (never "Klopt dit?",
+  // which is the heading of the answer summary).
+  statusTitle:{
+   fix:['Pas dit nog aan','Please adjust this','Bitte noch anpassen'],
+   audience:['Alleen voor volwassenen (18+)','Adults only (18+)','Nur für Erwachsene (18+)'],
+   none:['Nog geen schema','No schema yet','Noch kein Plan']
+  },
+  noEquipment:['Geen materiaal','No equipment','Keine Ausrüstung']
  };
+ // Display-only equipment per exercise where the shared training catalogue
+ // (training-rules-demo, not part of youri_ai_v1) lists something the exercise
+ // does not really need. The catalogue data and plan logic are unchanged.
+ const SHOWN_EQUIPMENT={wallpress:null};
+ const statusTitleKey=p=>p.status==='safety'?null:p.status==='audience'?'audience':['needs_input','conflict','goal_link'].includes(p.status)?'fix':'none';
  const QUESTIONS=['goal','experience','frequency','days','minutes','equipment','preferences','limits','health','body'];
  const STEPS=['welcome',...QUESTIONS,'summary','proposal'];
  // Days: at least as many available days as chosen workouts (the help text says so).
@@ -189,7 +202,8 @@
    if(step==='preferences'){
     const ul=el('div',null,'yo-prefs',body);
     for(const e of o.exercises){
-     const lab=el('label',null,'yo-pref',ul);el('span',t(e.label)+' · '+t(w.equipment[e.equipment]||[e.equipment,e.equipment,e.equipment]),null,lab);
+     const eq=Object.hasOwn(SHOWN_EQUIPMENT,e.id)?SHOWN_EQUIPMENT[e.id]:e.equipment;
+     const lab=el('label',null,'yo-pref',ul);el('span',t(e.label)+' · '+(eq===null?t(w.noEquipment):t(w.equipment[eq]||[eq,eq,eq])),null,lab);
      const sel=el('select',null,null,lab,{name:'yo-pref-'+e.id});
      for(const k of ['neutral','favorite','excluded']){const op=el('option',t(w.pref[k]),null,sel,{value:k});op.selected=k==='favorite'?a.favorites.includes(e.id):k==='excluded'?a.excluded.includes(e.id):!a.favorites.includes(e.id)&&!a.excluded.includes(e.id);}
      sel.addEventListener('change',()=>{a.favorites=o.exercises.map(x=>x.id).filter(id=>id===e.id?sel.value==='favorite':a.favorites.includes(id));a.excluded=o.exercises.map(x=>x.id).filter(id=>id===e.id?sel.value==='excluded':a.excluded.includes(id));});
@@ -256,7 +270,7 @@
   }
   function paintProposal(){
    const p=S.proposal;root.replaceChildren();header();
-   const h=el('h2',p.status==='proposal'?t(ai()?w.proposalAi:w.proposalStd):t(w.q.summary));h.id='yo-title';
+   const h=el('h2',p.status==='proposal'?t(ai()?w.proposalAi:w.proposalStd):p.status==='safety'?t(w.safetyTitle):t(w.statusTitle[statusTitleKey(p)]));h.id='yo-title';
    if(p.status!=='proposal'){
     const box=el('div',null,'yo-explain',root,{role:'alert'});el('p',p.explanation,null,box);
     if(p.safety){const ul=el('ul',null,'yo-safety',box);for(const line of p.safety)el('li',line,null,ul);}

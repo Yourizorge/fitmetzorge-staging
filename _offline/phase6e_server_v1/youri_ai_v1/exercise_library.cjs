@@ -24,7 +24,10 @@ const EXERCISES={
  squat:E(['Goblet squat','Goblet squat','Goblet-Kniebeuge'],'legs','lower','squat',2,2,'dumbbell'),
  bridge:E(['Heupbrug','Hip bridge','Hüftbrücke'],'legs','lower','hinge',1,0,'mat'),
  press:E(['Vloerdrukken','Floor press','Bodendrücken'],'chest','upper','push',2,2,'dumbbell'),
- wallpress:E(['Muurdrukken','Wall push-up','Wandliegestütz'],'chest','upper','push',1,0,'mat'),
+ // A wall push-up needs only a wall (no mat), so nothing is needed. The shared
+ // training catalogue (training-rules-demo) still lists 'mat'; onboarding_ui.js
+ // maps that for display only.
+ wallpress:E(['Muurdrukken','Wall push-up','Wandliegestütz'],'chest','upper','push',1,0,null),
  row:E(['Dumbbell roeien','Dumbbell row','Kurzhantelrudern'],'back','upper','pull',2,2,'dumbbell'),
  bandrow:E(['Elastiek roeien','Band row','Bandrudern'],'back','upper','pull',1,1,'band'),
  overhead:E(['Schouderdrukken','Shoulder press','Schulterdrücken'],'shoulders','upper','push',2,2,'dumbbell'),

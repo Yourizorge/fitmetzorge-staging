@@ -170,12 +170,16 @@ function missing(a){
  if(a.body.age===null)return 'age';
  return null;
 }
-// Plausible adult ranges; the client shows the same values as min/max hints.
-// Ages below 18 are inside the range on purpose: they get the 18+ explanation.
-const BODY_RANGES=Object.freeze({age:Object.freeze({min:1,max:120}),height:Object.freeze({min:100,max:250}),weight:Object.freeze({min:30,max:300})});
+// Plausible adult ranges; the client shows the same values as min/max hints and
+// the range message names them ("tussen 18 en 120 jaar"): the intake is 18+ only.
+// A whole age from 1 to 17 is not a typo but a minor: that gets the separate,
+// clear 18+ explanation (status 'audience') instead of the range message.
+const BODY_RANGES=Object.freeze({age:Object.freeze({min:18,max:120}),height:Object.freeze({min:100,max:250}),weight:Object.freeze({min:30,max:300})});
+const MINOR_AGE_MIN=1;
 function bodyProblem(b){
- for(const k of BODY_KEYS){const v=b[k],r=BODY_RANGES[k];
-  if(v!==null&&(v<r.min||v>r.max||(k==='age'&&!Number.isSafeInteger(v))))return k;}
+ for(const k of BODY_KEYS){const v=b[k],r=BODY_RANGES[k];if(v===null)continue;
+  if(k==='age'){if(!Number.isSafeInteger(v)||v<MINOR_AGE_MIN||v>r.max)return k;continue;}
+  if(v<r.min||v>r.max)return k;}
  return null;
 }
 // Training days: deterministically keep as much rest between sessions as possible

@@ -158,12 +158,18 @@ function create(model,{entitlementFor=F.entitlementFor,clientName=F.clientName,e
   else{
    if(!Number.isSafeInteger(input.weeks_without_training)||!WEEKS_OPTIONS.includes(input.weeks_without_training))fail('fixture_request');
    const c=weekContext(account,v,list);
-   if(v.state.route==='B'&&!c.candidates.some(x=>x.key===s.key))fail('not_missed');
-   if(v.state.route!=='B'&&s.source!=='plan')fail('fixture_request');
-   const weekList=c.planned.map(x=>({key:x.key,day:x.day,heavy:D.heavy(x.workout)}));
-   result=structuredClone(D.missed({session:{key:s.key,title:s.workout.title},week:weekList,today:c.wk.today.weekday,done:c.done,moved:c.moved.map(m=>m.day),
-    weeksWithout:input.weeks_without_training,route:v.state.route},input.language));
-   result.restart=input.weeks_without_training>=D.RESTART_WEEKS?structuredClone(D.restart(list.filter(x=>x.source==='plan').map(x=>x.workout),input.language)):null;
+   // Already moved this week (confirmed earlier): a clear informational answer
+   // that says where it went, instead of a bare request error.
+   const movedTo=v.state.route==='B'?c.moved.find(m=>m.session===s.key):null;
+   if(movedTo)result=structuredClone(D.alreadyMoved({session:{key:s.key,title:s.workout.title},day:s.day,movedTo:movedTo.day},input.language));
+   else{
+    if(v.state.route==='B'&&!c.candidates.some(x=>x.key===s.key))fail('not_missed');
+    if(v.state.route!=='B'&&s.source!=='plan')fail('fixture_request');
+    const weekList=c.planned.map(x=>({key:x.key,day:x.day,heavy:D.heavy(x.workout)}));
+    result=structuredClone(D.missed({session:{key:s.key,title:s.workout.title},week:weekList,today:c.wk.today.weekday,done:c.done,moved:c.moved.map(m=>m.day),
+     weeksWithout:input.weeks_without_training,route:v.state.route},input.language));
+    result.restart=input.weeks_without_training>=D.RESTART_WEEKS?structuredClone(D.restart(list.filter(x=>x.source==='plan').map(x=>x.workout),input.language)):null;
+   }
   }
   const id=L.hash({actor:v.actor,workspace:v.workspace,version:v.version,kind,input,result:result.input_hash??L.hash(result)});
   const old=proposals.get(v.actor);

@@ -45,8 +45,12 @@ const exerciseSeconds=e=>e.timing.setup_seconds+e.sets*e.reps*e.timing.rep_secon
 // R is the smallest pause that still gives each exercise at least its own row
 // rest between two of its own sets (work of the other exercise + R >= rest).
 // Extra sets of the exercise with more sets follow with its own row rest.
+// R is rounded UP to a whole step of 15 s (a pause a member can follow, e.g. 60
+// instead of 54 s); rounding up keeps every rest guarantee, and the time
+// estimate uses the same rounded pause.
+const SUPERSET_PAUSE_STEP=15;
 const setWork=e=>e.reps*e.timing.rep_seconds;
-function supersetRest(a,b){return Math.max(0,a.rest-setWork(b),b.rest-setWork(a));}
+function supersetRest(a,b){const need=Math.max(0,a.rest-setWork(b),b.rest-setWork(a));return Math.ceil(need/SUPERSET_PAUSE_STEP)*SUPERSET_PAUSE_STEP;}
 function supersetSeconds(a,b){
  const m=Math.min(a.sets,b.sets),R=supersetRest(a,b);
  return a.timing.setup_seconds+b.timing.setup_seconds+a.sets*setWork(a)+b.sets*setWork(b)+
@@ -358,4 +362,4 @@ function fromRouteBSession(state,sessionIndex){
 }
 
 module.exports=Object.freeze({shorten,fromRouteBSession,checkNoIncrease,validateWorkout,exerciseSeconds,totalSeconds,rank,hash,canonical,MINUTE_OPTIONS,WORDS,
- available,substituteFor,substitutionText,equipmentName,plural,supersetRest,supersetSeconds,SUPERSET_SWITCH_SECONDS});
+ available,substituteFor,substitutionText,equipmentName,plural,supersetRest,supersetSeconds,SUPERSET_SWITCH_SECONDS,SUPERSET_PAUSE_STEP});

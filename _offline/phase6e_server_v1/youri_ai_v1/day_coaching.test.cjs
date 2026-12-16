@@ -501,6 +501,89 @@ test('missed-session confirmation in the card shows what was confirmed',async()=
  assert.match(out,/verplaatst naar/);assert.match(out,/lichtere herstartweek/);
 });
 
+// ---------- Re-test findings (16 Dec 2026) ----------
+const fillMissed=async(c,session,weeks='0')=>{const form=c.host.querySelector('form.ya-form');form.querySelector('select[name=session]').value=session;
+ form.querySelector('select[name=weeks]').value=weeks;await form.onsubmit({preventDefault(){}});await tick();};
+test('A: a workout already moved this week gets a clear answer in NL/EN/DE instead of an error',()=>{
+ const m=M.createModel('cohesion');
+ const p=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:1',language:'de',weeks_without_training:0}).proposal;
+ const d=p.result.options.move_week.days[0];
+ confirm(m,'member2',p,{option:'move_week',day:d});
+ const other=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:0',language:'nl',weeks_without_training:0}).proposal;
+ for(const [lang,re] of [['nl',new RegExp(`al verplaatst naar ${D.DAY_NAMES[d][0]}`)],['en',new RegExp(`already moved to ${D.DAY_NAMES[d][1]}`)],['de',new RegExp(`schon auf ${D.DAY_NAMES[d][2]} verschoben`)]]){
+  const q=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:1',language:lang,weeks_without_training:0}).proposal;
+  assert.equal(q.status,'informational');assert.equal(q.result.status,'already_moved');assert.equal(q.result.moved_to,d);
+  assert.match(q.result.summary,re);assert.equal(q.result.options,undefined,'nothing to confirm');
+ }
+ assert.equal(day(m,'member2','youri_day_read',{}).proposal.status,'informational');
+ assert.throws(()=>confirm(m,'member2',other,{option:'motivate',day:null}),/fixture_request/,'the older pending proposal was replaced');
+ // Workouts that are not missed at all (still ahead / demo) stay a request error.
+ assert.throws(()=>day(m,'member2','youri_day_propose',{kind:'missed',session:'demo',language:'nl',weeks_without_training:0}),/not_missed/);
+});
+test('A: after "Ja" a mode switch does not bring back the old proposal; the moved workout is no longer offered',async()=>{
+ const m=M.createModel('cohesion'),c=card(m,'member2');
+ await tick();c.button('missed').onclick();await fillMissed(c,'plan:1');
+ c.host.querySelector('button[data-youri-decision=confirm]').onclick();await tick();await tick();await tick();
+ c.button('short').onclick();c.button('missed').onclick();
+ assert.equal(c.host.querySelector('button[data-youri-decision=confirm]'),null,'no stale Ja/Nee buttons');
+ assert.match(c.host.querySelector('.ya-outcome')?.textContent||'',/verplaatst naar/);
+ assert.ok(!c.host.querySelector('form.ya-form').querySelector('select[name=session]').options.map(o=>o.value).includes('plan:1'));
+});
+test('A (UI): a workout moved elsewhere in the meantime shows the clear answer, without Ja/Nee',async()=>{
+ const m=M.createModel('cohesion'),c=card(m,'member2');
+ await tick();c.button('missed').onclick();
+ const p=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:1',language:'nl',weeks_without_training:0}).proposal;
+ confirm(m,'member2',p,{option:'move_week',day:p.result.options.move_week.days[0]}); // e.g. in another tab
+ await fillMissed(c,'plan:1');
+ assert.match(c.host.querySelector('.ya-summary').textContent,/al verplaatst naar/);
+ assert.equal(c.host.querySelector('button[data-youri-decision=confirm]'),null);
+ assert.equal(c.host.querySelector('.ya-status').textContent,'');
+});
+test('A: a failed proposal request removes the previous proposal and its buttons',async()=>{
+ const m=M.createModel('cohesion'),{doc,host}=fakeDocument(),U=require('./ui.js');let broken=false;
+ U.create({document:doc,host,language:()=>0,read:async()=>day(m,'member2','youri_day_read',{}),
+  propose:async x=>{if(broken)throw Error('unavailable');return day(m,'member2','youri_day_propose',x);},decide:async x=>day(m,'member2','youri_day_decide',x)});
+ await tick();
+ const submit=async()=>{await host.querySelector('form.ya-form').onsubmit({preventDefault(){}});await tick();};
+ await submit();assert.ok(host.querySelector('button[data-youri-decision=confirm]'));
+ broken=true;await submit();
+ assert.equal(host.querySelector('button[data-youri-decision=confirm]'),null);assert.equal(host.querySelector('.ya-proposal'),null);
+ assert.match(host.querySelector('.ya-status').textContent,/Dat lukte niet/);
+ host.querySelectorAll('button').find(b=>b.dataset.youriMode==='light').onclick();host.querySelectorAll('button').find(b=>b.dataset.youriMode==='short').onclick();
+ assert.equal(host.querySelector('button[data-youri-decision=confirm]'),null,'not back after a mode switch');
+});
+test('A: a proposal made in another language is not shown under the headings of the current language',async()=>{
+ const m=M.createModel('cohesion');
+ day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:1',language:'de',weeks_without_training:0});
+ const c=card(m,'member2',0);await tick();c.button('missed').onclick();
+ assert.doesNotMatch(c.host.textContent,/Du hast|verpasst/);
+ assert.equal(c.host.querySelector('button[data-youri-decision=confirm]'),null);
+ const de=card(m,'member2',2);await tick();de.button('missed').onclick();
+ assert.match(de.host.textContent,/Du hast/,'same language: still shown');
+});
+test('B: the missed summary names the day once, in natural language',()=>{
+ const m=M.createModel('cohesion');
+ for(const [lang,re] of [['nl',/^Je hebt je training van \w+ gemist\./],['en',/^You missed the \w+ workout\./],['de',/^Du hast dein Training am \w+ verpasst\./]]){
+  const p=day(m,'member2','youri_day_propose',{kind:'missed',session:'plan:0',language:lang,weeks_without_training:0}).proposal;
+  assert.match(p.result.summary,re);assert.doesNotMatch(p.result.summary,/\(/);
+ }
+ assert.match(D.missed({session:{key:'b',title:'B'},week:wk,today:'thu',weeksWithout:0},'en').summary,/^You missed B \(Wednesday\)\./,'a title without the day keeps it');
+ assert.doesNotMatch(D.missed({session:{key:'p',title:'P'},week:[],today:'thu',weeksWithout:0,route:'A'},'nl').summary,/\(-\)/);
+});
+test('E: superset pause is a whole step of 15 s, never below what each exercise needs; time stays consistent',()=>{
+ for(const minutes of [10,15,20,30,45])for(const equipment of [null,['mat','band'],['dumbbell']])for(const lang of ['nl','en','de']){
+  const r=L.shorten(DEMO,{minutes,equipment,supersets:true,substitutions:true},lang);
+  assert.equal(L.checkNoIncrease(DEMO,r),true);
+  for(const s of r.supersets||[]){assert.equal(s.pause%15,0,String(s.pause));
+   const a=r.exercises.find(x=>x.id===s.first);assert.match(a.explanation,new RegExp(`${s.pause} (sec|s) (pauze|pause|Pause)`));}
+ }
+ assert.ok(short(20).supersets.some(s=>s.pause===60));
+});
+test('D: wall push-ups need no equipment in the Youri AI exercise data',()=>{
+ assert.equal(X.info('wallpress').equipment,null);
+ assert.equal(L.substituteFor({id:'press',equipment:'dumbbell'},[]).id,'wallpress','possible without a mat');
+});
+
 test('UI copy for the day modes exists in three languages',()=>{
  const U=require('./ui.js');
  for(const m of U.MODES){for(const l of [0,1,2]){assert.ok(U.words.modes[m][l].length>3);assert.ok(U.words.modeIntro[m][l].length>20);}}
