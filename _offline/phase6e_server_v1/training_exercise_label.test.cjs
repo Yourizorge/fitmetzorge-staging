@@ -16,7 +16,7 @@ for(const language of [0,1,2])test('Vandaag/Voorstel plan summary shows day and 
  const catalog=v.state.pair.training.fixture.catalog.exercises;
  for(const session of v.state.active.training.sessions){
   assert.ok(ctx.summary.includes('<li>'+display.caption(session.day,language)+': '),'day name for '+session.day);
-  for(const e of session.exercises)assert.ok(ctx.summary.includes(display.caption(catalog.find(z=>z.id===e.exercise).label,language)),'name for '+e.exercise);
+  for(const e of session.exercises)assert.ok(ctx.summary.includes(display.caption(catalog.find(z=>z.id===e.exercise).label,language)+' '+e.sets+' × '+e.reps),'name and sets for '+e.exercise);
  }
  assert.ok(!/<li>(mon|tue|wed|thu|fri|sat|sun):/.test(ctx.summary));
 });
@@ -28,7 +28,7 @@ for(const language of [0,1,2])test('training tab shows catalog exercise names, l
  for(const session of p.training.sessions)for(const e of session.exercises){
   const entry=catalog.find(z=>z.id===e.exercise);assert.ok(entry,'catalog has '+e.exercise);
   const name=display.caption(entry.label,language);assert.notEqual(name,e.exercise);
-  assert.ok(html.includes('<p>'+esc(name)+' ·'),'shows '+name);
+  assert.ok(html.includes('<p>'+esc(name)+' · '+e.sets+' × '+e.reps),'shows '+name+' with sets');
   assert.ok(!html.includes('<p>'+esc(e.exercise)+' ·'),'raw id '+e.exercise);
  }
 });
