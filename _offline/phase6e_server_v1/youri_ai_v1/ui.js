@@ -186,7 +186,9 @@
    if(p.result.warmup&&p.result.status==='proposal')el('p',p.result.warmup,'ya-note',box);
    let choice=null;
    if(p.result.status!=='proposal')return; // informational (e.g. already moved): the summary says it all
-   if(p.kind==='missed')choice=renderMissed(box,p);
+   // Missed session: the option chooser only while it can still be answered; once
+   // confirmed/declined the outcome text below names what was chosen.
+   if(p.kind==='missed'){if(p.status==='pending')choice=renderMissed(box,p);}
    else renderExercises(box,p.result);
    el('p',t('deterministic',lang),'ya-note',box);
    if(p.status==='pending'){
@@ -211,7 +213,9 @@
    if(mode==='missed'){
     const list=data.missed.route==='A'?data.sessions.filter(s=>s.source==='plan'):data.missed.candidates;
     if(!list.length){el('p',t('noMissed',lang),'ya-note',form);return;}
-    fields.push(select(form,t('missedSession',lang),'session',list.map(s=>[s.key,pick(s.title,lang)+(s.day?' · '+words.dayNames[s.day][lang]:'')])));
+    // Plan titles often already name the day ("Training maandag"): add the day only when missing.
+    const withDay=s=>{const title=pick(s.title,lang),d=s.day?words.dayNames[s.day][lang]:'';return d&&!title.toLowerCase().includes(d.toLowerCase())?title+' · '+d:title;};
+    fields.push(select(form,t('missedSession',lang),'session',list.map(s=>[s.key,withDay(s)])));
     fields.push(select(form,t('weeks',lang),'weeks',data.missed.weeks_options.map((w,i)=>[w,words.weekOptions[i][lang]]),0));
    }else{
     const sessions=mode==='short'?data.sessions.filter(s=>s.can_short):data.sessions;

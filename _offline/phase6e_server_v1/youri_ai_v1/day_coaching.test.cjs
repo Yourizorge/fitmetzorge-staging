@@ -501,6 +501,23 @@ test('missed-session confirmation in the card shows what was confirmed',async()=
  assert.match(out,/verplaatst naar/);assert.match(out,/lichtere herstartweek/);
 });
 
+test('a confirmed missed-session proposal shown again after a mode switch has no choice controls left',async()=>{
+ const m=M.createModel('cohesion'),c=card(m,'member2');
+ await tick();c.button('missed').onclick();
+ const form=c.host.querySelector('form.ya-form');
+ for(const o of form.querySelector('select[name=session]').children)assert.doesNotMatch(o.textContent,/(\w+) · \1$/i,'day not named twice: '+o.textContent);
+ form.querySelector('select[name=session]').value='plan:1';form.querySelector('select[name=weeks]').value='2';
+ await form.onsubmit({preventDefault(){}});await tick();
+ c.host.querySelector('button[data-youri-decision=confirm]').onclick();await tick();await tick();await tick();
+ c.button('short').onclick();c.button('missed').onclick();await tick();
+ const box=c.host.querySelector('.ya-proposal');
+ if(box){
+  assert.equal(box.querySelectorAll('select').length,0,'no option/day select on a confirmed proposal');
+  assert.equal(box.querySelectorAll('input').length,0,'no option radios on a confirmed proposal');
+  assert.match(box.textContent,/Bevestigd/);
+ }
+});
+
 // ---------- Re-test findings (16 Dec 2026) ----------
 const fillMissed=async(c,session,weeks='0')=>{const form=c.host.querySelector('form.ya-form');form.querySelector('select[name=session]').value=session;
  form.querySelector('select[name=weeks]').value=weeks;await form.onsubmit({preventDefault(){}});await tick();};
