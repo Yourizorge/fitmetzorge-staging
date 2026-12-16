@@ -57,6 +57,9 @@ const W={
  // Status explanations: explain and ask, never a fake plan.
  status:{
   needs_input:['Er ontbreekt nog een antwoord: {field}. Vul dat eerst in.','An answer is still missing: {field}. Please fill it in first.','Es fehlt noch eine Antwort: {field}. Bitte zuerst ausfüllen.'],
+  range:{age:['Vul een leeftijd tussen {min} en {max} jaar in (hele jaren).','Enter an age between {min} and {max} years (whole years).','Gib ein Alter zwischen {min} und {max} Jahren an (ganze Jahre).'],
+   height:['Vul een lengte tussen {min} en {max} cm in.','Enter a height between {min} and {max} cm.','Gib eine Größe zwischen {min} und {max} cm an.'],
+   weight:['Vul een gewicht tussen {min} en {max} kg in.','Enter a weight between {min} and {max} kg.','Gib ein Gewicht zwischen {min} und {max} kg an.']},
   safety:['Je meldt klachten. Dan maak ik geen trainingsschema. Er is niets opgeslagen of gedeeld.','You report symptoms. Then I make no training schema. Nothing was saved or shared.','Du meldest Beschwerden. Dann erstelle ich keinen Trainingsplan. Es wurde nichts gespeichert oder geteilt.'],
   audience:['Deze intake en de voedingsregels zijn alleen voor volwassenen (18+). Er is geen schema gemaakt.','This intake and the nutrition rules are for adults (18+) only. No schema was made.','Diese Angaben und die Ernährungsregeln sind nur für Erwachsene (18+). Es wurde kein Plan erstellt.'],
   goal_link:['Voor "{goal}" bestaat een catalogusregel, maar jouw trainingskoppeling (versie {version}) staat nu op "{linked}". Een ander doel vraagt een nieuwe koppelingsversie; die kan deze app nog niet maken. Wil je starten met "{linked}"?','A catalogue rule exists for "{goal}", but your training link (version {version}) is currently set to "{linked}". Another goal needs a new link version, which this app cannot create yet. Do you want to start with "{linked}"?','Für "{goal}" gibt es eine Katalogregel, aber deine Trainingsverknüpfung (Version {version}) steht derzeit auf "{linked}". Ein anderes Ziel braucht eine neue Verknüpfungsversion, die diese App noch nicht erstellen kann. Möchtest du mit "{linked}" starten?'],
@@ -68,6 +71,18 @@ const W={
   source_unavailable:['De trainingscatalogus is nu niet geldig of verlopen. Er is geen schema gemaakt.','The training catalogue is currently not valid or has expired. No schema was made.','Der Trainingskatalog ist derzeit nicht gültig oder abgelaufen. Es wurde kein Plan erstellt.'],
   unavailable:['Dit kan ik met de huidige gegevens niet maken ({code}). Er is niets gewijzigd.','I cannot make this with the current data ({code}). Nothing was changed.','Das kann ich mit den aktuellen Daten nicht erstellen ({code}). Es wurde nichts geändert.']
  },
+ // Own copy for the intake answer "recurring complaints". The shared registry key
+ // `recurring` means something else (a chat context where the member first said the
+ // complaints were over and then reported them again), so it is not used here.
+ recurring:[['Je meldt terugkerende klachten. Bespreek die eerst met je trainer of een arts of fysiotherapeut, voordat je met een schema begint.',
+   'Train later alleen binnen een pijnvrij bereik. Komt de klacht op tijdens het trainen, stop dan meteen.',
+   'Dit is geen medisch advies en geen diagnose.'],
+  ['You report recurring symptoms. Please discuss them with your trainer or a doctor or physiotherapist first, before you start a schema.',
+   'Later, only train within a pain-free range. If the symptom comes up while training, stop right away.',
+   'This is not medical advice and not a diagnosis.'],
+  ['Du meldest wiederkehrende Beschwerden. Sprich sie zuerst mit deinem Trainer oder einem Arzt oder Physiotherapeuten ab, bevor du mit einem Plan beginnst.',
+   'Trainiere später nur in einem schmerzfreien Bereich. Treten die Beschwerden beim Training auf, hör sofort auf.',
+   'Das ist keine medizinische Beratung und keine Diagnose.']],
  emergency:['Zoek bij direct gevaar meteen hulp: bel 112.','In immediate danger, get help right away: call 112.','Bei unmittelbarer Gefahr sofort Hilfe holen: 112 anrufen.'],
  field:{goal:['doel','goal','Ziel'],experience:['ervaring','experience','Erfahrung'],frequency:['trainingen per week','workouts per week','Trainings pro Woche'],days:['beschikbare dagen','available days','verfügbare Tage'],minutes:['minuten per training','minutes per workout','Minuten pro Training'],equipment:['materiaal','equipment','Ausrüstung'],favorites:['voorkeursoefeningen','preferred exercises','bevorzugte Übungen'],excluded:['liever niet','rather not','lieber nicht'],avoid:['bewegingen die je vermijdt','movements you avoid','Bewegungen, die du vermeidest'],health:['klachten','symptoms','Beschwerden'],body:['lichaamsgegevens','body data','Körperdaten'],age:['leeftijd','age','Alter'],height:['lengte','height','Größe'],weight:['gewicht','weight','Gewicht']},
  suggest:{minutes:['Kies {value} minuten','Choose {value} minutes','{value} Minuten wählen'],goal:['Start met "{value}"','Start with "{value}"','Mit "{value}" starten'],frequency:['Kies {value} trainingen per week','Choose {value} workouts per week','{value} Trainings pro Woche wählen'],equipment:['Voeg {value} toe','Add {value}','{value} hinzufügen'],days:['Kies meer dagen','Choose more days','Mehr Tage wählen'],health:['Mijn antwoord aanpassen','Change my answer','Meine Antwort ändern'],body:['Lichaamsgegevens aanpassen','Change body data','Körperdaten ändern']},
@@ -96,7 +111,11 @@ const W={
   already_most:['Meer trainingen per week kent de catalogus niet.','The catalogue has no option with more workouts per week.','Mehr Trainings pro Woche kennt der Katalog nicht.'],
   already:['Dit is al zo ingesteld.','This is already set.','Das ist bereits so eingestellt.'],
   no_exercise:['Er is geen passende oefening voor deze focus met jouw keuzes.','There is no matching exercise for this focus with your choices.','Mit deinen Angaben gibt es keine passende Übung für diesen Fokus.'],
-  not_feasible:['Dit levert met de catalogus geen geldig schema op.','This does not produce a valid schema with the catalogue.','Das ergibt mit dem Katalog keinen gültigen Plan.']
+  not_feasible:['Dit levert met de catalogus geen geldig schema op.','This does not produce a valid schema with the catalogue.','Das ergibt mit dem Katalog keinen gültigen Plan.'],
+  // Chips that would end without a valid schema (checked before they are offered).
+  too_few_days:['Je koos {available} beschikbare dag(en); voor {n} trainingen per week heb je er {n} nodig. Kies eerst meer dagen bij "Zelf aanpassen".','You chose {available} available day(s); {n} workouts a week need {n}. First choose more days under "Adjust myself".','Du hast {available} verfügbare(n) Tag(e) gewählt; für {n} Trainings pro Woche brauchst du {n}. Wähle zuerst mehr Tage unter "Selbst anpassen".'],
+  no_fit:['Dan past een training niet meer in je {budget} minuten.','Then a workout no longer fits into your {budget} minutes.','Dann passt ein Training nicht mehr in deine {budget} Minuten.'],
+  no_equipment:['Dan is er met je keuzes niet voor elk deel van de training een oefening.','Then your choices leave part of the workout without an exercise.','Dann gibt es mit deinen Angaben nicht für jeden Teil des Trainings eine Übung.']
  },
  change:{
   field:['{field}: {before} → {after}','{field}: {before} → {after}','{field}: {before} → {after}'],
@@ -130,7 +149,7 @@ function options(state){
   days:[...T.days],equipment:[...new Set(c.exercises.map(e=>e.equipment))],
   exercises:c.exercises.map(e=>({id:e.id,label:clone(e.label),muscle:e.muscle,equipment:e.equipment,role:e.role,constraints:[...e.constraints]})),
   avoid:[...new Set(c.exercises.flatMap(e=>e.constraints))],health:[...HEALTH_CHOICES],
-  linkGoal:state.pair.link.trainingGoal,linkVersion:state.pair.link.version,overheadSeconds:c.overhead_seconds};
+  linkGoal:state.pair.link.trainingGoal,linkVersion:state.pair.link.version,overheadSeconds:c.overhead_seconds,body:clone(BODY_RANGES)};
 }
 const blankAnswers=()=>({goal:null,experience:null,frequency:null,days:[],minutes:null,equipment:[],favorites:[],excluded:[],avoid:[],health:null,body:{age:null,height:null,weight:null}});
 
@@ -146,12 +165,17 @@ function checkShape(a,o){
 function missing(a){
  for(const k of ['goal','experience','frequency','minutes','health'])if(a[k]===null)return k;
  if(!a.days.length)return 'days';if(!a.equipment.length)return 'equipment';
+ // Age is required: the intake is for adults only (18+), and an empty age must not
+ // bypass that check. Height and weight stay optional.
+ if(a.body.age===null)return 'age';
  return null;
 }
+// Plausible adult ranges; the client shows the same values as min/max hints.
+// Ages below 18 are inside the range on purpose: they get the 18+ explanation.
+const BODY_RANGES=Object.freeze({age:Object.freeze({min:1,max:120}),height:Object.freeze({min:100,max:250}),weight:Object.freeze({min:30,max:300})});
 function bodyProblem(b){
- if(b.age!==null&&(!Number.isSafeInteger(b.age)||b.age>120))return 'age';
- if(b.height!==null&&(b.height<=0||b.height>300))return 'height';
- if(b.weight!==null&&(b.weight<=0||b.weight>500))return 'weight';
+ for(const k of BODY_KEYS){const v=b[k],r=BODY_RANGES[k];
+  if(v!==null&&(v<r.min||v>r.max||(k==='age'&&!Number.isSafeInteger(v))))return k;}
  return null;
 }
 // Training days: deterministically keep as much rest between sessions as possible
@@ -251,11 +275,13 @@ function propose(state,answers,lang,{ai=false}={}){
  const a=clone(answers);
  // Safety first: a reported complaint stops planning (existing registry copy).
  if(a.health!==null&&a.health!=='none')return {...base,status:'safety',explanation:pick(W.status.safety,lang),
-  safety:[...(SAFETY[a.health]?.messages?.[LANGS[li(lang)]]||[]),pick(W.emergency,lang)],suggestions:[{field:'health',value:null,label:pick(W.suggest.health,lang)}]};
+  safety:[...(a.health==='recurring'?pick(W.recurring,lang):SAFETY[a.health]?.messages?.[LANGS[li(lang)]]||[]),pick(W.emergency,lang)],suggestions:[{field:'health',value:null,label:pick(W.suggest.health,lang)}]};
  const gap=missing(a);
- if(gap)return {...base,status:'needs_input',field:gap,explanation:fill(pick(W.status.needs_input,lang),{field:pick(W.field[gap],lang)}),suggestions:[]};
+ if(gap)return {...base,status:'needs_input',field:gap==='age'?'body':gap,explanation:fill(pick(W.status.needs_input,lang),{field:pick(W.field[gap],lang)}),
+  suggestions:gap==='age'?[{field:'body',value:null,label:pick(W.suggest.body,lang)}]:[]};
  const bad=bodyProblem(a.body);
- if(bad)return {...base,status:'needs_input',field:'body',explanation:fill(pick(W.status.needs_input,lang),{field:pick(W.field[bad],lang)}),suggestions:[]};
+ if(bad)return {...base,status:'needs_input',field:'body',problem:'range',explanation:fill(pick(W.status.range[bad],lang),BODY_RANGES[bad]),
+  suggestions:[{field:'body',value:null,label:pick(W.suggest.body,lang)}]};
  if(a.body.age!==null&&a.body.age<18)return {...base,status:'audience',explanation:pick(W.status.audience,lang),suggestions:[{field:'body',value:null,label:pick(W.suggest.body,lang)}]};
  if(state.consent!==true)return {...base,status:'consent',explanation:pick(W.status.consent,lang),suggestions:[]};
  if(a.goal!==o.linkGoal)return {...base,status:'goal_link',field:'goal',explanation:fill(pick(W.status.goal_link,lang),{goal:pick(W.goal[a.goal],lang),linked:pick(W.goal[o.linkGoal],lang),version:o.linkVersion}),
@@ -335,10 +361,23 @@ function changes(before,after,ab,aa,o,lang){
  return [...out,...planned];
 }
 // Chip availability for the current answers (each one simulated, nothing stored).
+// A chip is only offered when its result is again a valid proposal; otherwise it
+// is shown disabled with the reason (never a dead end that replaces the schema).
+function chipOutcome(state,answers,id,o,lang,ai){
+ const r=chipAnswers(answers,id,o);
+ if(r.blocked)return {blocked:pick(W.chipBlocked[r.blocked],lang)};
+ const after=propose(state,r.answers,lang,{ai});
+ if(after.status==='proposal')return {answers:r.answers,after};
+ const n=r.answers;
+ const reason=after.status==='conflict'?fill(pick(W.chipBlocked.too_few_days,lang),{n:n.frequency,available:n.days.length})
+  :after.status==='no_fit'?fill(pick(W.chipBlocked.no_fit,lang),{budget:n.minutes})
+  :after.status==='no_equipment'?pick(W.chipBlocked.no_equipment,lang):pick(W.chipBlocked.not_feasible,lang);
+ return {blocked:reason};
+}
 function chips(state,answers,lang,o=options(state)){
  return CHIPS.map(id=>{
-  const r=chipAnswers(answers,id,o);
-  if(r.blocked)return {id,label:pick(W.chip[id],lang),available:false,reason:pick(W.chipBlocked[r.blocked],lang)};
+  const r=chipOutcome(state,answers,id,o,lang,true);
+  if(r.blocked)return {id,label:pick(W.chip[id],lang),available:false,reason:r.blocked};
   return {id,label:pick(W.chip[id],lang),available:true,reason:null};
  });
 }
@@ -347,9 +386,9 @@ function adjust(state,answers,chip,lang,{ai=false}={}){
  if(!CHIPS.includes(chip))fail('fixture_request');
  const o=options(state);checkShape(answers,o);
  const before=propose(state,answers,lang,{ai});
- const r=chipAnswers(answers,chip,o);
- if(r.blocked)return {status:'unchanged',chip,answers:clone(answers),proposal:before,reason:pick(W.chipBlocked[r.blocked],lang),changes:[]};
- const after=propose(state,r.answers,lang,{ai});
+ const r=chipOutcome(state,answers,chip,o,lang,ai);
+ if(r.blocked)return {status:'unchanged',chip,answers:clone(answers),proposal:before,reason:r.blocked,changes:[]};
+ const after=r.after;
  let why=fill(pick(W.chipWhy[chip],lang),{before:chip==='shorter'?answers.minutes:answers.frequency,after:chip==='shorter'?r.answers.minutes:r.answers.frequency});
  if(['fewer_days','more_days'].includes(chip)&&Math.abs(r.answers.frequency-answers.frequency)!==1)why+=' '+fill(pick(W.catalogSteps,lang),{options:o.frequencies.join(' / ')});
  // Honest: a smaller budget does not shorten a plan that already fits it.
@@ -372,4 +411,4 @@ function phase(view){
  if(s.status==='reassess'&&(s.intakeHistory||[]).length>1)return 'intake_saved';
  return 'intake';
 }
-module.exports=Object.freeze({propose,adjust,chips,phase,options,blankAnswers,spreadDays,intakes,simulate,CHIPS,HEALTH_CHOICES,ANSWER_KEYS,WORDS:W});
+module.exports=Object.freeze({propose,adjust,chips,phase,options,blankAnswers,spreadDays,intakes,simulate,CHIPS,HEALTH_CHOICES,ANSWER_KEYS,BODY_RANGES,WORDS:W});

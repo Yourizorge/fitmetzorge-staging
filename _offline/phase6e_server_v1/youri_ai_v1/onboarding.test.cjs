@@ -6,7 +6,7 @@ const D=require('../domain.cjs'),O=require('./onboarding.cjs'),S=require('./onbo
 const {createModel}=require('../meal_moment_preview.cjs');
 const fresh=()=>D.view(D.initial('B'));
 const base=()=>({goal:'fitness',experience:'beginner',frequency:2,days:['mon','tue','thu','fri'],minutes:30,equipment:['mat','dumbbell','band'],
- favorites:[],excluded:[],avoid:[],health:'none',body:{age:null,height:null,weight:null}});
+ favorites:[],excluded:[],avoid:[],health:'none',body:{age:34,height:null,weight:null}});
 
 test('proposal is exactly the plan the existing intake -> build transitions produce',()=>{
  const st=fresh(),p=O.propose(st,base(),'nl');
@@ -42,7 +42,8 @@ test('optional body data goes to the nutrition intake only when given; minors ge
  assert.deepEqual(withBody.request.data.nutrition.age,{status:'known',value:34});
  assert.deepEqual(withBody.request.data.nutrition.weight,{status:'known',value:{value:78,unit:'kg'}});
  const skipped=O.propose(fresh(),base(),'nl'),st=fresh();
- assert.deepEqual(skipped.request.data.nutrition.age,st.pair.nutrition.fixture.intake.age);
+ assert.deepEqual(skipped.request.data.nutrition.height,st.pair.nutrition.fixture.intake.height);
+ assert.deepEqual(skipped.request.data.nutrition.weight,st.pair.nutrition.fixture.intake.weight);
  const minor=O.propose(fresh(),{...base(),body:{age:16,height:null,weight:null}},'nl');
  assert.equal(minor.status,'audience');assert.equal(minor.plan,undefined);
 });
@@ -85,9 +86,9 @@ test('Samen met Youri chips adapt within catalog rules and explain what changed 
  assert.equal(fewer.status,'unchanged');assert.deepEqual(fewer.answers,a);
  const shorter=O.adjust(st,a,'shorter','nl',{ai:true});
  assert.equal(shorter.answers.minutes,15);assert.match(shorter.why,/blijven gelijk/);
- // more days with too few available days: explained conflict, no plan
+ // more days with too few available days: refused with the reason, the current schema stays
  const conflict=O.adjust(st,{...a,days:['mon','wed','fri']},'more_days','nl',{ai:true});
- assert.equal(conflict.proposal.status,'conflict');assert.equal(conflict.proposal.plan,undefined);
+ assert.equal(conflict.status,'unchanged');assert.equal(conflict.proposal.status,'proposal');assert.match(conflict.reason,/3 beschikbare dag/);
  // every adjusted proposal is still a valid catalog plan for its own answers
  for(const r of [legs,bare,more,shorter]){let s=D.transition(D.initial('B'),r.proposal.request,'member');s=D.transition(s,{action:'build',data:{}},'member');assert.deepEqual(s.review.target.training,r.proposal.plan);}
  const chips=O.chips(st,a,'nl');assert.deepEqual(chips.map(c=>c.id),[...O.CHIPS]);assert.equal(chips.find(c=>c.id==='fewer_days').available,false);
@@ -160,6 +161,156 @@ test('full preview flow: propose -> existing intake/build -> confirm -> separate
  act('apply');const v2=model.view('member3');
  assert.equal(v2.state.active.version,2);assert.deepEqual(v2.state.active.training,adj.proposal.plan);
  assert.equal(sc.read('member3',body(v2,'youri_onboarding_read')).phase,'active');
+});
+// ---- E2E findings (16 Dec 2026): regression tests
+const adult={age:34,height:null,weight:null};
+const tight=()=>({...base(),frequency:2,days:['mon','wed'],minutes:10,equipment:['mat'],body:{...adult}});
+test('bug 1: a chip whose result is no valid schema is disabled with a reason, and adjust keeps the previous proposal',()=>{
+ const st=fresh();
+ for(const lang of ['nl','en','de']){
+  const more=O.chips(st,tight(),lang).find(c=>c.id==='more_days');
+  assert.equal(more.available,false,lang);assert.ok(more.reason&&more.reason.length>10,lang);
+ }
+ assert.match(O.chips(st,tight(),'nl').find(c=>c.id==='more_days').reason,/2 beschikbare dag/);
+ const r=O.adjust(st,tight(),'more_days','nl',{ai:true});
+ assert.equal(r.status,'unchanged');assert.equal(r.proposal.status,'proposal');assert.deepEqual(r.answers,tight());assert.ok(r.reason.length>10);
+ // "Geen apparaten" that leaves part of the workout without an exercise
+ const eq={...tight(),equipment:['dumbbell','mat'],excluded:['deadbug']};
+ assert.equal(O.propose(st,eq,'nl').status,'proposal');
+ const chip=O.chips(st,eq,'en').find(c=>c.id==='no_equipment');
+ assert.equal(chip.available,false);assert.ok(chip.reason.length>10);
+ const r2=O.adjust(st,eq,'no_equipment','en',{ai:true});
+ assert.equal(r2.status,'unchanged');assert.equal(r2.proposal.status,'proposal');
+ // every chip that is offered as available really yields a proposal
+ for(const a of [base(),tight(),eq,{...base(),days:['mon','wed','fri']}])for(const c of O.chips(st,a,'nl'))
+  if(c.available)assert.equal(O.adjust(st,a,c.id,'nl',{ai:true}).proposal.status,'proposal',c.id+' '+JSON.stringify(a));
+});
+test('bug 2: recurring complaints get their own safety text (not "klachten voorbij"), NL/EN/DE, no plan',()=>{
+ const st=fresh(),words={nl:/trainer|arts/,en:/trainer|doctor/,de:/Trainer|Arzt/};
+ for(const lang of ['nl','en','de']){
+  const p=O.propose(st,{...base(),health:'recurring'},lang);
+  assert.equal(p.status,'safety');assert.equal(p.plan,undefined);
+  const text=p.safety.join(' ');
+  assert.doesNotMatch(text,/voorbij|have ended|vorbei/,lang);
+  assert.match(text,words[lang],lang);assert.match(text,/112/);
+  assert.match(text,/geen medisch advies|not medical advice|keine medizinische Beratung/,lang);
+ }
+ // other choices keep the shared registry copy
+ assert.match(O.propose(st,{...base(),health:'current'},'nl').safety[0],/zorgprofessional/);
+});
+test('bug 3: out-of-range body values get their own clear message, and the ranges are offered to the client',()=>{
+ const st=fresh();
+ const age=O.propose(st,{...base(),body:{age:200,height:20,weight:null}},'nl');
+ assert.equal(age.status,'needs_input');assert.equal(age.field,'body');
+ assert.doesNotMatch(age.explanation,/ontbreekt/);assert.match(age.explanation,/leeftijd tussen \d+ en \d+/);
+ const h=O.propose(st,{...base(),body:{age:34,height:20,weight:null}},'en');
+ assert.match(h.explanation,/height between \d+ and \d+ cm/);
+ const wgt=O.propose(st,{...base(),body:{age:34,height:180,weight:900}},'de');
+ assert.match(wgt.explanation,/Gewicht zwischen \d+ und \d+ kg/);
+ assert.ok(age.suggestions.some(s=>s.field==='body'));
+ const r=O.options(st).body;
+ for(const k of ['age','height','weight'])assert.ok(Number.isFinite(r[k].min)&&r[k].max>r[k].min,k);
+ assert.equal(O.propose(st,{...base(),body:{age:34,height:180,weight:78}},'nl').status,'proposal');
+});
+test('bug 6: age is required, so a minor cannot clear it and still get a plan',()=>{
+ const st=fresh();
+ const p=O.propose(st,{...base(),body:{age:null,height:170,weight:60}},'nl');
+ assert.equal(p.status,'needs_input');assert.equal(p.plan,undefined);assert.match(p.explanation,/leeftijd/);
+ assert.equal(O.propose(st,{...base(),body:{age:17,height:null,weight:null}},'nl').status,'audience');
+});
+
+// Minimal DOM for the browser module (no network, no real browser).
+class FakeNode{
+ constructor(tag){this.tagName=String(tag).toUpperCase();this.children=[];this.attributes={};this.listeners={};this.dataset={};this._text='';this.className='';this.hidden=false;this.disabled=false;this.value='';this.checked=false;
+  const self=this;this.classList={toggle(c,on){const s=new Set(self.className.split(' ').filter(Boolean));if(on)s.add(c);else s.delete(c);self.className=[...s].join(' ');}};}
+ set textContent(v){this.children=[];this._text=String(v);}get textContent(){return this._text+this.children.map(c=>c.textContent).join('');}
+ set id(v){this.attributes.id=v;}get id(){return this.attributes.id;}
+ setAttribute(k,v){this.attributes[k]=String(v);}getAttribute(k){return this.attributes[k]??null;}removeAttribute(k){delete this.attributes[k];}
+ append(...n){for(const x of n){x.parent=this;this.children.push(x);}}replaceChildren(){this.children=[];this._text='';}remove(){}
+ addEventListener(k,f){(this.listeners[k]||=[]).push(f);}
+ click(){for(const f of this.listeners.click||[])f({preventDefault(){}});}
+ fire(k){for(const f of this.listeners[k]||[])f({preventDefault(){}});}
+ focus(){}
+ all(){return [this,...this.children.flatMap(c=>c.all())];}
+ querySelector(sel){const m=/^#(.+)$/.exec(sel),c=/^\.(.+)$/.exec(sel);return this.all().slice(1).find(n=>m?n.id===m[1]:c?n.className.split(' ').includes(c[1]):false)||null;}
+}
+const tick=()=>new Promise(r=>setImmediate(r));
+async function mountUI({propose,adjust}={}){
+ const UI=require('./onboarding_ui.js');UI.reset();
+ const st=fresh(),host=new FakeNode('div'),content=new FakeNode('div');
+ const document={getElementById:id=>id==='content'?content:null,createElement:tag=>new FakeNode(tag)};
+ const read=async()=>({eligible:true,phase:'intake',access:{ai:true,offer:null},options:O.options(st),answers:O.blankAnswers(),review:null});
+ const h={host,st};
+ h.ui=UI.create({document,host,key:'member3|ws|1',language:()=>0,read,
+  propose:propose||(async({answers,language})=>({proposal:O.propose(st,answers,language,{ai:true}),chips:O.chips(st,answers,language)})),
+  adjust:adjust||(async({answers,chip,language})=>{const r=O.adjust(st,answers,chip,language,{ai:true});return {...r,chips:r.proposal.status==='proposal'?O.chips(st,r.answers,language):[]};}),
+  save:async()=>'confirmed',build:async()=>'confirmed',openReview(){}});
+ await tick();
+ h.find=pred=>host.all().find(pred);
+ h.button=text=>h.find(n=>n.tagName==='BUTTON'&&n.textContent===text);
+ h.inputs=name=>host.all().filter(n=>n.tagName==='INPUT'&&n.getAttribute('name')===name);
+ h.title=()=>h.find(n=>n.id==='yo-title')?.textContent;
+ h.text=()=>host.textContent;
+ return h;
+}
+test('bug 1 (UI): an adjust result that is no proposal keeps the current proposal and shows the reason',async()=>{
+ const st=fresh();
+ const h=await mountUI({adjust:async({answers,chip,language})=>({status:'adjusted',chip,answers:{...answers,frequency:4},why:'Van 2 naar 4 trainingen per week.',changes:[],
+  proposal:O.propose(st,{...answers,frequency:4},language,{ai:true}),chips:[]})});
+ // fill the answers through the screens
+ const pickRadio=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ const tickBox=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ h.button('Start').click();
+ pickRadio('goal','fitness');h.button('Volgende').click();
+ pickRadio('experience','beginner');h.button('Volgende').click();
+ pickRadio('frequency',2);h.button('Volgende').click();
+ tickBox('days','mon');tickBox('days','wed');h.button('Volgende').click();
+ pickRadio('minutes',10);h.button('Volgende').click();
+ tickBox('equipment','mat');h.button('Volgende').click();
+ h.button('Volgende').click();h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();
+ const age=h.inputs('yo-age')[0];age.value='34';age.fire('input');h.button('Volgende').click();
+ h.button('Laat Youri een voorstel maken').click();await tick();
+ assert.equal(h.title(),'Youri\'s voorstel voor jou');
+ const chip=h.find(n=>n.dataset?.chip==='more_days');chip.click();await tick();
+ assert.equal(h.title(),'Youri\'s voorstel voor jou','proposal must stay');
+ assert.ok(h.find(n=>n.dataset?.session==='0'),'sessions still shown');
+ assert.match(h.text(),/4 keer per week/);
+});
+test('bug 4/5/3/6 (UI): skip clears the step, days need at least the frequency, body inputs carry ranges, age is required',async()=>{
+ const h=await mountUI();
+ const pickRadio=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ const tickBox=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ h.button('Start').click();
+ pickRadio('goal','fitness');h.button('Volgende').click();
+ pickRadio('experience','beginner');h.button('Volgende').click();
+ pickRadio('frequency',4);h.button('Volgende').click();
+ // bug 5: 4x per week needs 4 days
+ tickBox('days','mon');tickBox('days','wed');
+ assert.equal(h.button('Volgende').disabled,true,'2 days for 4x/week');
+ tickBox('days','fri');tickBox('days','sat');
+ assert.equal(h.button('Volgende').disabled,false);h.button('Volgende').click();
+ pickRadio('minutes',30);h.button('Volgende').click();
+ tickBox('equipment','mat');h.button('Volgende').click();
+ // bug 4: preferences skip clears favourites/exclusions
+ const sel=h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-bridge');sel.value='favorite';sel.fire('change');
+ h.button('Overslaan').click();
+ h.button('Terug').click();
+ assert.equal(h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-bridge').children.find(o=>o.selected).getAttribute('value'),'neutral');
+ h.button('Volgende').click();
+ tickBox('avoid','deep_knee');h.button('Overslaan').click();h.button('Terug').click();
+ assert.equal(h.inputs('yo-avoid').find(x=>x.getAttribute('value')==='deep_knee').checked,false);
+ h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();
+ // bug 3: ranges on the inputs; bug 6: age required (no skip, Next disabled without age)
+ const age=h.inputs('yo-age')[0],height=h.inputs('yo-height')[0];
+ assert.equal(age.getAttribute('min'),'1');assert.equal(age.getAttribute('max'),'120');
+ assert.ok(Number(height.getAttribute('min'))>=50&&Number(height.getAttribute('max'))<=300);
+ assert.equal(h.button('Overslaan'),undefined);
+ assert.equal(h.button('Volgende').disabled,true);
+ age.value='34';age.fire('input');
+ const next=h.find(n=>n.tagName==='BUTTON'&&n.textContent==='Volgende');
+ assert.equal(next.disabled,false,'enabled after typing an age');
 });
 test('no network, keys or LLM calls in the onboarding files; UI module and assets are wired',()=>{
  for(const f of ['onboarding.cjs','onboarding_sidecar.cjs','onboarding_ui.js']){

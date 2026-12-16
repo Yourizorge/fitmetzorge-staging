@@ -28,7 +28,7 @@
    preferences:['Zijn er oefeningen die je graag of juist liever niet doet?','Are there exercises you like or would rather not do?','Gibt es Übungen, die du gern oder lieber nicht machst?'],
    limits:['Zijn er bewegingen die je wilt vermijden?','Are there movements you want to avoid?','Gibt es Bewegungen, die du vermeiden möchtest?'],
    health:['Heb je op dit moment klachten, pijn of een blessure?','Do you currently have symptoms, pain or an injury?','Hast du derzeit Beschwerden, Schmerzen oder eine Verletzung?'],
-   body:['Wil je je leeftijd, lengte en gewicht invullen?','Do you want to enter your age, height and weight?','Möchtest du Alter, Größe und Gewicht angeben?'],
+   body:['Hoe oud ben je? Lengte en gewicht mag je ook invullen.','How old are you? You may also enter your height and weight.','Wie alt bist du? Größe und Gewicht kannst du auch angeben.'],
    summary:['Klopt dit?','Is this right?','Stimmt das?']
   },
   help:{
@@ -41,7 +41,7 @@
    preferences:['Optioneel. Voorkeuren gaan voor; "liever niet" wordt overgeslagen.','Optional. Preferences go first; "rather not" is skipped.','Optional. Vorlieben gehen vor; "lieber nicht" wird übersprungen.'],
    limits:['Optioneel. Oefeningen met deze bewegingen worden overgeslagen. Dit is geen medische beoordeling.','Optional. Exercises with these movements are skipped. This is not a medical assessment.','Optional. Übungen mit diesen Bewegungen werden übersprungen. Das ist keine medizinische Beurteilung.'],
    health:['Bij klachten wordt er geen trainingsschema gemaakt. Er wordt geen diagnose gesteld en niets automatisch gedeeld.','With symptoms no training schema is made. No diagnosis is made and nothing is shared automatically.','Bei Beschwerden wird kein Trainingsplan erstellt. Es wird keine Diagnose gestellt und nichts automatisch geteilt.'],
-   body:['Optioneel, alleen voor het voedingsdeel. Leeg laten mag; dan blijven je bewaarde gegevens staan.','Optional, only for the nutrition part. Leaving it empty is fine; your saved data then stays as it is.','Optional, nur für den Ernährungsteil. Leer lassen ist okay; deine gespeicherten Daten bleiben dann bestehen.'],
+   body:['Je leeftijd is nodig: deze intake is alleen voor volwassenen (18+). Lengte en gewicht zijn optioneel en alleen voor het voedingsdeel; leeg laten mag, dan blijven je bewaarde gegevens staan.','Your age is needed: this intake is for adults only (18+). Height and weight are optional and only for the nutrition part; leaving them empty is fine, your saved data then stays as it is.','Dein Alter wird gebraucht: diese Angaben sind nur für Erwachsene (18+). Größe und Gewicht sind optional und nur für den Ernährungsteil; leer lassen ist okay, deine gespeicherten Daten bleiben dann bestehen.'],
    summary:['Controleer je antwoorden. Met "Wijzig" ga je terug naar die vraag.','Check your answers. "Change" takes you back to that question.','Prüfe deine Antworten. Mit "Ändern" gehst du zu der Frage zurück.']
   },
   coach:{
@@ -54,7 +54,7 @@
    preferences:['Wat je leuk vindt, hou je langer vol.','What you enjoy, you keep up longer.','Was dir Spaß macht, hältst du länger durch.'],
    limits:['Slim trainen is ook weten wat je laat.','Training smart also means knowing what to leave out.','Klug trainieren heißt auch wissen, was man weglässt.'],
    health:['Veiligheid eerst. Altijd.','Safety first. Always.','Sicherheit zuerst. Immer.'],
-   body:['Alleen als je wilt. Het schema werkt ook zonder.','Only if you want to. The schema also works without.','Nur wenn du willst. Der Plan funktioniert auch ohne.'],
+   body:['Je leeftijd vraag ik voor je veiligheid. De rest alleen als je wilt.','I ask your age for your safety. The rest only if you want to.','Dein Alter frage ich für deine Sicherheit. Der Rest nur, wenn du willst.'],
    summary:['Ziet er goed uit. Zal ik een voorstel maken?','Looks good. Shall I make a proposal?','Sieht gut aus. Soll ich einen Vorschlag machen?']
   },
   goal:{fitness:['Fitter worden','Get fitter','Fitter werden'],muscle:['Spieren opbouwen','Build muscle','Muskeln aufbauen'],strength:['Sterker worden','Get stronger','Stärker werden']},
@@ -78,6 +78,8 @@
   togetherHelp:['Kies een aanpassing. Youri rekent opnieuw binnen de catalogusregels en laat zien wat er verandert en waarom.','Pick an adjustment. Youri recalculates within the catalogue rules and shows what changes and why.','Wähle eine Anpassung. Youri rechnet innerhalb der Katalogregeln neu und zeigt, was sich ändert und warum.'],
   changedTitle:['Wat er veranderde en waarom','What changed and why','Was sich geändert hat und warum'],
   undo:['Vorige versie terugzetten','Restore previous version','Vorige Version wiederherstellen'],
+  kept:['Je huidige schema blijft staan.','Your current schema stays as it is.','Dein aktueller Plan bleibt bestehen.'],
+  rangeHint:['{min}–{max}','{min}–{max}','{min}–{max}'],
   offerTitle:['Samen met Youri aanpassen hoort bij Youri AI','Adjusting together with Youri is part of Youri AI','Gemeinsam mit Youri anpassen gehört zu Youri AI'],
   offerText:['Je standaardschema kun je zelf aanpassen. Wil je dat Youri persoonlijk meedenkt?','You can adjust your standard schema yourself. Want Youri to think along personally?','Deinen Standardplan kannst du selbst anpassen. Möchtest du, dass Youri persönlich mitdenkt?'],
   offerButton:['Probeer 30 dagen gratis','Try 30 days free','30 Tage kostenlos testen'],
@@ -105,8 +107,12 @@
  };
  const QUESTIONS=['goal','experience','frequency','days','minutes','equipment','preferences','limits','health','body'];
  const STEPS=['welcome',...QUESTIONS,'summary','proposal'];
- const REQUIRED={goal:a=>a.goal!==null,experience:a=>a.experience!==null,frequency:a=>a.frequency!==null,days:a=>a.days.length>0,minutes:a=>a.minutes!==null,equipment:a=>a.equipment.length>0,health:a=>a.health!==null};
- const FIELD_STEP={goal:'goal',experience:'experience',frequency:'frequency',days:'days',minutes:'minutes',equipment:'equipment',favorites:'preferences',excluded:'preferences',avoid:'limits',health:'health',body:'body'};
+ // Days: at least as many available days as chosen workouts (the help text says so).
+ // Age is required (18+ check must not be bypassed by leaving it empty).
+ const REQUIRED={goal:a=>a.goal!==null,experience:a=>a.experience!==null,frequency:a=>a.frequency!==null,days:a=>a.days.length>0&&a.days.length>=(a.frequency||1),minutes:a=>a.minutes!==null,equipment:a=>a.equipment.length>0,health:a=>a.health!==null,body:a=>a.body.age!==null};
+ // "Overslaan" clears the answers of that step, so a skipped step is really empty.
+ const SKIP={preferences:a=>{a.favorites=[];a.excluded=[];},limits:a=>{a.avoid=[];}};
+ const FIELD_STEP={goal:'goal',experience:'experience',frequency:'frequency',days:'days',minutes:'minutes',equipment:'equipment',favorites:'preferences',excluded:'preferences',avoid:'limits',health:'health',body:'body',age:'body'};
  const sessions=new Map(); // in-memory only, per actor/workspace/session epoch
  const L=x=>[0,1,2].includes(x)?x:0;
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]));
@@ -149,7 +155,7 @@
    const ok=REQUIRED[step]?REQUIRED[step](S.answers):true;
    const next=btn(t(w.next),'yo-primary',row,()=>{if(!REQUIRED[step]||REQUIRED[step](S.answers))go(STEPS[STEPS.indexOf(step)+1]);});
    next.disabled=!ok;
-   if(canSkip)btn(t(w.skip),null,row,()=>go(STEPS[STEPS.indexOf(step)+1]));
+   if(canSkip)btn(t(w.skip),null,row,()=>{SKIP[step]?.(S.answers);go(STEPS[STEPS.indexOf(step)+1]);});
    btn(t(w.later),'yo-later',row,()=>{S.dismissed=true;paint();});
    return next;
   }
@@ -191,13 +197,17 @@
    }
    if(step==='limits')checks(body,'avoid',o.avoid,v=>t(w.avoid[v]||[v,v,v]),a.avoid,(v,on)=>a.avoid=o.avoid.filter(x=>toggle(a.avoid,v,on).includes(x)),t(w.q.limits));
    if(step==='health')radios(body,'health',o.health,v=>t(w.health[v]),a.health,v=>a.health=v);
+   let next=null;
    if(step==='body'){
-    const grid=el('div',null,'yo-body-grid',body);
+    const grid=el('div',null,'yo-body-grid',body),ranges=o.body||{};
     for(const k of ['age','height','weight']){const lab=el('label',null,null,grid);el('span',t(w.body[k]),null,lab);
-     const input=el('input',null,null,lab,{type:'number',inputmode:'decimal',name:'yo-'+k,min:'1',step:k==='age'?'1':'0.1'});input.value=a.body[k]===null?'':String(a.body[k]);
-     input.addEventListener('input',()=>{const raw=input.value.trim();const n=Number(raw);a.body[k]=raw===''||!Number.isFinite(n)?null:n;});}
+     const r=ranges[k],attrs={type:'number',inputmode:k==='age'?'numeric':'decimal',name:'yo-'+k,min:String(r?.min??1),step:k==='age'?'1':'0.1'};
+     if(r){attrs.max=String(r.max);attrs.placeholder=fill(t(w.rangeHint),r);}
+     if(k==='age'){attrs.required='';attrs['aria-required']='true';}
+     const input=el('input',null,null,lab,attrs);input.value=a.body[k]===null?'':String(a.body[k]);
+     input.addEventListener('input',()=>{const raw=input.value.trim();const n=Number(raw);a.body[k]=raw===''||!Number.isFinite(n)?null:n;if(next)next.disabled=!REQUIRED.body(a);});}
    }
-   nav(body,step,{canSkip:['preferences','limits','body'].includes(step)});
+   next=nav(body,step,{canSkip:['preferences','limits'].includes(step)});
    status();
   }
   function answerText(k){
@@ -235,8 +245,12 @@
   async function applyChip(id){
    S.error=null;root.setAttribute('aria-busy','true');
    try{const r=await adjust({answers:clone(S.answers),chip:id,language:code});if(!alive)return;
-    if(r.status==='adjusted'){S.history.push({answers:clone(S.answers),proposal:S.proposal,chips:S.chips});S.answers=r.answers;S.proposal=r.proposal;S.chips=r.chips||[];}
-    S.change={why:r.why||r.reason,changes:r.changes||[],chip:id};paint();root.querySelector('.yo-changed')?.focus();}
+    // Only a real proposal replaces the current one; anything else keeps the
+    // current schema and explains why (the undo for earlier steps stays available).
+    const ok=r.status==='adjusted'&&r.proposal?.status==='proposal';
+    if(ok){S.history.push({answers:clone(S.answers),proposal:S.proposal,chips:S.chips});S.answers=r.answers;S.proposal=r.proposal;S.chips=r.chips||[];}
+    const why=ok?r.why:[r.reason||(r.proposal?.status!=='proposal'?r.proposal?.explanation:null)||r.why,t(w.kept)].filter(Boolean).join(' ');
+    S.change={why,changes:ok?r.changes||[]:[],chip:id};paint();root.querySelector('.yo-changed')?.focus();}
    catch{if(alive){S.error=t(w.failed);paint();}}
    finally{root.removeAttribute('aria-busy');}
   }
