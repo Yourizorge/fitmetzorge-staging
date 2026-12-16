@@ -34,6 +34,8 @@ function createModel(profile='meal'){
  if(profile==='cohesion')accounts.push(...Array.from({length:6},(_,i)=>['notice'+(i+1),'lostnotice'+(i+1),'unreadnotice'+(i+1),'coach'+(i+1),'trainee'+(i+1)]).flat());
  if(profile==='cohesion')accounts.push(...Array.from({length:6},(_,i)=>['intake'+(i+1),'lostintake'+(i+1),'invalidintake'+(i+1)]).flat());
  if(profile==='cohesion')accounts.push(...Object.keys(require('./reminder_fixture.cjs').ACCOUNT_SCENARIOS));
+ // Youri AI onboarding (claude/youri-intake): two fresh synthetic sign-ups (AI trial / Free).
+ if(profile==='cohesion')accounts.push('member3','member4');
  const isTrainer=name=>name==='trainer'||profile==='cohesion'&&/^coach\d+$/.test(name);
  const owner=name=>profile==='cohesion'?(name==='trainer'?'routea':/^coach\d+$/.test(name)?name.replace('coach','trainee'):name):name;
  const registered=new Map(accounts.map((name,index)=>[name,index]));

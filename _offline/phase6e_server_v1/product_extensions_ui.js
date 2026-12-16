@@ -127,6 +127,20 @@
     controllers.push(component);
    }).catch(()=>{if(same(view,epoch)&&id===generation&&host.isConnected)host.textContent=['Bron niet beschikbaar. Je invoer in het plan blijft behouden.','Source unavailable. Your plan input is retained.','Quelle nicht verfügbar. Deine Planeingaben bleiben erhalten.'][language];});
   }
+  // Youri AI onboarding intake (claude/youri-intake). The server decides whether
+  // this is a new account without an applied plan, and the access level. Saving
+  // reuses the existing `intake` then `build` actions (with their readback checks);
+  // confirm and the separate apply stay in the existing Voorstel tab.
+  if(view.role==='member'&&tab==='today'&&view.capabilities?.registration12!==true&&view.state?.route==='B'&&typeof FMZYouriOnboarding==='object'){
+   const host=mountHost('youri-onboarding-host');$('#content').prepend(host);host.hidden=true;
+   controllers.push(FMZYouriOnboarding.create({document,host,key:view.actor+'|'+view.workspace+'|'+epoch,language:()=>language,
+    read:()=>request(view,epoch,'youri_onboarding_read'),
+    propose:input=>request(view,epoch,'youri_onboarding_propose',input),
+    adjust:input=>request(view,epoch,'youri_onboarding_adjust',input),
+    save:async data=>{const first=await act('intake',data);if(first!=='confirmed')return first||'busy';return (await act('build'))||'busy';},
+    build:async()=>(await act('build'))||'busy',
+    openReview:()=>requestNavigation(()=>{tab='review';render();$('#tab-review')?.focus();})}));
+  }
  }
  const previousRender=render;
  render=function(...args){controllers.splice(0).forEach(c=>c.destroy());const result=previousRender(...args);mount();return result;};
