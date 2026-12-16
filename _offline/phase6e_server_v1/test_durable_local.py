@@ -124,6 +124,17 @@ class UnitBoundaries(unittest.TestCase):
         for name in ('postgres','template1','fmz; drop','other_db'):
             with self.assertRaises(Denied):L.database_name(name)
         with self.assertRaises(Denied):L.ensure_database(L.read_env(),'fmz_staging_lokaal',recreate=True)
+    def test_migration_digest_ignores_only_line_endings(self):
+        lf=b'create table a(x int);\nselect 1;\n'
+        crlf=lf.replace(b'\n',b'\r\n')
+        self.assertEqual(L.migration_digest(lf),L.migration_digest(crlf))
+        self.assertNotEqual(L.migration_digest(lf),L.migration_digest(lf.replace(b'1',b'2')))
+        # Rows recorded before the normalisation hold the raw-bytes hash of either checkout.
+        import hashlib
+        for raw in (lf,crlf):
+            self.assertTrue(L.migration_matches(hashlib.sha256(raw).hexdigest(),crlf))
+            self.assertTrue(L.migration_matches(hashlib.sha256(raw).hexdigest(),lf))
+        self.assertFalse(L.migration_matches(hashlib.sha256(b'other').hexdigest(),lf))
     def test_password_hash(self):
         stored=L.hash_password('fixture-only')
         self.assertTrue(L.check_password('fixture-only',stored));self.assertFalse(L.check_password('fixture-onlY',stored))

@@ -190,6 +190,19 @@ def migration_text(db,path):
     return text
 
 
+def migration_digest(raw):
+    """SHA-256 of a migration with CRLF normalised to LF: a Windows vs Unix checkout of
+    the same file must not count as 'changed after apply'; any content change still does."""
+    return hashlib.sha256(raw.replace(b'\r\n',b'\n')).hexdigest()
+
+
+def migration_matches(stored,raw):
+    """True when a recorded hash belongs to this file's content in either line-ending form
+    (rows recorded before normalisation hold the raw-bytes hash of the checkout then)."""
+    lf=raw.replace(b'\r\n',b'\n')
+    return stored in {hashlib.sha256(lf).hexdigest(),hashlib.sha256(lf.replace(b'\n',b'\r\n')).hexdigest()}
+
+
 def ensure_schema(db):
     db.execute('create schema if not exists fmz_local')
     db.execute('create table if not exists fmz_local.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())')
@@ -209,9 +222,11 @@ def ensure_schema(db):
     applied={r['name']:r['sha256'] for r in db.execute('select name,sha256 from fmz_local.migrations').fetchall()}
     done=[]
     for path in sorted((HERE/'supabase/migrations').glob('*.sql')):
-        sha=hashlib.sha256(path.read_bytes()).hexdigest()
+        raw=path.read_bytes();sha=migration_digest(raw)
         if path.name in applied:
-            if applied[path.name]!=sha:raise Denied('migration_changed_after_apply')
+            if not migration_matches(applied[path.name],raw):raise Denied('migration_changed_after_apply')
+            if applied[path.name]!=sha:
+                db.execute('update fmz_local.migrations set sha256=%s where name=%s',[sha,path.name])
             continue
         if path.name.startswith('20261014105919') and db.execute("select 1 from pg_namespace where nspname=%s",[SCHEMA]).fetchone():
             raise Denied('migration_state_unknown')
