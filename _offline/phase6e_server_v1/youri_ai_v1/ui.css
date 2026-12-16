@@ -1,0 +1,21 @@
+.fmz-youri-ai{margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:1rem;overflow-wrap:anywhere}
+.fmz-youri-ai .ya-head{display:flex;align-items:center;gap:.75rem}
+.fmz-youri-ai .ya-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.fmz-youri-ai h2{margin:0}.fmz-youri-ai .ya-sub{margin:.1rem 0 0;font-weight:700}
+.fmz-youri-ai .ya-form{display:grid;gap:.75rem;margin:.75rem 0}
+.fmz-youri-ai label{display:grid;gap:.25rem}.fmz-youri-ai select{min-height:44px;max-width:100%}
+.fmz-youri-ai fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.fmz-youri-ai legend{font-weight:700;margin-bottom:.35rem;width:100%}
+.fmz-youri-ai .ya-chip{display:inline-flex;flex-direction:row;align-items:center;font-size:.95rem;color:inherit;gap:.35rem;min-height:44px;padding:0 .75rem;border:1px solid currentColor;border-radius:999px}
+.fmz-youri-ai .ya-chip input{width:20px;min-width:0;min-height:20px;height:20px;margin:0;padding:0;flex:none}
+.fmz-youri-ai .ya-chip span{white-space:nowrap}
+.fmz-youri-ai button{min-height:44px;max-width:100%;white-space:normal;padding:0 1rem}
+.fmz-youri-ai button:focus-visible,.fmz-youri-ai input:focus-visible,.fmz-youri-ai select:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.fmz-youri-ai .ya-primary{font-weight:700}
+.fmz-youri-ai .ya-tag{display:inline-block;font-size:.85rem;padding:.15rem .5rem;border:1px dashed currentColor;border-radius:.5rem}
+.fmz-youri-ai .ya-list{padding-left:1.1rem}.fmz-youri-ai .ya-list li{margin:.5rem 0}
+.fmz-youri-ai .ya-why,.fmz-youri-ai .ya-note{font-size:.9rem;line-height:1.5;margin:.2rem 0}
+.fmz-youri-ai .ya-dropped{opacity:.85}
+.fmz-youri-ai .ya-pending,.fmz-youri-ai .ya-outcome{font-weight:700}
+.fmz-youri-ai .ya-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.fmz-youri-ai .ya-status:empty{display:none}
