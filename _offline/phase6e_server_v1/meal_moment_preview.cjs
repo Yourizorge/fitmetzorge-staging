@@ -82,7 +82,8 @@ function createModel(profile='meal'){
   if(!v)throw Error('fixture_request');const history=v.capabilities.registration12,journey=v.capabilities.journey12,receiptKey=journey?name+'-workout':history?'combined-history':owner(name);
   if(!exact(body,['workspace','request_id','version','request'])||body.workspace!==v.workspace||!Number.isSafeInteger(body.version)||typeof body.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(body.request_id))throw Error('fixture_request');
   const request=body.request;
-  const allowed=journey?['start12','register12','finish12','revoke']:history?['revoke','register12']:['consent','cohesion'].includes(profile)?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
+  // youri_day_register: Youri AI adapted-day registration (youri_ai_v1/registration.cjs, OB-10).
+ const allowed=journey?['start12','register12','finish12','revoke','youri_day_register']:history?['revoke','register12']:['consent','cohesion'].includes(profile)?['edit','confirm','apply','reject','revoke','recovery']:['edit','confirm','apply','reject','revoke'];
   if(profile==='cohesion'&&!history){allowed.push('notice_seen','complete');if(v.role==='member')allowed.push('reminder_preferences','reminder_seen');}
   const memberRouteB=profile==='cohesion'&&!history&&v.role==='member'&&v.state.route==='B';
   if(memberRouteB)allowed.push('intake','build','preferences','restore','compare_window');
