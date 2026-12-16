@@ -18,6 +18,7 @@
 .fmz-youri-onboarding .yo-choice:has(input:checked){border:2px solid var(--green,currentColor);font-weight:700}
 .fmz-youri-onboarding .yo-choice input{width:22px;min-width:0;height:22px;min-height:0;margin:0;padding:0;flex:none}
 .fmz-youri-onboarding .yo-choice span{flex:1}
+.fmz-youri-onboarding .yo-chip-notes{font-size:.88rem;line-height:1.45;margin:.25rem 0 .75rem;padding-left:1.1rem;color:var(--muted,inherit)}
 .fmz-youri-onboarding .yo-presets,.fmz-youri-onboarding .yo-chips,.fmz-youri-onboarding .yo-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
 .fmz-youri-onboarding button{min-height:44px;max-width:100%;white-space:normal;padding:0 1rem}
 .fmz-youri-onboarding button[aria-pressed=true]{font-weight:700;outline:2px solid currentColor}

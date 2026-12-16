@@ -288,7 +288,10 @@
    if(ai()){
     const th=el('h3',t(w.together),null,tog);th.id='yo-together-title';el('p',t(w.togetherHelp),'yo-help',tog);
     const row=el('div',null,'yo-chips',tog);
-    for(const c of S.chips){const b=btn(c.label,'yo-chip',row,()=>applyChip(c.id));b.dataset.chip=c.id;b.disabled=!c.available;if(!c.available&&c.reason){b.title=c.reason;el('span',c.reason,'yo-visually-hidden',b);}}
+    // Reasons for unavailable chips are shown as visible text (a tooltip alone is invisible on phones).
+    const off=S.chips.filter(c=>!c.available&&c.reason),notes=off.length?el('ul',null,'yo-chip-notes',tog):null;
+    for(const c of S.chips){const b=btn(c.label,'yo-chip',row,()=>applyChip(c.id));b.dataset.chip=c.id;b.disabled=!c.available;
+     if(notes&&!c.available&&c.reason){b.title=c.reason;const li=el('li',c.label+': '+c.reason,null,notes);li.id='yo-chip-note-'+c.id;b.setAttribute('aria-describedby',li.id);}}
    }else if(data.access?.offer){
     const th=el('h3',t(w.offerTitle),null,tog);th.id='yo-together-title';el('p',t(w.offerText),null,tog);
     btn(t(w.offerButton),'yo-offer',tog,()=>{S.offer=true;paint();});
