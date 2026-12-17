@@ -72,3 +72,18 @@ test('dagboek houdt alleen de nieuwste LIMITS.logDays dagen',async()=>{
  for(let i=0;i<n;i+=50){const m=[];for(let j=i;j<Math.min(n,i+50);j++)m.push({op:'workout_done',day:day(j),workout:'w'});rev=await s.apply(A,rev,m);}
  const d=await s.load(A);assert.equal(Object.keys(d.log).length,S.LIMITS.logDays);assert.equal(d.log[day(0)],undefined);
 });
+test('eten toevoegen: extra eten per dag en eigen producten (barcode)',async()=>{
+ const s=S.memory(),D='2026-12-18';
+ const food=(o={})=>({id:'f1',name:'Havermout',grams:60,kcal:370,protein:13.5,carbs:59,fat:7,...o});
+ await s.apply(A,0,[{op:'food_add',day:D,record:food()},{op:'food_add',day:D,record:food({id:'f2',name:'Banaan',grams:120,kcal:89,protein:1.1,carbs:20,fat:0.3})}]);
+ let d=await s.load(A);assert.deepEqual(d.log[D].extra.map(x=>x.id),['f1','f2']);assert.equal(d.log[D].extra[0].name,'Havermout');
+ await s.apply(A,1,[{op:'food_remove',day:D,id:'f1'}]);d=await s.load(A);assert.deepEqual(d.log[D].extra.map(x=>x.id),['f2']);
+ await assert.rejects(s.apply(A,2,[{op:'food_add',day:D,record:food({id:'f2'})}]),/store_conflict/);
+ const prod=(o={})=>({barcode:'8710400000005',name:'Kwark mager',kcal:56,protein:9,carbs:4,fat:0.2,...o});
+ await s.apply(A,2,[{op:'product_put',record:prod()},{op:'product_put',record:prod({name:'Magere kwark'})}]);
+ d=await s.load(A);assert.equal(d.products.length,1);assert.equal(d.products[0].name,'Magere kwark');
+ for(const bad of [food({grams:0}),food({grams:5001}),food({name:''}),food({name:'x'.repeat(81)}),food({kcal:901}),food({protein:101}),food({fat:1.25}),food({id:'bad id'}),{...food(),extra:1}])
+  await assert.rejects(s.apply(A,3,[{op:'food_add',day:D,record:bad}]),/mutation_invalid/);
+ for(const bad of [prod({barcode:'123'}),prod({barcode:'12345678901234567'}),prod({barcode:'abcdefgh'}),prod({kcal:-1})])
+  await assert.rejects(s.apply(A,3,[{op:'product_put',record:bad}]),/mutation_invalid/);
+});

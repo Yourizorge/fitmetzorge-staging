@@ -64,3 +64,14 @@ test('envelopeFor returns null for unknown member (no record) and non-members',(
  assert.equal(R.envelopeFor(view.actor,view,R.emptyState()),null);
  assert.equal(R.envelopeFor(view.actor,{...view,role:'trainer'},base()),null);
 });
+test('envelopeFor: abonnement op de echte klok telt ook als het schema op een vaste testdatum staat',()=>{
+ const oct=Date.UTC(2026,9,1,10),v={...view,state:{clock:oct}};
+ const proj=st=>{const e=R.envelopeFor(v.actor,v,st,NOW);return A.project({envelope:e.envelope,expected:e.expected,now:oct,preferences:null});};
+ assert.equal(proj(base({subscriptions:[sub()]})).tier,'ai');
+ assert.equal(proj(base({grants:[{id:'pt1',kind:'personal_coaching',tier:'ai',start:NOW-5*DAY,end:null,revoked:false}]})).tier,'ai');
+ const trial=proj(base({trial:{start:NOW-2*DAY}}));assert.equal(trial.tier,'ai');
+ assert.equal(proj(base({subscriptions:[sub({period_start:NOW-40*DAY,period_end:NOW-10*DAY,status:'canceled'})]})).tier,'free'); // ended on the real clock
+ assert.equal(proj(base({trial:{start:NOW-31*DAY}})).tier,'free');
+ // without a billing clock: unchanged (view clock)
+ const e=R.envelopeFor(v.actor,v,base({subscriptions:[sub()]}));assert.equal(A.project({envelope:e.envelope,expected:e.expected,now:oct,preferences:null}).tier,'free');
+});

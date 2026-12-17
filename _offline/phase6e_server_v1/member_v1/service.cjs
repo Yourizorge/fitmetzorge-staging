@@ -5,7 +5,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const S=require('./store.cjs');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal']);
+ 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save']);
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -13,7 +13,7 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now()}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -33,7 +33,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
  async function read(actor){
   const d=await store.load(actor);
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
-   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{})};
+   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[]};
  }
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){
@@ -50,9 +50,21 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_set':need(['day','key','load','reps','rpe']);if(!logDay(input.day))bad();
     await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe}]);return read(actor);
    case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'set_remove',day:input.day,key:input.key}]);return read(actor);
-   case 'member_workout_done':need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);return read(actor);
+   case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
+    // A workout finished today goes into the training log (week streak, achievements), like finish_workout did.
+    if(onWorkoutDone&&input.day===dayOf(now())){
+     const d=await store.load(actor),prefix=input.workout+':',keys=new Set();
+     for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(key.startsWith(prefix))keys.add(key);
+     try{await onWorkoutDone(actor,{sets:keys.size});}catch{}
+    }
+    return read(actor);}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();
     await change(actor,()=>[{op:'meal_put',day:input.day,key:input.key,state:input.state,grams:input.grams}]);return read(actor);
+   case 'member_food_add':need(['day','id','name','grams','kcal','protein','carbs','fat']);if(!logDay(input.day))bad();
+    await change(actor,()=>[{op:'food_add',day:input.day,record:{id:input.id,name:input.name,grams:input.grams,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
+   case 'member_food_remove':need(['day','id']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'food_remove',day:input.day,id:input.id}]);return read(actor);
+   case 'member_product_save':need(['barcode','name','kcal','protein','carbs','fat']);
+    await change(actor,()=>[{op:'product_put',record:{barcode:input.barcode,name:input.name,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);

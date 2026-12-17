@@ -28,7 +28,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
-  if(state&&state.revision>0)return R.envelopeFor(actor,view,state);
+  if(state&&state.revision>0)return R.envelopeFor(actor,view,state,stripe.sim.now());
   return fixtureEntitlement(actor,view);
  };
  const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal','owner_sim_settle'];

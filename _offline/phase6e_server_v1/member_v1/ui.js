@@ -23,7 +23,7 @@
   const back=h('button',{type:'button',class:'lm-terug',hidden:true},K.W.backToApp[0]);
   doc.body.append(root,back);
   let alive=true,view=null,version=null,shown=false,route={screen:'vandaag',a:null,b:null},lastScreen=null;
-  const d={},mems={},input={},blobs=new Map();let binding=null,isOwner=false,toastTimer=null,toastMsg=null;
+  const d={},mems={},input={},blobs=new Map();let isOwner=false,toastTimer=null,toastMsg=null;
   const rest={until:0,total:0,timer:null,node:null};
   const mem=k=>mems[k]||(mems[k]={});
   const lang=()=>{const l=Number(getLanguage());return [0,1,2].includes(l)?l:0;};
@@ -113,28 +113,21 @@
 
   // ---- food search + barcode ----
   let video=null,stream=null,scanTimer=null;
-  async function bind(){
-   if(binding&&binding.version===getView()?.version)return binding;
-   const r=await R('nutrition_bind',{});if(!r?.binding)throw Error(r?.reason==='scope'?'scope':'bind');binding={version:getView()?.version,value:r.binding,destinations:r.destinations||[]};return binding;
-  }
-  async function read(mode,query){
-   const m=mem('voeding'),l=lang();
-   try{const b=await bind();const r=await R('nutrition_read',{binding:b.value,mode,query,limit:8,offset:0});
-    const items=Array.isArray(r?.items)?r.items:[];
-    m.results=r?.ok===false&&mode==='barcode'?{error:K.W[r.code==='barcode_invalid'?'barcodeBad':'barcodeUnknown'][l]}
-     :mode==='barcode'&&!items.length?{error:K.W.barcodeUnknown[l]}:{items,destinations:b.destinations};
-    m.pick=items.length===1?items[0].food:null;}
-   catch(e){m.results={error:K.W[e?.message==='scope'?'searchSoon':'failed'][l]};}
-   paint();
-  }
+  // Search runs on the built-in food list plus the member's own scanned products (no server round trip).
+  const products=()=>d.member?.products||[];
   const food={
-   search:q=>{q=String(q||'').trim();if(q.length<2)return;mem('voeding').query=q;return read('search',q);},
-   barcode:code=>{code=String(code||'').replace(/\D/g,'');if(code.length<8||code.length>14){mem('voeding').results={error:K.W.barcodeBad[lang()]};paint();return;}food.closeScan(true);return read('barcode',code);},
-   async swap(dst,item){
-    try{const b=await bind();const r=await R('nutrition_prepare',{binding:b.value,selection:{meal:dst.meal,item:dst.item,food:item.food,foodVersion:item.foodVersion,grams:dst.grams}});
-     if(!r?.request)return false;const out=await act(r.request.action,r.request.data);if(out!=='confirmed')return false;
-     const m=mem('voeding');m.results=null;m.pick=null;binding=null;paint();return true;}catch{return false;}
-   },
+   search:q=>{q=String(q||'').trim();const m=mem('voeding');m.query=q;m.pick=null;m.unknown=null;
+    m.results=q.length<2?null:{items:K.searchFoods(q,products())};if(m.results&&!m.results.items.length)m.results={error:K.W.noFood[lang()]};paint();},
+   barcode:code=>{code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
+    if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
+    const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=p.name;}else{m.results=null;m.unknown={barcode:code};}paint();},
+   async add(item,grams){
+    const id='x'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+    const ok=await quiet('member_food_add',{day:day(),id,name:item.name,grams,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat});
+    if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;}return ok;},
+   remove:id=>quiet('member_food_remove',{day:day(),id}),
+   async saveProduct(p,grams){
+    const ok=await quiet('member_product_save',p);if(!ok)return false;return food.add(p,grams);},
    async openScan(){
     const m=mem('voeding');m.scan=true;m.camera=false;m.results=null;paint();
     if(!('BarcodeDetector' in win)||!win.navigator.mediaDevices?.getUserMedia)return;
@@ -247,7 +240,7 @@
    if(!alive)return;const v=getView();
    if(!eligible(v)){hide();back.hidden=true;return;}
    const first=!view||view.actor!==v.actor;view=v;
-   if(v.version!==version){version=v.version;binding=null;}
+   if(v.version!==version){version=v.version;}
    if(first){for(const k of Object.keys(d))delete d[k];load(['member','billing','achieve','agenda','notify','consent','day']);}
    else if(!d.member)load(['member','billing']);
    if(classic()){hide();back.hidden=false;return;}

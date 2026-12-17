@@ -35,7 +35,7 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/berichten.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
- 'member_v1/ui.css','member_v1/kit.js','member_v1/screens.js','member_v1/ai.js','member_v1/ui.js',
+ 'member_v1/ui.css','member_v1/foods.js','member_v1/kit.js','member_v1/screens.js','member_v1/ai.js','member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
@@ -130,7 +130,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // member_v1: own trackers + chat; only PT clients (active coach relation) may chat with Youri.
  const member=MemberFront.create({memberStore,isClient:m=>coach.isClient(m),ownerActor:BillingFront.OWNER_ACTOR,nameFor,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
-  notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.stripe.sim.now()});
+  notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.stripe.sim.now(),
+  // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
+  onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);}});
  coach.useChat(()=>member.unreadThreads());
  const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();

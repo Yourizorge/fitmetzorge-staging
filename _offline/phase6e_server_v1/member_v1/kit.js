@@ -2,7 +2,7 @@
 // member_v1 kit: words (NL/EN/DE), icons, DOM helpers and pure formatters for the
 // new member app (FMZMember). Pure parts are exported for node tests.
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,()=>{
+(function(root,factory){const api=factory(root.FMZFoods||(typeof require==='function'?require('./foods.js'):[]));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,FOODS=>{
  const SCREENS=Object.freeze(['vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen']);
  const W={
   today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
@@ -79,6 +79,13 @@
   meldEmpty:['Geen nieuwe meldingen.','No new notifications.','Keine neuen Mitteilungen.'],
   reply:['Beantwoorden','Reply','Antworten'],from:['Bericht van Youri','Message from Youri','Nachricht von Youri'],
   loading:['Laden…','Loading…','Wird geladen…'],
+  noFood:['Niets gevonden. Probeer een ander woord, of scan de barcode van de verpakking.','Nothing found. Try another word, or scan the barcode on the package.','Nichts gefunden. Versuche ein anderes Wort oder scanne den Barcode der Verpackung.'],
+  productName:['Vul de naam van het product in.','Enter the product name.','Gib den Produktnamen ein.'],
+  productKcal:['Vul de kcal per 100 gram in (0 tot 900).','Enter kcal per 100 grams (0 to 900).','Gib kcal pro 100 Gramm ein (0 bis 900).'],
+  productMacro:['Eiwit, koolhydraten en vet: tussen 0 en 100 gram per 100 gram.','Protein, carbs and fat: between 0 and 100 grams per 100 grams.','Eiweiß, Kohlenhydrate und Fett: zwischen 0 und 100 Gramm pro 100 Gramm.'],
+  portionMin:['Vul een portie in van minstens 1 gram.','Enter a portion of at least 1 gram.','Gib eine Portion von mindestens 1 Gramm ein.'],
+  portionWhole:['Vul hele grammen in, zonder komma.','Enter whole grams, without decimals.','Gib ganze Gramm ein, ohne Komma.'],
+  portionMax:['Een portie kan hoogstens 5000 gram zijn.','A portion can be at most 5000 grams.','Eine Portion kann höchstens 5000 Gramm sein.'],
   searchSoon:['Eten zoeken en barcodes scannen staan in deze testversie nog uit. Je maaltijden uit je schema kun je wel afvinken.','Searching food and scanning barcodes are still off in this test version. You can still tick off the meals from your plan.','Lebensmittelsuche und Barcode-Scan sind in dieser Testversion noch aus. Die Mahlzeiten aus deinem Plan kannst du trotzdem abhaken.'],failed:['Dit lukt nu niet. Probeer het zo opnieuw.','This does not work right now. Try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   weekdays:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
   weekdaysLong:[['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']],
@@ -156,6 +163,82 @@
  const nextWorkout=list=>list.find(w=>!w.finished&&w.recorded<w.total)||null;
  // The member's own diary (member_read.log) laid over the plan: training sets from this week
  // (the latest day wins), meals and the food totals from today only. Pure; the view is copied.
+ // Best set (load × reps) per exercise over the whole diary (120 days), with its day.
+ function bestLifts(records,log){
+  const byId=new Map((records||[]).filter(r=>r.kind==='training').map(r=>[r.id,r])),best=new Map();
+  for(const d of Object.keys(log||{}).sort())for(const [id,s] of Object.entries(log[d]?.sets||{})){
+   const r=byId.get(id);if(!r||s.load===null||s.reps===null)continue;
+   const cur=best.get(r.exercise);if(!cur||s.load*s.reps>cur.load*cur.reps)best.set(r.exercise,{exercise:r.exercise,label:r.label,unit:r.unit,load:s.load,reps:s.reps,day:d});}
+  return [...best.values()];
+ }
+ // A typed portion: whole grams from 1 to 5000 (what the store accepts), or the reason it is refused.
+ function portion(value){const s=String(value??'').trim().replace(',','.');if(!s||Number(s)<=0&&!Number.isNaN(Number(s)))return {error:'portionMin'};
+  const n=Number(s);if(!Number.isInteger(n))return {error:'portionWhole'};if(n>5000)return {error:'portionMax'};return {grams:n};}
+ // What was eaten today, in plan order: label, grams and kcal per item.
+ const foodKcal=(f,g)=>Math.round((f.kcal||0)*g/100);
+ const eaten=(records,extra)=>[...(records||[]).filter(r=>r.kind==='nutrition'&&r.actual?.state==='eaten')
+  .map(r=>({id:r.id,meal:r.meal,label:r.label,grams:r.actual.grams,kcal:Math.round((r.planned?.per100?.energy||0)*r.actual.grams/100/1000)})),
+  ...(extra||[]).map(x=>({id:x.id,extra:true,meal:null,label:null,name:x.name,grams:x.grams,kcal:foodKcal(x,x.grams)}))];
+ // Food search over the basic list and the member's own (scanned) products; accents and case ignored.
+ const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function searchFoods(q,products){
+  const n=fold(q);if(n.length<2)return [];
+  const all=[...(products||[]).map(p=>({...p,own:true})),...FOODS];
+  const rank=f=>{const w=fold(f.name);return w.startsWith(n)?0:w.split(/[\s,()]+/).some(x=>x.startsWith(n))?1:2;};
+  return all.filter(f=>fold(f.name).includes(n)).sort((a,b)=>rank(a)-rank(b)||(b.own?1:0)-(a.own?1:0)||a.name.localeCompare(b.name)).slice(0,8);
+ }
+ // Mini-Youri: a cartoon bust of Youri (buzz cut, big smile, light stubble, black hoodie
+ // with the small teal logo) in a pose per badge kind. Static SVG, no scripts.
+ const SKIN='#F2C6A5',SKIN2='#E2AE8C',HAIR='#6B4E37',HOOD='#1F252B',HOOD2='#323A42',TEAL='#5BC0BE';
+ const DEFS=`<defs><radialGradient id="fmzHuid" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FBDCC2"/><stop offset=".6" stop-color="${SKIN}"/><stop offset="1" stop-color="${SKIN2}"/></radialGradient>`
+  +`<linearGradient id="fmzTrui" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A434C"/><stop offset="1" stop-color="#14191D"/></linearGradient></defs>`;
+ const head=`<path d="M10 66C12 50 21 45 32 45s20 5 22 21z" fill="url(#fmzTrui)"/><path d="M23 46q9 8 18 0" fill="none" stroke="${HOOD2}" stroke-width="2.4" stroke-linecap="round"/>`
+  +`<rect x="38" y="55" width="7" height="1.8" rx=".9" fill="${TEAL}"/><rect x="28" y="37" width="8" height="9" rx="3" fill="${SKIN2}"/>`
+  +`<circle cx="20.5" cy="28" r="3.2" fill="${SKIN2}"/><circle cx="43.5" cy="28" r="3.2" fill="${SKIN2}"/>`
+  +`<ellipse cx="32" cy="27" rx="11.6" ry="12.6" fill="url(#fmzHuid)"/>`
+  +`<path d="M20.6 25c-.6-9 5-13.6 11.4-13.6S44 16 43.4 25c-2-5.6-6.4-7.6-11.4-7.6S22.6 19.4 20.6 25z" fill="${HAIR}"/>`
+  +`<path d="M22 31.5c1.4 6.6 5.4 8.6 10 8.6s8.6-2 10-8.6c-2.6 3.4-6 4.4-10 4.4s-7.4-1-10-4.4z" fill="${HAIR}" opacity=".22"/>`
+  +`<path d="M25.2 24.4q2-1.4 4 0M34.8 24.4q2-1.4 4 0" fill="none" stroke="${HAIR}" stroke-width="1.2" stroke-linecap="round"/>`
+  +`<circle cx="27.2" cy="27.4" r="1.5" fill="#2A2A2A"/><circle cx="36.8" cy="27.4" r="1.5" fill="#2A2A2A"/>`
+  +`<circle cx="24.6" cy="31.4" r="2" fill="#E88A7A" opacity=".3"/><circle cx="39.4" cy="31.4" r="2" fill="#E88A7A" opacity=".3"/>`
+  +`<path d="M26.6 31.6q5.4 6 10.8 0z" fill="#fff" stroke="#9A4A3A" stroke-width="1.2" stroke-linejoin="round"/>`;
+ const arm=(d)=>`<path d="${d}" fill="none" stroke="#2A3239" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.3" fill="${SKIN}"/>`;
+ const POSES={
+  lift:`<g transform="translate(0 5)">${head}${arm('M15 52 13 12')}${arm('M49 52 51 12')}`
+   +`<path d="M7 9h50" stroke="#59616A" stroke-width="2.6" stroke-linecap="round"/><rect x="3" y="3.5" width="6" height="11" rx="2" fill="#30566A"/><rect x="55" y="3.5" width="6" height="11" rx="2" fill="#30566A"/>`
+   +`${hand(13,10)}${hand(51,10)}</g>`,
+  flame:`<g transform="translate(0 4)">${head}${arm('M15 54 12 44')}${arm('M49 54 53 36 47 22')}${hand(47,21)}`
+   +`<path d="M12 22c-5-4-3-10 1-14 0 4 3 5 4 2 3 4 4 9 0 12-1.4 1.2-3.6 1.2-5 0z" fill="#F08A2C"/><path d="M13.6 21c-2-1.8-1.4-4.4.4-6 .4 2 1.8 2.6 2.4 1.2 1.2 2 1.2 4-.4 4.8-.8.4-1.8.4-2.4 0z" fill="#FFD66B"/></g>`,
+  cal:`<g transform="translate(0 3)">${head}${arm('M15 55 20 50')}${arm('M49 55 44 50')}`
+   +`<rect x="19" y="44" width="26" height="20" rx="3" fill="#fff" stroke="#D6E0E4"/><rect x="19" y="44" width="26" height="6" rx="3" fill="#2F6B4F"/>`
+   +`<path d="M25 56l3 3 7-7" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${hand(19,52)}${hand(45,52)}</g>`,
+  cheer:`<g transform="translate(0 6)">${head}${arm('M15 52 7 18')}${arm('M49 52 57 18')}${hand(7,16)}${hand(57,16)}`
+   +`<path d="M23 12l3-7 6 5 6-5 3 7z" fill="#F5C531" stroke="#C9971A" stroke-width="1" stroke-linejoin="round"/>`
+   +`<circle cx="13" cy="6" r="1.6" fill="#F08A2C"/><circle cx="52" cy="4" r="1.6" fill="#5BC0BE"/><rect x="45" y="12" width="3" height="3" fill="#E85A8A" transform="rotate(20 46 13)"/></g>`
+ };
+ const mini=pose=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${DEFS}${POSES[pose]||POSES.lift}</svg>`;
+ const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')?'cal':'lift';
+ // Achievement badges (achieve_v1 read): earned and still to get, in the catalogue order.
+ const BADGE_ORDER=['train-1','train-10','train-25','train-50','train-100','streak-4','streak-12','streak-26','streak-52','month-1'];
+ function badges(a){
+  if(!a)return [];
+  const all=[...(a.achievements||[]).map(x=>({...x,earned:true})),...(a.next||[]).map(x=>({...x,earned:false}))];
+  return all.sort((x,y)=>BADGE_ORDER.indexOf(x.id)-BADGE_ORDER.indexOf(y.id)).map(x=>{
+   const [kind,n]=x.id.split('-'),goal=Number(n)||1;
+   return {id:x.id,title:x.title||x.id,kind,earned:x.earned,day:x.earned&&Number.isSafeInteger(x.at)?amsDay(x.at):null,
+    now:!x.earned&&kind==='streak'?Math.min(goal,a.streak?.best||0):null,goal};
+  });
+ }
+ // A product typed over from the package (per 100 g); empty macro = 0, one decimal kept.
+ function productInput(v){
+  const name=String(v.name||'').trim();if(!name||name.length>80)return {error:'productName'};
+  const n=x=>{const s=String(x??'').trim().replace(',','.');return s===''?0:Number(s);};
+  const kcal=n(v.kcal);if(String(v.kcal??'').trim()===''||!Number.isFinite(kcal)||kcal<0||kcal>900)return {error:'productKcal'};
+  const m={};for(const k of ['protein','carbs','fat']){const x=n(v[k]);if(!Number.isFinite(x)||x<0||x>100)return {error:'productMacro'};m[k]=Math.round(x*10)/10;}
+  return {product:{barcode:String(v.barcode),name,kcal:Math.round(kcal),...m}};
+ }
+ const findBarcode=(code,products)=>(products||[]).find(p=>p.barcode===String(code))||null;
  // The latest day of this week on which a set was logged (to remove it again), or null.
  function setDayOf(log,key,today){const from=addDays(today,-dayIndex(today));
   return Object.keys(log||{}).filter(d=>d>=from&&d<=today&&log[d]?.sets?.[key]).sort().at(-1)||null;}
@@ -172,6 +255,9 @@
   for(const r of records)if(r.kind==='nutrition'&&r.actual.state!=='missing'){
    totals=totals||{energy:0,protein:0,carb:0,fat:0};
    for(const k of Object.keys(totals))totals[k]+=Math.round((r.planned?.per100?.[k]||0)*(r.actual.grams||0)/100);}
+  // extra food the member added (per 100 g in kcal / grams -> milli units like the plan)
+  for(const x of (log||{})[today]?.extra||[]){totals=totals||{energy:0,protein:0,carb:0,fat:0};
+   totals.energy+=Math.round(x.kcal*1000*x.grams/100);totals.protein+=Math.round(x.protein*1000*x.grams/100);totals.carb+=Math.round(x.carbs*1000*x.grams/100);totals.fat+=Math.round(x.fat*1000*x.grams/100);}
   return {...view,state:{...view.state,records,finishedWorkouts:[...done],foodSummary:{...(view.state.foodSummary||{}),totals}}};
  }
  const minutes=sec=>Math.max(5,Math.round((sec||0)/60/5)*5);
@@ -231,5 +317,5 @@
   return {h,icon,svg};
  }
  return Object.freeze({SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

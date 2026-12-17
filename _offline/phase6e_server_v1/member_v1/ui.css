@@ -237,3 +237,90 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 @media (prefers-reduced-motion:reduce){.lm *{transition:none!important;animation:none!important}}
 /* klassieke weergave: knop terug naar de nieuwe app */
 .lm-terug{position:fixed;right:16px;bottom:16px;z-index:39;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:#30566A;color:#F7F8F6;font:600 15px system-ui,sans-serif;box-shadow:0 8px 20px rgba(28,46,55,.3)}
+/* Voeding: per item status + 'Vandaag gegeten' list */
+.lm .status{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;font-weight:600;color:var(--grijs)}
+.lm .status.ja{color:var(--fjord)}
+.lm .status svg{width:16px;height:16px}
+.lm .gegeten{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--lijn)}
+.lm .gegeten:first-child{border-top:0;padding-top:0}
+.lm .gegeten>span:first-child{display:flex;flex-direction:column;min-width:0}
+.lm .gegeten.totaal{border-top:1.5px solid var(--fjord);padding-bottom:0}
+/* Voeding: eten toevoegen + nieuw product */
+.lm .vondst{padding:10px 0;border-top:1px solid var(--lijn)}
+.lm .vondst:first-of-type{border-top:0}
+.lm .veldlabel{display:flex;flex-direction:column;gap:4px;margin-top:10px;min-width:0}
+.lm .veldlabel .veld{width:100%;flex:none}
+.lm .vier{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.lm .gegeten .waarde{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lm .weg{display:grid;place-items:center;width:44px;height:44px;margin:-10px -10px -10px 0;border:0;background:none;color:var(--grijs);border-radius:12px;cursor:pointer}
+.lm .weg:hover{background:var(--lijn)}
+.lm .weg svg{width:18px;height:18px}
+/* Prestaties: badge-kast — speels: rozet met lintjes per soort, voortgangsring als je nog bezig bent */
+.lm .badges{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px}
+.lm .badge{--a:#4A7A91;--b:#30566A;--c:#23414F;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lm .badge.k-streak{--a:#F4B860;--b:#E08A3C;--c:#B4602A}
+.lm .badge.k-month{--a:#6FB38D;--b:#2F6B4F;--c:#1F4C38}
+/* elke mijlpaal zijn eigen kleur: van fjord via brons en zilver naar goud */
+.lm .badge.n-train-10{--a:#7CCFC2;--b:#2E8A7E;--c:#1F5F57}
+.lm .badge.n-train-25{--a:#E9B48A;--b:#B86E3C;--c:#7E4723}
+.lm .badge.n-train-50{--a:#E8EEF1;--b:#93A4AE;--c:#5F707A}
+.lm .badge.n-train-100{--a:#FFE69A;--b:#E0AE1E;--c:#9C700C}
+.lm .badge.n-streak-26{--a:#F7A184;--b:#D9542F;--c:#9E3519}
+.lm .badge.n-streak-52{--a:#C9A6EE;--b:#7B4FC0;--c:#52318A}
+.lm .badge .rozet{position:relative;isolation:isolate;display:grid;place-items:center;width:84px;height:84px;margin-bottom:6px}
+/* nog te halen: grijze munt met een ring die volloopt */
+.lm .badge .medaille{position:relative;z-index:1;display:grid;place-items:center;align-content:center;width:66px;height:66px;border-radius:50%;
+ background:var(--zacht);color:var(--grijs);box-shadow:inset 0 0 0 2px var(--lijn)}
+.lm .badge:not(.ja) .rozet::before{content:"";position:absolute;inset:6px;border-radius:50%;
+ background:conic-gradient(var(--b) calc(var(--p)*1%),var(--lijn) 0);-webkit-mask:radial-gradient(circle,transparent 34px,#000 35px);mask:radial-gradient(circle,transparent 34px,#000 35px)}
+.lm .badge .medaille svg{width:22px;height:22px}
+.lm .badge .medaille b{font:800 17px/1 var(--kop);margin-top:2px}
+/* behaald: kartelrand-rozet met twee lintjes en een glimmend muntje */
+.lm .badge.ja .rozet::before{content:"";position:absolute;inset:0;background:var(--b);
+ clip-path:polygon(50% 0%,61% 7%,75% 6%,81% 19%,94% 25%,93% 39%,100% 50%,93% 61%,94% 75%,81% 81%,75% 94%,61% 93%,50% 100%,39% 93%,25% 94%,19% 81%,6% 75%,7% 61%,0% 50%,7% 39%,6% 25%,19% 19%,25% 6%,39% 7%);
+ filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+.lm .badge.ja .rozet::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-20px;width:52px;height:42px;transform:translateX(-50%);
+ background:linear-gradient(90deg,var(--c) 0 50%,var(--b) 50% 100%);clip-path:polygon(0 0,46% 0,30% 100%,18% 80%,4% 92%,54% 0,100% 0,96% 92%,82% 80%,70% 100%)}
+.lm .badge.ja .medaille{width:62px;height:62px;color:#fff;overflow:hidden;
+ background:radial-gradient(circle at 32% 28%,var(--a) 0%,var(--b) 58%,var(--c) 100%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),inset 0 -6px 10px rgba(0,0,0,.18)}
+.lm .badge.ja .medaille b{text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.lm .badge.ja .medaille::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-120%)}
+.lm .badge .vonk,.lm .badge .vonk::before,.lm .badge .vonk::after{position:absolute;z-index:2;width:16px;height:16px;background:#FFD66B;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.lm .badge .vonk{top:-2px;right:0}
+.lm .badge .vonk::before{content:"";top:52px;left:-70px;width:12px;height:12px}
+.lm .badge .vonk::after{content:"";top:6px;left:-64px;width:10px;height:10px;background:var(--a)}
+.lm .badge .naam{font-size:13px;line-height:1.25;font-weight:700;color:var(--inkt);margin-top:14px}
+.lm .badge:not(.ja) .naam{color:var(--grijs);font-weight:600}
+.lm .badge .label{font-size:12px}
+.lm .badge.ja .label{color:var(--c);font-weight:700}
+.lm .badge:focus-visible{outline:2px solid var(--fjord);outline-offset:4px;border-radius:14px}
+@media (prefers-reduced-motion:no-preference){
+ .lm .badge.ja .rozet{animation:bdg-pop .6s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i)*60ms)}
+ .lm .badge.ja .medaille::after{animation:bdg-glans 3.2s ease-in-out 1s infinite}
+ .lm .badge.ja .vonk{animation:bdg-twinkel 1.8s ease-in-out infinite}
+ .lm .badge.wiebel .rozet{animation:bdg-wiebel .5s ease-in-out}
+}
+@keyframes bdg-pop{0%{transform:scale(.4) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes bdg-glans{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes bdg-twinkel{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.6)}}
+@keyframes bdg-wiebel{0%,100%{transform:none}25%{transform:rotate(-10deg) scale(1.06)}60%{transform:rotate(8deg) scale(1.06)}}
+/* Badges met mini-Youri en 3D-munt */
+.lm .badge .rozet{width:92px;height:92px}
+.lm .badge .medaille{width:70px;height:70px;overflow:hidden;align-content:end;background:radial-gradient(circle at 50% 38%,#fff 0%,var(--zacht) 75%);
+ box-shadow:inset 0 0 0 2px var(--lijn),inset 0 -5px 0 rgba(0,0,0,.06)}
+.lm .badge .medaille svg{width:66px;height:66px;display:block}
+.lm .badge:not(.ja) .medaille svg{filter:grayscale(1) contrast(.75);opacity:.42}
+.lm .badge:not(.ja) .rozet::before{inset:3px;-webkit-mask:radial-gradient(circle,transparent 39px,#000 40px);mask:radial-gradient(circle,transparent 39px,#000 40px)}
+.lm .badge.ja .medaille{width:68px;height:68px;background:radial-gradient(circle at 35% 25%,#fff 0%,var(--a) 55%,var(--b) 100%);
+ box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -5px 0 rgba(0,0,0,.22),0 0 0 3px #fff,0 0 0 5px var(--c)}
+.lm .badge.ja .rozet::before{filter:drop-shadow(0 3px 0 var(--c)) drop-shadow(0 8px 8px rgba(0,0,0,.22))}
+.lm .badge .nr{position:absolute;z-index:3;bottom:2px;left:50%;transform:translateX(-50%);min-width:30px;padding:1px 8px;border-radius:999px;
+ font:800 13px/1.35 var(--kop);background:var(--wit);color:var(--grijs);box-shadow:0 0 0 1.5px var(--lijn)}
+.lm .badge.ja .nr{background:linear-gradient(180deg,var(--a),var(--b));color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3);box-shadow:0 2px 0 var(--c),0 0 0 2px #fff}
+@media (prefers-reduced-motion:no-preference){
+ .lm .badge.ja .medaille svg{animation:bdg-dans 2.6s ease-in-out infinite;transform-origin:50% 100%;animation-delay:calc(var(--i)*.25s)}
+ .lm .badge.wiebel .rozet{animation:bdg-draai .7s ease-in-out}
+}
+@keyframes bdg-dans{0%,100%{transform:translateY(0)}30%{transform:translateY(-3px) rotate(-3deg)}60%{transform:translateY(0) rotate(2deg)}}
+@keyframes bdg-draai{0%{transform:perspective(300px) rotateY(0)}100%{transform:perspective(300px) rotateY(360deg)}}

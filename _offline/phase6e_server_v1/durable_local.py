@@ -292,6 +292,12 @@ def build_app(env,database):
     # Package21/full day registration stays off. Reminders follow the preview UI.
     primary=LoopbackStore(dsn,auth,enabled=True,full_day21=False,reminders_enabled=True)
     registration=LoopbackRegistrationStore(dsn,auth,bindings,enabled=True,journey=True)
+    # Local speed-ups (durable_speed.py): reused connections and persistent domain workers.
+    import durable_speed
+    # Instance attribute only: the store classes keep Store.connect (see test_durable_local UnitBoundaries).
+    pool=durable_speed.ConnectionPool(lambda:Store.connect(primary),size=6)
+    primary.connect=pool.connect;registration.connect=pool.connect
+    durable_speed.install(durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),HERE/'domain_worker.cjs',size=3))
     store=ComposedStore(primary,primary_workspaces,registration)
     return Application(store,primary_workspaces+list(bindings),enabled=True)
 
@@ -330,15 +336,21 @@ def serve_main(env,database,port):
     sys.path.append(str(HERE/'member_v1'))
     import member_store
     member=member_store.MemberStore(dsn_for(env,database))
+    # Local speed-up (durable_speed.py): the extension stores share reused connections.
+    import durable_speed
+    shared_dsn=dsn_for(env,database)
+    store_conns=durable_speed.StoreConnections(lambda:psycopg.connect(shared_dsn,autocommit=True,row_factory=dict_row,connect_timeout=5),size=8)
+    stores=(youri,billing,geld,growth,achieve,coach,member)
+    for s in stores:s.connect=store_conns.connect
     out_lock=threading.Lock()
     def watch_parent():
         # The front process owns us through stdin: EOF means it is gone. Lines on
         # stdin are Youri, billing or geld store requests; any other input is ignored.
+        def write(reply):
+            with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
         try:
-            for line in sys.stdin:
-                reply=youri.handle_line(line) or billing.handle_line(line) or geld.handle_line(line) or growth.handle_line(line) or achieve.handle_line(line) or coach.handle_line(line) or member.handle_line(line)
-                if reply:
-                    with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
+            # Requests run side by side; replies carry their tag and id.
+            durable_speed.serve_lines(sys.stdin,[s.handle_line for s in stores],write,workers=6)
         finally:threading.Thread(target=server.shutdown,daemon=True).start()
     if os.environ.get('FMZ_DURABLE_WATCH_STDIN')=='1':threading.Thread(target=watch_parent,daemon=True).start()
     print(json.dumps({'backend_port':server.server_port,'database':database,'durable':True,

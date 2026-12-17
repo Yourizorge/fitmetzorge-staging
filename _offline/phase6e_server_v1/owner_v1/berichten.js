@@ -15,11 +15,13 @@
  function who(name){const s=String(name||'').trim();if(!s)return 'Lid';const base=s.includes('@')?s.split('@')[0]:s;return base.charAt(0).toUpperCase()+base.slice(1);}
  function when(at,now){const a=ams(at),n=ams(now);if(a.day===n.day)return a.time;
   if(ams(now-86400000).day===a.day)return T.yesterday;return `${a.d} ${MONTHS[a.m-1]}`;}
+ // Unsent replies, per member, while the page is open.
+ function drafts(){const m=new Map();return {get:k=>m.get(k)||'',set:(k,v)=>{if(v)m.set(k,v);else m.delete(k);},clear:k=>{m.delete(k);}};}
  function check(text){const t=String(text||'');if(!t.trim())return T.emptyMsg;if(t.length>1000)return T.tooLong;return null;}
 
  function create({doc,call,errText,head}){
   const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
-  let alive=true,open=null,draft='';
+  let alive=true,open=null;const draft=drafts();
   async function page(host){
    head(host,T.title,T.lead);
    const grid=el('div',null,'bc-grid',host);
@@ -37,7 +39,7 @@
      const top=el('span',null,'bc-top',b);el('b',who(t.name),null,top);el('span',when(t.last.at,Date.now()),'bc-tijd',top);
      el('span',(t.last.from==='youri'?T.you+': ':'')+t.last.text,'bc-laatste',b);
      if(t.unread)el('span',T.unread(t.unread),'bc-nieuw',b);
-     b.addEventListener('click',()=>{if(open===t.member)return;open=t.member;draft='';drawList();void loadThread();});
+     b.addEventListener('click',()=>{if(open===t.member)return;open=t.member;drawList();void loadThread();});
     }
    }
    async function loadThread(){
@@ -58,20 +60,21 @@
      const row=el('div',null,'bc-bel '+(m.from==='youri'?'jij':'lid'),log);el('p',m.text,null,row);el('span',a.time,'bc-tijd',row);}
     const form=el('form',null,'bc-form',pane);
     const label=el('label',T.reply,'bc-label',form);const id='bc-txt';label.htmlFor=id;
-    const ta=el('textarea',null,null,form);ta.id=id;ta.rows=3;ta.maxLength=1000;ta.value=draft;ta.disabled=!r.client;
+    const ta=el('textarea',null,null,form);ta.id=id;ta.rows=3;ta.maxLength=1000;ta.value=draft.get(r.member);ta.disabled=!r.client;
     const row=el('div',null,'bc-acties',form);
     const note=el('p',r.client?T.hint:T.noRelation,'bc-hint',row);note.setAttribute('role','status');
     const btn=el('button',T.send,'ow-primary',row);btn.type='submit';btn.disabled=!r.client;
-    ta.addEventListener('input',()=>{draft=ta.value;});
+    ta.addEventListener('input',()=>{draft.set(r.member,ta.value);});
     ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();form.requestSubmit?.();}});
     let sending=false;
     form.addEventListener('submit',async ev=>{
      ev.preventDefault();if(sending)return; // Enter during a slow send must not send twice
      const bad=check(ta.value);if(bad){note.textContent=bad;ta.focus();return;}
      sending=true;ta.readOnly=true;btn.disabled=true;btn.textContent=T.sending;const me=r.member;
-     try{const out=await call('member_chat_reply',{member:me,text:ta.value.trim()});if(!alive||open!==me)return;
-      draft='';const t=threads.find(x=>x.member===me),last=out.messages[out.messages.length-1];
+     try{const out=await call('member_chat_reply',{member:me,text:ta.value.trim()});if(!alive)return;
+      draft.clear(me);const t=threads.find(x=>x.member===me),last=out.messages[out.messages.length-1];
       if(t&&last){t.last={from:'youri',text:last.text.slice(0,140),at:last.at};threads.sort((a,b)=>b.last.at-a.last.at);drawList();}
+      if(open!==me)return; // switched meanwhile: list updated, keep the other thread open
       drawThread(out);const n=pane.querySelector('.bc-hint');if(n)n.textContent=T.sent;pane.querySelector('textarea')?.focus();}
      catch(e){sending=false;ta.readOnly=false;if(!alive)return;btn.disabled=false;btn.textContent=T.send;note.textContent=e?.code==='no_relation'?T.noRelation:errText(e);}
     });
@@ -81,5 +84,5 @@
   }
   return {page,destroy(){alive=false;}};
  }
- return Object.freeze({T,who,when,check,create});
+ return Object.freeze({T,who,when,check,drafts,create});
 });

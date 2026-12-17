@@ -4,6 +4,14 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
+  ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
+  guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
+  newProduct:['Nieuw product','New product','Neues Produkt'],newProductHelp:['Barcode {code} staat nog niet in je lijst. Neem de waarden per 100 gram over van de verpakking; de volgende keer herkent de app hem meteen.','Barcode {code} is not in your list yet. Copy the values per 100 grams from the package; next time the app knows it right away.','Barcode {code} ist noch nicht in deiner Liste. Übernimm die Werte pro 100 Gramm von der Verpackung; beim nächsten Mal erkennt die App ihn sofort.'],
+  productNameLabel:['Naam','Name','Name'],portionEaten:['Hoeveel gram heb je gegeten?','How many grams did you eat?','Wie viel Gramm hast du gegessen?'],saveAndAdd:['Opslaan en toevoegen','Save and add','Speichern und hinzufügen'],
+  addedByYou:['Zelf toegevoegd','Added by you','Selbst hinzugefügt'],removeFood:['{n} weghalen','Remove {n}','{n} entfernen'],
+  eatenToday:['Vandaag gegeten','Eaten today','Heute gegessen'],eatenNone:['Nog niets afgevinkt. Tik op + bij een maaltijd, of open hem om per onderdeel je portie in te vullen.','Nothing ticked off yet. Tap + on a meal, or open it to enter your portion per item.','Noch nichts abgehakt. Tippe auf + bei einer Mahlzeit oder öffne sie, um deine Portion je Zutat einzutragen.'],
+  eatenLine:['Gegeten: {g} g · {k} kcal','Eaten: {g} g · {k} kcal','Gegessen: {g} g · {k} kcal'],notEatenLine:['Niet gegeten','Not eaten','Nicht gegessen'],change:['Aanpassen','Change','Ändern'],total:['Totaal','Total','Gesamt'],
   viewWorkout:['Training bekijken','View workout','Training ansehen'],
   exOf:['Oefening {i} van {n}','Exercise {i} of {n}','Übung {i} von {n}'],trainingX:['Training {x}','Workout {x}','Training {x}'],
   setsDone:['{a} van {b} sets gedaan','{a} of {b} sets done','{a} von {b} Sätzen erledigt'],
@@ -184,6 +192,7 @@
    h('button',{type:'button',class:'scan','aria-label':t(c,'scan'),on:{click:()=>c.food.openScan()}},c.icon('scan'))));
   if(mem.scan)wrap.append(scanPanel(c,mem));
   if(mem.results)wrap.append(resultsPanel(c,mem));
+  if(mem.unknown)wrap.append(unknownPanel(c,mem));
   // maaltijden
   for(const m of K.meals(s.records)){
    const st=K.mealState(m),open=mem.open===m.id,kc=Math.round(K.mealEnergy(m)/1000);
@@ -194,6 +203,17 @@
    const body=open?h('div',{style:'margin-top:10px'},...m.items.map(r=>itemRow(c,r))):null;
    wrap.append(card(c,'',head,body));
   }
+  // overzicht: wat je vandaag hebt gegeten
+  const ate=K.eaten(s.records,(c.d.member?.log||{})[today(c)]?.extra),meals=K.meals(s.records);
+  // plan items grouped per meal (one row each); food the member added stays one row per item, with remove
+  const rows=[];
+  for(const m of meals){const its=ate.filter(e=>!e.extra&&e.meal===m.id);if(!its.length)continue;
+   rows.push(h('div','gegeten',h('span',null,h('b',null,mealName(c,m)+' · '+m.moment),h('span','label',its.map(e=>label(c,e.label)+' '+e.grams+' g').join(', '))),
+    h('span','waarde',its.reduce((a,e)=>a+e.kcal,0)+' kcal')));}
+  for(const e of ate.filter(x=>x.extra))rows.push(h('div','gegeten',h('span',null,h('b',null,e.name),h('span','label',t(c,'addedByYou')+' · '+e.grams+' g')),
+   h('span','waarde',e.kcal+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))));
+  wrap.append(h('h2','sectie',t(c,'eatenToday')));
+  wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',ate.reduce((a,e)=>a+e.kcal,0)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
   return out;
  }
  function itemRow(c,r){
@@ -203,9 +223,11 @@
   return h('div',{style:'padding:10px 0;border-top:1px solid var(--lijn)'},
    h('p',{style:'font-weight:600'},label(c,r.label)),
    h('p','label',t(c,'planned')+': '+r.planned.grams+' g · '+Math.round((r.planned.per100?.energy||0)/1000)+' kcal '+t(c,'per100')),
+   state==='eaten'?h('p',{class:'status ja'},c.icon('vink'),t(c,'eatenLine',{g:r.actual.grams,k:Math.round((r.planned.per100?.energy||0)*r.actual.grams/100/1000)}))
+    :state==='not_eaten'?h('p',{class:'status'},t(c,'notEatenLine')):null,
    h('div',{class:'veldrij',style:'margin-top:8px'},g,
-    h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{const n=Number(g.value);if(!Number.isSafeInteger(n)||n<=0)return c.toast(t(c,'notSaved'),true);ev.currentTarget.disabled=true;
-     const ok=await c.record(r.id,{state:'eaten',grams:n});if(ok)delete c.input[key];else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'eaten'))),
+    h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);const n=p.grams;ev.currentTarget.disabled=true;
+     const ok=await c.record(r.id,{state:'eaten',grams:n});if(ok)delete c.input[key];else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,state==='eaten'?'change':'eaten'))),
    h('div',{class:'chips',style:'margin-top:8px'},
     h('button',{type:'button','aria-pressed':String(state==='not_eaten'),on:{click:async()=>{const ok=await c.record(r.id,state==='not_eaten'?{state:'missing',grams:null}:{state:'not_eaten',grams:0});if(!ok)c.toast(t(c,'notSaved'),true);}}},t(c,'notEaten'))));
  }
@@ -218,22 +240,42 @@
    h('form',{class:'veldrij',style:'margin-top:10px',on:{submit:ev=>{ev.preventDefault();c.food.barcode(code.value);}}},code,h('button',{type:'submit',class:'knop vol klein'},t(c,'find'))),
    h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,mem.camera?'stopCam':'close')));
  }
+ function gramsField(c,key,start){
+  const {h}=c;return h('input',{class:'veld',type:'number',inputmode:'numeric',min:'1',max:'5000',value:String(c.input[key]??start),'aria-label':t(c,'portion')+' (g)',on:{input:ev=>{c.input[key]=ev.target.value;}}});
+ }
  function resultsPanel(c,mem){
   const {h}=c,res=mem.results;
   if(res.error)return card(c,'',h('p','leeg',res.error),h('button',{type:'button',class:'link',on:{click:()=>{mem.results=null;c.rerender();}}},t(c,'close')));
   const items=res.items||[];
-  return card(c,'',h('p','vraag',t(c,'results')),!items.length?h('p','leeg',t(c,'noResults')):null,
+  return card(c,'',h('p','vraag',t(c,'results')),
    ...items.map(it=>{
-    const dests=(res.destinations||[]).filter(d=>(d.alternatives||[]).some(a=>(a.food??a)===it.food));
-    const pick=mem.pick===it.food;
-    return h('div',{style:'padding:10px 0;border-top:1px solid var(--lijn)'},
-     h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:it.food;c.rerender();}}},
-      h('span','t',h('b',null,label(c,it.name)),h('span',null,Math.round((it.per100?.energy||0)/1000)+' kcal · '+K.grams(it.per100?.protein||0)+' g '+t(c,'protein').toLowerCase()+' '+t(c,'per100'))),c.icon('pijl','chev')),
-     pick?h('div','opties',dests.length?h('p','label',t(c,'swapInto')):h('p','leeg',t(c,'swapNone')),
-      ...dests.map(d=>h('button',{type:'button',class:'knop rand klein',style:'width:100%',on:{click:async ev=>{ev.currentTarget.disabled=true;const ok=await c.food.swap(d,it);c.toast(t(c,ok?'swapDone':'notSaved'),!ok);}}},
-       mealName(c,{id:'meal-'+(Number(d.meal)+1)})+' · '+label(c,d.name)+' ('+d.grams+' g)'))):null);
+    const pick=mem.pick===it.name,key='add:'+it.name;
+    const g=pick?gramsField(c,key,100):null;
+    return h('div',{class:'vondst'},
+     h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:it.name;c.rerender();}}},
+      h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),h('span',null,it.kcal+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+t(c,'per100'))),c.icon('plus','chev')),
+     pick?h('div',{class:'veldrij',style:'margin-top:8px'},g,h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{
+      const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
+      const ok=await c.food.add(it,p.grams);if(ok){delete c.input[key];c.toast(t(c,'foodAdded',{n:it.name}));}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'add'))):null);
    }),
+   h('p',{class:'label',style:'margin-top:10px'},t(c,'guideValues')),
    h('button',{type:'button',class:'link',on:{click:()=>{mem.results=null;mem.pick=null;c.rerender();}}},t(c,'close')));
+ }
+ // A barcode the member has not saved yet: copy the values from the package once.
+ function unknownPanel(c,mem){
+  const {h}=c,u=mem.unknown,v=c.input.product||(c.input.product={});
+  const field=(k,lab,mode)=>h('label','veldlabel',h('span','label',lab),h('input',{class:'veld',type:'text',inputmode:mode,value:v[k]??'',on:{input:ev=>{v[k]=ev.target.value;}}}));
+  const g=gramsField(c,'add:new',100);
+  return card(c,'',h('p','vraag',t(c,'newProduct')),h('p','label',t(c,'newProductHelp',{code:u.barcode})),
+   field('name',t(c,'productNameLabel'),'text'),
+   h('div','vier',field('kcal','kcal','numeric'),field('protein',t(c,'protein')+' (g)','decimal'),field('carbs',t(c,'carbs')+' (g)','decimal'),field('fat',t(c,'fat')+' (g)','decimal')),
+   h('label','veldlabel',h('span','label',t(c,'portionEaten')),g),
+   h('button',{type:'button',class:'knop vol',style:'width:100%;margin-top:12px',on:{click:async ev=>{
+    const r=K.productInput({...v,barcode:u.barcode});if(r.error)return c.toast(t(c,r.error),true);
+    const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
+    const ok=await c.food.saveProduct(r.product,p.grams);if(ok){c.input.product={};delete c.input['add:new'];c.toast(t(c,'foodAdded',{n:r.product.name}));}
+    else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'saveAndAdd')),
+   h('button',{type:'button',class:'link',on:{click:()=>{mem.unknown=null;c.input.product={};c.rerender();}}},t(c,'close')));
  }
 
  // ---------- Herstel ----------
@@ -307,9 +349,8 @@
    wrap.append(card(c,'',!rows.length?h('p','leeg',t(c,'noMeasure')):null,...rows.map(b=>h('div','meting',h('b',null,K.dateText(b.day,c.lang,{weekday:false})),
     h('span','label',[b.weight!==null?K.decimal(b.weight,1)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
   }else{
-   const best=[];for(const w of plan(c))for(const e of w.exercises){const done=e.sets.filter(s=>K.isDone(s)&&s.actual.load!==null&&s.actual.reps!==null);
-    if(done.length){const top=done.reduce((x,y)=>y.actual.load*y.actual.reps>x.actual.load*x.actual.reps?y:x);best.push({name:label(c,e.label),load:top.actual.load,reps:top.actual.reps,unit:top.unit});}}
-   wrap.append(card(c,'',!best.length?h('p','leeg',t(c,'noStrength')):null,...best.map(b=>h('div','meting',h('b',null,b.name),h('span','label',t(c,'bestSet')+': '+b.load+' '+b.unit+' × '+b.reps)))));
+   const best=K.bestLifts(c.view.state.records,m.log).map(b=>({name:label(c,b.label),load:b.load,reps:b.reps,unit:b.unit,day:b.day}));
+   wrap.append(card(c,'',!best.length?h('p','leeg',t(c,'noStrength')):null,...best.map(b=>h('div','meting',h('b',null,b.name),h('span','label',t(c,'bestSet')+': '+b.load+' '+b.unit+' × '+b.reps+' · '+K.shortDate(b.day,c.lang))))));
   }
   wrap.append(h('a',{class:'knop rand',href:K.href('metingen'),style:'margin-bottom:12px'},c.icon('plus'),t(c,'addMeasure')));
   // foto's
@@ -320,9 +361,17 @@
    photos.length?h('div','fotos',...photos.slice(0,9).map(p=>h('figure',null,c.photoImg(p),h('figcaption',null,K.shortDate(K.amsDay(p.at),c.lang))))):null,
    ...photos.filter(p=>p.comment).slice(0,2).map(p=>h('p','notitie',c.icon('chat'),t(c,'youriSaid')+' '+p.comment))));
   // prestaties
-  const ach=a?.achievements||[];
-  wrap.append(card(c,'',h('p','vraag',t(c,'achievements')),!ach.length?h('p','leeg',t(c,'noAch')):null,
-   ...ach.slice(-6).reverse().map(x=>h('div','prestatie',h('span','ico',c.icon('lint')),h('div',null,h('b',null,x.title||x.id),x.day?h('p','label',K.dateText(x.day,c.lang,{weekday:false})):null)))));
+  const bs=K.badges(a);
+  if(bs.length){
+   const got=bs.filter(b=>b.earned).length,ico={train:'dumbbell',streak:'vuur',month:'cal'};
+   wrap.append(card(c,'',h('div',{class:'rij',style:'align-items:baseline'},h('p',{class:'vraag',style:'margin:0'},t(c,'achievements')),h('span','label',t(c,'badgeCount',{n:got,m:bs.length}))),
+    h('ul',{class:'badges',role:'list'},...bs.map((b,i)=>h('li',{class:'badge k-'+b.kind+' n-'+b.id+(b.earned?' ja':''),style:'--p:'+(b.now?Math.round(b.now/b.goal*100):0)+';--i:'+i,'aria-label':b.title+' · '+(b.earned?t(c,'badgeGot'):t(c,'badgeOpen')),
+      on:{click:ev=>{const el=ev.currentTarget;el.classList.remove('wiebel');void el.offsetWidth;el.classList.add('wiebel');}}},
+     h('span','rozet',(()=>{const f=h('span','medaille');f.innerHTML=K.mini(K.badgePose(b.id));return f;})(),
+      h('span','nr',b.kind==='month'?'1e':String(b.goal)),b.earned?h('span',{class:'vonk','aria-hidden':'true'}):null),
+     h('b','naam',b.title),
+     h('span','label',b.earned?(b.day?K.shortDate(b.day,c.lang):t(c,'badgeGot')):b.now!==null?t(c,'badgeNow',{n:b.now,m:b.goal}):t(c,'badgeOpen')))))));
+  }
   return out;
  }
 

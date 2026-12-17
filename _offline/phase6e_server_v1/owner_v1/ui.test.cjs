@@ -103,3 +103,8 @@ test('berichten: route, menu en tekst-hulpjes',()=>{
  assert.equal(B.when(t,t+60000),'12:05');assert.equal(B.when(t,t+86400000),'gisteren');assert.equal(B.when(Date.UTC(2026,11,10,11),t),'10 dec');
  assert.equal(B.check(''),'Schrijf eerst een bericht.');assert.equal(B.check('x'.repeat(1001)),'Maximaal 1000 tekens.');assert.equal(B.check(' hoi '),null);
 });
+test('berichten: concept-antwoord blijft per klant bewaard',()=>{
+ const B=require('./berichten.js'),d=B.drafts();
+ d.set('a','hoi Sanne');d.set('b','hoi Piet');assert.equal(d.get('a'),'hoi Sanne');assert.equal(d.get('b'),'hoi Piet');
+ d.clear('a');assert.equal(d.get('a'),'');assert.equal(d.get('c'),'');d.set('b','');assert.equal(d.get('b'),'');
+});

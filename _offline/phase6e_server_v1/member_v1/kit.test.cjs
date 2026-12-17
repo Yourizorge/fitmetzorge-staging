@@ -50,3 +50,60 @@ test('setDayOf vindt de dag van deze week waarop een set staat',()=>{
  assert.equal(K.setDayOf(log,'a','2026-12-17'),'2026-12-16');assert.equal(K.setDayOf(log,'b','2026-12-17'),'2026-12-16');
  assert.equal(K.setDayOf(log,'c','2026-12-17'),null);assert.equal(K.setDayOf(null,'a','2026-12-17'),null);
 });
+test('eaten: lijst van wat vandaag gegeten is, met gram en kcal',()=>{
+ const n=(id,meal,state,grams)=>({id,kind:'nutrition',meal,moment:'08:00',label:[id],planned:{per100:{energy:130000}},actual:{state,grams}});
+ const list=K.eaten([n('a','meal-1','eaten',150),n('b','meal-1','not_eaten',0),n('c','meal-2','missing',null),{id:'t',kind:'training'}]);
+ assert.deepEqual(list,[{id:'a',meal:'meal-1',label:['a'],grams:150,kcal:195}]);
+ assert.deepEqual(K.eaten([]),[]);
+});
+test('bestLifts: beste set per oefening uit het hele dagboek, met datum',()=>{
+ const r=(id,ex)=>({id,kind:'training',exercise:ex,label:[ex],unit:'kg'});
+ const records=[r('w1:row:1','row'),r('w1:row:2','row'),r('w1:sq:1','squat')];
+ const log={'2026-11-02':{sets:{'w1:row:1':{load:30,reps:10,rpe:null}}},'2026-12-14':{sets:{'w1:row:2':{load:25,reps:8,rpe:7},'w1:sq:1':{load:null,reps:12,rpe:null},'gone:x:1':{load:99,reps:9,rpe:null}}}};
+ assert.deepEqual(K.bestLifts(records,log),[{exercise:'row',label:['row'],unit:'kg',load:30,reps:10,day:'2026-11-02'}]);
+ assert.deepEqual(K.bestLifts(records,null),[]);
+});
+test('portion: duidelijke reden bij een foute portie',()=>{
+ assert.deepEqual([K.portion('150'),K.portion(' 80 '),K.portion('150,5'),K.portion('0'),K.portion(''),K.portion('6000'),K.portion('abc')],
+  [{grams:150},{grams:80},{error:'portionWhole'},{error:'portionMin'},{error:'portionMin'},{error:'portionMax'},{error:'portionWhole'}]);
+});
+test('voedingslijst: zoeken op naam (zonder accenten), eigen producten eerst bij barcode',()=>{
+ const own=[{barcode:'8710400000005',name:'Magere kwark (eigen)',kcal:56,protein:9,carbs:4,fat:0.2}];
+ const r=K.searchFoods('kip',own);assert.ok(r.length>0&&r.length<=8);assert.ok(r[0].name.toLowerCase().startsWith('kip'));
+ assert.ok(K.searchFoods('Kwark',own).some(x=>x.name==='Magere kwark (eigen)'));
+ assert.ok(K.searchFoods('creme',[]).length===0||K.searchFoods('crème',[]).length===K.searchFoods('creme',[]).length);
+ assert.deepEqual(K.searchFoods('a',own),[]);
+ assert.equal(K.findBarcode('8710400000005',own).name,'Magere kwark (eigen)');assert.equal(K.findBarcode('123',own),null);
+ for(const f of K.FOODS){assert.ok(f.name&&Number.isSafeInteger(f.kcal)&&f.kcal<=900);for(const k of ['protein','carbs','fat'])assert.ok(f[k]>=0&&f[k]<=100&&Math.round(f[k]*10)===f[k]*10,f.name+' '+k);}
+ assert.ok(K.FOODS.length>=40);
+});
+test('extra eten telt mee in het totaal en in de lijst van vandaag',()=>{
+ const view={state:{records:[],foodSummary:{goals:{}}}};
+ const log={'2026-12-18':{sets:{},done:[],meals:{},extra:[{id:'f1',name:'Havermout',grams:50,kcal:370,protein:13.5,carbs:59,fat:7}]}};
+ const v=K.overlay(view,log,'2026-12-18');
+ assert.deepEqual(v.state.foodSummary.totals,{energy:185000,protein:6750,carb:29500,fat:3500});
+ assert.deepEqual(K.eaten([],log['2026-12-18'].extra),[{id:'f1',extra:true,meal:null,label:null,name:'Havermout',grams:50,kcal:185}]);
+ assert.equal(K.foodKcal({kcal:370},50),185);
+});
+test('productInput: nieuw product van de verpakking overnemen',()=>{
+ assert.deepEqual(K.productInput({barcode:'8710400000005',name:' Kwark ',kcal:'56',protein:'9,2',carbs:'4',fat:''}),
+  {product:{barcode:'8710400000005',name:'Kwark',kcal:56,protein:9.2,carbs:4,fat:0}});
+ assert.deepEqual(K.productInput({barcode:'1',name:'',kcal:'56',protein:'9',carbs:'4',fat:'0'}),{error:'productName'});
+ assert.deepEqual(K.productInput({barcode:'1',name:'K',kcal:'abc',protein:'9',carbs:'4',fat:'0'}),{error:'productKcal'});
+ assert.deepEqual(K.productInput({barcode:'1',name:'K',kcal:'56',protein:'101',carbs:'4',fat:'0'}),{error:'productMacro'});
+ assert.deepEqual(K.productInput({barcode:'1',name:'K',kcal:'56',protein:'9.25',carbs:'4',fat:'0'}).product.protein,9.3);
+});
+test('badges: alle 10 in vaste volgorde, behaald met datum, anders voortgang',()=>{
+ const a={streak:{current:2,best:3},achievements:[{id:'train-1',title:'Eerste training',at:Date.UTC(2026,11,3,9)}],
+  next:[{id:'train-10',title:'10 trainingen'},{id:'streak-4',title:'4 weken op rij'},{id:'month-1',title:'Eerste trainingsmaand'}]};
+ const b=K.badges(a);
+ assert.deepEqual(b.map(x=>x.id),['train-1','train-10','streak-4','month-1']);
+ assert.deepEqual(b[0],{id:'train-1',title:'Eerste training',kind:'train',earned:true,day:'2026-12-03',now:null,goal:1});
+ assert.deepEqual(b[2],{id:'streak-4',title:'4 weken op rij',kind:'streak',earned:false,day:null,now:3,goal:4});
+ assert.equal(b[3].kind,'month');assert.deepEqual(K.badges(null),[]);
+});
+test('mini-Youri: vaste houdingen als svg, onbekend valt terug op lift',()=>{
+ for(const p of ['lift','flame','cal','cheer']){const s=K.mini(p);assert.match(s,/^<svg [^>]*viewBox="0 0 64 64"/);assert.match(s,/aria-hidden="true"/);assert.ok(!/<script|on\w+=/i.test(s));}
+ assert.equal(K.mini('nope'),K.mini('lift'));assert.notEqual(K.mini('flame'),K.mini('lift'));
+ assert.equal(K.badgePose('train-1'),'lift');assert.equal(K.badgePose('train-100'),'cheer');assert.equal(K.badgePose('streak-12'),'flame');assert.equal(K.badgePose('month-1'),'cal');
+});

@@ -277,15 +277,17 @@ test('9C move, stale revision, cancel following, attendance, dashboard, PT list 
  assert.equal(ag.upcoming.length,1);assert.equal(ag.month.attended,1);
 });
 test('9C reminders: once, inside the window, never for cancelled',async()=>{
- const t=setup();await subscribe(t,A,'ai');const today=G.dayOf(t.now());
+ const t=setup();
+ // Fixed time of day (10:00 Amsterdam): the result must not depend on when the suite runs.
+ {const d=G.dayOf(t.now());let at=G.startMs(d,'10:00');if(at<=t.now())at=G.startMs(G.addDays(d,1),'10:00');await t.billing.stripe.sim.advance(at-t.now());}
+ await subscribe(t,A,'ai');const today=G.dayOf(t.now());
  await t.call(OWNER,'agenda_create',APPT(t,{date:G.addDays(today,1),time:'23:00',reminder:1440}));
  await t.call(OWNER,'agenda_create',APPT(t,{date:G.addDays(today,1),time:'22:00',reminder:1440}));
  const c=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,2)})).rows.find(r=>r.time==='22:00');
  await t.call(OWNER,'agenda_cancel',{id:c.id,revision:c.revision,following:false});
  await t.coach.agendaTick();await t.coach.agendaTick();
  const r=(await notices(t,A)).filter(x=>x.startsWith('Herinnering'));
- const start=G.startMs(G.addDays(today,1),'23:00');
- assert.equal(r.length,t.now()>=start-1440*60000?1:0);
+ assert.equal(r.length,0); // created 13 hours before its reminder window opens
  t.days(1);await t.coach.agendaTick();await t.coach.agendaTick();
  assert.deepEqual((await notices(t,A)).filter(x=>x.startsWith('Herinnering')),['Herinnering: Personal training']);
 });

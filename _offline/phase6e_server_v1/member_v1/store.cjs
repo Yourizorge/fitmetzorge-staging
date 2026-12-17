@@ -6,8 +6,8 @@
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120});
-const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000]});
+const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
+const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000],kcal:[0,900],macro:[0,100]});
 const MEAL_STATES=Object.freeze(['eaten','not_eaten','missing']);
 const SENDERS=Object.freeze(['lid','youri']);
 const fail=code=>{throw Error(code);};
@@ -19,6 +19,10 @@ const opt=(x,r)=>x===null||num(x,r);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const BODY=['day','weight','waist','chest','hips'],MSG=['id','from','text','at','seen'];
+const FOOD=['id','name','grams','kcal','protein','carbs','fat'],PRODUCT=['barcode','name','kcal','protein','carbs','fat'];
+const name=x=>typeof x==='string'&&x.trim().length>0&&x.length<=LIMITS.name;
+const per100=r=>int(r.kcal,RANGE.kcal)&&['protein','carbs','fat'].every(k=>num(r[k],RANGE.macro));
+const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
 // The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
@@ -43,6 +47,9 @@ function check(m){
   case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
   case 'meal_put':return exact(m,['op','day','key','state','grams'])&&day(m.day)&&id(m.key)&&MEAL_STATES.includes(m.state)
    &&(m.state==='eaten'?int(m.grams,RANGE.grams)&&m.grams>0:m.state==='not_eaten'?m.grams===0:m.grams===null);
+  case 'food_add':return exact(m,['op','day','record'])&&day(m.day)&&exact(r,FOOD)&&id(r.id)&&name(r.name)&&int(r.grams,RANGE.grams)&&r.grams>0&&per100(r);
+  case 'food_remove':return exact(m,['op','day','id'])&&day(m.day)&&id(m.id);
+  case 'product_put':return exact(m,['op','record'])&&exact(r,PRODUCT)&&barcode(r.barcode)&&name(r.name)&&per100(r);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -70,6 +77,9 @@ function apply(doc,key,mutations){
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
    case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe};break;}
    case 'set_remove':delete entry(s,m.day).sets[m.key];break;
+   case 'food_add':{const e=entry(s,m.day);e.extra||=[];if(e.extra.some(x=>x.id===m.record.id))fail('store_conflict');if(e.extra.length>=LIMITS.extra)fail('store_capacity');e.extra.push({...m.record,name:m.record.name.trim()});break;}
+   case 'food_remove':{const e=entry(s,m.day);e.extra=(e.extra||[]).filter(x=>x.id!==m.id);break;}
+   case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
   }

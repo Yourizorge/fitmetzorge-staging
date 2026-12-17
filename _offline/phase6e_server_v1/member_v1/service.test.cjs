@@ -85,3 +85,27 @@ test('dagboek schrijft alleen in de afgelopen 7 dagen',async()=>{
  assert.equal((await call(A,'member_workout_done',{day:'2026-12-19',workout:'w'})).code,'request_invalid');
  assert.equal((await call(A,'member_water',{day:'2026-12-10',ml:250})).ok,true); // trackers keep their own range
 });
+test('eten toevoegen en eigen product opslaan via de service',async()=>{
+ const {call}=make(),f={day:'2026-12-18',id:'f1',name:'Havermout',grams:60,kcal:370,protein:13.5,carbs:59,fat:7};
+ assert.equal((await call(A,'member_food_add',f)).ok,true);
+ let r=await call(A,'member_read');assert.equal(r.log['2026-12-18'].extra[0].name,'Havermout');
+ assert.equal((await call(A,'member_food_remove',{day:'2026-12-18',id:'f1'})).ok,true);
+ assert.deepEqual((await call(A,'member_read')).log['2026-12-18'].extra,[]);
+ assert.equal((await call(A,'member_food_add',{...f,day:'2026-12-25'})).code,'request_invalid');
+ assert.equal((await call(A,'member_product_save',{barcode:'8710400000005',name:'Kwark',kcal:56,protein:9,carbs:4,fat:0.2})).ok,true);
+ r=await call(A,'member_read');assert.deepEqual(r.products,[{barcode:'8710400000005',name:'Kwark',kcal:56,protein:9,carbs:4,fat:0.2}]);
+ assert.deepEqual((await call(B,'member_read')).products,[]);
+});
+test('training afgerond vandaag telt mee voor reeks en badges (trainingslogboek)',async()=>{
+ const done=[];let t=T;
+ const svc=Svc.create({store:S.memory(),ownerActor:O,isClient:async()=>true,now:()=>t,onWorkoutDone:async(a,x)=>{done.push([a,x]);}});
+ const call=(op,input)=>svc.handle(A,{operation:op,...input}),day=new Date(T).toISOString().slice(0,10);
+ for(const k of ['workout-1:row:1','workout-1:row:2','workout-1:press:1','workout-2:row:1'])await call('member_set',{day,key:k,load:20,reps:10,rpe:null});
+ assert.equal((await call('member_workout_done',{day,workout:'workout-1'})).ok,true);
+ assert.deepEqual(done,[[A,{sets:3}]]);
+ const earlier=new Date(T-2*86400000).toISOString().slice(0,10);
+ await call('member_workout_done',{day:earlier,workout:'workout-2'});
+ assert.equal(done.length,1); // only today's finish goes into the log
+ const broken=Svc.create({store:S.memory(),ownerActor:O,now:()=>t,onWorkoutDone:async()=>{throw Error('down');}});
+ assert.equal((await broken.handle(A,{operation:'member_workout_done',day,workout:'workout-1'})).ok,true);
+});

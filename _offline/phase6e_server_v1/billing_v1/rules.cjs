@@ -58,11 +58,15 @@ function startTrial(state,now){
 
 // Same shape as youri_ai_v1/fixtures.cjs::entitlementFor. A member without a
 // billing record (revision 0) has no source: locked, never treated as Free.
-function envelopeFor(actor,view,state){
+// billingNow: the clock billing runs on (real time / simulator). The plan view may run on a fixed
+// synthetic clock; grants are then moved into that frame so 'live now' means the same in both.
+function envelopeFor(actor,view,state,billingNow){
  if(!state||!(state.revision>0)||!view||view.role!=='member'||view.actor!==actor||!Number.isSafeInteger(view.state?.clock))return null;
  const now=view.state.clock;
+ const shift=Number.isSafeInteger(billingNow)?now-billingNow:0;
+ const moved=grantsFor(state).map(g=>({...g,start:g.start+shift,end:g.end>=FAR_END?FAR_END:g.end+shift}));
  const envelope={scope:{synthetic_only:true,actor:view.actor,workspace:view.workspace},issuedAt:now-DAY,expiresAt:now+DAY,
-  source:{id:'fmz-billing-local-'+actor,version:state.revision,synthetic_only:true,verified:true,grants:grantsFor(state)}};
+  source:{id:'fmz-billing-local-'+actor,version:state.revision,synthetic_only:true,verified:true,grants:moved}};
  const expected={actor:view.actor,workspace:view.workspace,sourceId:envelope.source.id,version:state.revision,sha256:A.digest(envelope)};
  return {envelope,expected,now};
 }
