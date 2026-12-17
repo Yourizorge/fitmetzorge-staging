@@ -29,11 +29,12 @@ test('pauses, health, settings, notifications, done keys',async()=>{
 });
 test('sim_shift moves weeks by days',async()=>{
  const s=S.memory();
- await s.apply(A,0,[{op:'pause_add',week:'2026-12-21'},{op:'achievement_put',record:{id:'train-1',at:T,silent:false}},{op:'notification_put',record:note('k1')}]);
+ await s.apply(A,0,[{op:'pause_add',week:'2026-12-21'},{op:'achievement_put',record:{id:'train-1',at:T,silent:false}},{op:'notification_put',record:note('k1')},{op:'done_add',key:'trial-'+T},{op:'done_add',key:'rw-loy-2'}]);
  await s.apply(A,1,[{op:'sim_shift',ms:7*S.DAY}]);
  const d=await s.load(A);
  assert.deepEqual(d.pauses,['2026-12-14']);assert.equal(d.achievements[0].at,T-7*S.DAY);
  assert.equal(d.notifications[0].show_at,T-7*S.DAY);assert.equal(d.notifications[0].day,'2026-12-10');
+ assert.deepEqual(d.done,['trial-'+(T-7*S.DAY),'rw-loy-2']); // time-based trigger keys move too
 });
 test('revision conflict',async()=>{
  const s=S.memory();await s.apply(A,0,[{op:'start'}]);

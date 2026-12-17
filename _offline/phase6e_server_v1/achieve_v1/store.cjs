@@ -66,6 +66,8 @@ function apply(doc,key,mutations){
     s.pauses=[...new Set(s.pauses.map(wk))].sort();s.health=[...new Set(s.health.map(wk))].sort();
     for(const a of s.achievements)a.at-=m.ms;
     for(const x of s.notifications){x.show_at-=m.ms;x.day=shiftDay(x.day,n);}
+    // Trigger keys that carry a billing time (trial end, planned cancel) move with billing.
+    s.done=s.done.map(k=>k.replace(/^(trial|cancel)-(\d+)$/,(_,a,b)=>a+'-'+(Number(b)-m.ms)));
     break;}
   }
  }
