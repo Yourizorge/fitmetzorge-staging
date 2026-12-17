@@ -190,7 +190,7 @@
  // Mini-Youri: a Bitmoji-style cartoon of Youri (big head, bold outline, flat cel shading,
  // buzz cut, big smile, short beard, round muscular arms, black FitMetZorge tee) in a pose per
  // badge kind. Static SVG, no scripts.
- const SK='#F3C4A0',SH='#DE9F7B',OL='#3B2A21',HR='#6A4B37',HR2='#8C6B55',TEE='#262D33',TEE2='#171C20',TEAL='#5BC0BE';
+ const SK='#F3C4A0',SH='#DE9F7B',OL='#3B2A21',HR='#4A3527',HR2='#6E5241',TEE='#262D33',TEE2='#171C20',TEAL='#5BC0BE';
  const r1=n=>Math.round(n*10)/10;
  const st=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
  // Arm (shoulder -> elbow -> hand) with a round biceps; the fist is drawn separately.
@@ -214,15 +214,17 @@
   +`<ellipse cx="22.4" cy="22" rx="2.2" ry="2.9" fill="${SK}" stroke="${OL}" stroke-width=".8"/><ellipse cx="41.6" cy="22" rx="2.2" ry="2.9" fill="${SK}" stroke="${OL}" stroke-width=".8"/>`
   +`<path d="M23 20.5C23 12.8 27 9.5 32 9.5s9 3.3 9 11c0 6.8-1.6 10.6-4.4 12.8-2.6 2-6.6 2-9.2 0C24.6 31.1 23 27.3 23 20.5z" fill="${SK}" stroke="${OL}" stroke-width=".9"/>`
   +`<path d="M38.6 13.8c2 2 2.6 4.4 2.4 7.6 0 6-1.6 9.8-4.4 11.8-1.4 1-3 1.4-4.6 1.4 3-1.6 5.8-5 6.4-10.4.4-3.6.4-7.2.2-10.4z" fill="${SH}" opacity=".55"/>`
-  +`<path d="M24.4 26.6c.8 4.6 3.4 7.6 7.6 7.6s6.8-3 7.6-7.6c-1.2 1.8-2.8 2.3-4.2 2.1-1.3 1.5-5.5 1.5-6.8 0-1.4.2-3-.3-4.2-2.1z" fill="${HR}" opacity=".28"/>`
+  +`<path d="M27.4 29.4c-.8 3 .4 4.8 2.2 5.4 1.5.5 3.3.5 4.8 0 1.8-.6 3-2.4 2.2-5.4-.6 1.6-1.6 2.4-2.6 2.2-1.4 1.2-2.6 1.2-4 0-1 .2-2-.6-2.6-2.2z" fill="${HR}" opacity=".85"/>`
+  +`<path d="M27.9 27q4.1-2 8.2 0l-.3.6q-3.8-1.2-7.6 0z" fill="${HR}" opacity=".8"/>`
+  +`<path d="M23.2 18.4q.6 2.6.4 4.6M40.8 18.4q-.6 2.6-.4 4.6" fill="none" stroke="${HR}" stroke-width="1.3" opacity=".35"/>`
   +`<path d="M23.2 18C22.8 11.2 27 8.4 32 8.4s9.2 2.8 8.8 9.6c-1-3.6-3.8-5.6-8.8-5.6s-7.8 2-8.8 5.6z" fill="${HR}" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/>`
   +`<path d="M27.6 10.6q4.4-1.4 8.8 0" fill="none" stroke="${HR2}" stroke-width="1.2" stroke-linecap="round"/>`
-  +`<path d="M25.8 16.9q2.3-1.3 4.6-.3M33.6 16.6q2.3-1 4.6.3" fill="none" stroke="${HR}" stroke-width="1.5" stroke-linecap="round"/>`
+  +`<path d="M25.5 17q2.6-1 5.1-.3M33.4 16.7q2.5-.7 5.1.3" fill="none" stroke="#3A281D" stroke-width="1.9" stroke-linecap="round"/>`
   +`<ellipse cx="28.2" cy="20.6" rx="2.1" ry="2.3" fill="#fff" stroke="${OL}" stroke-width=".6"/><ellipse cx="35.8" cy="20.6" rx="2.1" ry="2.3" fill="#fff" stroke="${OL}" stroke-width=".6"/>`
-  +`<circle cx="28.4" cy="20.9" r="1.35" fill="#4F7487"/><circle cx="35.6" cy="20.9" r="1.35" fill="#4F7487"/><circle cx="28.4" cy="20.9" r=".7" fill="${OL}"/><circle cx="35.6" cy="20.9" r=".7" fill="${OL}"/>`
+  +`<circle cx="28.4" cy="20.9" r="1.35" fill="#7D8F70"/><circle cx="35.6" cy="20.9" r="1.35" fill="#7D8F70"/><circle cx="28.4" cy="20.9" r=".7" fill="${OL}"/><circle cx="35.6" cy="20.9" r=".7" fill="${OL}"/>`
   +`<circle cx="28.9" cy="20.3" r=".45" fill="#fff"/><circle cx="36.1" cy="20.3" r=".45" fill="#fff"/>`
   +`<path d="M32.2 22.6q1.3 2.6-.4 3.3" fill="none" stroke="${SH}" stroke-width=".9" stroke-linecap="round"/>`
-  +`<path d="M27.4 27.4q4.6 5.4 9.2 0z" fill="#8E3B30" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/><path d="M27.9 27.6q4.1 1.3 8.2 0l-.5 1.1q-3.6 1-7.2 0z" fill="#fff"/>`
+  +`<path d="M27.6 27.8q4.4 5 8.8 0z" fill="#8E3B30" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/><path d="M28.1 28q3.9 1.2 7.8 0l-.5 1q-3.4.9-6.8 0z" fill="#fff"/>`
   +`<ellipse cx="25.6" cy="25" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/><ellipse cx="38.4" cy="25" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/></g>`;
  const flame=`<path d="M51.5 17c-4.6-3.6-2.8-9.2 1-12 0 3.6 2.8 4.6 3.7 1.8 2.8 3.6 3.6 8.4 0 10.2-1.3 1-3.4 1-4.7 0z" fill="#F08A2C" stroke="${OL}" stroke-width=".8"/><path d="M53 16.2c-1.8-1.6-1.3-4 .4-5.4.4 1.8 1.6 2.4 2.2 1.1 1.1 1.8 1.1 3.6-.4 4.3-.7.4-1.6.4-2.2 0z" fill="#FFD66B"/>`;
  const POSES={
