@@ -14,7 +14,8 @@ const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
 const GrowthFront=require('./growth_v1/front.cjs');
 const AchieveFront=require('./achieve_v1/front.cjs');
-const CoachFront=require('./coach_v1/front.cjs'); // coach_v1: owner console (PT clients, consent, notes, dashboard) // achieve_v1: week streak, achievements, notifications
+const CoachFront=require('./coach_v1/front.cjs');
+const MemberFront=require('./member_v1/front.cjs'); // member_v1: nieuwe ledenapp (trackers + chat met Youri) // coach_v1: owner console (PT clients, consent, notes, dashboard) // achieve_v1: week streak, achievements, notifications
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
 
 function assets(){
@@ -63,7 +64,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -123,6 +124,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // consent-checked Python member_view (pipe). Without the pipe: memory store, no member data.
  const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
  billing.afterAge(async ms=>{await coach.simShift(ms);await coach.tick();});
+ // member_v1: own trackers + chat; only PT clients (active coach relation) may chat with Youri.
+ const member=MemberFront.create({memberStore,isClient:m=>coach.isClient(m),ownerActor:BillingFront.OWNER_ACTOR,nameFor,
+  isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
+  notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.stripe.sim.now()});
+ coach.useChat(()=>member.unreadThreads());
  const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
@@ -236,6 +242,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return reply(200,await coach.handle(actor,body)); // coach_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return reply(200,await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return reply(200,await achieve.handle(actor,body)); // achieve_v1
+    if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return reply(200,await member.handle(actor,body)); // member_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
@@ -272,7 +279,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
- server.fmz=Object.freeze({growth,achieve,coach}); // for tests
+ server.fmz=Object.freeze({growth,achieve,coach,member}); // for tests
  return server;
 }
 
@@ -295,27 +302,27 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
     const p=tag&&pending.get(tag+':'+reply.id);if(p){pending.delete(tag+':'+reply.id);clearTimeout(p.timer);p.resolve(reply);}}});
   child.once('exit',code=>{reject(Error('backend_exit_'+code));for(const p of pending.values())p.reject(Error('store_unavailable'));pending.clear();});
  });
- // One private pipe, six stores: requests are tagged {<tag>:1} with a tag from STORE_TAGS.
+ // One private pipe, seven stores: requests are tagged {<tag>:1} with a tag from STORE_TAGS.
  const pipe=tag=>request=>new Promise((resolve,reject)=>{
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
  });
- const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach');
- return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore};
+ const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach'),memberStore=pipe('member');
+ return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore};
 }
 
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
-const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach']);
+const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
 module.exports={createServer,startBackend,html,replyTag};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore}=startBackend();
+ const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));

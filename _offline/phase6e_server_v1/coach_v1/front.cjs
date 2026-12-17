@@ -14,6 +14,6 @@ function create({coachStore=null,store:givenStore=null,billing,growth,achieve,ge
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
   return svc.handle(actor,{...flat,...input,operation:raw?.operation});
  }
- return Object.freeze({OPS:svc.OPS,handle,tick:svc.tick,agendaTick:svc.agendaTick,simShift:svc.simShift,store});
+ return Object.freeze({OPS:svc.OPS,handle,tick:svc.tick,agendaTick:svc.agendaTick,simShift:svc.simShift,store,isClient:svc.isClient,useChat:svc.useChat});
 }
 module.exports=Object.freeze({create});

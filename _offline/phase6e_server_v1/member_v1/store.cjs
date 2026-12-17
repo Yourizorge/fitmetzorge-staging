@@ -1,0 +1,87 @@
+'use strict';
+// Storage contract for member_v1 (LOCAL durable app): one JSON document per member
+// (key = actor uuid) with the member's own trackers (water, steps, soreness, body
+// measurements, goals) and the chat with Youri. The mutation contract and its pure
+// apply() live HERE only; member_v1/member_store.py stores whole documents with an
+// optimistic revision check (private stdin pipe, tag {"member":1}).
+// Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000});
+const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000]});
+const SENDERS=Object.freeze(['lid','youri']);
+const fail=code=>{throw Error(code);};
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
+const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
+const int=(x,[a,b])=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+const num=(x,[a,b])=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b&&Math.round(x*10)===x*10;
+const opt=(x,r)=>x===null||num(x,r);
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
+const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
+const BODY=['day','weight','waist','chest','hips'],MSG=['id','from','text','at','seen'];
+
+function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[]};}
+
+function check(m){
+ const r=m?.record;
+ const ok=!!m&&typeof m==='object'&&(()=>{switch(m.op){
+  case 'water':return exact(m,['op','day','ml'])&&day(m.day)&&int(m.ml,RANGE.water);
+  case 'steps':return exact(m,['op','day','steps'])&&day(m.day)&&int(m.steps,RANGE.steps);
+  case 'sore':return exact(m,['op','day','value'])&&day(m.day)&&int(m.value,RANGE.sore);
+  case 'body_put':return exact(m,['op','record'])&&exact(r,BODY)&&day(r.day)&&opt(r.weight,RANGE.weight)&&['waist','chest','hips'].every(k=>opt(r[k],RANGE.cm))
+   &&['weight','waist','chest','hips'].some(k=>r[k]!==null);
+  case 'body_remove':return exact(m,['op','day'])&&day(m.day);
+  case 'goals':return exact(m,['op','water','steps'])&&int(m.water,RANGE.goalWater)&&int(m.steps,RANGE.goalSteps);
+  case 'msg_put':return exact(m,['op','record'])&&exact(r,MSG)&&id(r.id)&&SENDERS.includes(r.from)&&typeof r.text==='string'
+   &&r.text.trim().length>0&&r.text.length<=LIMITS.text&&ms(r.at)&&r.seen===false;
+  case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
+  default:return false;
+ }})();
+ if(!ok)fail('mutation_invalid');
+}
+// Keep the newest LIMITS.days days of a {day:value} map.
+function setDay(map,d,v){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-LIMITS.days)))delete map[k];}
+
+function apply(doc,key,mutations){
+ if(!KEY.test(key))fail('request_invalid');
+ if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
+ const s=structuredClone(doc);
+ for(const m of mutations){
+  check(m);
+  switch(m.op){
+   case 'water':setDay(s.water,m.day,m.ml);break;
+   case 'steps':setDay(s.steps,m.day,m.steps);break;
+   case 'sore':setDay(s.sore,m.day,m.value);break;
+   case 'body_put':s.body=s.body.filter(b=>b.day!==m.record.day);s.body.push({...m.record});s.body.sort((a,b)=>a.day<b.day?-1:1);
+    if(s.body.length>LIMITS.body)s.body.splice(0,s.body.length-LIMITS.body);break;
+   case 'body_remove':s.body=s.body.filter(b=>b.day!==m.day);break;
+   case 'goals':s.goals={water:m.water,steps:m.steps};break;
+   case 'msg_put':if(s.messages.some(x=>x.id===m.record.id))fail('store_conflict');
+    if(s.messages.length>=LIMITS.messages)s.messages.shift();s.messages.push({...m.record});break;
+   case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
+  }
+ }
+ s.revision=doc.revision+1;
+ return s;
+}
+
+function memory(){
+ const docs=new Map();
+ return Object.freeze({kind:'process_memory',
+  async load(key){if(!KEY.test(key))fail('request_invalid');return structuredClone(docs.get(key)||empty());},
+  async apply(key,revision,mutations){const current=docs.get(key)||empty();if(current.revision!==revision)fail('store_conflict');
+   const next=apply(current,key,mutations);docs.set(key,next);return next.revision;},
+  async list(){return [...docs.entries()].map(([key,doc])=>({key,doc:structuredClone(doc)}));}
+ });
+}
+// call(request) -> Promise<reply>; requests as in member_v1/member_store.py.
+function remote(call){
+ if(typeof call!=='function')fail('store_transport');
+ const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
+ const load=async key=>{if(!KEY.test(key))fail('request_invalid');const r=need(await call({op:'load',key}));return r.doc?{...empty(),...r.doc}:empty();};
+ return Object.freeze({kind:'postgresql',load,
+  async apply(key,revision,mutations){const current=await load(key);if(current.revision!==revision)fail('store_conflict');
+   const next=apply(current,key,mutations);need(await call({op:'put',key,revision,doc:next}));return next.revision;},
+  async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
+ });
+}
+module.exports=Object.freeze({KEY,LIMITS,RANGE,SENDERS,empty,check,apply,memory,remote,isDay:day});

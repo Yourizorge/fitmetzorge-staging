@@ -85,6 +85,10 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    return {month:cur.summary.in,prev:prev.summary.in,...R.moneyDue(cur.invoices),vat:cur.notice||null,drafts:cur.drafts.length};
   }catch{return null;}
  }
+ // Nieuwe ledenapp: chat between PT clients and Youri lives in member_v1; the dashboard only counts it.
+ let chatUnread=async()=>0;
+ const useChat=fn=>{chatUnread=fn;};
+ async function isClient(member){if(!S.KEY.test(member||''))return false;try{return !!(await load()).doc.relations[member]?.active;}catch{return false;}}
  async function dashboard(){
   const loaded=await load(),{doc,pts}=loaded,t=now(),month=day(t).slice(0,7),ov=await overview(),m=await money(),memo=new Map();
   const tasks=[];
@@ -122,6 +126,8 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   // Fase 10: one task for the Youri AI-inbox (the key holds the count, so 'Later' lasts until something new arrives).
   const inboxN=(await inboxItems({memo,loaded}).catch(()=>({items:[]}))).items.length;
   if(inboxN)tasks.push({key:'inbox-'+inboxN,kind:'inbox',text:inboxN===1?'Youri AI heeft 1 melding voor je':`Youri AI heeft ${inboxN} meldingen voor je`,target:{page:'inbox'}});
+  const chatN=await chatUnread().catch(()=>0);
+  if(chatN)tasks.push({key:'chat-'+chatN,kind:'chat',text:chatN===1?'1 lid wacht op je antwoord':`${chatN} leden wachten op je antwoord`,target:{page:'berichten'}});
   return {ok:true,tasks:tasks.filter(x=>!(doc.snoozed[x.key]>t)),attention,counts,
    money:m?{month:m.month,prev:m.prev,open:m.open,late:m.late,vat:m.vat}:null,today:{rows:todays,text:todays.length?null:TODAY_TEXT}};
  }
@@ -422,6 +428,6 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   }catch(e){if(!KNOWN.has(e.message)&&e.message!=='store_unavailable'&&typeof process==='object'&&process.env.FMZ_QUIET!=='1')console.error('coach_v1',op,e.message); // local diagnostics: never member data
    return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
- return Object.freeze({OPS,handle,tick,agendaTick,simShift,store});
+ return Object.freeze({OPS,handle,tick,agendaTick,simShift,store,isClient,useChat});
 }
 module.exports=Object.freeze({create,OPS});

@@ -399,3 +399,16 @@ test('fase 10 review: two approves at once save one note',async()=>{
  assert.equal(rs.filter(r=>r.ok).length,1);
  assert.equal((await t.coach.store.load(OWNER)).relations[P].notes.length,1);
 });
+test('nieuwe ledenapp: isClient follows the active relation; dashboard shows waiting chats',async()=>{
+ const t=setup();
+ assert.equal(await t.coach.isClient(P),false);
+ await pt(t);
+ assert.equal(await t.coach.isClient(P),true);
+ assert.equal(await t.coach.isClient('nope'),false);
+ let n=0;
+ const c=t.make(OWNER);c.useChat(async()=>n);
+ assert.ok(!(await c.handle(OWNER,{operation:'coach_dashboard',input:{}})).tasks.some(x=>x.kind==='chat'));
+ n=2;
+ const task=(await c.handle(OWNER,{operation:'coach_dashboard',input:{}})).tasks.find(x=>x.kind==='chat');
+ assert.deepEqual([task.text,task.target],['2 leden wachten op je antwoord',{page:'berichten'}]);
+});

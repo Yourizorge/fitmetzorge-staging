@@ -1,0 +1,94 @@
+'use strict';
+// member_v1 service (LOCAL durable app): the member's own trackers (water, steps,
+// soreness, weight and measurements, goals) and the chat between a PT client and Youri.
+// Every member op reads/writes only the caller's own document (key = actor).
+// Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+const S=require('./store.cjs');
+const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
+ 'member_chat_read','member_chat_send','member_chat_seen']);
+const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
+const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
+const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
+const isActor=x=>typeof x==='string'&&S.KEY.test(x);
+const refused=code=>({ok:false,code});
+const bad=()=>{throw Error('request_invalid');};
+
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now()}){
+ const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+ const today=()=>dayOf(now());
+ // Today, tomorrow (time zones) and up to 400 days back.
+ const okDay=d=>S.isDay(d)&&d<=dayOf(now()+DAY)&&d>=dayOf(now()-BACK*DAY);
+ // One writer per member at a time (the store also checks revisions).
+ const queues=new Map();
+ const serial=(key,fn)=>{const p=(queues.get(key)||Promise.resolve()).then(fn,fn);const tail=p.catch(()=>{});queues.set(key,tail);
+  tail.then(()=>{if(queues.get(key)===tail)queues.delete(key);});return p;};
+ const change=(key,build)=>serial(key,async()=>{const doc=await store.load(key);const muts=build(doc);if(muts.length)await store.apply(key,doc.revision,muts);return store.load(key);});
+ const recent=map=>Object.fromEntries(Object.entries(map).filter(([d])=>d>=dayOf(now()-SHOW*DAY)));
+ const unreadFrom=(doc,from)=>doc.messages.filter(m=>m.from===from&&!m.seen).length;
+ const text=x=>{if(typeof x!=='string')bad();const t=x.trim();if(!t||x.length>S.LIMITS.text)bad();return t;};
+ const msgId=(doc,at)=>'m'+at.toString(36)+'-'+(doc.revision+1).toString(36);
+
+ async function read(actor){
+  const d=await store.load(actor);
+  return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
+   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri')};
+ }
+ async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
+ async function member(actor,b){
+  const op=b.operation,{operation:_o,...input}=b;
+  const need=keys=>{if(!exact(input,keys))bad();};
+  switch(op){
+   case 'member_read':need([]);return read(actor);
+   case 'member_water':need(['day','ml']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'water',day:input.day,ml:input.ml}]);return read(actor);
+   case 'member_steps':need(['day','steps']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'steps',day:input.day,steps:input.steps}]);return read(actor);
+   case 'member_sore':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sore',day:input.day,value:input.value}]);return read(actor);
+   case 'member_body':need(['day','weight','waist','chest','hips']);if(!okDay(input.day))bad();
+    await change(actor,()=>[{op:'body_put',record:{day:input.day,weight:input.weight,waist:input.waist,chest:input.chest,hips:input.hips}}]);return read(actor);
+   case 'member_body_remove':need(['day']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'body_remove',day:input.day}]);return read(actor);
+   case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
+   case 'member_chat_read':need([]);return chatRead(actor);
+   case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);
+   case 'member_chat_send':{need(['text']);const t=text(input.text);
+    if(!await isClient(actor))return refused('no_relation');
+    await change(actor,d=>{const at=now();return [{op:'msg_put',record:{id:msgId(d,at),from:'lid',text:t,at,seen:false}}];});return chatRead(actor);}
+  }
+  return bad();
+ }
+ async function threads(){
+  const rows=[];
+  for(const {key,doc} of await store.list()){
+   if(!doc.messages.length)continue;
+   const last=doc.messages[doc.messages.length-1];
+   rows.push({member:key,name:nameFor(key)||'Lid',unread:unreadFrom(doc,'lid'),last:{from:last.from,text:last.text.slice(0,140),at:last.at}});
+  }
+  rows.sort((a,b)=>b.last.at-a.last.at);
+  return rows;
+ }
+ async function unreadThreads(){return (await threads()).filter(t=>t.unread>0).length;}
+ async function owner(b){
+  const op=b.operation,{operation:_o,...input}=b;
+  if(op==='member_chat_list'){if(!exact(input,[]))bad();const rows=await threads();return {ok:true,threads:rows,unread:rows.filter(t=>t.unread>0).length};}
+  if(!isActor(input.member))bad();
+  if(op==='member_chat_thread'){if(!exact(input,['member']))bad();
+   const d=await change(input.member,doc=>unreadFrom(doc,'lid')?[{op:'msg_seen',from:'lid'}]:[]);
+   return {ok:true,member:input.member,name:nameFor(input.member)||'Lid',client:await isClient(input.member),messages:d.messages.slice(-CHAT)};}
+  if(!exact(input,['member','text']))bad();
+  const t=text(input.text);
+  if(!await isClient(input.member))return refused('no_relation');
+  let id=null;
+  const d=await change(input.member,doc=>{const at=now();id=msgId(doc,at);return [{op:'msg_put',record:{id,from:'youri',text:t,at,seen:false}}];});
+  try{await notify(input.member,{key:'chat-'+id,title:'Bericht van Youri',body:t.slice(0,400)});}catch{}
+  return {ok:true,member:input.member,name:nameFor(input.member)||'Lid',client:true,messages:d.messages.slice(-CHAT)};
+ }
+ async function handle(actor,body){
+  const op=body?.operation;
+  try{
+   if(OWNER_OPS.includes(op))return actor===ownerActor?await owner(body):refused('owner_only');
+   if(!OPS.includes(op))return refused('request_invalid');
+   if(!isActor(actor)||actor===ownerActor||isMember(actor)===false)return refused('members_only');
+   return await member(actor,body);
+  }catch(e){return refused(['request_invalid','mutation_invalid'].includes(e.message)?'request_invalid':'store_unavailable');}
+ }
+ return Object.freeze({OPS:Object.freeze([...OPS,...OWNER_OPS]),handle,unreadThreads,store});
+}
+module.exports=Object.freeze({create,OPS,OWNER_OPS});
