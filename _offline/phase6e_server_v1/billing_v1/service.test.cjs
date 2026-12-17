@@ -54,6 +54,13 @@ test('withdraw within 14 days refunds and stops; after 14 days => withdraw_expir
  const s2=await setup();await s2.pay();await s2.stripe.sim.advance(15*DAY);
  assert.equal((await s2.call(M,'billing_withdraw')).code,'withdraw_expired');
 });
+test('withdraw refunds only the unused days (pro rata)',async()=>{
+ const s=await setup();await s.pay();
+ await s.stripe.sim.advance(3*DAY+3600000); // day 4 has started: 4 days used of 30
+ const w=await s.call(M,'billing_withdraw');assert.equal(w.ok,true);assert.equal(w.amount,Math.round(1999*26/30));
+ const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
+ assert.equal((await s2.call(M,'billing_withdraw')).amount,Math.round(19990*355/365));
+});
 test('yearly after first year: cancel ends at the next monthly boundary',async()=>{
  const s=await setup();await s.pay(M,'ai','year');
  await s.stripe.sim.advance(365*DAY+10*DAY);

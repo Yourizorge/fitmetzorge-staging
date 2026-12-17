@@ -60,7 +60,7 @@ test('I5: after a restart discounts, redemptions and refunds stay correct',async
  const r=await start(a,M,'ai',{promo:'HALF'});assert.equal(r.amount,1000);await pay(a,sid(r));
  const b=make(store);await b.ready;
  assert.equal((await start(b,M2,'ai',{promo:'HALF'})).code,'promo_invalid'); // single use already used
- const w=await b.handle(M,{operation:'billing_withdraw'});assert.equal(w.amount,1000); // refund what was paid
+ const w=await b.handle(M,{operation:'billing_withdraw'});assert.equal(w.amount,Math.round(1000*29/30)); // based on what was paid (1000), unused days only (day 1 counts as used)
  const c=make(store);await c.ready;
  const r3=await start(c,M2,'ai');await pay(c,sid(r3));
  // forever 50% on a restored subscription: renewal still discounted

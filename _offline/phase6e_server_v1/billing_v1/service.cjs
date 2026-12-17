@@ -95,7 +95,9 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   async billing_withdraw(actor,b){
    const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
    if(!withdrawable(sub,now()))fail('withdraw_expired');
-   const refund=await stripe.refundLatest(sub.stripe_id);await stripe.cancelNow(sub.stripe_id);
+   // Youri 17-12: only the unused days come back. A started day counts as used.
+   const total=Math.round((sub.period_end-sub.period_start)/DAY),used=Math.min(total,Math.max(0,Math.ceil((now()-sub.period_start)/DAY)));
+   const refund=await stripe.refundLatest(sub.stripe_id,{share:(total-used)/total});await stripe.cancelNow(sub.stripe_id);
    const m=C.mail('subscription_withdrawn',{amount:refund.amount},lang(b));
    await change(actor,()=>({mutations:[mailRec('subscription_withdrawn','member',m)]}));
    return {ok:true,amount:refund.amount};

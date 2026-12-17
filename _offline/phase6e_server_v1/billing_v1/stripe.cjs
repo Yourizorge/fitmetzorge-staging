@@ -68,7 +68,9 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
   async cancelAtPeriodEnd(id,value){const s=subs.get(id);if(!s||s.status==='canceled')fail('subscription_unknown');s.cancel_at_period_end=value===true;if(!value)s.cancel_at=null;await emit('customer.subscription.updated',subView(s));return subView(s);},
   async setCancelAt(id,at){const s=subs.get(id);if(!s||s.status==='canceled')fail('subscription_unknown');s.cancel_at=at;await emit('customer.subscription.updated',subView(s));return subView(s);},
   async cancelNow(id){const s=subs.get(id);if(!s)fail('subscription_unknown');s.status='canceled';s.cancel_at=null;await emit('customer.subscription.deleted',subView(s));return subView(s);},
-  async refundLatest(id){const inv=[...invoices].reverse().find(i=>i.subscription===id&&i.status==='paid');if(!inv)fail('invoice_unknown');inv.refunded=true;return {id:rid('re'),amount:inv.amount_paid};},
+  // share: part of the paid amount to refund (1 = everything, e.g. a duplicate charge).
+  async refundLatest(id,{share=1}={}){const inv=[...invoices].reverse().find(i=>i.subscription===id&&i.status==='paid');if(!inv)fail('invoice_unknown');
+   const amount=Math.round(inv.amount_paid*Math.min(1,Math.max(0,share)));inv.refunded=amount;return {id:rid('re'),amount};},
   async createPortalSession(customer){if(!customers.has(customer))fail('customer_unknown');return {url:baseUrl+'/billing/portal/'+customer};},
   async createCoupon({percentOff=null,amountOff=null,duration,durationInMonths=null}){
    const c={id:rid('co'),percentOff,amountOff,duration,durationInMonths};coupons.set(c.id,c);return structuredClone(c);},
