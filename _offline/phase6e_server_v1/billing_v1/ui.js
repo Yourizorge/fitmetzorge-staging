@@ -1,0 +1,173 @@
+'use strict';
+// Abonnement (member) in the browser: display + controller only. The server
+// decides prices, access, consent text and what is allowed. All calls go through
+// the injected request(); paying happens on the (simulated) Stripe page, and the
+// member is told so before leaving the app (never hidden).
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZBilling=api;})(globalThis,()=>{
+ const W={
+  title:['Abonnement','Subscription','Abo'],
+  plan:{free:['Gratis','Free','Gratis'],pro:['Pro','Pro','Pro'],ai:['Youri AI','Youri AI','Youri AI']},
+  source:{trial:['proefperiode','trial','Testphase'],subscription:['abonnement','subscription','Abo'],complimentary:['gratis van Youri','free from Youri','gratis von Youri'],personal_coaching:['Personal Coaching','Personal Coaching','Personal Coaching']},
+  now:['Je hebt nu','You now have','Du hast jetzt'],
+  trialLeft:['Proefperiode: nog {n} dagen (tot {date}).','Trial: {n} days left (until {date}).','Testphase: noch {n} Tage (bis {date}).'],
+  renews:['Wordt verlengd op {date}.','Renews on {date}.','Verlängert sich am {date}.'],
+  ends:['Opgezegd. Je houdt toegang tot {date}.','Cancelled. You keep access until {date}.','Gekündigt. Zugang bis {date}.'],
+  pastDue:['Je laatste betaling is niet gelukt. We proberen het opnieuw; lukt het binnen 7 dagen niet, dan ga je terug naar Gratis.','Your last payment failed. We will retry; if it does not succeed within 7 days, you go back to Free.','Deine letzte Zahlung ist fehlgeschlagen. Wir versuchen es erneut; klappt es nicht innerhalb von 7 Tagen, wechselst du zu Gratis.'],
+  payingAndFree:['Je hebt gratis toegang van Youri én een betaald abonnement. Youri zet het betaalde abonnement voor je stop.','You have free access from Youri and a paid subscription. Youri will stop the paid one for you.','Du hast gratis Zugang von Youri und ein bezahltes Abo. Youri beendet das bezahlte Abo für dich.'],
+  trialBtn:['Probeer Youri AI 30 dagen gratis','Try Youri AI free for 30 days','Youri AI 30 Tage gratis testen'],
+  trialNote:['Geen betaalgegevens nodig. Na 30 dagen stopt het vanzelf.','No payment details needed. It stops by itself after 30 days.','Keine Zahlungsdaten nötig. Endet nach 30 Tagen von selbst.'],
+  trialDone:['Je proefperiode is gestart. Veel plezier met Youri AI!','Your trial has started. Enjoy Youri AI!','Deine Testphase hat begonnen. Viel Spaß mit Youri AI!'],
+  choose:['Kies je abonnement','Choose your subscription','Wähle dein Abo'],
+  aiCta:['Word gecoacht door Youri AI','Get coached by Youri AI','Lass dich von Youri AI coachen'],
+  aiWhat:['Persoonlijke dagcoaching, aangepaste trainingen en berichten van Youri AI.','Personal day coaching, adapted workouts and messages from Youri AI.','Persönliches Tagescoaching, angepasste Trainings und Nachrichten von Youri AI.'],
+  proCta:['Kies Pro','Choose Pro','Pro wählen'],proWhat:['Alle trainingsfuncties van de app, zonder Youri AI.','All workout features of the app, without Youri AI.','Alle Trainingsfunktionen der App, ohne Youri AI.'],
+  month:['Per maand','Monthly','Monatlich'],year:['Per jaar','Yearly','Jährlich'],
+  perMonth:['per maand','per month','pro Monat'],perYear:['per jaar','per year','pro Jahr'],
+  promo:['Kortingscode (optioneel)','Discount code (optional)','Rabattcode (optional)'],
+  leave:['Je gaat zo naar de beveiligde betaalpagina van Stripe (Apple Pay, Google Pay, iDEAL of kaart). Na het betalen kom je automatisch terug in de app.','You will now go to Stripe\'s secure payment page (Apple Pay, Google Pay, iDEAL or card). After paying you return to the app automatically.','Du gehst jetzt zur sicheren Zahlungsseite von Stripe (Apple Pay, Google Pay, iDEAL oder Karte). Danach kommst du automatisch zurück in die App.'],
+  pay:['Doorgaan naar betalen','Continue to payment','Weiter zur Zahlung'],
+  cancel:['Abonnement opzeggen','Cancel subscription','Abo kündigen'],
+  cancelSure:['Weet je het zeker? Je houdt toegang tot het einde van de betaalde periode.','Are you sure? You keep access until the end of the paid period.','Bist du sicher? Du behältst den Zugang bis zum Ende des bezahlten Zeitraums.'],
+  cancelYes:['Ja, opzeggen','Yes, cancel','Ja, kündigen'],keep:['Nee, houden','No, keep it','Nein, behalten'],
+  resume:['Toch niet opzeggen','Keep subscription','Doch nicht kündigen'],
+  withdraw:['Herroepen (geld terug)','Withdraw (refund)','Widerrufen (Geld zurück)'],
+  withdrawNote:['Herroepen kan tot {date}. Je abonnement stopt dan direct en je krijgt je betaling terug.','You can withdraw until {date}. Your subscription stops immediately and you get your payment back.','Widerruf bis {date} möglich. Dein Abo endet sofort und du bekommst deine Zahlung zurück.'],
+  withdrawSure:['Abonnement direct stoppen en geld terug?','Stop now and get a refund?','Sofort beenden und Geld zurück?'],
+  portal:['Betaalmethode en facturen','Payment method and invoices','Zahlungsmethode und Rechnungen'],
+  paid:['Betaling gelukt! Je abonnement is actief.','Payment successful! Your subscription is active.','Zahlung erfolgreich! Dein Abo ist aktiv.'],
+  pending:['Je betaling wordt nog verwerkt (bij iDEAL kan dat even duren). Je krijgt toegang zodra hij binnen is.','Your payment is still being processed (iDEAL can take a moment). You get access as soon as it arrives.','Deine Zahlung wird noch verarbeitet (bei iDEAL kann das dauern). Du bekommst Zugang, sobald sie da ist.'],
+  pt:['Personal Coaching aanvragen','Request Personal Coaching','Personal Coaching anfragen'],
+  ptIntro:['Wil je persoonlijk begeleid worden door Youri? Vul dit in; Youri neemt contact met je op.','Want Youri to coach you personally? Fill this in; Youri will contact you.','Möchtest du von Youri persönlich begleitet werden? Fülle das aus; Youri meldet sich bei dir.'],
+  goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],days:['Welke dagen passen je?','Which days suit you?','Welche Tage passen dir?'],
+  note:['Iets wat Youri moet weten (optioneel)','Anything Youri should know (optional)','Etwas, das Youri wissen sollte (optional)'],
+  contact:['Youri mag contact met me opnemen over deze aanvraag.','Youri may contact me about this request.','Youri darf mich zu dieser Anfrage kontaktieren.'],
+  send:['Aanvraag versturen','Send request','Anfrage senden'],
+  ptSent:['Je aanvraag is verstuurd. Youri neemt contact met je op.','Your request has been sent. Youri will contact you.','Deine Anfrage wurde gesendet. Youri meldet sich.'],
+  ptStatus:{open:['Je aanvraag ligt bij Youri.','Your request is with Youri.','Deine Anfrage liegt bei Youri.'],accepted:['Youri heeft je aanvraag geaccepteerd.','Youri accepted your request.','Youri hat deine Anfrage angenommen.'],rejected:['Youri kan je aanvraag nu niet aannemen.','Youri cannot take your request right now.','Youri kann deine Anfrage gerade nicht annehmen.']},
+  dayNames:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
+  errors:{consent_required:['Vink eerst het vakje aan om direct te starten.','Tick the box to start right away first.','Setze zuerst das Häkchen für den sofortigen Start.'],
+   promo_invalid:['Deze kortingscode werkt niet (onbekend, verlopen of niet voor dit abonnement).','This discount code does not work (unknown, expired or not for this plan).','Dieser Rabattcode funktioniert nicht (unbekannt, abgelaufen oder nicht für dieses Abo).'],
+   already_subscribed:['Je hebt al een abonnement.','You already have a subscription.','Du hast bereits ein Abo.'],trial_used:['Je hebt de proefperiode al gebruikt.','You already used the trial.','Du hast die Testphase schon genutzt.'],
+   already_ai:['Je hebt Youri AI al.','You already have Youri AI.','Du hast Youri AI bereits.'],withdraw_expired:['De 14 dagen om te herroepen zijn voorbij. Je kunt wel opzeggen.','The 14 days to withdraw have passed. You can still cancel.','Die 14 Tage zum Widerruf sind vorbei. Kündigen geht weiterhin.'],
+   pt_request_open:['Je hebt al een aanvraag openstaan.','You already have an open request.','Du hast schon eine offene Anfrage.'],contact_required:['Vink aan dat Youri contact met je mag opnemen.','Tick that Youri may contact you.','Bestätige, dass Youri dich kontaktieren darf.'],
+   request_invalid:['Vul je doel in.','Fill in your goal.','Gib dein Ziel ein.']},
+  failed:['Dat lukte niet. Er is niets gewijzigd.','That did not work. Nothing was changed.','Das hat nicht geklappt. Es wurde nichts geändert.'],
+  home:['Zet de app op je beginscherm','Add the app to your home screen','App auf den Home-Bildschirm'],
+  loading:['Abonnement laden…','Loading subscription…','Abo wird geladen…']
+ };
+ const L=x=>[0,1,2].includes(x)?x:0,CODES=['nl','en','de'];
+ // A success message survives the app's re-render after a change (one time, 10 s).
+ let flash=null;
+ const eur=c=>'€'+(c/100).toFixed(2).replace('.',',');
+ const fmt=(ms,lang)=>new Date(ms).toLocaleDateString(['nl-NL','en-GB','de-DE'][lang],{day:'numeric',month:'long',year:'numeric'});
+ const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'');
+ // Return from the (simulated) Stripe page: /?billing=paid|pending. Read once.
+ function takeReturn(loc=globalThis.location,hist=globalThis.history){
+  try{const p=new URLSearchParams(loc.search),v=p.get('billing');if(!v)return null;p.delete('billing');
+   hist.replaceState(null,'',loc.pathname+(p.toString()?'?'+p:'')+loc.hash);return v==='pending'?'pending':'paid';}catch{return null;}
+ }
+
+ function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{}}){
+  let alive=true,busy=false,interval='month';const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
+  const el=(tag,text,cls,parent)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
+  const btn=(text,cls,parent,fn)=>{const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b;};
+  const box=el('section',null,'fmz-billing',host);box.dataset.billing='member';
+  const say=(text,kind='')=>{let s=box.querySelector('[data-fb-status]');if(!s){s=el('p','','fb-status',box);s.dataset.fbStatus='';s.setAttribute('role','status');s.setAttribute('aria-live','polite');}s.textContent=text;s.dataset.kind=kind;};
+  const errorText=r=>W.errors[r?.code]?W.errors[r.code][lang]:t('failed');
+  async function call(op,input,done){
+   if(busy||!alive)return null;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
+   try{const r=await request(op,{...input,language:code});if(!alive)return null;
+    if(!r||r.ok===false){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(errorText(r),'error');return null;}
+    if(done)await done(r);return r;}
+   catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(t('failed'),'error');}return null;}
+   finally{busy=false;}
+  }
+  const offerInstall=(reason,force=false)=>{try{globalThis.FMZInstall?.offer({document,language,reason,force});}catch{}};
+  const reload=async msg=>{const d=await request('billing_read',{language:code});if(!alive)return;paint(d);if(msg){say(msg,'ok');flash={text:msg,at:Date.now()};}onChanged(d);};
+
+  function status(d,parent){
+   const s=el('div',null,'fb-now',parent);s.dataset.fbTier=d.tier;
+   el('p',t('now')+': ',null,s).append(Object.assign(document.createElement('strong'),{textContent:W.plan[d.tier][lang]+(d.source&&W.source[d.source]?' ('+W.source[d.source][lang]+')':'')}));
+   if(d.trial&&d.source==='trial')el('p',fill(t('trialLeft'),{n:d.trial.daysLeft,date:fmt(d.trial.end,lang)}),'fb-note',s);
+   const sub=d.subscription;
+   if(sub){const price=d.prices[sub.plan][sub.interval];
+    el('p',W.plan[sub.plan][lang]+' · '+eur(price)+' '+(sub.interval==='year'?t('perYear'):t('perMonth')),'fb-note',s);
+    el('p',sub.cancelAtPeriodEnd||sub.accessUntil<sub.periodEnd?fill(t('ends'),{date:fmt(sub.accessUntil,lang)}):fill(t('renews'),{date:fmt(sub.periodEnd,lang)}),'fb-note',s).dataset.fbRenew=sub.cancelAtPeriodEnd?'ends':'renews';
+   }
+   if(d.flags.includes('past_due'))el('p',t('pastDue'),'fb-warn',s).dataset.fbFlag='past_due';
+   if(d.flags.includes('paying_and_free'))el('p',t('payingAndFree'),'fb-warn',s).dataset.fbFlag='paying_and_free';
+  }
+  function offers(d,parent){
+   const wrap=el('div',null,'fb-offers',parent);el('h3',t('choose'),null,wrap);
+   const toggle=el('div',null,'fb-toggle',wrap);toggle.setAttribute('role','radiogroup');toggle.setAttribute('aria-label',t('choose'));
+   for(const iv of ['month','year']){const b=btn(t(iv),iv===interval?'fb-on':'',toggle,()=>{interval=iv;paint(d);});b.setAttribute('role','radio');b.setAttribute('aria-checked',String(iv===interval));b.dataset.fbInterval=iv;}
+   const form=el('form',null,'fb-form',wrap);
+   let plan='ai';
+   const cards=el('div',null,'fb-cards',form);
+   for(const p of ['ai','pro']){
+    const o=d.offers.find(x=>x.plan===p&&x.interval===interval);
+    const lab=el('label',null,'fb-card'+(p==='ai'?' fb-main':''),cards);const r=el('input',null,null,lab);r.type='radio';r.name='fb_plan';r.value=p;r.checked=p==='ai';r.dataset.fbPlan=p;
+    r.onchange=()=>{plan=p;sum.textContent=o2().lines.join(' ');};
+    const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',eur(o.amount)+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
+   }
+   const o2=()=>d.offers.find(x=>x.plan===plan&&x.interval===interval);
+   const pl=el('label',t('promo'),'fb-field',form),pi=el('input',null,null,pl);pi.name='fb_promo';pi.autocomplete='off';pi.maxLength=20;pi.dataset.fbPromo='';
+   const sum=el('p',o2().lines.join(' '),'fb-summary',form);sum.dataset.fbSummary='';
+   const cl=el('label',null,'fb-check',form),cb=el('input',null,null,cl);cb.type='checkbox';cb.name='fb_consent';cb.dataset.fbConsent=d.consent.version;el('span',d.consent.text,null,cl);
+   el('p',t('leave'),'fb-note',form).dataset.fbLeave='';
+   const go=el('button',t('pay'),'fb-primary',form);go.type='submit';go.dataset.fbPay='';
+   form.onsubmit=e=>{e.preventDefault();
+    if(!cb.checked){say(W.errors.consent_required[lang],'error');cb.focus();return;}
+    call('billing_checkout_start',{plan,interval,promo:pi.value.trim()||null,consent:{immediateStart:true,textVersion:d.consent.version}},r=>navigate(r.url));};
+  }
+  function manage(d,parent){
+   const sub=d.subscription,row=el('div',null,'fb-actions',parent);
+   if(sub.cancelAtPeriodEnd)btn(t('resume'),'fb-primary',row,()=>call('billing_resume',{},()=>reload())).dataset.fbResume='';
+   else{const c=btn(t('cancel'),null,row,()=>{
+     row.replaceChildren();el('p',t('cancelSure'),'fb-note',row);
+     btn(t('cancelYes'),'fb-danger',row,()=>call('billing_cancel',{},r=>reload(fill(t('ends'),{date:fmt(r.until,lang)})))).dataset.fbCancelYes='';
+     btn(t('keep'),null,row,()=>paint(d));});c.dataset.fbCancel='';}
+   btn(t('portal'),null,row,()=>call('billing_portal',{},r=>navigate(r.url))).dataset.fbPortal='';
+   if(d.canWithdraw){
+    const w=el('div',null,'fb-withdraw',parent);el('p',fill(t('withdrawNote'),{date:fmt(d.withdrawUntil,lang)}),'fb-note',w);
+    const b=btn(t('withdraw'),'fb-danger-outline',w,()=>{w.replaceChildren();el('p',t('withdrawSure'),'fb-note',w);
+     btn(t('withdraw'),'fb-danger',w,()=>call('billing_withdraw',{},r=>reload())).dataset.fbWithdrawYes='';btn(t('keep'),null,w,()=>paint(d));});b.dataset.fbWithdraw='';
+   }
+  }
+  function coaching(d,parent){
+   const wrap=el('div',null,'fb-pt',parent);el('h3',t('pt'),null,wrap);
+   const last=d.requests[d.requests.length-1];
+   if(last)el('p',W.ptStatus[last.status][lang],'fb-note',wrap).dataset.fbPtStatus=last.status;
+   if(last?.status==='open'||d.source==='personal_coaching')return;
+   el('p',t('ptIntro'),'fb-note',wrap);
+   const f=el('form',null,'fb-form',wrap);
+   const gl=el('label',t('goal'),'fb-field',f),gi=el('input',null,null,gl);gi.name='fb_goal';gi.maxLength=300;gi.required=true;
+   const fs=el('fieldset',null,'fb-days',f);el('legend',t('days'),null,fs);
+   const keys=['ma','di','wo','do','vr','za','zo'];
+   keys.forEach((k,i)=>{const l=el('label',null,'fb-day',fs),c=el('input',null,null,l);c.type='checkbox';c.value=k;c.name='fb_day';el('span',W.dayNames[lang][i],null,l);});
+   const nl=el('label',t('note'),'fb-field',f),ni=el('textarea',null,null,nl);ni.name='fb_note';ni.maxLength=1000;ni.rows=3;
+   const cl=el('label',null,'fb-check',f),cc=el('input',null,null,cl);cc.type='checkbox';cc.name='fb_contact';el('span',t('contact'),null,cl);
+   const s=el('button',t('send'),'fb-primary',f);s.type='submit';s.dataset.fbPtSend='';
+   f.onsubmit=e=>{e.preventDefault();
+    call('billing_pt_request',{goal:gi.value,days:[...fs.querySelectorAll('input:checked')].map(c=>c.value),note:ni.value,contactOk:cc.checked},()=>reload(t('ptSent')));};
+  }
+  function paint(d){
+   box.replaceChildren();box.dataset.fbTier=d.tier;el('h2',t('title'),null,box);
+   if(returned){el('p',returned==='pending'?t('pending'):t('paid'),returned==='pending'?'fb-warn':'fb-ok',box).dataset.fbReturned=returned;}
+   status(d,box);
+   if(d.trialAvailable&&!d.subscription){const tr=el('div',null,'fb-trial',box);btn(t('trialBtn'),'fb-primary',tr,()=>call('billing_trial_start',{},async()=>{await reload(t('trialDone'));offerInstall('trial');})).dataset.fbTrial='';el('p',t('trialNote'),'fb-note',tr);}
+   if(d.subscription)manage(d,box);else if(d.tier!=='ai'||d.source==='trial')offers(d,box);
+   coaching(d,box);
+   if(globalThis.FMZInstall&&globalThis.FMZInstall.platform()!=='installed'){const r=el('div',null,'fb-actions',box);btn(t('home'),null,r,()=>offerInstall('manual',true)).dataset.fbInstall='';}
+  }
+  box.textContent=t('loading');
+  request('billing_read',{language:code}).then(d=>{if(!alive)return;paint(d);if(flash&&Date.now()-flash.at<10000)say(flash.text,'ok');flash=null;if(returned==='paid')onPaid(d);}).catch(()=>{if(alive)box.textContent=t('failed');});
+  return {destroy(){alive=false;host.replaceChildren();}};
+ }
+ // Used by the Vandaag tip's trial button.
+ async function startTrial(request,lang=0){
+  const r=await request('billing_trial_start',{language:CODES[L(lang)]});
+  return r&&r.ok?{ok:true,text:W.trialDone[L(lang)]}:{ok:false,text:W.errors[r?.code]?W.errors[r.code][L(lang)]:W.failed[L(lang)]};
+ }
+ return {create,startTrial,takeReturn,words:W};
+});

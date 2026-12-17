@@ -19,8 +19,15 @@ function assets(){
  map.set('/',path.join(__dirname,'ui.html'));map.set('/workout-model.js',path.join(root,'assets/training-workout-model.js'));map.set('/brand.png',path.join(root,'assets/fit-met-zorge-logo-cropped.png'));
  for(const name of extensions.ASSETS)map.set('/'+name,path.join(__dirname,name));
  if(extensions.STATIC)for(const [url,file] of Object.entries(extensions.STATIC))map.set(url,file); // Youri AI avatar
+ // billing_v1 (durable app only): Abonnement/Beheer UI, home-screen install, manifest + icons.
+ for(const name of BILLING_ASSETS)map.set('/'+name,path.join(__dirname,name));
+ map.set('/manifest.webmanifest',path.join(__dirname,'billing_v1/manifest.webmanifest'));
+ for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'billing_v1/icons/icon-'+s+'.png'));
  return map;
 }
+const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js'];
+const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
+ '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
 const BANNER=[
  ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
  ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
@@ -33,7 +40,12 @@ const BANNER=[
 function html(raw){
  let out=previewHtml(raw);
  for(const [from,to] of BANNER){if(!out.includes(from))throw Error('durable_banner_template');out=out.replace(from,to);}
- return extensions.html(out);
+ out=extensions.html(out);
+ // billing scripts load before product_extensions_ui.js mounts (it checks FMZBilling).
+ const css=BILLING_ASSETS.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');
+ const js=BILLING_ASSETS.filter(x=>x.endsWith('.js')).map(x=>`<script src="/${x}"></script>`).join('');
+ if(!out.includes('<script src="/product_extensions_ui.js">'))throw Error('durable_billing_template');
+ return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
 }
 
 // Synchronous view cache for the existing read-only extension/reward modules,
@@ -62,7 +74,8 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
  // record keep the old synthetic fixture entitlement (member2/3/4 demo states).
  const billing=require('./billing_v1/front.cjs').create({billingStore,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
-  nameFor:actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4)});
+  nameFor:actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4),
+  knownActors:()=>Object.keys(YOURI_FIXTURE_NAMES)});
  const entitlementFor=billing.entitlementFor;
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor});
  // Youri AI day coaching (OB-5..OB-10). Same synthetic entitlement mapping. The
@@ -174,7 +187,7 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
-   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(data);
+   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
  return server;

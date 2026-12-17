@@ -78,6 +78,12 @@
    const host=mountHost('youri-notify-host');if(tab==='today')$('#content').prepend(host);
    controllers.push(FMZYouriNotify.create({document,host,place:tab,language:()=>language,
     request:(operation,input)=>request(view,epoch,operation,input),
+    // billing_v1: the tip's trial button starts the real trial (durable app only).
+    startTrial:typeof FMZBilling==='object'?async()=>{
+     const r=await FMZBilling.startTrial((operation,input)=>request(view,epoch,operation,input),language);
+     if(r.ok&&typeof FMZInstall==='object')FMZInstall.offer({document,language:()=>language,reason:'trial'});
+     if(r.ok)setTimeout(()=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});},2500);
+     return r;}:null,
     // Reuses the existing reviewed reminder form (Herstel): prefill the zone and
     // open its own review dialog; the member confirms there. No second zone source.
     setZone:tab==='account'?async zone=>{
@@ -92,6 +98,24 @@
      if(target==='little_time'){dayCoach?.showMode?.('short');$('#youri-ai-host')?.scrollIntoView({block:'start'});$('#youri-ai-host form[data-mode=short] select')?.focus();return;}
      const destination=target==='recovery'?'recovery':'training';if(FMZAccountCenter.tabs(current).includes(destination))openTab(destination);
     }}));
+  }
+  // Abonnement (billing_v1, durable local app only): member panel on Account,
+  // owner Beheer below it for Youri. A return from the payment page is shown on
+  // whatever tab opens first. Absent outside the durable app (no FMZBilling).
+  if(view.role==='member'&&typeof FMZBilling==='object'){
+   const returned=FMZBilling.takeReturn();
+   if(tab==='account'||returned){
+    const host=mountHost('billing-host');if(tab!=='account')$('#content').prepend(host);
+    let ownerMounted=false;
+    controllers.push(FMZBilling.create({document,host,language:()=>language,returned,
+     request:(operation,input)=>request(view,epoch,operation,input),
+     onPaid:()=>{if(typeof FMZInstall==='object')FMZInstall.offer({document,language:()=>language,reason:'paid'});},
+     onChanged:d=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});}}));
+    if(tab==='account'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
+     if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
+     controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+    }).catch(()=>{});
+   }
   }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();

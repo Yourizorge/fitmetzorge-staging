@@ -17,7 +17,7 @@ const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
 const lang=b=>C.LANGS.includes(b?.language)?b.language:'nl';
 const endOrNull=x=>x===null||x===undefined?null:Number.isSafeInteger(x)?x:fail('request_invalid');
 
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null}){
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[]}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  // load -> mutations -> apply, retried on a revision race.
  async function change(actor,build){
@@ -121,6 +121,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   async owner_overview(){
    const t=now(),list=await store.list(),own=await store.load(S.OWNER_DOC);
    const members=[];for(const {actor,state} of list)if(actor!==ownerActor)members.push(await row(actor,state,t));
+   // Known accounts without a billing record yet (so Youri can give them access too).
+   for(const actor of knownActors())if(actor!==ownerActor&&!list.some(x=>x.actor===actor))members.push(await row(actor,S.empty(),t));
    return {ok:true,members,
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
     coupons:own.coupons,outbox:[...own.mails].reverse().slice(0,50)};

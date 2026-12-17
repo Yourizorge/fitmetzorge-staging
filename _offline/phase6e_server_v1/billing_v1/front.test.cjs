@@ -28,6 +28,16 @@ test('checkout flow through the simulated hosted page and return URL',async()=>{
  assert.equal(back.status,302);assert.equal(back.headers.Location,'/?billing=paid');
  assert.equal((await b.handle(M,{operation:'billing_read'})).tier,'pro');
 });
+test('app envelope {operation,input} is flattened; owner can address a member by e-mail; overview lists known accounts',async()=>{
+ const names={[M]:'member@example.invalid',[OWNER]:'youri@example.invalid'};
+ const b=F.create({nameFor:a=>names[a]||null,knownActors:()=>Object.keys(names)});
+ const ov=await b.handle(OWNER,{workspace:'w',version:1,operation:'owner_overview',input:{}});
+ assert.deepEqual(ov.members.map(x=>x.actor),[M]);
+ const g=await b.handle(OWNER,{operation:'owner_grant',input:{email:'member@example.invalid',tier:'ai',end:null,reason:'vriendin'}});
+ assert.equal(g.ok,true);
+ assert.equal((await b.handle(M,{operation:'billing_read',input:{}})).source,'complimentary');
+ assert.equal((await b.handle(OWNER,{operation:'owner_grant',input:{email:'nobody@example.invalid',tier:'ai',end:null,reason:''}})).ok,false);
+});
 test('webhook route rejects a bad signature',async()=>{
  const b=F.create({});
  const r=await b.route(req('POST','/billing/webhook',{'stripe-signature':'t=1,v1=00'}),'{"id":"evt"}');

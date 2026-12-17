@@ -1,0 +1,14 @@
+.fmz-install{position:fixed;inset:0;background:#23414F80;display:flex;align-items:flex-end;justify-content:center;z-index:1000}
+.fmz-install-sheet{background:#fff;color:#23414F;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #23414F33}
+@media (min-width:640px){.fmz-install{align-items:center}.fmz-install-sheet{border-radius:18px}}
+.fmz-install-icon{border-radius:14px;display:block;margin-bottom:8px}
+.fmz-install h2{font-size:1.2rem;margin:0 0 8px}
+.fmz-install button{display:block;width:100%;min-height:48px;margin:8px 0;border-radius:12px;border:1px solid #30566A;background:#fff;color:#30566A;font:inherit;font-size:1rem;cursor:pointer}
+.fmz-install .fmz-install-primary{background:#30566A;color:#fff;font-weight:600}
+.fmz-install button:focus-visible{outline:3px solid #C9DAE1;outline-offset:2px}
+.fmz-install-steps{padding:0;list-style:none;counter-reset:s}
+.fmz-install-steps li{display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;background:#F7F8F6;border-radius:12px;counter-increment:s}
+.fmz-install-steps li::before{content:counter(s);font-weight:700;color:#30566A;width:1.2em}
+.fmz-install-glyph{color:#30566A;display:inline-flex}
+.fmz-install-note{font-size:.92rem;color:#4A6470}
+.fmz-install-status{font-weight:600;color:#1F5130}

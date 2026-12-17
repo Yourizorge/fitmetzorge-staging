@@ -10,13 +10,14 @@ const {createStripe}=require('./stripe.cjs');
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,now=()=>Date.now()}){
+function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,knownActors=()=>[],now=()=>Date.now()}){
+ const actorForEmail=email=>knownActors().find(a=>nameFor(a)===String(email).trim().toLowerCase())||null;
  const store=billingStore?S.remote(billingStore):S.memory();
  const cache=new Map();
  let stripe;
  const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:()=>stripe.sim.now()},stripe.verify(raw,header));
  stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
- const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor});
+ const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor,knownActors});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
@@ -24,8 +25,13 @@ function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,
   return fixtureEntitlement(actor,view);
  };
  const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal'];
- async function handle(actor,body){
-  const op=body?.operation;
+ async function handle(actor,raw){
+  // The app sends {workspace,version,operation,input}; operations read flat fields.
+  const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};
+  const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
+  const body={...flat,...input,operation:raw?.operation};
+  if(typeof body.email==='string'&&body.actor===undefined)body.actor=actorForEmail(body.email);
+  const op=body.operation;
   if(SIM_OPS.includes(op)){
    if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
    try{

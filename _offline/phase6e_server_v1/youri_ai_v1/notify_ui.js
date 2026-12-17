@@ -61,7 +61,7 @@
  const shownText=(n,lang)=>fill(W.shown[L(lang)][n===1?0:1],{n});
  const b64=s=>{const p='='.repeat((4-s.length%4)%4),raw=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));};
 
- function create({document,host,place,language,request,setZone=null,navigate=()=>{},avatar='/youri-ai-avatar.webp'}){
+ function create({document,host,place,language,request,setZone=null,navigate=()=>{},startTrial=null,avatar='/youri-ai-avatar.webp'}){
   let alive=true,busy=false;const lang=L(language()),t=k=>W[k][lang],nav=globalThis.navigator;
   const el=(tag,text,cls,parent)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const box=el('section',null,'fmz-youri-notify',host);box.dataset.youriNotify=place;
@@ -95,11 +95,19 @@
    if(tip?.visible){
     const c=el('div',null,'yn-card yn-tip',box);c.dataset.ynTip=tip.id;head(c,tip.tip.title);el('p',tip.tip.body,'yn-body',c);el('p',t('tipNote'),'yn-note',c);
     const row=el('div',null,'yn-actions',c),trial=el('button',t('trial'),'yn-trial',row),close=el('button',t('dismiss'),null,row);
-    trial.type=close.type='button';trial.dataset.ynTrial='placeholder';trial.setAttribute('aria-describedby','yn-trial-tag');
-    const tag=el('span',t('trialTag'),'yn-tag',row);tag.id='yn-trial-tag';
+    trial.type=close.type='button';
     const note=el('p','', 'yn-note',c);note.dataset.ynTrialNote='';note.setAttribute('role','status');
-    // Placeholder only: no request, no entitlement, no billing (OB-4 / Phase 7).
-    trial.onclick=()=>{note.textContent=t('trialNote');};
+    if(startTrial){
+     // billing_v1 (durable local app): the server starts the real 30-day trial.
+     trial.dataset.ynTrial='start';
+     trial.onclick=async()=>{if(busy)return;busy=true;trial.disabled=true;
+      try{const r=await startTrial();note.textContent=r.text;if(!r.ok)trial.disabled=false;}catch{note.textContent=t('failed');trial.disabled=false;}finally{busy=false;}};
+    }else{
+     trial.dataset.ynTrial='placeholder';trial.setAttribute('aria-describedby','yn-trial-tag');
+     const tag=el('span',t('trialTag'),'yn-tag',row);tag.id='yn-trial-tag';
+     // Placeholder only: no request, no entitlement, no billing (OB-4 / Phase 7).
+     trial.onclick=()=>{note.textContent=t('trialNote');};
+    }
     close.onclick=()=>call('youri_tip_dismiss',{id:tip.id});
    }
   }
