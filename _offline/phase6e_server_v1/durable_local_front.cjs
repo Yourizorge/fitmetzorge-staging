@@ -32,8 +32,11 @@ function assets(){
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/ui.js','coach_v1/ui.js',
- 'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png'];
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/berichten.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
+ // member_v1: the new member app (layer over the classic member UI).
+ 'member_v1/ui.css','member_v1/kit.js','member_v1/screens.js','member_v1/ai.js','member_v1/ui.js',
+ 'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
 const BANNER=[

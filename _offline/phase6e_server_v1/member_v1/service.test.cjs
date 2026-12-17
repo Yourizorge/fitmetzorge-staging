@@ -64,3 +64,24 @@ test('two sends in the same millisecond keep distinct ids',async()=>{
  assert.deepEqual(r.messages.map(m=>m.text).sort(),['een','twee']);
  assert.equal(new Set(r.messages.map(m=>m.id)).size,2);
 });
+test('dagboek: set, training klaar en maaltijd; alleen eigen dag-bereik',async()=>{
+ const {call}=make();
+ assert.equal((await call(A,'member_set',{day:'2026-12-18',key:'workout-1:row:1',load:20,reps:10,rpe:7})).ok,true);
+ assert.equal((await call(A,'member_workout_done',{day:'2026-12-18',workout:'workout-1'})).ok,true);
+ assert.equal((await call(A,'member_meal',{day:'2026-12-18',key:'meal-1:rice',state:'eaten',grams:150})).ok,true);
+ let r=await call(A,'member_read');
+ assert.deepEqual(r.log['2026-12-18'],{sets:{'workout-1:row:1':{load:20,reps:10,rpe:7}},done:['workout-1'],meals:{'meal-1:rice':{state:'eaten',grams:150}}});
+ assert.equal((await call(A,'member_set_remove',{day:'2026-12-18',key:'workout-1:row:1'})).ok,true);
+ assert.deepEqual((await call(A,'member_read')).log['2026-12-18'].sets,{});
+ assert.equal((await call(A,'member_set',{day:'2026-12-25',key:'k',load:1,reps:1,rpe:null})).code,'request_invalid');
+ assert.equal((await call(A,'member_meal',{day:'2026-12-18',key:'k',state:'eaten',grams:0})).code,'request_invalid');
+ assert.equal((await call(B,'member_read')).log['2026-12-18'],undefined);
+});
+test('dagboek schrijft alleen in de afgelopen 7 dagen',async()=>{
+ const {call}=make();
+ assert.equal((await call(A,'member_set',{day:'2026-12-11',key:'k',load:1,reps:1,rpe:null})).ok,true);
+ assert.equal((await call(A,'member_set',{day:'2026-12-10',key:'k',load:1,reps:1,rpe:null})).code,'request_invalid');
+ assert.equal((await call(A,'member_meal',{day:'2026-09-01',key:'k',state:'not_eaten',grams:0})).code,'request_invalid');
+ assert.equal((await call(A,'member_workout_done',{day:'2026-12-19',workout:'w'})).code,'request_invalid');
+ assert.equal((await call(A,'member_water',{day:'2026-12-10',ml:250})).ok,true); // trackers keep their own range
+});

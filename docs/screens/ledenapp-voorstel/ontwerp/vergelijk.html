@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Vergelijking</title>
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin.woff2) format("woff2");font-weight:300 900}
+@font-face{font-family:"Zilla Slab";src:url(fonts/zilla-slab-700-latin.woff2) format("woff2");font-weight:700}
+body{margin:0;background:#E3ECEF;font:16px/1.45 Figtree,system-ui,sans-serif;color:#1C2E37}
+.vak{width:900px;padding:26px 30px 28px}
+h1{font:700 30px "Zilla Slab",Georgia,serif;color:#23414F;margin:0 0 4px}
+.nr{color:#4E626C;font-size:15px;margin:0 0 18px}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.kol b{display:inline-block;font-size:14px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.nu b{background:#fff;color:#4E626C}.nieuw b{background:#30566A;color:#F7F8F6}
+.kol img{width:390px;height:844px;display:block;border-radius:28px;border:6px solid #18303B;box-shadow:0 18px 40px rgba(35,65,79,.25);object-fit:cover;object-position:top;background:#fff}
+ul{margin:20px 0 0;padding-left:20px;font-size:16.5px}li{margin:4px 0}
+</style></head><body><div class="vak">
+<h1 id="t"></h1><p class="nr" id="n"></p>
+<div class="twee"><div class="kol nu"><b>Nu</b><img id="a" alt=""></div><div class="kol nieuw"><b>Voorstel</b><img id="b" alt=""></div></div>
+<ul id="l"></ul></div>
+<script>
+const P={
+vandaag:['Startscherm (Vandaag)','nu-vandaag','nieuw-vandaag',['Technische testteksten, ID-nummers en versies weg voor leden','Fjord-kop met de schuine piste, net als de website, en een persoonlijke groet','Bovenaan wat je vandaag moet doen, met één knop: Start training','Water, stappen, eiwit en slaap in één oogopslag','Vaste balk onderin met 5 knoppen in plaats van 10 tabbladen']],
+training:['Training: je schema','nu-training2','nieuw-training',['Week-balk: je ziet welke dagen je getraind hebt','Alleen de training van vandaag open, de rest één tik verder','Per oefening: sets, herhalingen en wat je vorige keer deed','Notitie van Youri duidelijk in beeld','Grote knop Start training']],
+bezig:['Training: tijdens het trainen','nu-training','nieuw-bezig',['Eén oefening per scherm, groot en duidelijk','Grijs ingevuld: wat je vorige keer deed, één tik om af te vinken','Rusttimer start vanzelf na elke set','Vragen als RIR/RPE worden "Hoe zwaar voelde het?"','Geen formulieren met vakjes en knoppen "Voorstel" meer']],
+voeding:['Voeding','nu-voeding','nieuw-voeding',['Ring met calorieën en balken voor eiwit, koolhydraten en vet','Eén zoekbalk voor eten, met barcode-scanner ernaast','Maaltijden als lijst: afvinken als gegeten, of + om iets toe te voegen','Voorstel van Youri per maaltijd zichtbaar','Lange lijsten met grammen en "Product en portie controleren" weg']],
+herstel:['Herstel en trackers (dagelijkse check-in)','nu-herstel','nieuw-herstel',['Check-in van 20 seconden in plaats van lange tabellen','Slaap met + en − knoppen, gevoel met 1 tot 5','Spierpijn of blessure met één tik (Youri krijgt dit te zien)','Water door op glazen te tikken','Bereikbaar vanaf Vandaag']],
+voortgang:['Voortgang','nu-voortgang','nieuw-voortgang',['Streak bovenaan: hoeveel weken op rij getraind','Grafiek van je gewicht, met hoeveel je al kwijt bent','Wisselen tussen gewicht, metingen en kracht','Voortgangsfoto\'s per week naast elkaar','Teksten als "planversies" en "bronregistraties" weg']],
+plan:['Intake en plan aanpassen','nu-intake','nieuw-plan',['Eén vraag per scherm, met een balkje hoe ver je bent','Grote keuzes om op te tikken in plaats van lijsten met vinkjes','Youri bekijkt een wijziging eerst (geen ingewikkelde stappen "voorstel, bevestigen, toepassen")','Intake, Voorstel en Historie samen onder Profiel']],
+profiel:['Instellingen en account (Profiel)','nu-instellingen','nieuw-profiel',['Instellingen en Account en toegang samen in één Profiel-scherm','Lijsten met duidelijke rijen, zoals op een telefoon gebruikelijk','Schakelaars voor meldingen en donker thema','Abonnement, privacy en uitloggen netjes onderaan','Geen werkruimte-codes en technische uitleg meer']],
+ai:['Youri AI (chat met je AI-coach)','nu-ai','nieuw-ai',['Vaste ronde knop in het midden van de onderbalk, met jouw foto: altijd één tik weg','Chat in jouw toon: typen of inspreken met de microfoon','Youri AI doet voorstellen (bijv. korte training bij weinig tijd); het lid kiest zelf','Snelle knoppen: spierpijn, wat eet ik, oefening vervangen','Jij ziet in het dossier wat er is aangepast']],
+chat:['Nieuw idee: chat met Youri','nu-vandaag','nieuw-chat',['Nu kan een lid je bericht alleen als gelezen markeren','Met chat kan het lid je terugberichten, net als WhatsApp','Ook een foto sturen (bijvoorbeeld van de squat-techniek)','Te openen via het chat-icoon bovenin elk scherm','Dit is een nieuwe functie: eerst samen uitwerken, daarna bouwen']]};
+const q=new URLSearchParams(location.search),k=q.get('s'),p=P[k];
+document.getElementById('t').textContent=p[0];document.getElementById('n').textContent=q.get('i')||'';
+document.getElementById('a').src='../shots/v-'+p[1]+'.jpg';document.getElementById('b').src='../shots/v-'+p[2]+'.jpg';
+for(const x of p[3]){const li=document.createElement('li');li.textContent=x;document.getElementById('l').append(li);}
+</script></body></html>

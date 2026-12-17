@@ -29,7 +29,7 @@ test('euro and texts',()=>{
  assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
 });
 test('menu has the owner items in order',()=>{
- assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Berichten','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
 });
 test('tracker texts',()=>{
  assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');
@@ -70,7 +70,7 @@ test('9C agenda helpers: week start, texts, lanes, hours, overlap',()=>{
  assert.equal(A.T.minutes(90),'1 uur 30 min');assert.equal(A.T.minutes(45),'45 min');assert.equal(A.T.minutes(60),'1 uur');
 });
 test('9C agenda in menu, dossier tab and next-appointment text',()=>{
- assert.deepEqual(U.MENU.map(m=>m.id).slice(0,4),['dashboard','inbox','agenda','pt']);
+ assert.deepEqual(U.MENU.map(m=>m.id).slice(0,5),['dashboard','inbox','berichten','agenda','pt']);
  assert.ok(U.TABS.some(t=>t.id==='agenda'));assert.deepEqual(U.route('#eigenaar/agenda'),{page:'agenda',member:null,tab:null});
  assert.equal(U.nextText({date:'2026-12-22',time:'10:00'}),'di 22 dec, 10:00');
 });
@@ -93,4 +93,13 @@ test('fase 10: Youri AI-inbox route and helpers',()=>{
  assert.deepEqual(I.planLines({training:{days:[]}}),['Nog geen trainingsdagen.']);
  assert.equal(I.shortTitle({name:'Piet',title:'Piet: 9 dagen niet getraind'}),'9 dagen niet getraind');
  for(const k of ['health','ending','idle','noshow','recovery','fewer','food','plan','checkin','photos','praise'])assert.notEqual(I.kindText(k),'Melding');
+});
+test('berichten: route, menu en tekst-hulpjes',()=>{
+ assert.deepEqual(U.route('#eigenaar/berichten'),{page:'berichten',member:null,tab:null});
+ assert.ok(U.MENU.some(m=>m.id==='berichten'&&m.label==='Berichten'));
+ const B=require('./berichten.js');
+ assert.equal(B.who('sanne.devries@example.invalid'),'Sanne.devries');assert.equal(B.who('Sanne de Vries'),'Sanne de Vries');assert.equal(B.who(''),'Lid');
+ const t=Date.UTC(2026,11,18,11,5); // 12:05 Amsterdam
+ assert.equal(B.when(t,t+60000),'12:05');assert.equal(B.when(t,t+86400000),'gisteren');assert.equal(B.when(Date.UTC(2026,11,10,11),t),'10 dec');
+ assert.equal(B.check(''),'Schrijf eerst een bericht.');assert.equal(B.check('x'.repeat(1001)),'Maximaal 1000 tekens.');assert.equal(B.check(' hoi '),null);
 });

@@ -1,0 +1,264 @@
+'use strict';
+// member_v1: the new member app (FMZMember). A full-screen layer over the classic member
+// UI for members with an active plan. Routes live in the hash (#lid/<scherm>); the classic
+// view stays one tap away (Profiel → Uitgebreide weergave). Spec:
+// docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+(function(root,factory){const api=factory(root.FMZMemberKit,root.FMZMemberScreens,root.FMZMemberAI);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMember=api;})(globalThis,(K,S,AI)=>{
+ const CLASSIC='fmz-lid-klassiek';
+ const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
+ const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
+ const NAV_OF={bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null};
+ const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
+  consent:['coach_consent_read'],photos:['coach_photo_mine'],day:['youri_day_read'],chat:['member_chat_read']};
+ const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
+ function firstName(name){
+  if(typeof name!=='string'||!name.trim())return '';
+  const base=name.includes('@')?name.split('@')[0]:name.trim();const word=base.split(/[\s._-]+/)[0]||'';
+  return word?word.charAt(0).toUpperCase()+word.slice(1):'';
+ }
+
+ function create({document:doc,request,act,getView,getLanguage,applyPrefs=()=>{},openClassic=()=>{},logout=()=>{},openOwner=()=>{location.hash='#eigenaar/dashboard';}}){
+  const win=doc.defaultView,{h,icon,svg}=K.dom(doc);
+  const root=h('div',{class:'lm',hidden:true,role:'application','aria-label':'FitMetZorge'});
+  const back=h('button',{type:'button',class:'lm-terug',hidden:true},K.W.backToApp[0]);
+  doc.body.append(root,back);
+  let alive=true,view=null,version=null,shown=false,route={screen:'vandaag',a:null,b:null},lastScreen=null;
+  const d={},mems={},input={},blobs=new Map();let binding=null,isOwner=false,toastTimer=null,toastMsg=null;
+  const rest={until:0,total:0,timer:null,node:null};
+  const mem=k=>mems[k]||(mems[k]={});
+  const lang=()=>{const l=Number(getLanguage());return [0,1,2].includes(l)?l:0;};
+  const R=(op,input={})=>request(op,input);
+
+  const loading=new Set();
+  async function load(keys){
+   keys=keys.filter(k=>!loading.has(k));keys.forEach(k=>loading.add(k));
+   await Promise.all(keys.map(async k=>{
+    // A request made while the plan view changes is refused ('changed'): try once more.
+    for(let i=0;i<8&&alive;i++){try{const r=await R(LOADERS[k][0],{});d[k]=r&&r.ok!==false&&!r.code?r:null;break;}
+     catch(e){d[k]=d[k]||null;if(e?.message!=='changed')break;await new Promise(ok=>win.setTimeout(ok,500+i*250));}}
+    loading.delete(k);settle();}));
+  }
+  // Repaint once shortly after each answer, so one slow source never holds back the rest.
+  let settleTimer=null;
+  function settle(){
+   if(d.billing)isOwner=!!d.billing.isOwner;
+   d.badge=(d.achieve?.notifications?.length||0)+(d.member?.unread||0)>0;
+   win.clearTimeout(settleTimer);settleTimer=win.setTimeout(()=>{if(alive&&shown)paint();},40);
+  }
+
+  // ---- write helpers ----
+  // Plan rows stay read-only on this server (full_day21 off): what the member did today goes into
+  // their own diary (member_set / member_meal / member_workout_done) and is laid over the plan (K.overlay).
+  const day=()=>K.amsDay(Date.now()); // real clock: an app left open overnight writes on the new day
+  const viewNow=()=>K.overlay(getView(),d.member?.log,day());
+  const row=id=>(viewNow()?.state?.records||[]).find(r=>r.id===id);
+  async function record(id,actual){
+   const r=row(id);if(!r)return false;
+   if(r.kind==='training')return actual===null?(async()=>{const on=K.setDayOf(d.member?.log,id,day());return on?quiet('member_set_remove',{day:on,key:id}):true;})()
+    :quiet('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null});
+   return quiet('member_meal',{day:day(),key:id,state:actual.state,grams:actual.grams});
+  }
+  async function finish(workout){return quiet('member_workout_done',{day:day(),workout});}
+  async function quiet(op,data){
+   try{const r=await R(op,data);if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
+  }
+  const busyMeals=new Set();
+  async function mealAll(mealId,eat){
+   if(busyMeals.has(mealId))return true;busyMeals.add(mealId);paint();
+   try{return await mealEach(mealId,eat);}finally{busyMeals.delete(mealId);paint();}
+  }
+  async function mealEach(mealId,eat){
+   const ids=(viewNow()?.state?.records||[]).filter(r=>r.kind==='nutrition'&&r.meal===mealId).map(r=>r.id);
+   for(const id of ids){const r=row(id);if(!r)return false;
+    if(eat&&r.actual.state!=='missing')continue; // keep portions the member already entered
+    const actual=eat?{state:'eaten',grams:r.planned.grams}:{state:'missing',grams:null};
+    if(r.actual.state===actual.state&&r.actual.grams===actual.grams)continue;
+    if(!await record(id,actual))return false;}
+   return true;
+  }
+  async function member(op,data){
+   try{const r=await R(op,data);if(!r?.ok)throw Error();d.member=r;paint();return true;}
+   catch{toast(K.W.notSaved[lang()],true);return false;}
+  }
+  async function prefs(p){
+   const out=await act('preferences',p);
+   if(out==='confirmed'){applyPrefs(p);toast(K.W.saved[lang()]);}else toast(K.W.notSaved[lang()],true);
+   paint();
+  }
+  async function consent(on){
+   try{const r=await R('coach_consent_set',{on});if(!r?.ok)throw Error();d.consent=r;paint();}catch{toast(K.W.notSaved[lang()],true);}
+  }
+  async function shrink(file){
+   const url=URL.createObjectURL(file);
+   try{const img=await new Promise((ok,no)=>{const i=new win.Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
+    const s=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),cv=doc.createElement('canvas');
+    cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const data=cv.toDataURL('image/webp',0.82);const b64=data.split(',')[1]||'';
+    return b64.length>1500000?null:{mime:data.startsWith('data:image/webp')?'image/webp':'image/png',data:b64};}
+   finally{URL.revokeObjectURL(url);}
+  }
+  async function photo(file){
+   const l=lang();if(!file||!/^image\//.test(file.type))return toast(S.X.notImage[l],true);
+   try{const s=await shrink(file);if(!s)return toast(S.X.tooBig[l],true);
+    const r=await R('coach_photo_put',{mime:s.mime,data:s.data,note:''});if(!r?.ok)throw Error();toast(K.W.photoSent[l]);await load(['photos']);}
+   catch{toast(K.W.notSaved[l],true);}
+  }
+  function photoImg(p){
+   const img=h('img',{alt:'',loading:'lazy'});
+   if(blobs.has(p.id))img.src=blobs.get(p.id);
+   else R('coach_photo_mine_get',{id:p.id}).then(g=>{if(!g?.ok)return;const bin=atob(g.data),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    const u=URL.createObjectURL(new Blob([a],{type:g.mime}));blobs.set(p.id,u);img.src=u;}).catch(()=>{});
+   return img;
+  }
+
+  // ---- food search + barcode ----
+  let video=null,stream=null,scanTimer=null;
+  async function bind(){
+   if(binding&&binding.version===getView()?.version)return binding;
+   const r=await R('nutrition_bind',{});if(!r?.binding)throw Error(r?.reason==='scope'?'scope':'bind');binding={version:getView()?.version,value:r.binding,destinations:r.destinations||[]};return binding;
+  }
+  async function read(mode,query){
+   const m=mem('voeding'),l=lang();
+   try{const b=await bind();const r=await R('nutrition_read',{binding:b.value,mode,query,limit:8,offset:0});
+    const items=Array.isArray(r?.items)?r.items:[];
+    m.results=r?.ok===false&&mode==='barcode'?{error:K.W[r.code==='barcode_invalid'?'barcodeBad':'barcodeUnknown'][l]}
+     :mode==='barcode'&&!items.length?{error:K.W.barcodeUnknown[l]}:{items,destinations:b.destinations};
+    m.pick=items.length===1?items[0].food:null;}
+   catch(e){m.results={error:K.W[e?.message==='scope'?'searchSoon':'failed'][l]};}
+   paint();
+  }
+  const food={
+   search:q=>{q=String(q||'').trim();if(q.length<2)return;mem('voeding').query=q;return read('search',q);},
+   barcode:code=>{code=String(code||'').replace(/\D/g,'');if(code.length<8||code.length>14){mem('voeding').results={error:K.W.barcodeBad[lang()]};paint();return;}food.closeScan(true);return read('barcode',code);},
+   async swap(dst,item){
+    try{const b=await bind();const r=await R('nutrition_prepare',{binding:b.value,selection:{meal:dst.meal,item:dst.item,food:item.food,foodVersion:item.foodVersion,grams:dst.grams}});
+     if(!r?.request)return false;const out=await act(r.request.action,r.request.data);if(out!=='confirmed')return false;
+     const m=mem('voeding');m.results=null;m.pick=null;binding=null;paint();return true;}catch{return false;}
+   },
+   async openScan(){
+    const m=mem('voeding');m.scan=true;m.camera=false;m.results=null;paint();
+    if(!('BarcodeDetector' in win)||!win.navigator.mediaDevices?.getUserMedia)return;
+    try{const det=new win.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+     stream=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+     if(!m.scan){stream.getTracks().forEach(t=>t.stop());stream=null;return;}
+     video=h('video',{playsinline:true,muted:true,autoplay:true,'aria-label':K.W.pointCamera[lang()]});video.srcObject=stream;m.camera=true;paint();
+     scanTimer=win.setInterval(async()=>{if(!video||video.readyState<2)return;try{const codes=await det.detect(video);if(codes[0]?.rawValue)food.barcode(codes[0].rawValue);}catch{}},450);
+    }catch{m.camera=false;paint();}
+   },
+   closeScan(quiet){
+    const m=mem('voeding');m.scan=false;m.camera=false;
+    if(scanTimer){win.clearInterval(scanTimer);scanTimer=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video=null;
+    if(!quiet)paint();
+   },
+   video:()=>video
+  };
+
+  // ---- rest timer (updates its own node; no full repaint every second) ----
+  function restNode(){
+   const l=lang();
+   if(!rest.until||Date.now()>=rest.until){rest.node=h('div',{'aria-live':'polite'});return rest.node;}
+   const left=Math.max(0,Math.ceil((rest.until-Date.now())/1000));
+   const txt=h('b',null,Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));
+   rest.node=h('div',{class:'rust','aria-live':'off'},h('div',null,h('p',{style:'font-size:13px;color:#C9DAE1'},K.W.rest[l]),txt),
+    h('div',{class:'acties'},h('button',{type:'button',class:'pil',on:{click:()=>{rest.until+=30000;tick();}}},K.W.plus30[l]),
+     h('button',{type:'button',class:'pil licht',on:{click:()=>stopRest(true)}},K.W.skip[l])));
+   rest.node.txt=txt;return rest.node;
+  }
+  function tick(){
+   if(!rest.node?.txt)return;const left=Math.ceil((rest.until-Date.now())/1000);
+   if(left<=0){stopRest(true);try{win.navigator.vibrate?.([180,80,180]);}catch{}return;}
+   rest.node.txt.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  }
+  function startRest(sec){rest.until=Date.now()+Math.max(10,Number(sec)||60)*1000;if(!rest.timer)rest.timer=win.setInterval(tick,1000);paint();}
+  function stopRest(repaint){rest.until=0;if(rest.timer){win.clearInterval(rest.timer);rest.timer=null;}if(rest.node){const n=restNode();rest.node.replaceWith?.(n);}if(repaint)paint();}
+
+  function toast(msg,err){
+   toastMsg={msg,err};win.clearTimeout(toastTimer);toastTimer=win.setTimeout(()=>{toastMsg=null;root.querySelector('.melding')?.remove();},err?6000:3000);
+   const old=root.querySelector('.melding');const n=h('div',{class:'melding'+(err?' fout':''),role:err?'alert':'status'},msg);
+   if(old)old.replaceWith(n);else root.querySelector('.lm-main')?.prepend(n);
+  }
+
+  // ---- context for screens ----
+  function ctx(){
+   const l=lang(),v=viewNow();
+   return {h,icon,svg,K,lang:l,view:v,d,route,img:IMG,isOwner,input,
+    firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
+    mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
+    classic:tab=>goClassic(tab),logout:()=>logout(),openOwner:()=>openOwner()};
+  }
+  function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
+
+  // ---- painting ----
+  let paintQueued=false;
+  function paint(scrollEnd){
+   if(!alive||!shown)return;
+   const c=ctx(),fn=route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:S[route.screen]||S.vandaag;
+   let out;try{out=fn(c);}catch(e){out=[S.kop(c,{title:K.W.failed[c.lang],back:K.href('vandaag')})];if(win.console)win.console.error('member_v1',route.screen,e&&e.message);}
+   const parts=Array.isArray(out)?{main:out,nav:true}:out;
+   const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0;
+   const focusId=doc.activeElement&&root.contains(doc.activeElement)?doc.activeElement.getAttribute('aria-label')||doc.activeElement.textContent:null;
+   const main=h('main',{class:'lm-main',id:'lm-main',tabindex:'-1'},parts.head||null,...(parts.main||[]));
+   if(toastMsg)main.prepend(h('div',{class:'melding'+(toastMsg.err?' fout':''),role:toastMsg.err?'alert':'status'},toastMsg.msg));
+   const nav=parts.nav===false?null:navBar(c);
+   const col=h('div',{class:'lm-col'+(parts.footer?' lm-chat':'')},main,...(parts.footer||[]),nav);
+   root.replaceChildren(col);
+   if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
+   if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
+   else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});}catch{}}
+   back.textContent=K.W.backToApp[c.lang];
+  }
+  function navBar(c){
+   const active=NAV_OF[route.screen]===undefined?route.screen:NAV_OF[route.screen];
+   return h('nav',{class:'lm-nav','aria-label':'Menu'},...NAV.map(([s,ic,w])=>s==='ai'
+    ?h('a',{class:'ai',href:K.href('ai'),'aria-current':active==='ai'?'page':null},h('span',{class:'aiknop'},h('img',{src:IMG.ai,alt:'',width:'58',height:'58'}),h('i',null,icon('ster'))),K.W.ai[c.lang])
+    :h('a',{href:K.href(s),'aria-current':active===s?'page':null},icon(ic),K.W[w][c.lang])));
+  }
+
+  // ---- routing / visibility ----
+  const classic=()=>{try{return win.sessionStorage.getItem(CLASSIC)==='1';}catch{return false;}};
+  function goClassic(tab){
+   try{win.sessionStorage.setItem(CLASSIC,'1');}catch{}
+   food.closeScan(true);hide();back.hidden=false;
+   if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
+   openClassic(tab);
+  }
+  function backToApp(){try{win.sessionStorage.removeItem(CLASSIC);}catch{}back.hidden=true;location.hash=K.href('vandaag');show();}
+  back.addEventListener('click',backToApp);
+  function show(){
+   if(shown)return;shown=true;root.hidden=false;doc.body.classList.add('lm-open');
+   if(!/^#(lid|eigenaar)/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search+K.href('vandaag'));
+   route=K.route(location.hash)||route;onRoute();paint();
+  }
+  function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
+  function onRoute(){
+   const need={ai:['day','billing'],chat:['chat'],voortgang:['photos','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
+   if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
+   if(route.screen!=='voeding')food.closeScan(true);
+  }
+  function onHash(){
+   if(!alive)return;const r=K.route(location.hash);
+   if(!r){if(shown&&!/^#eigenaar/.test(location.hash)){win.history.replaceState(null,'',location.pathname+location.search+K.href(route.screen,route.a,route.b));}return;}
+   if(classic()){try{win.sessionStorage.removeItem(CLASSIC);}catch{}back.hidden=true;}
+   route=r;if(eligible(getView())){if(!shown)show();else{onRoute();paint();}}
+  }
+  win.addEventListener('hashchange',onHash);
+
+  function update(){
+   if(!alive)return;const v=getView();
+   if(!eligible(v)){hide();back.hidden=true;return;}
+   const first=!view||view.actor!==v.actor;view=v;
+   if(v.version!==version){version=v.version;binding=null;}
+   if(first){for(const k of Object.keys(d))delete d[k];load(['member','billing','achieve','agenda','notify','consent','day']);}
+   else if(!d.member)load(['member','billing']);
+   if(classic()){hide();back.hidden=false;return;}
+   back.hidden=true;if(!shown)show();else paint();
+  }
+  function destroy(){
+   alive=false;win.removeEventListener('hashchange',onHash);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);
+   blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();doc.body.classList.remove('lm-open');root.remove();back.remove();
+   if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
+  }
+  return {update,destroy,paint,get shown(){return shown;}};
+ }
+ return Object.freeze({create,eligible,firstName,CLASSIC});
+});

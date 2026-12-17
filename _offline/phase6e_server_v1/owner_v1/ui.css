@@ -591,3 +591,31 @@ body.ow-open{overflow:hidden}
 .yi-flash{max-width:860px}
 .yi-empty{background:var(--ow-card);border:1px solid var(--ow-line);border-radius:12px;padding:20px 22px}
 @media (max-width:640px){.yi-card{padding:16px}.yi-field textarea{min-height:150px}.yi-acts .ow-primary{flex:1 1 100%}.ow-page h2.yi-title{font-size:17px}}
+/* Berichten (owner_v1/berichten.js): thread list + open conversation */
+.bc-grid{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:16px;align-items:start}
+.bc-list{padding:8px;display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden}
+.ow-shell .bc-item{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:10px;cursor:pointer;min-height:44px;width:100%;min-width:0}
+.ow-shell .bc-item:hover{background:var(--ow-snow,#F7F8F6)}
+.ow-shell .bc-item.aan{background:#C9DAE1}
+.ow-shell .bc-item:focus-visible{outline:2px solid var(--ow-fjord);outline-offset:2px}
+.bc-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.bc-tijd{font-size:12.5px;color:var(--ow-muted)}
+.bc-laatste{font-size:14px;color:var(--ow-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-nieuw{align-self:flex-start;font-size:12px;font-weight:700;background:var(--ow-fjord);color:#fff;border-radius:999px;padding:2px 8px;margin-top:4px}
+.bc-thread{min-width:0}
+.bc-thread h2{margin:0 0 12px;font-size:22px}
+.bc-log{display:flex;flex-direction:column;gap:8px;max-height:min(55vh,520px);overflow-y:auto;padding:4px 2px 12px}
+.bc-dag{align-self:center;font-size:12.5px;color:var(--ow-muted);margin:8px 0 2px}
+.bc-bel{max-width:78%;padding:10px 14px;border-radius:16px;line-height:1.45}
+.bc-bel p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bc-bel .bc-tijd{display:block;margin-top:4px;text-align:right}
+.bc-bel.lid{align-self:flex-start;background:var(--ow-snow,#F7F8F6);border:1px solid var(--ow-line);border-bottom-left-radius:6px}
+.bc-bel.jij{align-self:flex-end;background:var(--ow-fjord);color:#fff;border-bottom-right-radius:6px}
+.bc-bel.jij .bc-tijd{color:#C9DAE1}
+.bc-form{border-top:1px solid var(--ow-line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.bc-label{font-weight:600}
+.bc-form textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--ow-line);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical;min-height:80px}
+.bc-form textarea:focus{outline:2px solid var(--ow-fjord);outline-offset:1px;border-color:var(--ow-fjord)}
+.bc-acties{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bc-hint{margin:0;font-size:13.5px;color:var(--ow-muted)}
+@media (max-width:760px){.bc-grid{grid-template-columns:1fr}.bc-log{max-height:none}}

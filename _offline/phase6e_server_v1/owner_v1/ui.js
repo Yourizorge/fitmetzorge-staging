@@ -7,6 +7,7 @@
  const MENU=Object.freeze([
   {id:'dashboard',label:'Dashboard',icon:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'},
   {id:'inbox',label:'Youri AI',icon:'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'},
+  {id:'berichten',label:'Berichten',icon:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5'},
   {id:'agenda',label:'Agenda',icon:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h3'},
   {id:'pt',label:'PT-klanten',icon:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 12-4.9M15 17l2.5 2.5L22 15'},
   {id:'leden',label:'App-leden',icon:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M23 21v-1a7 7 0 0 0-5-6.7'},
@@ -149,6 +150,7 @@
     else if(r.page==='pt')await pt(page,r,my,!pageChanged);
     else if(r.page==='leden')await leden(page,my);
     else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
+    else if(r.page==='berichten'){const b=chat();if(b)await b.page(page);else{head(page,'Berichten',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);}
     else{const m=MENU.find(x=>x.id===r.page);head(page,m.label,{geld:T.geldLead,abonnementen:T.abboLead,groei:T.groeiLead}[r.page]);
@@ -164,6 +166,8 @@
   const rerender=said=>{lists=null;flash=typeof said==='string'?said:null;if(alive&&current)void show(current,false);};
   const go=(tab,said)=>{flash=said||null;win.location.hash=href('pt',current.member,tab);};
   const agenda=()=>{if(typeof FMZOwnerAgenda!=='object')return null;const a=FMZOwnerAgenda.create({doc,call,errText,href,head,state:agendaState,rerender});child.push(a);return a;};
+  // Berichten met PT-klanten (owner_v1/berichten.js, member_v1 chat).
+  const chat=()=>{if(typeof FMZOwnerChat!=='object')return null;const b=FMZOwnerChat.create({doc,call,errText,head});child.push(b);return b;};
   // Fase 10: Youri AI-inbox (owner_v1/inbox.js).
   const inbox=()=>{if(typeof FMZOwnerInbox!=='object')return null;
    const m=FMZOwnerInbox.create({doc,call,errText,href,head,go:(pg,mem,tab,said)=>{flash=said||null;win.location.hash=href(pg,mem,tab);},

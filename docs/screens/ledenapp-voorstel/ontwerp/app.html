@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FitMetZorge app – ontwerpvoorstel</title>
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin.woff2) format("woff2");font-weight:300 900}
+@font-face{font-family:"Zilla Slab";src:url(fonts/zilla-slab-600-latin.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Zilla Slab";src:url(fonts/zilla-slab-700-latin.woff2) format("woff2");font-weight:700}
+:root{--fjord:#30566A;--diep:#23414F;--nevel:#C9DAE1;--sneeuw:#F7F8F6;--inkt:#1C2E37;--grijs:#4E626C;--lijn:#D6E0E4;--wit:#fff;--zacht:#EEF3F5;--goed:#2F6B4F;--let:#9B2C2C;
+ --kop:"Zilla Slab",Rockwell,Georgia,serif;--tekst:Figtree,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sneeuw);color:var(--inkt);font:400 16px/1.5 var(--tekst);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--kop);font-weight:700;margin:0;letter-spacing:-.005em}
+p{margin:0}
+.scherm{display:none;position:relative;width:390px;height:844px;overflow:hidden;background:var(--sneeuw)}
+.scherm.aan{display:block}
+.inhoud{height:844px;overflow:hidden;padding-bottom:96px}
+/* kop met piste, zoals de website */
+.kop{position:relative;background:var(--fjord);color:var(--sneeuw);padding:18px 20px 44px;isolation:isolate}
+.kop::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34px;background:var(--sneeuw);clip-path:polygon(0 100%,100% 18%,100% 100%);z-index:-1}
+.kop::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:var(--nevel);clip-path:polygon(0 100%,100% 0,100% 22%,0 100%);opacity:.9}
+.kop .rij{display:flex;align-items:center;justify-content:space-between}
+.kop img{height:30px}
+.rond{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(247,248,246,.12);color:var(--sneeuw);position:relative;border:0}
+.rond svg{width:22px;height:22px}
+.stip{position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:#E8A54B;box-shadow:0 0 0 2px var(--fjord)}
+.kop h1{font-size:30px;line-height:1.15;margin-top:18px}
+.kop .sub{color:var(--nevel);font-size:15.5px;margin-top:4px}
+.kop.klein{padding-bottom:40px}.kop.klein h1{font-size:28px;margin-top:10px}
+.terug{display:inline-flex;align-items:center;gap:6px;color:var(--nevel);font-weight:600;font-size:15px}
+.wrap{padding:6px 16px 0}
+.kaart{background:var(--wit);border:1px solid var(--lijn);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.kaart.fjord{background:var(--fjord);border-color:var(--fjord);color:var(--sneeuw)}
+.label{font-size:13.5px;color:var(--grijs);font-weight:500}
+.fjord .label{color:var(--nevel)}
+.groot{font-family:var(--kop);font-size:22px;font-weight:700;line-height:1.2;margin-top:2px}
+.knop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:999px;font:600 16px var(--tekst);border:2px solid transparent;width:100%}
+.knop.vol{background:var(--fjord);color:var(--sneeuw)}
+.knop.licht{background:var(--sneeuw);color:var(--fjord)}
+.knop.rand{border-color:var(--lijn);background:var(--wit);color:var(--fjord)}
+.knop svg{width:20px;height:20px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo .kaart{margin:0}
+.balk{height:8px;border-radius:9px;background:var(--zacht);margin-top:10px;overflow:hidden}
+.balk i{display:block;height:100%;background:var(--fjord);border-radius:9px}
+.waarde{font-family:var(--kop);font-size:24px;font-weight:700;line-height:1.1;margin-top:2px}
+.waarde small{font:500 14px var(--tekst);color:var(--grijs)}
+.rijtje{display:flex;align-items:center;gap:12px}
+.ico{flex:none;width:42px;height:42px;border-radius:13px;background:var(--zacht);color:var(--fjord);display:grid;place-items:center}
+.ico svg{width:22px;height:22px}
+.fjord .ico{background:rgba(247,248,246,.14);color:var(--sneeuw)}
+.sectie{font-family:var(--kop);font-size:19px;margin:18px 4px 10px}
+.bericht{display:flex;gap:12px}
+.bericht img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 20%;flex:none}
+.bericht .naam{font-weight:700;font-size:15px}.bericht .tijd{color:var(--grijs);font-size:13px;font-weight:400}
+.bericht p{font-size:15px;margin-top:2px}
+.pil{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--zacht);color:var(--fjord);font-size:13.5px;font-weight:600}
+/* onderbalk */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--wit);border-top:1px solid var(--lijn);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px 20px}
+.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--grijs);font-size:12px;font-weight:600;text-decoration:none;border-radius:14px}
+.nav a svg{width:52px;height:30px;padding:3px 14px;box-sizing:border-box;border-radius:999px}
+.nav a.aan{color:var(--fjord)}
+.nav a.aan svg{background:var(--zacht)}
+/* training */
+.dagen{display:flex;gap:8px;margin:0 0 12px}
+.dagen span{flex:1;text-align:center;padding:8px 0;border-radius:14px;background:var(--wit);border:1px solid var(--lijn);font-size:13px;color:var(--grijs);font-weight:600}
+.dagen span b{display:block;font:700 17px var(--kop);color:var(--inkt)}
+.dagen span.aan{background:var(--fjord);border-color:var(--fjord);color:var(--nevel)}.dagen span.aan b{color:var(--sneeuw)}
+.dagen span.klaar{border-color:var(--fjord)}
+.oef{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--lijn)}
+.oef:first-of-type{border-top:0}
+.oef .nr{flex:none;width:30px;height:30px;border-radius:50%;background:var(--zacht);color:var(--fjord);display:grid;place-items:center;font:700 15px var(--kop)}
+.oef .t{flex:1;min-width:0}.oef .t b{display:block;font-size:15.5px}.oef .t span{font-size:13.5px;color:var(--grijs)}
+.chev{color:var(--grijs);width:20px;height:20px;flex:none}
+.notitie{background:var(--zacht);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--diep);display:flex;gap:8px;margin-top:10px}
+/* sets */
+.setkop,.set{display:grid;grid-template-columns:40px 1fr 1fr 52px;gap:10px;align-items:center}
+.setkop{font-size:12.5px;color:var(--grijs);font-weight:600;padding:0 2px 6px}
+.set{padding:6px 0}
+.set .n{font:700 16px var(--kop);color:var(--grijs);text-align:center}
+.vak{height:48px;border:1.5px solid var(--lijn);border-radius:12px;display:grid;place-items:center;font-weight:600;font-size:17px;background:var(--wit)}
+.vak.vorig{color:#8a9aa2;font-weight:500}
+.vink{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--lijn);display:grid;place-items:center;color:var(--grijs);background:var(--wit)}
+.vink.ja{background:var(--fjord);border-color:var(--fjord);color:var(--sneeuw)}
+.vink svg{width:24px;height:24px}
+.set.klaar .vak{background:var(--zacht);border-color:var(--zacht)}
+.rust{display:flex;align-items:center;justify-content:space-between;background:var(--diep);color:var(--sneeuw);border-radius:16px;padding:12px 16px;margin-top:12px}
+.rust b{font:700 26px var(--kop)}
+/* voeding */
+.ring{position:relative;width:118px;height:118px;flex:none}
+.ring svg{width:118px;height:118px;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring .mid b{font:700 24px var(--kop);display:block}.ring .mid span{font-size:12.5px;color:var(--grijs)}
+.macro{flex:1;display:grid;gap:10px}
+.macro .rij{display:flex;justify-content:space-between;font-size:14px}.macro .rij b{font-weight:700}
+.macro .balk{margin-top:4px;height:6px}
+.maal{display:flex;align-items:center;gap:12px}
+.maal .t{flex:1}.maal .t b{display:block}.maal .t span{font-size:13.5px;color:var(--grijs)}
+.plus{width:40px;height:40px;border-radius:50%;background:var(--zacht);color:var(--fjord);display:grid;place-items:center;flex:none}
+.plus svg{width:22px;height:22px}
+.vinkje{width:40px;height:40px;border-radius:50%;background:var(--fjord);color:var(--sneeuw);display:grid;place-items:center;flex:none}
+.vinkje svg{width:22px;height:22px}
+.zoek{display:flex;align-items:center;gap:10px;height:52px;border-radius:999px;background:var(--wit);border:1.5px solid var(--lijn);padding:0 8px 0 18px;color:var(--grijs);margin-bottom:12px}
+.zoek .tx{flex:1}
+.zoek .scan{width:40px;height:40px;border-radius:50%;background:var(--fjord);color:var(--sneeuw);display:grid;place-items:center}
+.zoek svg{width:20px;height:20px}
+/* herstel */
+.vraag{font-weight:700;font-size:16px;margin-bottom:10px}
+.keuze{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.keuze span{height:56px;border-radius:14px;border:1.5px solid var(--lijn);background:var(--wit);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--grijs);font-weight:600}
+.keuze span b{font:700 18px var(--kop);color:var(--inkt)}
+.keuze span.aan{background:var(--fjord);border-color:var(--fjord);color:var(--nevel)}.keuze span.aan b{color:var(--sneeuw)}
+.stepper{display:flex;align-items:center;justify-content:space-between}
+.stepper .min{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--lijn);display:grid;place-items:center;color:var(--fjord);background:var(--wit)}
+.stepper .min svg{width:22px;height:22px}
+.stepper b{font:700 30px var(--kop)}.stepper small{font:500 15px var(--tekst);color:var(--grijs)}
+.glazen{display:flex;gap:6px;margin-top:4px}
+.glazen i{flex:1;height:34px;border-radius:8px;border:1.5px solid var(--nevel);background:var(--wit)}
+.glazen i.vol{background:var(--nevel);border-color:var(--nevel)}
+/* voortgang */
+.tabjes{display:flex;gap:6px;background:var(--wit);border:1px solid var(--lijn);border-radius:999px;padding:4px;margin-bottom:12px}
+.tabjes span{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-size:14px;font-weight:600;color:var(--grijs)}
+.tabjes span.aan{background:var(--fjord);color:var(--sneeuw)}
+.grafiek svg{width:100%;height:150px;display:block}
+.streak{display:flex;gap:6px;margin-top:10px}
+.streak i{flex:1;height:30px;border-radius:8px;background:rgba(247,248,246,.16)}
+.streak i.ja{background:var(--sneeuw)}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.fotos div{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(160deg,var(--nevel),var(--zacht));display:grid;place-items:end start;padding:6px;font-size:12px;color:var(--diep);font-weight:600}
+/* profiel */
+.lijst{background:var(--wit);border:1px solid var(--lijn);border-radius:18px;margin-bottom:12px;overflow:hidden}
+.lijst .r{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--lijn);min-height:58px}
+.lijst .r:first-child{border-top:0}
+.lijst .r .t{flex:1}.lijst .r .t b{display:block;font-weight:600;font-size:15.5px}.lijst .r .t span{font-size:13.5px;color:var(--grijs)}
+.lijst .r .w{color:var(--grijs);font-size:14.5px}
+.toggle{width:50px;height:30px;border-radius:999px;background:var(--fjord);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.toggle.uit{background:var(--lijn)}.toggle.uit::after{right:auto;left:3px}
+.profielkop{display:flex;align-items:center;gap:14px;margin-top:14px}
+.avatar{width:60px;height:60px;border-radius:50%;background:var(--nevel);color:var(--diep);display:grid;place-items:center;font:700 24px var(--kop)}
+/* plan aanpassen */
+.stappen{display:flex;gap:6px;margin:4px 0 16px}
+.stappen i{flex:1;height:6px;border-radius:9px;background:var(--lijn)}
+.stappen i.ja{background:var(--fjord)}
+.opties{display:grid;gap:10px}
+.optie{display:flex;align-items:center;gap:14px;background:var(--wit);border:1.5px solid var(--lijn);border-radius:16px;padding:14px 16px}
+.optie .t{flex:1}.optie .t b{display:block;font-size:16px}.optie .t span{font-size:13.5px;color:var(--grijs)}
+.optie.aan{border-color:var(--fjord);box-shadow:inset 0 0 0 1px var(--fjord)}
+.radio{width:24px;height:24px;border-radius:50%;border:2px solid var(--lijn);flex:none}
+.optie.aan .radio{border:7px solid var(--fjord)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--lijn);background:var(--wit);display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--grijs)}
+.chips span.aan{background:var(--fjord);border-color:var(--fjord);color:var(--sneeuw)}
+.vast{position:absolute;left:16px;right:16px;bottom:100px}
+/* chat */
+.chat{padding:8px 16px 0;display:flex;flex-direction:column;gap:10px}
+.bubbel{max-width:80%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.4}
+.bubbel.hij{background:var(--wit);border:1px solid var(--lijn);border-bottom-left-radius:6px;align-self:flex-start}
+.bubbel.ik{background:var(--fjord);color:var(--sneeuw);border-bottom-right-radius:6px;align-self:flex-end}
+.bubbel small{display:block;font-size:11.5px;opacity:.7;margin-top:3px}
+.dag{align-self:center;font-size:12.5px;color:var(--grijs);background:var(--zacht);padding:3px 12px;border-radius:999px}
+.typ{position:absolute;left:0;right:0;bottom:0;background:var(--wit);border-top:1px solid var(--lijn);padding:10px 12px 26px;display:flex;gap:8px;align-items:center}
+.typ .veld{flex:1;height:46px;border-radius:999px;border:1.5px solid var(--lijn);display:flex;align-items:center;padding:0 16px;color:var(--grijs)}
+.typ .rond{background:var(--fjord)}
+.typ .rond.l{background:var(--zacht);color:var(--fjord)}
+.nav a.ai{position:relative;color:var(--fjord)}
+.aiknop{width:58px;height:58px;border-radius:50%;background:var(--fjord);color:var(--sneeuw);display:grid;place-items:center;margin-top:-30px;box-shadow:0 0 0 5px var(--wit),0 8px 18px rgba(35,65,79,.3)}
+.nav a.ai svg,.nav a.ai.aan svg{width:28px;height:28px;padding:0;background:none}
+.nav a.ai.aan .aiknop{background:var(--diep)}
+.mini{width:44px;height:44px;border-radius:50%;background:var(--nevel);color:var(--diep);display:grid;place-items:center;font:700 18px var(--kop)}
+.voorstel{background:var(--wit);border:1.5px solid var(--fjord);border-radius:18px;padding:14px 16px;align-self:stretch}
+.voorstel .label{color:var(--fjord);font-weight:700;display:flex;align-items:center;gap:6px}
+.voorstel ul{margin:6px 0 12px;padding-left:18px;font-size:14.5px}
+.voorstel .knoppen{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.voorstel .knop{min-height:44px;font-size:15px}
+.suggesties{position:absolute;left:0;right:0;bottom:84px;display:flex;gap:8px;padding:0 12px;overflow:hidden}
+.suggesties span{flex:none;min-height:38px;padding:0 14px;border-radius:999px;background:var(--wit);border:1.5px solid var(--lijn);display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--fjord)}
+.aimeld{font-size:12px;color:var(--grijs);text-align:center}
+.aifoto{position:relative;width:52px;height:52px;flex:none}
+.aifoto img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--sneeuw)}
+.aifoto i{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--sneeuw);color:var(--fjord);display:grid;place-items:center}
+.aifoto i svg{width:14px;height:14px}
+.aiknop{overflow:hidden;position:relative}
+.aiknop img{width:100%;height:100%;object-fit:cover}
+.aiknop i{position:absolute;right:2px;bottom:2px;width:18px;height:18px;border-radius:50%;background:var(--sneeuw);color:var(--fjord);display:grid;place-items:center}
+.nav a.ai .aiknop i svg{width:12px;height:12px}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-huis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-dumbbell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></symbol>
+<symbol id="i-appel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-1.5-1.2-5-1.6-6.5.8C4 10.2 5 15.5 7.5 18.5c1.3 1.6 2.8 2 4.5 1 1.7 1 3.2.6 4.5-1C19 15.5 20 10.2 18.5 7.8 17 5.4 13.5 5.8 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/></symbol>
+<symbol id="i-lijn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></symbol>
+<symbol id="i-pers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></symbol>
+<symbol id="i-bel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></symbol>
+<symbol id="i-maan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-druppel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+<symbol id="i-voet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM16 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM5.5 16h5M13.5 22h5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-pijl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-terug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></symbol>
+<symbol id="i-vink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-min" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+<symbol id="i-zoek" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+<symbol id="i-vuur" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21c-4 0-7-2.7-7-6.5 0-3.5 3-5.5 3.5-9 2 1.5 3 3.5 3 5 1.2-.8 2-2.3 2-3.5 2.5 2 5.5 4.5 5.5 7.5 0 3.8-3 6.5-7 6.5z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+<symbol id="i-stuur" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="i-ster" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.1 5.6 5.6 2.1-5.6 2.1L12 17.9l-2.1-5.6-5.6-2.1 5.6-2.1zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+</defs></svg>
+
+<!-- NAV template -->
+<template id="nav"><nav class="nav">
+<a data-n="vandaag"><svg><use href="#i-huis"/></svg>Vandaag</a>
+<a data-n="training"><svg><use href="#i-dumbbell"/></svg>Training</a>
+<a data-n="ai" class="ai"><span class="aiknop"><img src="youri-ai.jpg" alt=""><i><svg><use href="#i-ster"/></svg></i></span>Youri AI</a>
+<a data-n="voeding"><svg><use href="#i-appel"/></svg>Voeding</a>
+<a data-n="voortgang"><svg><use href="#i-lijn"/></svg>Voortgang</a>
+</nav></template>
+
+<!-- 1 VANDAAG -->
+<section class="scherm" id="vandaag" data-nav="vandaag"><div class="inhoud">
+<header class="kop"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt="Fit Met Zorge">
+<div class="rijtje" style="gap:8px"><span class="rond"><svg><use href="#i-chat"/></svg><i class="stip"></i></span><span class="mini">S</span></div></div>
+<h1>Goedemorgen, Sanne</h1><p class="sub">Donderdag 17 december · week 3 van je traject</p></header>
+<div class="wrap">
+<div class="kaart fjord"><div class="label">Vandaag op je schema</div><div class="groot">Dag A – onderlichaam + duw</div>
+<p style="color:var(--nevel);font-size:14.5px;margin:4px 0 14px">4 oefeningen · ongeveer 40 minuten</p>
+<span class="knop licht"><svg><use href="#i-play"/></svg>Start training</span></div>
+<div class="kaart"><div class="bericht"><img src="youri-zorge-portrait.jpg" alt=""><div><div class="naam">Youri <span class="tijd">· 08:12</span></div>
+<p>Hoi Sanne, zullen we woensdag samen je eerste training doen?</p>
+<span class="pil" style="margin-top:8px">Beantwoorden</span></div></div></div>
+<h2 class="sectie">Je dag</h2>
+<div class="duo">
+<div class="kaart"><div class="rijtje"><span class="ico"><svg><use href="#i-druppel"/></svg></span></div><div class="label" style="margin-top:10px">Water</div><div class="waarde">1,6 <small>van 2,5 L</small></div><div class="balk"><i style="width:64%"></i></div></div>
+<div class="kaart"><div class="rijtje"><span class="ico"><svg><use href="#i-voet"/></svg></span></div><div class="label" style="margin-top:10px">Stappen</div><div class="waarde">6.400 <small>/ 8.000</small></div><div class="balk"><i style="width:80%"></i></div></div>
+<div class="kaart"><div class="rijtje"><span class="ico"><svg><use href="#i-appel"/></svg></span></div><div class="label" style="margin-top:10px">Eiwit</div><div class="waarde">62 <small>van 140 g</small></div><div class="balk"><i style="width:44%"></i></div></div>
+<div class="kaart"><div class="rijtje"><span class="ico"><svg><use href="#i-maan"/></svg></span></div><div class="label" style="margin-top:10px">Slaap</div><div class="waarde">7u 20 <small>vannacht</small></div><div class="balk"><i style="width:92%"></i></div></div>
+</div>
+<div class="kaart" style="margin-top:12px"><div class="rijtje"><span class="ico"><svg><use href="#i-cal"/></svg></span><div style="flex:1"><div class="label">Volgende afspraak met Youri</div><b>Maandag 21 dec, 09:00</b></div><svg class="chev"><use href="#i-pijl"/></svg></div></div>
+</div></div></section>
+
+<!-- 2 TRAINING -->
+<section class="scherm" id="training" data-nav="training"><div class="inhoud">
+<header class="kop klein"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt=""><span class="rond"><svg><use href="#i-chat"/></svg></span></div><h1>Training</h1><p class="sub">Schema van Youri · week 3 van 4</p></header>
+<div class="wrap">
+<div class="dagen"><span class="klaar">ma<b>14</b></span><span>di<b>15</b></span><span class="klaar">wo<b>16</b></span><span class="aan">do<b>17</b></span><span>vr<b>18</b></span><span>za<b>19</b></span><span>zo<b>20</b></span></div>
+<div class="kaart"><div class="label">Vandaag · Dag A</div><div class="groot" style="margin-bottom:6px">Onderlichaam + duw</div>
+<div class="oef"><span class="nr">1</span><div class="t"><b>Goblet squat</b><span>3 × 8–10 · vorige keer 16 kg</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="oef"><span class="nr">2</span><div class="t"><b>Roemeense deadlift</b><span>3 × 8–10 · vorige keer 2 × 12 kg</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="oef"><span class="nr">3</span><div class="t"><b>Push-up (of op knieën)</b><span>3 × 8–12</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="oef"><span class="nr">4</span><div class="t"><b>Plank</b><span>3 × 30–45 sec</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="notitie"><svg style="width:20px;height:20px;flex:none"><use href="#i-info"/></svg><span><b>Youri:</b> week 1–4 techniek eerst. Stuur me na elke week een foto van je squat.</span></div>
+</div>
+<span class="knop vol"><svg><use href="#i-play"/></svg>Start training</span>
+<p style="text-align:center;margin-top:12px;color:var(--fjord);font-weight:600;font-size:15px">Hele schema bekijken (Dag A, B, C)</p>
+</div></div></section>
+
+<!-- 3 TRAINING BEZIG -->
+<section class="scherm" id="bezig" data-nav="training"><div class="inhoud">
+<header class="kop klein"><div class="rij"><span class="terug"><svg style="width:20px;height:20px"><use href="#i-terug"/></svg>Dag A</span><span class="pil" style="background:rgba(247,248,246,.14);color:var(--sneeuw)">2 van 4</span></div><h1>Roemeense deadlift</h1><p class="sub">3 sets · 8–10 herhalingen · 90 sec rust</p></header>
+<div class="wrap">
+<div class="kaart">
+<div class="setkop"><span style="text-align:center">Set</span><span>kg</span><span>Herhalingen</span><span></span></div>
+<div class="set klaar"><span class="n">1</span><span class="vak">2 × 12</span><span class="vak">10</span><span class="vink ja"><svg><use href="#i-vink"/></svg></span></div>
+<div class="set klaar"><span class="n">2</span><span class="vak">2 × 12</span><span class="vak">9</span><span class="vink ja"><svg><use href="#i-vink"/></svg></span></div>
+<div class="set"><span class="n">3</span><span class="vak vorig">2 × 12</span><span class="vak vorig">8</span><span class="vink"><svg><use href="#i-vink"/></svg></span></div>
+<p class="label" style="margin-top:8px">Grijs = wat je vorige keer deed. Tik om aan te passen.</p>
+</div>
+<div class="rust"><div><div style="color:var(--nevel);font-size:13.5px">Rust</div><b>0:54</b></div><span class="pil" style="background:rgba(247,248,246,.14);color:var(--sneeuw)">+30 sec</span><span class="pil" style="background:var(--sneeuw)">Overslaan</span></div>
+<div class="kaart" style="margin-top:12px"><div class="label">Hoe zwaar voelde het?</div>
+<div class="keuze" style="margin-top:8px"><span>Licht</span><span>Ok</span><span class="aan">Pittig</span><span>Zwaar</span><span>Max</span></div></div>
+<span class="knop vol">Volgende oefening: Push-up</span>
+</div></div></section>
+
+<!-- 4 VOEDING -->
+<section class="scherm" id="voeding" data-nav="voeding"><div class="inhoud">
+<header class="kop klein"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt=""><span class="rond"><svg><use href="#i-chat"/></svg></span></div><h1>Voeding</h1><p class="sub">Donderdag 17 december</p></header>
+<div class="wrap">
+<div class="kaart"><div class="rijtje" style="gap:18px">
+<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="#EEF3F5" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#30566A" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="150"/></svg>
+<div class="mid"><div><b>1.150</b><span>van 2.200 kcal</span></div></div></div>
+<div class="macro">
+<div><div class="rij"><span>Eiwit</span><b>62 / 140 g</b></div><div class="balk"><i style="width:44%"></i></div></div>
+<div><div class="rij"><span>Koolhydraten</span><b>140 / 250 g</b></div><div class="balk"><i style="width:56%"></i></div></div>
+<div><div class="rij"><span>Vet</span><b>38 / 70 g</b></div><div class="balk"><i style="width:54%"></i></div></div>
+</div></div></div>
+<div class="zoek"><svg><use href="#i-zoek"/></svg><span class="tx">Zoek eten of scan een barcode</span><span class="scan"><svg><use href="#i-scan"/></svg></span></div>
+<div class="kaart" style="padding:4px 16px">
+<div class="oef maal"><div class="t"><b>Ontbijt · 08:00</b><span>Kwark met havermout en blauwe bes · 420 kcal</span></div><span class="vinkje"><svg><use href="#i-vink"/></svg></span></div>
+<div class="oef maal"><div class="t"><b>Lunch · 12:30</b><span>Volkoren wrap met kip · 510 kcal</span></div><span class="vinkje"><svg><use href="#i-vink"/></svg></span></div>
+<div class="oef maal"><div class="t"><b>Tussendoor · 15:30</b><span>Voorstel van Youri: appel en 2 eieren</span></div><span class="plus"><svg><use href="#i-plus"/></svg></span></div>
+<div class="oef maal"><div class="t"><b>Avondeten · 18:30</b><span>Voorstel van Youri: zalm, rijst, groente</span></div><span class="plus"><svg><use href="#i-plus"/></svg></span></div>
+</div>
+<div class="notitie" style="display:none"><span>Nog 78 g eiwit te gaan. Tip van Youri: 2 eieren en kwark vanavond.</span></div>
+</div></div></section>
+
+<!-- 5 HERSTEL -->
+<section class="scherm" id="herstel" data-nav="vandaag"><div class="inhoud">
+<header class="kop klein"><div class="rij"><span class="terug"><svg style="width:20px;height:20px"><use href="#i-terug"/></svg>Vandaag</span></div><h1>Hoe gaat het?</h1><p class="sub">Je dagelijkse check-in · 20 seconden</p></header>
+<div class="wrap">
+<div class="kaart"><div class="vraag">Hoe lang heb je geslapen?</div>
+<div class="stepper"><span class="min"><svg><use href="#i-min"/></svg></span><div style="text-align:center"><b>7u 20</b><br><small>gisteren 6u 45</small></div><span class="min"><svg><use href="#i-plus"/></svg></span></div></div>
+<div class="kaart"><div class="vraag">Hoe voel je je?</div>
+<div class="keuze"><span><b>1</b>Slecht</span><span><b>2</b></span><span><b>3</b>Oké</span><span class="aan"><b>4</b></span><span><b>5</b>Top</span></div></div>
+<div class="kaart"><div class="vraag">Spierpijn of klachten?</div>
+<div class="chips"><span class="aan">Geen</span><span>Beetje spierpijn</span><span>Veel spierpijn</span><span>Blessure</span></div></div>
+<div class="kaart"><div class="rijtje" style="justify-content:space-between"><div class="vraag" style="margin:0">Water</div><b style="font-family:var(--kop);font-size:18px">1,6 / 2,5 L</b></div>
+<div class="glazen" style="margin-top:10px"><i class="vol"></i><i class="vol"></i><i class="vol"></i><i class="vol"></i><i class="vol"></i><i class="vol"></i><i></i><i></i><i></i><i></i></div>
+<p class="label" style="margin-top:6px">Tik op een glas (250 ml)</p></div>
+<span class="knop vol">Opslaan</span>
+</div></div></section>
+
+<!-- 6 VOORTGANG -->
+<section class="scherm" id="voortgang" data-nav="voortgang"><div class="inhoud">
+<header class="kop klein"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt=""><span class="rond"><svg><use href="#i-chat"/></svg></span></div><h1>Voortgang</h1><p class="sub">Sinds je start op 1 december</p></header>
+<div class="wrap">
+<div class="kaart fjord"><div class="rijtje"><span class="ico"><svg><use href="#i-vuur"/></svg></span><div><div class="label">Streak</div><div class="groot">3 weken op rij getraind</div></div></div>
+<div class="streak"><i class="ja"></i><i class="ja"></i><i class="ja"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="tabjes"><span class="aan">Gewicht</span><span>Metingen</span><span>Kracht</span></div>
+<div class="kaart grafiek"><div class="rijtje" style="justify-content:space-between"><div><div class="label">Gewicht</div><div class="waarde">78,4 <small>kg</small></div></div><span class="pil">−1,6 kg</span></div>
+<svg viewBox="0 0 340 150" preserveAspectRatio="none"><g stroke="#EEF3F5" stroke-width="1"><path d="M0 30H340M0 75H340M0 120H340"/></g>
+<path d="M10 40 L60 48 L110 58 L160 62 L210 80 L260 86 L330 100" fill="none" stroke="#30566A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#fff" stroke="#30566A" stroke-width="2.5"><circle cx="10" cy="40" r="4.5"/><circle cx="110" cy="58" r="4.5"/><circle cx="210" cy="80" r="4.5"/><circle cx="330" cy="100" r="5.5" fill="#30566A"/></g>
+<g font-size="11" fill="#4E626C" font-family="Figtree"><text x="2" y="146">1 dec</text><text x="150" y="146">9 dec</text><text x="296" y="146">17 dec</text></g></svg></div>
+<div class="kaart"><div class="rijtje" style="justify-content:space-between"><div class="label">Voortgangsfoto's</div><span class="pil"><svg style="width:16px;height:16px;margin-right:4px"><use href="#i-camera"/></svg>Foto toevoegen</span></div>
+<div class="fotos"><div>1 dec</div><div>8 dec</div><div>15 dec</div></div></div>
+</div></div></section>
+
+<!-- 7 PLAN AANPASSEN (intake) -->
+<section class="scherm" id="plan" data-nav="profiel"><div class="inhoud">
+<header class="kop klein"><div class="rij"><span class="terug"><svg style="width:20px;height:20px"><use href="#i-terug"/></svg>Profiel</span></div><h1>Je plan aanpassen</h1><p class="sub">Youri bekijkt je wijziging voordat je schema verandert</p></header>
+<div class="wrap">
+<div class="stappen"><i class="ja"></i><i class="ja"></i><i></i><i></i></div>
+<p class="label">Vraag 2 van 4</p>
+<h2 style="font-size:24px;margin:4px 0 14px">Hoe vaak wil je trainen?</h2>
+<div class="opties">
+<div class="optie"><span class="radio"></span><div class="t"><b>2 keer per week</b><span>Rustig opbouwen</span></div></div>
+<div class="optie aan"><span class="radio"></span><div class="t"><b>3 keer per week</b><span>Meest gekozen</span></div></div>
+<div class="optie"><span class="radio"></span><div class="t"><b>4 keer per week</b><span>Voor als je al ervaring hebt</span></div></div>
+</div>
+<h3 style="font-family:var(--tekst);font-size:16px;margin:18px 0 10px">Op welke dagen kan je?</h3>
+<div class="chips"><span class="aan">Ma</span><span>Di</span><span class="aan">Wo</span><span>Do</span><span class="aan">Vr</span><span>Za</span><span>Zo</span></div>
+</div>
+<div class="vast"><span class="knop vol">Volgende</span></div></div></section>
+
+<!-- 8 PROFIEL -->
+<section class="scherm" id="profiel" data-nav="profiel"><div class="inhoud">
+<header class="kop klein"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt=""></div>
+<div class="profielkop"><span class="avatar">S</span><div><h1 style="margin:0;font-size:26px">Sanne de Vries</h1><p class="sub" style="margin:0">Personal Coaching · sinds 1 dec</p></div></div></header>
+<div class="wrap">
+<div class="lijst">
+<div class="r"><span class="ico"><svg><use href="#i-dumbbell"/></svg></span><div class="t"><b>Mijn plan aanpassen</b><span>Doel, dagen, materiaal, voorkeuren</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="r"><span class="ico"><svg><use href="#i-cal"/></svg></span><div class="t"><b>Afspraken</b><span>Volgende: ma 21 dec, 09:00</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="r"><span class="ico"><svg><use href="#i-lijn"/></svg></span><div class="t"><b>Geschiedenis</b><span>Eerdere schema's en trainingen</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+</div>
+<div class="lijst">
+<div class="r"><div class="t"><b>Meldingen</b><span>Training, voeding en berichten</span></div><span class="toggle"></span></div>
+<div class="r"><div class="t"><b>Donker thema</b></div><span class="toggle uit"></span></div>
+<div class="r"><div class="t"><b>Taal</b></div><span class="w">Nederlands</span><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="r"><div class="t"><b>Eenheden</b></div><span class="w">kg en cm</span><svg class="chev"><use href="#i-pijl"/></svg></div>
+</div>
+<div class="lijst">
+<div class="r"><div class="t"><b>Abonnement</b><span>Personal Coaching · actief</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="r"><div class="t"><b>Privacy en toestemming</b><span>Wat Youri van jou mag zien</span></div><svg class="chev"><use href="#i-pijl"/></svg></div>
+<div class="r"><div class="t"><b style="color:var(--let)">Uitloggen</b></div></div>
+</div>
+</div></div></section>
+
+<!-- 10 YOURI AI -->
+<section class="scherm" id="ai" data-nav="ai"><div class="inhoud">
+<header class="kop klein" style="padding-bottom:36px"><div class="rij"><img src="logo-compact-sneeuw-660.png" alt=""><span class="mini">S</span></div>
+<div class="profielkop" style="margin-top:8px"><span class="aifoto"><img src="youri-ai.jpg" alt=""><i><svg><use href="#i-ster"/></svg></i></span><div><h1 style="margin:0;font-size:24px">Youri AI</h1><p class="sub" style="margin:0;font-size:14px">Je coach in de app · antwoordt meteen</p></div></div></header>
+<div class="chat" style="gap:9px">
+<div class="bubbel hij">Goedemorgen Sanne! Vandaag staat Dag A op je schema. Hoe voel je je?<small>07:45</small></div>
+<div class="bubbel ik">Ik heb vandaag maar 25 minuten<small>07:52</small></div>
+<div class="bubbel hij">Geen probleem, beter kort dan niet. Dit is je korte versie met de belangrijkste oefeningen:</div>
+<div class="voorstel"><div class="label"><svg style="width:16px;height:16px"><use href="#i-ster"/></svg>Voorstel · Dag A kort · 25 min</div>
+<ul><li>Goblet squat 3 × 8–10</li><li>Roemeense deadlift 2 × 8–10</li><li>Push-up + plank als superset, 2 rondes</li></ul>
+<div class="knoppen"><span class="knop vol">Gebruik deze versie</span><span class="knop rand">Aanpassen</span></div></div>
+<p class="aimeld">Youri ziet in je dossier dat je de korte versie deed.</p>
+</div>
+<div class="suggesties" style="bottom:152px"><span>Ik heb spierpijn</span><span>Wat eet ik vanavond?</span><span>Oefening vervangen</span></div>
+<div class="typ" style="bottom:84px;padding-bottom:10px;border-top:0;background:transparent"><span class="veld" style="background:var(--wit)">Vraag het Youri AI</span><span class="rond l"><svg><use href="#i-mic"/></svg></span><span class="rond"><svg><use href="#i-stuur"/></svg></span></div>
+</div></section>
+
+<!-- 9 CHAT (idee) -->
+<section class="scherm" id="chat" data-nav="vandaag"><div class="inhoud">
+<header class="kop klein" style="padding-bottom:36px"><div class="rij"><span class="terug"><svg style="width:20px;height:20px"><use href="#i-terug"/></svg>Terug</span></div>
+<div class="profielkop" style="margin-top:8px"><img src="youri-zorge-portrait.jpg" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:50% 20%"><div><h1 style="margin:0;font-size:22px">Youri</h1><p class="sub" style="margin:0;font-size:14px">Je trainer · reageert meestal binnen een paar uur</p></div></div></header>
+<div class="chat">
+<span class="dag">Gisteren</span>
+<div class="bubbel hij">Top gedaan deze week Sanne! Hoe voelde de squat?<small>18:02</small></div>
+<div class="bubbel ik">Ging goed, alleen mijn linkerknie voelde een beetje raar bij de laatste set<small>18:40</small></div>
+<div class="bubbel hij">Goed dat je het zegt. Doe vrijdag de squat iets minder diep, dan kijken we maandag samen naar je techniek.<small>19:05</small></div>
+<span class="dag">Vandaag</span>
+<div class="bubbel hij">Hoi Sanne, zullen we woensdag samen je eerste training doen?<small>08:12</small></div>
+<div class="bubbel ik">Ja leuk! 18:00 kan ik<small>08:30</small></div>
+</div>
+<div class="typ"><span class="rond l"><svg><use href="#i-camera"/></svg></span><span class="veld">Bericht aan Youri</span><span class="rond"><svg><use href="#i-stuur"/></svg></span></div>
+</div></section>
+
+<script>
+const s=new URLSearchParams(location.search).get('s')||'vandaag';
+const el=document.getElementById(s);el.classList.add('aan');
+if(s!=='chat'){const n=document.getElementById('nav').content.cloneNode(true);n.querySelector(`[data-n="${el.dataset.nav}"]`).classList.add('aan');el.append(n);}
+</script>
+</body></html>

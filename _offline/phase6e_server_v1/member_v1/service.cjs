@@ -5,7 +5,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const S=require('./store.cjs');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen']);
+ 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal']);
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -18,6 +18,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
  const okDay=d=>S.isDay(d)&&d<=dayOf(now()+DAY)&&d>=dayOf(now()-BACK*DAY);
+ // Diary (sets, meals, finished workouts): only today and the 7 days before.
+ const logDay=d=>S.isDay(d)&&d<=dayOf(now())&&d>=dayOf(now()-7*DAY);
  // One writer per member at a time (the store also checks revisions).
  const queues=new Map();
  const serial=(key,fn)=>{const p=(queues.get(key)||Promise.resolve()).then(fn,fn);const tail=p.catch(()=>{});queues.set(key,tail);
@@ -31,7 +33,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
  async function read(actor){
   const d=await store.load(actor);
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
-   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri')};
+   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{})};
  }
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){
@@ -45,6 +47,12 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_body':need(['day','weight','waist','chest','hips']);if(!okDay(input.day))bad();
     await change(actor,()=>[{op:'body_put',record:{day:input.day,weight:input.weight,waist:input.waist,chest:input.chest,hips:input.hips}}]);return read(actor);
    case 'member_body_remove':need(['day']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'body_remove',day:input.day}]);return read(actor);
+   case 'member_set':need(['day','key','load','reps','rpe']);if(!logDay(input.day))bad();
+    await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe}]);return read(actor);
+   case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'set_remove',day:input.day,key:input.key}]);return read(actor);
+   case 'member_workout_done':need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);return read(actor);
+   case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();
+    await change(actor,()=>[{op:'meal_put',day:input.day,key:input.key,state:input.state,grams:input.grams}]);return read(actor);
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);

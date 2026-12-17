@@ -6,12 +6,15 @@
  const controllers=[],opened=new Map();let generation=0;
  // owner_v1: one Eigenaar-menu per signed-in owner session; survives re-renders, gone on logout.
  let ownerConsole=null,ownerProbe=null;
+ // member_v1: the new member app; one per signed-in member session, gone on logout.
+ let memberApp=null;
+ function dropMember(){if(memberApp){memberApp.destroy();memberApp=null;}}
  function dropOwner(){ownerProbe=null;if(ownerConsole){ownerConsole.destroy();ownerConsole=null;}}
  const rewards=FMZRewardFeedback.create({document});
  const languageCode=()=>['nl','en','de'][language]||'nl';
  const context=()=>current?{actor:current.actor,workspace:current.workspace,session:'ui-'+uiSessionEpoch(),version:current.version}:null;
  const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
- function clear(){dropOwner();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
+ function clear(){dropOwner();dropMember();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
  async function request(view,epoch,operation,input={}){
   if(!same(view,epoch))throw Error('changed');
   const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
@@ -37,6 +40,13 @@
   const view=current,epoch=uiSessionEpoch();
   let dayCoach=null; // Youri AI day card of this mount (for the Vandaag "Laat zien" offer)
   if(!view||$('#app').hidden){rewards.clear();return;}
+  if(typeof FMZMember==='object'){
+   if(!memberApp&&FMZMember.eligible(view))memberApp=FMZMember.create({document,
+    request:(operation,input)=>request(current,uiSessionEpoch(),operation,input),act:(action,data)=>act(action,data),getView:()=>current,getLanguage:()=>language,
+    applyPrefs:p=>{language=['nl','en','de'].indexOf(p.language);$('#lang').value=String(language);document.documentElement.lang=p.language;document.body.dataset.theme=p.theme;$('#theme').value=p.theme;render();},
+    openClassic:t=>{tab=t;render();},logout:()=>$('#logout').click()});
+   if(memberApp)memberApp.update();
+  }
   if(view.role==='member'&&tab==='recovery'&&!view.capabilities.registration12){
    const host=mountHost('recovery-history-host');$('#content').prepend(host);
    controllers.push(FMZRecoveryHistory.create({document,host,getView:()=>current,isCurrent:v=>same(v,epoch),epoch:uiSessionEpoch,language:()=>language,isBusy:()=>busy||authInFlight}));

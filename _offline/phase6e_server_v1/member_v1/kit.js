@@ -1,0 +1,235 @@
+'use strict';
+// member_v1 kit: words (NL/EN/DE), icons, DOM helpers and pure formatters for the
+// new member app (FMZMember). Pure parts are exported for node tests.
+// Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,()=>{
+ const SCREENS=Object.freeze(['vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen']);
+ const W={
+  today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
+  ai:['Youri AI','Youri AI','Youri AI'],profile:['Profiel','Profile','Profil'],recovery:['Herstel','Recovery','Erholung'],back:['Terug','Back','Zurück'],
+  morning:['Goedemorgen','Good morning','Guten Morgen'],afternoon:['Goedemiddag','Good afternoon','Guten Tag'],evening:['Goedenavond','Good evening','Guten Abend'],
+  onSchedule:['Vandaag op je schema','On your plan today','Heute in deinem Plan'],nextTraining:['Je volgende training','Your next workout','Dein nächstes Training'],
+  allDone:['Alle trainingen van deze week zijn gedaan','All workouts of this week are done','Alle Trainings dieser Woche sind erledigt'],
+  allDoneSub:['Sterk bezig. Rust goed uit.','Strong work. Rest well.','Stark gemacht. Erhol dich gut.'],
+  exercises:['oefeningen','exercises','Übungen'],exercise:['oefening','exercise','Übung'],about:['ongeveer','about','etwa'],minutes:['minuten','minutes','Minuten'],min:['min','min','Min'],
+  start:['Start training','Start workout','Training starten'],resume:['Verder met training','Continue workout','Training fortsetzen'],
+  yourDay:['Je dag','Your day','Dein Tag'],water:['Water','Water','Wasser'],steps:['Stappen','Steps','Schritte'],protein:['Eiwit','Protein','Eiweiß'],sleep:['Slaap','Sleep','Schlaf'],
+  of:['van','of','von'],lastNight:['vannacht','last night','letzte Nacht'],notYet:['nog niet ingevuld','not filled in yet','noch nicht eingetragen'],
+  nextAppt:['Volgende afspraak met Youri','Next appointment with Youri','Nächster Termin mit Youri'],
+  checkin:['Hoe gaat het vandaag?','How are you today?','Wie geht es dir heute?'],checkinSub:['Je dagelijkse check-in · 20 seconden','Your daily check-in · 20 seconds','Dein täglicher Check-in · 20 Sekunden'],
+  checkinDone:['Check-in gedaan','Check-in done','Check-in erledigt'],doCheckin:['Check-in doen','Do check-in','Check-in machen'],
+  schemaFrom:['Schema van Youri','Plan from Youri','Plan von Youri'],yourSchema:['Je schema','Your plan','Dein Plan'],
+  day:['Dag','Day','Tag'],sets:['sets','sets','Sätze'],reps:['Herhalingen','Reps','Wdh.'],kg:['kg','kg','kg'],set:['Set','Set','Satz'],rest:['Rust','Rest','Pause'],
+  sec:['sec','sec','Sek.'],skip:['Overslaan','Skip','Überspringen'],plus30:['+30 sec','+30 sec','+30 Sek.'],
+  howHeavy:['Hoe zwaar voelde het?','How hard did it feel?','Wie schwer war es?'],
+  efforts:[['Licht','Ok','Pittig','Zwaar','Max'],['Easy','Ok','Hard','Very hard','Max'],['Leicht','Ok','Fordernd','Schwer','Max']],
+  lastTime:['Grijs = wat er gepland staat. Tik om aan te passen.','Grey = what is planned. Tap to change.','Grau = was geplant ist. Tippen zum Ändern.'],
+  nextEx:['Volgende oefening','Next exercise','Nächste Übung'],finish:['Training afronden','Finish workout','Training abschließen'],
+  finished:['Training opgeslagen. Goed gedaan!','Workout saved. Well done!','Training gespeichert. Gut gemacht!'],
+  wholePlan:['Hele schema bekijken','See whole plan','Ganzen Plan ansehen'],week:['week','week','Woche'],restDay:['Rustdag','Rest day','Ruhetag'],
+  done:['klaar','done','fertig'],saved:['Opgeslagen','Saved','Gespeichert'],notSaved:['Niet opgeslagen. Probeer het opnieuw.','Not saved. Please try again.','Nicht gespeichert. Bitte erneut versuchen.'],
+  busy:['Even geduld…','One moment…','Einen Moment…'],save:['Opslaan','Save','Speichern'],cancel:['Annuleren','Cancel','Abbrechen'],close:['Sluiten','Close','Schließen'],
+  kcalOf:['van','of','von'],carbs:['Koolhydraten','Carbs','Kohlenhydrate'],fat:['Vet','Fat','Fett'],
+  searchFood:['Zoek eten of scan een barcode','Search food or scan a barcode','Essen suchen oder Barcode scannen'],
+  eaten:['Gegeten','Eaten','Gegessen'],planned:['Gepland','Planned','Geplant'],markEaten:['Als gegeten opslaan','Save as eaten','Als gegessen speichern'],
+  notEaten:['Niet gegeten','Not eaten','Nicht gegessen'],portion:['Portie (gram)','Portion (grams)','Portion (Gramm)'],
+  scan:['Barcode scannen','Scan barcode','Barcode scannen'],typeCode:['Of typ de barcode','Or type the barcode','Oder Barcode eingeben'],find:['Zoeken','Search','Suchen'],
+  noCamera:['Je camera kan hier geen barcode lezen. Typ de cijfers onder de streepjes.','Your camera cannot read barcodes here. Type the digits under the bars.','Deine Kamera kann hier keine Barcodes lesen. Gib die Ziffern ein.'],
+  pointCamera:['Richt je camera op de barcode','Point your camera at the barcode','Richte deine Kamera auf den Barcode'],
+  noResults:['Niets gevonden. Probeer een ander woord.','Nothing found. Try another word.','Nichts gefunden. Versuche ein anderes Wort.'],
+  barcodeUnknown:['Deze barcode kennen we nog niet.','We do not know this barcode yet.','Diesen Barcode kennen wir noch nicht.'],
+  barcodeBad:['Dit is geen geldige barcode.','This is not a valid barcode.','Das ist kein gültiger Barcode.'],
+  swapInto:['Zet het in je plan bij','Put it in your plan at','In deinen Plan bei'],swapNone:['Dit past nu niet in je voedingsplan.','This does not fit your nutrition plan right now.','Das passt gerade nicht in deinen Ernährungsplan.'],
+  swapDone:['Je voedingsplan is aangepast.','Your nutrition plan was updated.','Dein Ernährungsplan wurde angepasst.'],
+  per100:['per 100 g','per 100 g','pro 100 g'],
+  sleepQ:['Hoe lang heb je geslapen?','How long did you sleep?','Wie lange hast du geschlafen?'],feelQ:['Hoe voel je je?','How do you feel?','Wie fühlst du dich?'],
+  feel:[['Slecht','Oké','Top'],['Bad','Okay','Great'],['Schlecht','Okay','Top']],soreQ:['Spierpijn of klachten?','Muscle soreness or complaints?','Muskelkater oder Beschwerden?'],
+  sore:[['Geen','Beetje spierpijn','Veel spierpijn','Blessure'],['None','A little sore','Very sore','Injury'],['Keine','Etwas Muskelkater','Starker Muskelkater','Verletzung']],
+  injuryNote:['Heb je pijn of een blessure? Train niet door. Laat het Youri weten, of ga bij twijfel naar je huisarts.','In pain or injured? Do not train through it. Tell Youri, or see your doctor when in doubt.','Schmerzen oder verletzt? Trainiere nicht weiter. Sag Youri Bescheid oder geh im Zweifel zum Arzt.'],
+  tapGlass:['Tik op een glas (250 ml)','Tap a glass (250 ml)','Tippe auf ein Glas (250 ml)'],stepsQ:['Hoeveel stappen heb je gezet?','How many steps did you take?','Wie viele Schritte bist du gegangen?'],
+  stepsNote:['Kijk op je telefoon of horloge en typ het getal over.','Check your phone or watch and type the number.','Schau auf Handy oder Uhr und gib die Zahl ein.'],
+  sinceStart:['Je ontwikkeling','Your progress','Deine Entwicklung'],streak:['Streak','Streak','Serie'],weeksInRow:['weken op rij getraind','weeks in a row','Wochen in Folge'],
+  weekInRow:['week getraind','week trained','Woche trainiert'],noStreak:['Train deze week om je streak te starten','Train this week to start your streak','Trainiere diese Woche, um deine Serie zu starten'],
+  weight:['Gewicht','Weight','Gewicht'],measures:['Metingen','Measurements','Maße'],strength:['Kracht','Strength','Kraft'],waist:['Taille','Waist','Taille'],chest:['Borst','Chest','Brust'],hips:['Heup','Hips','Hüfte'],
+  addMeasure:['Meting toevoegen','Add measurement','Messung hinzufügen'],noMeasure:['Nog geen metingen. Voeg je eerste toe.','No measurements yet. Add your first one.','Noch keine Messungen. Füge deine erste hinzu.'],
+  photos:["Voortgangsfoto's","Progress photos",'Fortschrittsfotos'],addPhoto:['Foto toevoegen','Add photo','Foto hinzufügen'],
+  photosPt:["Foto's deel je met Youri als je Personal Coaching hebt.","You share photos with Youri when you have Personal Coaching.",'Fotos teilst du mit Youri, wenn du Personal Coaching hast.'],
+  photoSent:['Foto gedeeld met Youri.','Photo shared with Youri.','Foto mit Youri geteilt.'],
+  achievements:['Prestaties','Achievements','Erfolge'],noAch:['Je eerste prestatie komt eraan.','Your first achievement is coming.','Dein erster Erfolg kommt bald.'],
+  bestSet:['Beste set','Best set','Bester Satz'],noStrength:['Rond je eerste training af om je kracht te zien.','Finish your first workout to see your strength.','Schließe dein erstes Training ab, um deine Kraft zu sehen.'],
+  planChange:['Mijn plan aanpassen','Change my plan','Meinen Plan anpassen'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
+  appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Eerdere schema's en trainingen",'Earlier plans and workouts','Frühere Pläne und Trainings'],
+  notifications:['Meldingen','Notifications','Mitteilungen'],notifSub:['Training, voeding en berichten','Workouts, nutrition and messages','Training, Ernährung und Nachrichten'],
+  dark:['Donker thema','Dark theme','Dunkles Design'],language:['Taal','Language','Sprache'],units:['Eenheden','Units','Einheiten'],
+  metric:['kg en cm','kg and cm','kg und cm'],imperial:['lb en inch','lb and inch','lb und Zoll'],
+  subscription:['Abonnement','Subscription','Abo'],privacy:['Privacy en toestemming','Privacy and consent','Datenschutz und Einwilligung'],
+  privacySub:['Wat Youri van jou mag zien','What Youri may see','Was Youri sehen darf'],logout:['Uitloggen','Log out','Abmelden'],
+  classic:['Uitgebreide weergave','Detailed view','Detailansicht'],classicSub:['Intake, plan-voorstel, historie, export','Intake, plan proposal, history, export','Intake, Planvorschlag, Verlauf, Export'],
+  backToApp:['Terug naar de app','Back to the app','Zurück zur App'],owner:['Eigenaar-menu','Owner menu','Inhabermenü'],
+  tiers:{free:['Gratis','Free','Kostenlos'],basic:['App','App','App'],ai:['Youri AI','Youri AI','Youri AI'],pt:['Personal Coaching','Personal Coaching','Personal Coaching']},
+  active:['actief','active','aktiv'],trialUntil:['proefperiode, nog {n} dagen','trial, {n} days left','Testphase, noch {n} Tage'],
+  shareOn:['Youri mag je gegevens zien','Youri may see your data','Youri darf deine Daten sehen'],shareOff:['Je deelt nu niets met Youri','You share nothing with Youri now','Du teilst gerade nichts mit Youri'],
+  noPt:['Alleen bij Personal Coaching','Only with Personal Coaching','Nur mit Personal Coaching'],
+  chatYouri:['Youri','Youri','Youri'],chatSub:['Je trainer · reageert meestal binnen een paar uur','Your trainer · usually replies within a few hours','Dein Trainer · antwortet meist innerhalb weniger Stunden'],
+  chatPlaceholder:['Bericht aan Youri','Message to Youri','Nachricht an Youri'],send:['Versturen','Send','Senden'],
+  chatEmpty:['Stel Youri hier je vraag. Hij leest mee en antwoordt zo snel als hij kan.','Ask Youri your question here. He reads along and replies as soon as he can.','Stell Youri hier deine Frage. Er antwortet so schnell er kann.'],
+  chatNoPt:['Chatten met Youri hoort bij Personal Coaching. Youri AI helpt je altijd meteen.','Chatting with Youri is part of Personal Coaching. Youri AI always helps you right away.','Chatten mit Youri gehört zu Personal Coaching. Youri AI hilft dir sofort.'],
+  yesterday:['Gisteren','Yesterday','Gestern'],
+  aiSub:['Je coach in de app · antwoordt meteen','Your coach in the app · replies instantly','Dein Coach in der App · antwortet sofort'],aiPlaceholder:['Vraag het Youri AI','Ask Youri AI','Frag Youri AI'],
+  meldEmpty:['Geen nieuwe meldingen.','No new notifications.','Keine neuen Mitteilungen.'],
+  reply:['Beantwoorden','Reply','Antworten'],from:['Bericht van Youri','Message from Youri','Nachricht von Youri'],
+  loading:['Laden…','Loading…','Wird geladen…'],
+  searchSoon:['Eten zoeken en barcodes scannen staan in deze testversie nog uit. Je maaltijden uit je schema kun je wel afvinken.','Searching food and scanning barcodes are still off in this test version. You can still tick off the meals from your plan.','Lebensmittelsuche und Barcode-Scan sind in dieser Testversion noch aus. Die Mahlzeiten aus deinem Plan kannst du trotzdem abhaken.'],failed:['Dit lukt nu niet. Probeer het zo opnieuw.','This does not work right now. Try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
+  weekdays:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
+  weekdaysLong:[['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']],
+  months:[['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'],
+   ['January','February','March','April','May','June','July','August','September','October','November','December'],
+   ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']],
+  languages:[['Nederlands','English','Deutsch'],['Nederlands','English','Deutsch'],['Nederlands','English','Deutsch']]
+ };
+ const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+ const LETTERS='ABCDEFG';
+ const ICONS={
+  huis:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+  appel:'<path d="M12 7c-1.5-1.2-5-1.6-6.5.8C4 10.2 5 15.5 7.5 18.5c1.3 1.6 2.8 2 4.5 1 1.7 1 3.2.6 4.5-1C19 15.5 20 10.2 18.5 7.8 17 5.4 13.5 5.8 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/>',
+  lijn:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',pers:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+  bel:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',maan:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  druppel:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  voet:'<path d="M8 3c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM16 9c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM5.5 16h5M13.5 22h5"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',pijl:'<path d="m9 6 6 6-6 6"/>',terug:'<path d="m15 6-6 6 6 6"/>',
+  play:'<path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none"/>',
+  vink:'<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.6"/>',plus:'<path d="M12 5v14M5 12h14" stroke-width="2.4"/>',min:'<path d="M5 12h14" stroke-width="2.4"/>',
+  zoek:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+  vuur:'<path d="M12 21c-4 0-7-2.7-7-6.5 0-3.5 3-5.5 3.5-9 2 1.5 3 3.5 3 5 1.2-.8 2-2.3 2-3.5 2.5 2 5.5 4.5 5.5 7.5 0 3.8-3 6.5-7 6.5z"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  stuur:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  ster:'<path d="M12 2.5l2.1 5.6 5.6 2.1-5.6 2.1L12 17.9l-2.1-5.6-5.6-2.1 5.6-2.1zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor" stroke="none"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  kruis:'<path d="M6 6l12 12M18 6 6 18"/>',lint:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>',
+  sleutel:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',uit:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
+ };
+
+ // ---- pure helpers ----
+ function route(hash){
+  if(typeof hash!=='string'||!/^#lid(\/|$)/.test(hash))return null;
+  const [,screen,a,b]=hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x||'');}catch{return '';}});
+  return {screen:SCREENS.includes(screen)?screen:'vandaag',a:a||null,b:b||null};
+ }
+ const href=(screen,a,b)=>'#lid/'+screen+(a?'/'+encodeURIComponent(a)+(b!==undefined&&b!==null?'/'+encodeURIComponent(b):''):'');
+ const greetingKey=hour=>hour<12?'morning':hour<18?'afternoon':'evening';
+ const thousands=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ const decimal=(n,digits=1)=>(Math.round(n*10**digits)/10**digits).toFixed(digits).replace('.',',').replace(/,0+$/,'');
+ const litres=ml=>decimal(ml/1000,1);
+ const sleepText=m=>m===null||m===undefined?'—':Math.floor(m/60)+'u '+String(m%60).padStart(2,'0');
+ const kcal=milli=>Math.round((milli||0)/1000);
+ const grams=mg=>Math.round((mg||0)/1000);
+ const pct=(a,b)=>b>0?Math.max(0,Math.min(100,Math.round(a/b*100))):0;
+ const dayIndex=iso=>(new Date(iso+'T12:00:00Z').getUTCDay()+6)%7; // 0 = monday
+ const addDays=(iso,n)=>new Date(Date.parse(iso+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+ function weekOf(iso){const start=addDays(iso,-dayIndex(iso));return Array.from({length:7},(_,i)=>addDays(start,i));}
+ // Training records of the primary workspace grouped per workout, in plan order.
+ function workouts(records,sessions){
+  const map=new Map();
+  for(const r of records||[]){
+   if(r.kind!=='training')continue;
+   if(!map.has(r.workout))map.set(r.workout,{id:r.workout,day:r.day,exercises:[]});
+   const w=map.get(r.workout);
+   let e=w.exercises.find(x=>x.exercise===r.exercise);
+   if(!e){e={exercise:r.exercise,label:r.label,sets:[]};w.exercises.push(e);}
+   e.sets.push(r);
+  }
+  const list=[...map.values()];
+  list.forEach((w,i)=>{
+   for(const e of w.exercises){e.sets.sort((a,b)=>a.index-b.index);
+    const plan=(sessions||[]).find(s=>s.day===w.day)?.exercises?.find(x=>x.exercise===e.exercise);e.rest=plan?.rest??60;}
+   w.letter=LETTERS[i]||String(i+1);
+   w.total=w.exercises.reduce((a,e)=>a+e.sets.length,0);
+   w.recorded=w.exercises.reduce((a,e)=>a+e.sets.filter(isDone).length,0);
+   const session=(sessions||[]).find(s=>s.day===w.day);w.seconds=session?.seconds??null;
+  });
+  return list;
+ }
+ const isDone=r=>r.kind==='training'?r.actual&&(r.actual.reps!==null||r.actual.load!==null):r.actual&&r.actual.state!=='missing';
+ const nextWorkout=list=>list.find(w=>!w.finished&&w.recorded<w.total)||null;
+ // The member's own diary (member_read.log) laid over the plan: training sets from this week
+ // (the latest day wins), meals and the food totals from today only. Pure; the view is copied.
+ // The latest day of this week on which a set was logged (to remove it again), or null.
+ function setDayOf(log,key,today){const from=addDays(today,-dayIndex(today));
+  return Object.keys(log||{}).filter(d=>d>=from&&d<=today&&log[d]?.sets?.[key]).sort().at(-1)||null;}
+ function overlay(view,log,today){
+  if(!view?.state)return view;
+  const from=addDays(today,-dayIndex(today)),days=Object.keys(log||{}).filter(d=>d>=from&&d<=today).sort();
+  const sets={},done=new Set(),meals=(log||{})[today]?.meals||{};
+  for(const d of days){Object.assign(sets,log[d].sets||{});for(const w of log[d].done||[])done.add(w);}
+  const records=(view.state.records||[]).map(r=>{
+   if(r.kind==='training'){const s=sets[r.id];return {...r,actual:s?{load:s.load,reps:s.reps,rir:null,rpe:s.rpe}:{load:null,reps:null,rir:null,rpe:null}};}
+   if(r.kind==='nutrition'){const m=meals[r.id];return {...r,actual:m?{state:m.state,grams:m.grams}:{state:'missing',grams:null}};}
+   return r;});
+  let totals=null;
+  for(const r of records)if(r.kind==='nutrition'&&r.actual.state!=='missing'){
+   totals=totals||{energy:0,protein:0,carb:0,fat:0};
+   for(const k of Object.keys(totals))totals[k]+=Math.round((r.planned?.per100?.[k]||0)*(r.actual.grams||0)/100);}
+  return {...view,state:{...view.state,records,finishedWorkouts:[...done],foodSummary:{...(view.state.foodSummary||{}),totals}}};
+ }
+ const minutes=sec=>Math.max(5,Math.round((sec||0)/60/5)*5);
+ const repsText=p=>p?.reps?(p.reps.min===p.reps.max?String(p.reps.min):p.reps.min+'–'+p.reps.max):'—';
+ // Meals of the primary workspace grouped per meal, in time order.
+ function meals(records){
+  const map=new Map();
+  for(const r of records||[]){
+   if(r.kind!=='nutrition')continue;
+   if(!map.has(r.meal))map.set(r.meal,{id:r.meal,moment:r.moment,items:[]});
+   map.get(r.meal).items.push(r);
+  }
+  return [...map.values()].sort((a,b)=>String(a.moment).localeCompare(String(b.moment)));
+ }
+ function mealEnergy(m){return m.items.reduce((a,r)=>a+(r.actual?.state==='eaten'&&r.actual.grams!==null?(r.planned.per100?.energy||0)*r.actual.grams/100:r.planned.nutrients?.energy||0),0);}
+ const mealState=m=>m.items.every(r=>r.actual?.state==='eaten')?'eaten':m.items.some(r=>r.actual?.state!=='missing')?'partial':'open';
+ // Line chart path for values over days, in a w×h box.
+ function chart(points,w=340,h=120,pad=10){
+  if(!points.length)return {path:'',dots:[]};
+  const xs=points.map(p=>Date.parse(p.day+'T12:00:00Z')),ys=points.map(p=>p.value);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const sx=x=>x1===x0?w/2:pad+(x-x0)/(x1-x0)*(w-2*pad),sy=y=>y1===y0?h/2:pad+(1-(y-y0)/(y1-y0))*(h-2*pad);
+  const dots=points.map((p,i)=>({x:Math.round(sx(xs[i])*10)/10,y:Math.round(sy(ys[i])*10)/10,day:p.day,value:p.value}));
+  return {path:dots.map((d,i)=>(i?'L':'M')+d.x+' '+d.y).join(' '),dots};
+ }
+ function dateText(iso,lang,{weekday=true}={}){
+  const d=new Date(iso+'T12:00:00Z');const wd=W.weekdaysLong[lang][(d.getUTCDay()+6)%7];
+  const txt=d.getUTCDate()+' '+W.months[lang][d.getUTCMonth()];
+  return weekday?wd.charAt(0).toUpperCase()+wd.slice(1)+' '+txt:txt;
+ }
+ const shortDate=(iso,lang)=>new Date(iso+'T12:00:00Z').getUTCDate()+' '+W.months[lang][new Date(iso+'T12:00:00Z').getUTCMonth()].slice(0,3);
+ const isDayLike=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'));
+ const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
+ const amsTime=ms=>new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit'}).format(ms);
+ const amsHour=ms=>Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',hour12:false}).format(ms))%24;
+
+ // ---- DOM ----
+ function dom(doc){
+  const SVG='http://www.w3.org/2000/svg';
+  function h(tag,props,...kids){
+   const n=doc.createElement(tag);
+   if(typeof props==='string')n.className=props;
+   else if(props)for(const [k,v] of Object.entries(props)){
+    if(v===null||v===undefined||v===false)continue;
+    if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k==='on')for(const [e,f] of Object.entries(v))n.addEventListener(e,f);
+    else if(k==='style')n.setAttribute('style',v);else if(k in n&&typeof v!=='string')n[k]=v;else n.setAttribute(k,v===true?'':v);
+   }
+   for(const c of kids.flat()){if(c===null||c===undefined||c===false)continue;n.append(c.nodeType?c:doc.createTextNode(String(c)));}
+   return n;
+  }
+  function icon(name,cls){
+   const s=doc.createElementNS(SVG,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+   s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
+   if(cls)s.setAttribute('class',cls);s.innerHTML=ICONS[name]||'';return s;
+  }
+  function svg(markup,attrs){const s=doc.createElementNS(SVG,'svg');for(const [k,v] of Object.entries(attrs||{}))s.setAttribute(k,v);s.innerHTML=markup;return s;}
+  return {h,icon,svg};
+ }
+ return Object.freeze({SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+  workouts,isDone,nextWorkout,overlay,setDayOf,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+});

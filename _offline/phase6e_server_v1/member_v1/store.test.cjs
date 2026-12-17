@@ -53,3 +53,22 @@ test('remote driver checks revision and maps errors',async()=>{
  assert.equal((await s.list())[0].doc.water['2026-12-18'],250);
  await assert.rejects(S.remote(async()=>({ok:false,code:'boom'})).load(A),/store_unavailable/);
 });
+test('dagboek: sets, training klaar en maaltijden per dag',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'set_put',day:'2026-12-18',key:'workout-1:row:1',load:22.5,reps:10,rpe:7},
+  {op:'meal_put',day:'2026-12-18',key:'meal-1:rice',state:'eaten',grams:150},{op:'workout_done',day:'2026-12-18',workout:'workout-1'},{op:'workout_done',day:'2026-12-18',workout:'workout-1'}]);
+ let d=await s.load(A);
+ assert.deepEqual(d.log['2026-12-18'],{sets:{'workout-1:row:1':{load:22.5,reps:10,rpe:7}},done:['workout-1'],meals:{'meal-1:rice':{state:'eaten',grams:150}}});
+ await s.apply(A,1,[{op:'set_remove',day:'2026-12-18',key:'workout-1:row:1'},{op:'meal_put',day:'2026-12-18',key:'meal-1:rice',state:'missing',grams:null}]);
+ d=await s.load(A);assert.deepEqual(d.log['2026-12-18'].sets,{});assert.deepEqual(d.log['2026-12-18'].meals,{});
+ for(const bad of [{op:'set_put',day:'2026-12-18',key:'x',load:null,reps:null,rpe:null},{op:'set_put',day:'2026-12-18',key:'x',load:-1,reps:5,rpe:null},
+  {op:'set_put',day:'2026-12-18',key:'x',load:10,reps:2.5,rpe:null},{op:'set_put',day:'2026-12-18',key:'x',load:10,reps:5,rpe:7.3},
+  {op:'meal_put',day:'2026-12-18',key:'m',state:'eaten',grams:null},{op:'meal_put',day:'2026-12-18',key:'m',state:'not_eaten',grams:5},
+  {op:'workout_done',day:'18-12-2026',workout:'w'},{op:'set_put',day:'2026-12-18',key:'bad key',load:1,reps:1,rpe:null}])
+  await assert.rejects(s.apply(A,2,[bad]),/mutation_invalid/,JSON.stringify(bad));
+});
+test('dagboek houdt alleen de nieuwste LIMITS.logDays dagen',async()=>{
+ const s=S.memory();let rev=0;const day=i=>new Date(Date.UTC(2025,0,1)+i*86400000).toISOString().slice(0,10);const n=S.LIMITS.logDays+2;
+ for(let i=0;i<n;i+=50){const m=[];for(let j=i;j<Math.min(n,i+50);j++)m.push({op:'workout_done',day:day(j),workout:'w'});rev=await s.apply(A,rev,m);}
+ const d=await s.load(A);assert.equal(Object.keys(d.log).length,S.LIMITS.logDays);assert.equal(d.log[day(0)],undefined);
+});

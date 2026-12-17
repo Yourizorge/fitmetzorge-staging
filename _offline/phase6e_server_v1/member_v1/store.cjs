@@ -6,8 +6,9 @@
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000});
-const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000]});
+const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120});
+const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000]});
+const MEAL_STATES=Object.freeze(['eaten','not_eaten','missing']);
 const SENDERS=Object.freeze(['lid','youri']);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -19,7 +20,9 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const BODY=['day','weight','waist','chest','hips'],MSG=['id','from','text','at','seen'];
 
-function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[]};}
+// log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
+// The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
+function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[],log:{}};}
 
 function check(m){
  const r=m?.record;
@@ -34,13 +37,20 @@ function check(m){
   case 'msg_put':return exact(m,['op','record'])&&exact(r,MSG)&&id(r.id)&&SENDERS.includes(r.from)&&typeof r.text==='string'
    &&r.text.trim().length>0&&r.text.length<=LIMITS.text&&ms(r.at)&&r.seen===false;
   case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
+  case 'set_put':return exact(m,['op','day','key','load','reps','rpe'])&&day(m.day)&&id(m.key)&&opt(m.load,RANGE.load)&&(m.reps===null||int(m.reps,RANGE.reps))
+   &&(m.load!==null||m.reps!==null)&&(m.rpe===null||typeof m.rpe==='number'&&m.rpe>=1&&m.rpe<=10&&Number.isInteger(m.rpe*2));
+  case 'set_remove':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
+  case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
+  case 'meal_put':return exact(m,['op','day','key','state','grams'])&&day(m.day)&&id(m.key)&&MEAL_STATES.includes(m.state)
+   &&(m.state==='eaten'?int(m.grams,RANGE.grams)&&m.grams>0:m.state==='not_eaten'?m.grams===0:m.grams===null);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
 }
 // Keep the newest LIMITS.days days of a {day:value} map.
-function setDay(map,d,v){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-LIMITS.days)))delete map[k];}
+function setDay(map,d,v,keep=LIMITS.days){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-keep)))delete map[k];}
 
+function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
 function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');
  if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
@@ -58,6 +68,10 @@ function apply(doc,key,mutations){
    case 'msg_put':if(s.messages.some(x=>x.id===m.record.id))fail('store_conflict');
     if(s.messages.length>=LIMITS.messages)s.messages.shift();s.messages.push({...m.record});break;
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
+   case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe};break;}
+   case 'set_remove':delete entry(s,m.day).sets[m.key];break;
+   case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
+   case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
   }
  }
  s.revision=doc.revision+1;
@@ -84,4 +98,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({KEY,LIMITS,RANGE,SENDERS,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({KEY,LIMITS,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
