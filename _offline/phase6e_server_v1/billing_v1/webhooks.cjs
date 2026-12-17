@@ -1,0 +1,52 @@
+'use strict';
+// Stripe event handling for billing_v1. Rules (spec + payments engineer):
+// - Idempotent: every event id is stored once (event_seen); a repeat is a no-op.
+// - Never trust event order or the event payload's state: always re-fetch the
+//   subscription from Stripe and store THAT as the truth.
+// - Access follows the subscription status only (incomplete/unpaid => nothing),
+//   so a checkout with payment_status 'unpaid' (iDEAL -> SEPA pending) gives nothing.
+const C=require('./copy.cjs');
+const {PRICES}=require('./rules.cjs');
+const DAY=86400000,WITHDRAW_MS=14*DAY;
+const GRANTING=new Set(['active','trialing','past_due']);
+
+function subscriptionId(event){
+ const o=event?.data?.object||{};
+ if(event.type.startsWith('customer.subscription.'))return o.id;
+ return o.subscription||null;
+}
+function record(sub){
+ const price=sub.items.data[0].price,first=Number(sub.metadata?.first_paid_at);
+ return {stripe_id:sub.id,customer:sub.customer,plan:price.metadata.plan,interval:price.recurring.interval,status:sub.status,
+  period_start:sub.current_period_start,period_end:sub.current_period_end,cancel_at_period_end:sub.cancel_at_period_end===true,
+  cancel_at:sub.cancel_at??null,first_paid_at:Number.isSafeInteger(first)&&first>0?first:null};
+}
+
+async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()},event){
+ const customer=event?.data?.object?.customer;
+ const actor=typeof customer==='string'?await store.actorForCustomer(customer):null;
+ if(!actor)return {applied:false,actor:null};
+ const subId=subscriptionId(event);
+ const sub=subId?await stripe.getSubscription(subId):null;
+ for(let attempt=0;attempt<3;attempt++){
+  const state=await store.load(actor);
+  const muts=[{op:'event_seen',event_id:event.id}];
+  if(sub)muts.push({op:'subscription_put',record:record(sub)});
+  const o=event.data.object;
+  if(event.type.startsWith('checkout.session.')&&state.sessions.some(x=>x.id===o.id&&x.status==='open'))muts.push({op:'session_status',id:o.id,status:'complete'});
+  const rec=sub?record(sub):null,mailed=new Set(state.mails.map(m=>m.id)),at=now();
+  if(event.type==='invoice.paid'&&rec&&rec.first_paid_at&&GRANTING.has(rec.status)&&!mailed.has('m-start-'+rec.stripe_id)){
+   const consent=[...state.consents].sort((a,b)=>b.at-a.at)[0];
+   const m=C.mail('subscription_started',{plan:rec.plan,interval:rec.interval,amount:PRICES[rec.plan][rec.interval],consentVersion:consent?.text_version,withdrawUntil:rec.first_paid_at+WITHDRAW_MS});
+   muts.push({op:'mail_put',record:{id:'m-start-'+rec.stripe_id,kind:'subscription_started',to:'member',subject:m.subject,body:m.body,at}});
+  }
+  if(event.type==='invoice.payment_failed'&&o.id&&!mailed.has('m-fail-'+o.id)){
+   const m=C.mail('payment_failed',{});
+   muts.push({op:'mail_put',record:{id:'m-fail-'+o.id,kind:'payment_failed',to:'member',subject:m.subject,body:m.body,at}});
+  }
+  try{await store.apply(actor,state.revision,muts);return {applied:true,actor};}
+  catch(error){if(error.message!=='store_conflict')throw error;}
+ }
+ return {applied:false,actor};
+}
+module.exports=Object.freeze({handleEvent,record,WITHDRAW_MS});
