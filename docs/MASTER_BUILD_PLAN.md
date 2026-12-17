@@ -1610,6 +1610,8 @@ Scope: achievements, streaks, milestones, goal reward triggers, notification pre
 
 Gate: gamification is meaningful, streaks respect rest/vacation logic, no spam behavior, notification rollback/safety notes exist, tests/review complete.
 
+> **Owner decision 17-12-2026:** Youri chose a **week streak** (at least one training per Monday–Sunday week) with up to 4 pause weeks a year; a health/injury report pauses the week automatically. Lasting achievements, one notification inbox with a shared cap of 3 a day (together with Youri AI), quiet 22:00–07:00. Goal milestones are deferred to Progressie (Phase 5). Real push delivery stays Phase 12. See `docs/superpowers/specs/2026-12-17-prestaties-streak-meldingen-design.md` and `docs/PRESTATIES_LOCAL_20261217.md` (built locally in `achieve_v1`).
+
 ### Phase 9 - Traineromgeving 3.0
 
 Scope: migrate/preserve trainer dashboard, clients, dossier tabs, training, nutrition, progress, recovery, agenda, notes, admin, invoices, finance, settings.
