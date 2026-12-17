@@ -150,3 +150,58 @@ test('review M3: no attention texts for a client without consent',async()=>{
  const t=setup();await pt(t);await t.growth.record(P,{sets:4});await t.days(10);
  const c=(await t.call(OWNER,'coach_pt_list')).clients[0];assert.equal(c.status,'wait');assert.deepEqual(c.attention,[]);
 });
+const PLAN9=()=>({training:{days:[{name:'Dag A',exercises:[{name:'Squat',sets:3,reps:'8-10',rest:90,load:'',note:''}]}]},
+ nutrition:{kcal:2200,protein:150,meals:[]},note:''});
+const PNG9=Buffer.from('89504e470d0a1a0a00000000','hex').toString('base64');
+test('9B plan: draft stays private until published, member sees only the published plan',async()=>{
+ const t=setup();await pt(t);await t.call(OWNER,'coach_pt_list');
+ assert.equal((await t.call(OWNER,'coach_plan_save',{member:P,plan:{...PLAN9(),x:1}})).code,'plan_invalid');
+ assert.equal((await t.call(OWNER,'coach_plan_save',{member:P,plan:PLAN9()})).ok,true);
+ let mine=await t.call(P,'coach_plan_mine');assert.deepEqual(mine,{ok:true,active:true,plan:null});
+ const pub=await t.call(OWNER,'coach_plan_publish',{member:P});assert.equal(pub.published.version,1);
+ const p2=PLAN9();p2.note='geheim concept';await t.call(OWNER,'coach_plan_save',{member:P,plan:p2});
+ mine=await t.call(P,'coach_plan_mine');assert.equal(mine.plan.version,1);assert.equal(mine.plan.plan.note,'');
+ assert.ok(!JSON.stringify(mine).includes('geheim'));
+ const read=await t.call(OWNER,'coach_plan_read',{member:P});assert.equal(read.draft.plan.note,'geheim concept');assert.equal(read.published.version,1);
+ assert.equal((await t.call(P,'coach_plan_read',{member:P})).code,'owner_only');
+ assert.equal((await t.call(A,'coach_plan_mine')).plan,null);
+});
+test('9B spar: private, answers from the dossier, can attach a draft',async()=>{
+ const t=setup();await pt(t);await t.call(OWNER,'coach_pt_list');t.views[P]={...VIEW,sleep:[{day:1,minutes:330},{day:2,minutes:350}],scores:[],nutrition:null};
+ await t.call(P,'coach_consent_set',{on:true});
+ let r=await t.call(OWNER,'coach_spar_send',{member:P,text:'Hoe slaapt hij?'});
+ assert.equal(r.ok,true);const last=r.messages.at(-1);assert.equal(last.role,'youri');assert.match(last.text,/5,7 uur/);
+ r=await t.call(OWNER,'coach_spar_send',{member:P,text:'Maak een schema van 3 dagen'});
+ const d=r.messages.at(-1).draft;assert.equal(d.training.days.length,3);
+ assert.equal((await t.call(OWNER,'coach_spar_send',{member:P,text:''})).code,'request_invalid');
+ r=await t.call(OWNER,'coach_spar_send',{member:P,text:'Hij heeft pijn in zijn knie'});assert.match(r.messages.at(-1).text,/fysio|huisarts/);
+ assert.equal((await t.call(P,'coach_spar_read',{member:P})).code,'owner_only');
+ for(const op of ['coach_plan_mine','coach_consent_read','coach_photo_mine'])assert.ok(!JSON.stringify(await t.call(P,op)).includes('slaap'),op);
+});
+test('9B spar without consent uses no member data',async()=>{
+ const t=setup();await pt(t);await t.call(OWNER,'coach_pt_list');t.views[P]={...VIEW,sleep:[{day:1,minutes:300}]};
+ const r=await t.call(OWNER,'coach_spar_send',{member:P,text:'Hoe slaapt hij?'});
+ assert.match(r.messages.at(-1).text,/geen toestemming/);assert.equal(t.asked.length,0);
+});
+test('9B photos: member sends, owner reviews, dashboard task, consent gate',async()=>{
+ const t=setup();await pt(t);await t.call(OWNER,'coach_pt_list');
+ assert.equal((await t.call(P,'coach_photo_put',{mime:'image/png',data:PNG9,note:''})).code,'no_consent');
+ await t.call(P,'coach_consent_set',{on:true});t.views[P]=VIEW;
+ assert.equal((await t.call(P,'coach_photo_put',{mime:'image/png',data:'xx',note:''})).code,'photo_invalid');
+ const put=await t.call(P,'coach_photo_put',{mime:'image/png',data:PNG9,note:'week 4'});assert.equal(put.ok,true);
+ const dash=await t.call(OWNER,'coach_dashboard');assert.ok(dash.tasks.some(x=>x.kind==='photo'&&x.target.member===P&&x.target.tab==='fotos'));
+ const list=await t.call(OWNER,'coach_photo_list',{member:P});assert.equal(list.photos[0].note,'week 4');
+ assert.equal((await t.call(OWNER,'coach_photo_get',{member:P,id:list.photos[0].id})).data,PNG9);
+ assert.equal((await t.call(OWNER,'coach_photo_review',{member:P,id:list.photos[0].id,comment:'Top, rug recht.'})).ok,true);
+ const mine=await t.call(P,'coach_photo_mine');assert.equal(mine.photos[0].comment,'Top, rug recht.');
+ assert.equal((await t.call(P,'coach_photo_mine_get',{id:list.photos[0].id})).data,PNG9);
+ assert.ok(!(await t.call(OWNER,'coach_dashboard')).tasks.some(x=>x.kind==='photo'));
+ await t.call(P,'coach_consent_set',{on:false});
+ assert.equal((await t.call(OWNER,'coach_photo_get',{member:P,id:list.photos[0].id})).code,'no_consent');
+ assert.equal((await t.call(A,'coach_photo_put',{mime:'image/png',data:PNG9,note:''})).code,'no_relation');
+});
+test('9B every Youri AI draft is a valid plan',()=>{
+ const Sp=require('./spar.cjs'),R9=require('./rules.cjs'),base={training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''};
+ for(const n of [2,3,4])assert.equal(R9.planOk(Sp.trainingDraft(n,base)),true);
+ for(const tg of [null,{kcal:2400,protein:160}])assert.equal(R9.planOk(Sp.nutritionDraft(tg,base)),true);
+});

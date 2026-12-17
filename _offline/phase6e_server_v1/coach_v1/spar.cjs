@@ -1,0 +1,75 @@
+'use strict';
+// coach_v1 "Youri AI" sparring for the trainer (LOCAL test version): fixed rules over the
+// consent-checked dossier. No language model, no network. The trainer is the only reader:
+// nothing here is ever returned by a member operation.
+const R=require('./rules.cjs');
+
+const has=(t,words)=>words.some(w=>t.includes(w));
+const hours=m=>String(Math.round(m/6)/10).replace('.',',')+' uur';
+const avg=(list,key)=>list.length?list.reduce((a,x)=>a+x[key],0)/list.length:null;
+const ex=(name,sets,reps,rest,note='')=>({name,sets,reps,rest,load:'',note});
+
+// Simple, safe full-body templates (Youri adjusts them in the builder before publishing).
+const DAYS={
+ A:{name:'Dag A – onderlichaam + duw',exercises:[ex('Goblet squat',3,'8-10',90),ex('Roemeense deadlift',3,'8-10',90),ex('Push-up (of op knieën)',3,'8-12',75),ex('Plank',3,'30-45 s',45)]},
+ B:{name:'Dag B – trek + core',exercises:[ex('Lat pulldown of band row',3,'10-12',75),ex('Split squat',3,'8-10 per been',75),ex('Dumbbell schouderpers',3,'8-10',75),ex('Dead bug',3,'8 per kant',45)]},
+ C:{name:'Dag C – conditie + kracht',exercises:[ex('Leg press of step-up',3,'10-12',75),ex('Dumbbell row',3,'10-12',75),ex('Hip thrust',3,'10-12',75),ex('Farmer walk',3,'30 m',60)]},
+ D:{name:'Dag D – herhaling A licht',exercises:[ex('Goblet squat',2,'10-12',75,'licht, techniek'),ex('Push-up',2,'10-12',60),ex('Wandelen of fietsen',1,'20-30 min',0)]}
+};
+function trainingDraft(n,base){
+ const days=['A','B','C','D'].slice(0,Math.min(4,Math.max(2,n))).map(k=>structuredClone(DAYS[k]));
+ return {...base,training:{days}};
+}
+function nutritionDraft(target,base){
+ const kcal=target?.kcal||null,protein=target?.protein||null;
+ const share=f=>kcal?Math.round(kcal*f):null,pro=f=>protein?Math.round(protein*f):null;
+ const meal=(name,time,f,items)=>({name,time,items:items.map(([food,amount,k,p])=>({food,amount,kcal:k===null?share(f*k):k,protein:p===null?pro(f*p):p}))});
+ return {...base,nutrition:{kcal,protein,meals:[
+  meal('Ontbijt','08:00',.25,[['Kwark of skyr met havermout','250 g + 50 g',1,1]]),
+  meal('Lunch','12:30',.3,[['Volkoren brood met kip of ei','3 sneetjes',.8,.8],['Groente of fruit','1 portie',.2,.2]]),
+  meal('Avondeten','18:30',.35,[['Rijst of aardappel','1 portie',.4,.1],['Vis, vlees of tofu','150 g',.35,.8],['Groente','250 g',.25,.1]]),
+  meal('Tussendoor','15:30',.1,[['Fruit en een handje noten','1 stuk + 25 g',1,1]])]}};
+}
+const empty=()=>({training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''});
+
+// ctx: {name, consent, dossier (or null without consent), plan: current draft/published plan or null}
+function reply(text,ctx){
+ const t=text.toLowerCase(),d=ctx.dossier,first=ctx.name;
+ const base=structuredClone(ctx.plan||empty());
+ const out=(lines,draft=null)=>{const r={text:lines.filter(Boolean).join('\n'),draft};if(draft&&!R.planOk(draft))r.draft=null;return r;};
+ if(has(t,['pijn','blessure','klacht','geblesseerd','knie','rug ']))
+  return out(['Bij pijn geef ik geen trainingsadvies over de klacht zelf.','Laat het eerst checken door de huisarts of een fysio, en vraag wat wel mag.',
+   'Tot die tijd: pijnvrij bewegen, belasting omlaag, en noteer het in de notities.']);
+ const noData=!ctx.consent||!d||d.unavailable?`Ik heb geen toestemming om de gegevens van ${first} te gebruiken, dus dit zijn algemene tips.`:null;
+ if(has(t,['schema','training','programma','oefening','trainingsplan'])){
+  const n=Number((t.match(/(\d)\s*(dag|keer|x)/)||[])[1])||3;
+  const weeks=d?.overview?.weeks||[],avgWeek=weeks.length?weeks.slice(-4).reduce((a,w)=>a+w.trainings,0)/Math.min(4,weeks.length):null;
+  return out([noData,`Voorstel: ${Math.min(4,Math.max(2,n))} dagen full-body, 3 sets per oefening, techniek eerst.`,
+   avgWeek!==null?`${first} trainde de laatste weken gemiddeld ${String(Math.round(avgWeek*10)/10).replace('.',',')} keer per week.${avgWeek<n-0.5?' Begin liever met één dag minder en bouw op.':''}`:null,
+   'Ik zet het als concept in de schema-bouwer. Pas aan wat jij anders wilt; de klant ziet niets tot jij publiceert.'],trainingDraft(n,base));
+ }
+ if(has(t,['voeding','eten','kcal','calorie','eiwit','dieet','maaltijd'])){
+  const target=d?.nutrition?.target||(ctx.plan?.nutrition?.kcal?{kcal:ctx.plan.nutrition.kcal,protein:ctx.plan.nutrition.protein}:null);
+  const today=d?.nutrition?.today;
+  return out([noData,target?`Doel nu: ${target.kcal} kcal en ${target.protein} g eiwit per dag.`:'Er staat nog geen dagdoel. Vul kcal en eiwit in de bouwer in, dan rekent het voorstel mee.',
+   today?.total?`Vandaag ${today.eaten} van ${today.total} onderdelen afgevinkt.`:null,
+   'Tip: eiwit verdelen over 3–4 momenten, en elke maaltijd een portie groente.','Ik zet een voedingsvoorstel als concept in de bouwer.'],nutritionDraft(target,base));
+ }
+ if(has(t,['slaap','slaapt','herstel','moe','vermoeid'])){
+  if(noData)return out([noData,'Vraag hoeveel uur iemand slaapt en hoe fit die zich voelt. Onder 7 uur: zwaarte iets omlaag en een vaste bedtijd afspreken.']);
+  const s=avg(d.progress?.sleep||[],'minutes'),sc=avg(d.progress?.scores||[],'score');
+  return out([s!==null?`${first} slaapt gemiddeld ${hours(s)} per nacht (laatste ${d.progress.sleep.length} metingen).`:`${first} heeft nog geen slaap ingevuld.`,
+   sc!==null?`Herstelgevoel gemiddeld ${String(Math.round(sc*10)/10).replace('.',',')} van 10.`:null,
+   s!==null&&s<420?'Dat is weinig. Houd de zware dagen even lichter en spreek een vaste bedtijd af.':s!==null?'Dat is prima. Je kunt de belasting rustig opbouwen.':'Vraag of die de slaap elke ochtend wil invullen.']);
+ }
+ if(has(t,['motivatie','gemotiveerd','streak','afhaken','niet getraind','volhouden'])){
+  const att=d?.overview?.attention||[];
+  return out([noData,att.length?`Let op: ${att.join(', ')}.`:d?`${first} is op koers: streak ${d.overview.streak.current} weken.`:null,
+   'Tip: maak de volgende afspraak klein en concreet (bijvoorbeeld 2 korte trainingen deze week) en stuur na de eerste een berichtje.']);
+ }
+ if(noData)return out([noData,'Vraag me naar het schema, voeding, slaap of motivatie.']);
+ const att=d.overview?.attention||[];
+ return out([`Kort over ${first}: ${att.length?att.join(', '):'op koers'}; streak ${d.overview?.streak?.current??0} weken.`,
+  'Ik kan een trainingsschema of voedingsvoorstel als concept maken, of iets zeggen over slaap en motivatie.']);
+}
+module.exports=Object.freeze({reply,trainingDraft,nutritionDraft});

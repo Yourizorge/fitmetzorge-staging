@@ -5,11 +5,13 @@
 // Isolation: a trainer only loads its own document; member data comes through
 // memberView, which the Python store checks again (relation + consent).
 const crypto=require('node:crypto');
-const R=require('./rules.cjs'),S=require('./store.cjs'),A=require('../achieve_v1/rules.cjs');
-const OWNER_OPS=['coach_dashboard','coach_pt_list','coach_dossier','coach_note_add','coach_note_edit','coach_note_delete','coach_snooze','coach_members'];
-const MEMBER_OPS=['coach_consent_read','coach_consent_set'];
+const R=require('./rules.cjs'),Spar=require('./spar.cjs'),S=require('./store.cjs'),A=require('../achieve_v1/rules.cjs');
+const OWNER_OPS=['coach_dashboard','coach_pt_list','coach_dossier','coach_note_add','coach_note_edit','coach_note_delete','coach_snooze','coach_members',
+ 'coach_plan_read','coach_plan_save','coach_plan_publish','coach_spar_read','coach_spar_send','coach_photo_list','coach_photo_get','coach_photo_review'];
+// Member operations never return drafts, sparring or private notes (tested).
+const MEMBER_OPS=['coach_consent_read','coach_consent_set','coach_plan_mine','coach_photo_put','coach_photo_mine','coach_photo_mine_get'];
 const OPS=Object.freeze([...OWNER_OPS,...MEMBER_OPS]);
-const KNOWN=new Set(['not_found','request_invalid','no_relation','store_capacity']);
+const KNOWN=new Set(['not_found','request_invalid','no_relation','no_consent','store_capacity','plan_invalid','photo_invalid']);
 const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(8).toString('hex');
@@ -84,6 +86,11 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   for(const [member,r] of Object.entries(doc.relations)){if(!r.active)continue;
    const last=Math.max(r.since||0,...r.notes.map(n=>n.edited_at||n.at),...r.events.filter(e=>e.kind==='note').map(e=>e.at));
    if(R.daysBetween(day(last),day(t))>=R.CHECKIN_DAYS)tasks.push({key:'checkin-'+member,kind:'checkin',text:'Check-in met '+name(member),target:{page:'pt',member}});}
+  // New progress photos waiting for Youri's review (consented clients only).
+  const photoTasks=await Promise.all(Object.entries(doc.relations).filter(([,r])=>consented(r)).map(async ([member])=>{
+   const l=await store.photoList({trainer:ownerActor,member,who:'trainer'}).catch(()=>null),n=l?.ok?l.photos.filter(p=>p.status==='nieuw').length:0;
+   return n?[{key:'photo-'+member+'-'+l.photos[0].id,kind:'photo',text:(n===1?'Nieuwe foto van ':`${n} nieuwe foto's van `)+name(member),target:{page:'pt',member,tab:'fotos'}}]:[];}));
+  tasks.push(...photoTasks.flat());
   for(const [member,r] of Object.entries(doc.relations))if(r.active&&!r.consent)
    tasks.push({key:'consent_wait-'+member,kind:'consent_wait',text:'Wacht op toestemming: '+name(member),target:{page:'pt',member}});
   // Per-member reads run side by side (each is a store round trip).
@@ -158,6 +165,49 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   await change(()=>[{op:'consent',member,on,at:now()}]);return consentRead(member);
  }
 
+ // ---- 9B: coach plan (draft private until published) ----
+ const planOf=r=>r.plan||{draft:null,published:null,history:[]};
+ async function relOf(member,{active=true}={}){
+  if(!S.KEY.test(member||''))fail('request_invalid');
+  const {doc}=await load(),r=doc.relations[member];if(!r||(active&&!r.active))fail('no_relation');return r;
+ }
+ async function planRead(member){const p=planOf(await relOf(member,{active:false}));
+  return {ok:true,draft:p.draft,published:p.published,history:p.history.map(h=>({version:h.version,at:h.at}))};}
+ async function planSave(member,plan){if(!R.planOk(plan))fail('plan_invalid');await relOf(member);
+  await change(()=>[{op:'plan_draft',member,plan,at:now()}]);return planRead(member);}
+ async function planPublish(member){const r=await relOf(member);if(!planOf(r).draft)fail('not_found');
+  const doc=await change(()=>[{op:'plan_publish',member,at:now()}]),v=doc.relations[member].plan.published.version;
+  try{await achieve.notice(member,{key:'coach-plan-'+v,title:'Nieuw schema van Youri',body:'Je vindt het bij Van je coach.'});}catch{}
+  return planRead(member);}
+ async function planMine(member){const {doc}=await load(),r=doc.relations[member];
+  return {ok:true,active:!!r?.active,plan:r?.active&&r.plan?.published?r.plan.published:null};}
+ // ---- 9B: private sparring with Youri AI (fixed rules; trainer-only) ----
+ async function sparRead(member){const r=await relOf(member,{active:false});return {ok:true,consent:!!(r.active&&r.consent),messages:r.spar||[]};}
+ async function sparSend(member,text){
+  if(typeof text!=='string'||!text.trim()||text.length>2000)fail('request_invalid');
+  const r=await relOf(member),d=await dossier(member),p=planOf(r);
+  const ans=Spar.reply(text,{name:name(member).split('@')[0],consent:consented(r),dossier:consented(r)?d:null,plan:p.draft?.plan||p.published?.plan||null});
+  const t=now();
+  await change(()=>[{op:'spar_add',member,msg:{id:rid('s'),at:t,role:'trainer',text,draft:null}},{op:'spar_add',member,msg:{id:rid('s'),at:t+1,role:'youri',text:ans.text,draft:ans.draft}}]);
+  return sparRead(member);
+ }
+ // ---- 9B: progress photos ----
+ const store9=x=>{if(!x||x.ok!==true)fail(x?.code||'store_unavailable');return x;};
+ async function photoPut(member,b){
+  const r=(await load()).doc.relations[member];if(!r||!r.active)fail('no_relation');if(!r.consent)fail('no_consent');
+  const note=typeof b.note==='string'?b.note.slice(0,200):'';
+  store9(await store.photoPut({trainer:ownerActor,member,id:rid('ph'),at:now(),mime:b.mime,data:b.data,note}));return {ok:true};
+ }
+ const photoList=async(member,who)=>{if(!S.KEY.test(member||''))fail('request_invalid');return {ok:true,photos:store9(await store.photoList({trainer:ownerActor,member,who})).photos};};
+ const photoGet=async(member,id,who)=>{if(!S.KEY.test(member||'')||typeof id!=='string')fail('request_invalid');
+  const g=store9(await store.photoGet({trainer:ownerActor,member,id,who}));return {ok:true,mime:g.mime,data:g.data};};
+ async function photoReview(member,id,comment){
+  if(!S.KEY.test(member||'')||typeof id!=='string'||typeof comment!=='string'||comment.length>1000)fail('request_invalid');
+  store9(await store.photoReview({trainer:ownerActor,member,id,comment,at:now()}));
+  if(comment.trim())try{await achieve.notice(member,{key:'coach-photo-'+id,title:'Youri heeft je foto bekeken',body:'Lees zijn reactie bij Van je coach.'});}catch{}
+  return {ok:true};
+ }
+
  async function tick(){if(ownerActor===billing.OWNER_ACTOR)await sync({notify:true});}
  async function simShift(ms){
   for(const {key} of await store.list())for(let i=0;;i++){ // retry like change(): a tick may write meanwhile
@@ -177,10 +227,22 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
     if(op==='coach_note_edit')return await note('edit',body);
     if(op==='coach_note_delete')return await note('delete',body);
     if(op==='coach_snooze')return await snooze(body.key);
+    if(op==='coach_plan_read')return await planRead(body.member);
+    if(op==='coach_plan_save')return await planSave(body.member,body.plan);
+    if(op==='coach_plan_publish')return await planPublish(body.member);
+    if(op==='coach_spar_read')return await sparRead(body.member);
+    if(op==='coach_spar_send')return await sparSend(body.member,body.text);
+    if(op==='coach_photo_list')return await photoList(body.member,'trainer');
+    if(op==='coach_photo_get')return await photoGet(body.member,body.id,'trainer');
+    if(op==='coach_photo_review')return await photoReview(body.member,body.id,body.comment);
     return await members();
    }
    if(actor===ownerActor||actor===billing.OWNER_ACTOR||!S.KEY.test(actor||''))return {ok:false,code:'members_only'};
    if(op==='coach_consent_read')return await consentRead(actor);
+   if(op==='coach_plan_mine')return await planMine(actor);
+   if(op==='coach_photo_put')return await photoPut(actor,body);
+   if(op==='coach_photo_mine')return await photoList(actor,'member');
+   if(op==='coach_photo_mine_get')return await photoGet(actor,body.id,'member');
    return await consentSet(actor,body.on);
   }catch(e){if(!KNOWN.has(e.message)&&e.message!=='store_unavailable'&&typeof process==='object'&&process.env.FMZ_QUIET!=='1')console.error('coach_v1',op,e.message); // local diagnostics: never member data
    return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}

@@ -7,7 +7,7 @@
 const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=86400000;
-const LIMITS=Object.freeze({relations:200,notes:200,events:500,snoozes:200});
+const LIMITS=Object.freeze({relations:200,notes:200,events:500,snoozes:200,spar:100,history:10});
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
@@ -15,7 +15,10 @@ const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const EVENTS=['pt_start','pt_end','consent_on','consent_off','note','payment','achievement'];
 
 function empty(){return {revision:0,relations:{},snoozed:{}};}
-const relation=()=>({active:false,since:null,consent:false,consent_at:null,notes:[],events:[]});
+const relation=()=>({active:false,since:null,consent:false,consent_at:null,notes:[],events:[],plan:noPlan(),spar:[]});
+const noPlan=()=>({draft:null,published:null,history:[]});
+// Documents from 9A have no plan/spar yet.
+const upgrade=r=>{if(!r.plan)r.plan=noPlan();if(!r.spar)r.spar=[];return r;};
 
 function check(m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
@@ -26,6 +29,10 @@ function check(m){
   case 'note_edit':return exact(m,['op','member','id','text','at'])&&KEY.test(m.member)&&id(m.id)&&R.noteOk(m.text)&&ms(m.at);
   case 'note_delete':return exact(m,['op','member','id'])&&KEY.test(m.member)&&id(m.id);
   case 'event_add':return exact(m,['op','member','event'])&&KEY.test(m.member)&&exact(m.event,['at','kind','text'])&&ms(m.event.at)&&EVENTS.includes(m.event.kind)&&typeof m.event.text==='string'&&m.event.text.length<=200;
+  case 'plan_draft':return exact(m,['op','member','plan','at'])&&KEY.test(m.member)&&R.planOk(m.plan)&&ms(m.at);
+  case 'plan_publish':return exact(m,['op','member','at'])&&KEY.test(m.member)&&ms(m.at);
+  case 'spar_add':return exact(m,['op','member','msg'])&&KEY.test(m.member)&&exact(m.msg,['id','at','role','text','draft'])&&id(m.msg.id)&&ms(m.msg.at)
+   &&['trainer','youri'].includes(m.msg.role)&&typeof m.msg.text==='string'&&m.msg.text.trim().length>0&&m.msg.text.length<=2000&&(m.msg.draft===null||R.planOk(m.msg.draft));
   case 'snooze':return exact(m,['op','key','until'])&&id(m.key)&&ms(m.until);
   case 'unsnooze':return exact(m,['op','key'])&&id(m.key);
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
@@ -41,7 +48,7 @@ function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');
  if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
  const s=structuredClone(doc);
- const rel=member=>s.relations[member]||fail('not_found');
+ const rel=member=>upgrade(s.relations[member]||fail('not_found'));
  for(const m of mutations){
   check(m);
   switch(m.op){
@@ -57,6 +64,11 @@ function apply(doc,key,mutations){
    case 'note_edit':{const n=rel(m.member).notes.find(x=>x.id===m.id)||fail('not_found');n.text=m.text;n.edited_at=m.at;break;}
    case 'note_delete':{const r=rel(m.member);if(!r.notes.some(n=>n.id===m.id))fail('not_found');r.notes=r.notes.filter(n=>n.id!==m.id);break;}
    case 'event_add':event(rel(m.member),m.event.at,m.event.kind,m.event.text);break;
+   case 'plan_draft':rel(m.member).plan.draft={plan:structuredClone(m.plan),at:m.at};break;
+   case 'plan_publish':{const p=rel(m.member).plan;if(!p.draft)fail('not_found');
+    if(p.published)push(p.history,p.published,LIMITS.history);
+    p.published={version:(p.published?.version||0)+1,at:m.at,plan:p.draft.plan};p.draft=null;break;}
+   case 'spar_add':push(rel(m.member).spar,structuredClone(m.msg),LIMITS.spar);break;
    case 'snooze':{const now=m.until-R.SNOOZE_MS; // expired snoozes are dropped first
     for(const [k,u] of Object.entries(s.snoozed))if(u<=now)delete s.snoozed[k];
     if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;}
@@ -67,6 +79,8 @@ function apply(doc,key,mutations){
      if(r.since!==null)r.since-=m.ms;if(r.consent_at!==null)r.consent_at-=m.ms;
      for(const e of r.events)e.at-=m.ms;
      for(const n of r.notes){n.at-=m.ms;if(n.edited_at!==null)n.edited_at-=m.ms;}
+     upgrade(r);for(const x of r.spar)x.at-=m.ms;
+     for(const x of [r.plan.draft,r.plan.published,...r.plan.history])if(x)x.at-=m.ms;
     }
     break;
   }
@@ -75,19 +89,46 @@ function apply(doc,key,mutations){
  return s;
 }
 
+// 9B progress photos: small images (shrunk in the browser), checked again in Python.
+const PHOTO_MAX=90*1024,PHOTOS_PER_MEMBER=60;
+const MAGIC={'image/jpeg':b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff,'image/png':b=>b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')),
+ 'image/webp':b=>b.subarray(0,4).toString('latin1')==='RIFF'&&b.subarray(8,12).toString('latin1')==='WEBP'};
+function photoCheck(x){
+ if(!x||!KEY.test(x.trainer||'')||!KEY.test(x.member||'')||!id(x.id)||!ms(x.at)||typeof x.note!=='string'||x.note.length>200)return false;
+ if(!MAGIC[x.mime]||typeof x.data!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(x.data)||x.data.length%4)return false;
+ const b=Buffer.from(x.data,'base64');return b.length>0&&b.length<=PHOTO_MAX&&MAGIC[x.mime](b);
+}
+// Trainer access needs an active relation with consent; a member may always see their own photos.
+function photoGate(doc,member,who){
+ if(who==='member')return null;
+ const r=doc?.relations?.[member];
+ if(!r||r.active!==true)return 'no_relation';if(r.consent!==true)return 'no_consent';return null;
+}
+const photoMeta=p=>({id:p.id,at:p.at,mime:p.mime,note:p.note,status:p.status,comment:p.comment,reviewed_at:p.reviewed_at});
+
 function memory(){
- const docs=new Map();
+ const docs=new Map(),photos=[];
+ const gate=(x,who)=>photoGate(docs.get(x.trainer)||empty(),x.member,who);
+ const mine=x=>photos.filter(p=>p.trainer===x.trainer&&p.member===x.member);
  return Object.freeze({kind:'process_memory',
   async load(key){if(!KEY.test(key))fail('request_invalid');return structuredClone(docs.get(key)||empty());},
   async apply(key,revision,mutations){
    const current=docs.get(key)||empty();if(current.revision!==revision)fail('store_conflict');
    const next=apply(current,key,mutations);docs.set(key,next);return next.revision;},
-  async list(){return [...docs.entries()].map(([key,doc])=>({key,doc:structuredClone(doc)}));}
+  async list(){return [...docs.entries()].map(([key,doc])=>({key,doc:structuredClone(doc)}));},
+  async photoPut(x){if(!photoCheck(x))return {ok:false,code:'photo_invalid'};const g=gate(x,'trainer');if(g)return {ok:false,code:g};
+   if(mine(x).length>=PHOTOS_PER_MEMBER)return {ok:false,code:'store_capacity'};if(photos.some(p=>p.id===x.id))return {ok:false,code:'store_conflict'};
+   photos.push({trainer:x.trainer,member:x.member,id:x.id,at:x.at,mime:x.mime,data:x.data,note:x.note,status:'nieuw',comment:'',reviewed_at:null});return {ok:true};},
+  async photoList(x){const g=gate(x,x.who);if(g)return {ok:false,code:g};return {ok:true,photos:mine(x).sort((a,b)=>b.at-a.at).map(photoMeta)};},
+  async photoGet(x){const g=gate(x,x.who);if(g)return {ok:false,code:g};const p=mine(x).find(q=>q.id===x.id);return p?{ok:true,mime:p.mime,data:p.data}:{ok:false,code:'not_found'};},
+  async photoReview(x){const g=gate(x,'trainer');if(g)return {ok:false,code:g};if(typeof x.comment!=='string'||x.comment.length>1000||!ms(x.at))return {ok:false,code:'request_invalid'};
+   const p=mine(x).find(q=>q.id===x.id);if(!p)return {ok:false,code:'not_found'};p.status='bekeken';p.comment=x.comment;p.reviewed_at=x.at;return {ok:true};}
  });
 }
 // call(request) -> Promise<reply>; requests as in coach_v1/coach_store.py.
 function remote(call){
  if(typeof call!=='function')fail('store_transport');
+ const ans=r=>{if(!r)fail('store_unavailable');const {coach:_c,id:_i,...rest}=r;return rest;};
  const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
  const load=async key=>{if(!KEY.test(key))fail('request_invalid');const r=need(await call({op:'load',key}));return r.doc?{...empty(),...r.doc}:empty();};
  return Object.freeze({kind:'postgresql',load,
@@ -97,7 +138,12 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));},
   // Consent-checked projection of a member's own app data (checked again in Python).
   async memberView(trainer,member){const r=await call({op:'member_view',trainer,member});
-   if(!r)fail('store_unavailable');return r.ok?{ok:true,view:r.view}:{ok:false,code:r.code};}
+   if(!r)fail('store_unavailable');return r.ok?{ok:true,view:r.view}:{ok:false,code:r.code};},
+  // Photos: checked here, stored and gated again in Python (photo_* pipe ops).
+  async photoPut(x){if(!photoCheck(x))return {ok:false,code:'photo_invalid'};return ans(await call({op:'photo_put',...x}));},
+  async photoList(x){return ans(await call({op:'photo_list',trainer:x.trainer,member:x.member,who:x.who}));},
+  async photoGet(x){return ans(await call({op:'photo_get',trainer:x.trainer,member:x.member,id:x.id,who:x.who}));},
+  async photoReview(x){return ans(await call({op:'photo_review',trainer:x.trainer,member:x.member,id:x.id,comment:x.comment,at:x.at}));}
  });
 }
-module.exports=Object.freeze({KEY,DAY,LIMITS,EVENTS,empty,check,apply,memory,remote});
+module.exports=Object.freeze({PHOTO_MAX,PHOTOS_PER_MEMBER,photoCheck,KEY,DAY,LIMITS,EVENTS,empty,check,apply,memory,remote});

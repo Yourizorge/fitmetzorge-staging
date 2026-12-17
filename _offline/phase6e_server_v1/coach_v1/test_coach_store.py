@@ -37,7 +37,7 @@ class CoachStore(unittest.TestCase):
         self.assertFalse(s.ensure())
         with s.connect(autocommit=True) as db:
             tables={r['table_name'] for r in db.execute("select table_name from information_schema.tables where table_schema='fmz_coach_local'")}
-        self.assertEqual(tables,{'migrations','docs'})
+        self.assertEqual(tables,{'migrations','docs','photos'})
 
     def test_b_put_load_list_and_conflict(self):
         s=store()
@@ -90,3 +90,28 @@ class CoachStore(unittest.TestCase):
         self.assertEqual(v['nutrition'],{'target':{'kcal':700,'protein':20},'today':{'eaten':1,'total':2},
             'days':[{'recorded':3,'total':4,'kcal':1650,'protein':98}]})
         self.assertNotIn('Havermout',str(v));self.assertNotIn('secret',str(v))
+
+
+class Photos(unittest.TestCase):
+    def test_photos_gate_review_and_member_view(self):
+        import base64
+        s=store();png=base64.b64encode(b'\x89PNG\r\n\x1a\n'+b'0'*20).decode()
+        with s.connect(autocommit=True) as db:db.execute('delete from fmz_coach_local.photos')
+        call(s,op='put',key=T,revision=0,doc=doc(1,**{M:(True,False)})) if s.load(T) is None else None
+        rev=(s.load(T) or {}).get('revision',0)
+        s.put(T,rev,doc(rev+1,**{M:(True,False)}))
+        put=lambda **x:call(s,op='photo_put',trainer=T,member=M,id='ph1',at=5,mime='image/png',data=png,note='',**x)
+        self.assertEqual(put()['code'],'no_consent')
+        s.put(T,rev+1,doc(rev+2,**{M:(True,True)}))
+        self.assertTrue(put()['ok'])
+        self.assertEqual(call(s,op='photo_put',trainer=T,member=M,id='ph2',at=5,mime='image/jpeg',data=png,note='')['code'],'photo_invalid')
+        self.assertEqual(call(s,op='photo_put',trainer=T,member=M,id='ph3',at=5,mime='image/png',data='AAA',note='')['code'],'photo_invalid')
+        self.assertEqual(call(s,op='photo_list',trainer=T,member=M,who='trainer')['photos'],
+                         [{'id':'ph1','at':5,'mime':'image/png','note':'','status':'nieuw','comment':'','reviewed_at':None}])
+        self.assertEqual(call(s,op='photo_get',trainer=T,member=M,id='ph1',who='trainer')['data'],png)
+        self.assertTrue(call(s,op='photo_review',trainer=T,member=M,id='ph1',comment='Netjes',at=9)['ok'])
+        s.put(T,rev+2,doc(rev+3,**{M:(True,False)}))
+        self.assertEqual(call(s,op='photo_get',trainer=T,member=M,id='ph1',who='trainer')['code'],'no_consent')
+        mine=call(s,op='photo_list',trainer=T,member=M,who='member')['photos']
+        self.assertEqual((mine[0]['status'],mine[0]['comment']),('bekeken','Netjes'))
+        self.assertEqual(call(s,op='photo_get',trainer=T,member=N,id='ph1',who='member')['code'],'not_found')

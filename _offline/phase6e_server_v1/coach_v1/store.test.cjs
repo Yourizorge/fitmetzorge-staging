@@ -56,3 +56,55 @@ test('review M1: a new snooze drops expired ones',async()=>{
  await s.apply(K,rev,[{op:'snooze',key:'new',until:AT+DAY+5}]);
  assert.deepEqual(Object.keys((await s.load(K)).snoozed),['new']);
 });
+const R9=require('./rules.cjs');
+const PLAN=()=>({training:{days:[{name:'Dag A',exercises:[{name:'Squat',sets:3,reps:'8-10',rest:90,load:'40 kg',note:''}]}]},
+ nutrition:{kcal:2200,protein:150,meals:[{name:'Ontbijt',time:'08:00',items:[{food:'Havermout',amount:'60 g',kcal:230,protein:8}]}]},note:''});
+test('9B planOk accepts a normal plan and rejects bad ones',()=>{
+ assert.equal(R9.planOk(PLAN()),true);
+ const bad=[p=>{p.training.days[0].name='';},p=>{p.training.days=Array.from({length:8},()=>p.training.days[0]);},p=>{p.training.days[0].exercises[0].sets=-1;},
+  p=>{p.training.days[0].exercises[0].extra=1;},p=>{p.nutrition.meals[0].time='25:00';},p=>{p.nutrition.kcal=99999;},p=>{p.note='x'.repeat(501);}];
+ for(const b of bad){const p=PLAN();b(p);assert.equal(R9.planOk(p),false);}
+});
+test('9B draft, publish and history',async()=>{
+ const s=S.memory();
+ await s.apply(T,0,[{op:'relation_sync',member:M,active:true,at:AT}]);
+ await s.apply(T,1,[{op:'plan_draft',member:M,plan:PLAN(),at:AT+1}]);
+ let r=(await s.load(T)).relations[M];
+ assert.equal(r.plan.published,null);assert.equal(r.plan.draft.plan.training.days[0].name,'Dag A');
+ await s.apply(T,2,[{op:'plan_publish',member:M,at:AT+2}]);
+ r=(await s.load(T)).relations[M];assert.equal(r.plan.published.version,1);assert.equal(r.plan.draft,null);
+ const p2=PLAN();p2.note='week 2';
+ await s.apply(T,3,[{op:'plan_draft',member:M,plan:p2,at:AT+3},{op:'plan_publish',member:M,at:AT+4}]);
+ r=(await s.load(T)).relations[M];assert.equal(r.plan.published.version,2);assert.equal(r.plan.history.length,1);assert.equal(r.plan.history[0].version,1);
+ await assert.rejects(s.apply(T,4,[{op:'plan_publish',member:M,at:AT+5}]),/not_found/);
+ await assert.rejects(s.apply(T,4,[{op:'plan_draft',member:M,plan:{...PLAN(),x:1},at:AT}]),/mutation_invalid/);
+});
+test('9B spar messages are capped and time-shifted',async()=>{
+ const s=S.memory();let rev=await s.apply(T,0,[{op:'relation_sync',member:M,active:true,at:AT}]);
+ const msg=i=>({op:'spar_add',member:M,msg:{id:'s'+i,at:AT+i,role:i%2?'youri':'trainer',text:'v'+i,draft:null}});
+ for(let i=0;i<S.LIMITS.spar+5;i+=50)rev=await s.apply(T,rev,Array.from({length:Math.min(50,S.LIMITS.spar+5-i)},(_,k)=>msg(i+k)));
+ let r=(await s.load(T)).relations[M];assert.equal(r.spar.length,S.LIMITS.spar);assert.equal(r.spar[0].id,'s5');
+ await s.apply(T,rev,[{op:'sim_shift',ms:DAY}]);r=(await s.load(T)).relations[M];assert.equal(r.spar[0].at,AT+5-DAY);
+});
+const PNG=Buffer.from('89504e470d0a1a0a0000000d49484452','hex').toString('base64');
+test('9B photos: consent gate, member own list, review, limits',async()=>{
+ const s=S.memory();let rev=await s.apply(T,0,[{op:'relation_sync',member:M,active:true,at:AT}]);
+ const put=(x={})=>s.photoPut({trainer:T,member:M,id:'p1',at:AT,mime:'image/png',data:PNG,note:'week 1',...x});
+ assert.deepEqual(await put(),{ok:false,code:'no_consent'});
+ rev=await s.apply(T,rev,[{op:'consent',member:M,on:true,at:AT}]);
+ assert.deepEqual(await put(),{ok:true});
+ assert.equal((await put({id:'p2',mime:'image/jpeg'})).code,'photo_invalid'); // bytes are PNG
+ assert.equal((await put({id:'p3',data:'%%%'})).code,'photo_invalid');
+ assert.equal((await put({id:'p4',data:Buffer.alloc(S.PHOTO_MAX+1,1).toString('base64')})).code,'photo_invalid');
+ const list=await s.photoList({trainer:T,member:M,who:'trainer'});
+ assert.deepEqual(list.photos,[{id:'p1',at:AT,mime:'image/png',note:'week 1',status:'nieuw',comment:'',reviewed_at:null}]);
+ assert.equal((await s.photoGet({trainer:T,member:M,id:'p1',who:'trainer'})).data,PNG);
+ assert.deepEqual(await s.photoReview({trainer:T,member:M,id:'p1',comment:'Mooi bezig',at:AT+5}),{ok:true});
+ rev=await s.apply(T,rev,[{op:'consent',member:M,on:false,at:AT+6}]);
+ assert.equal((await s.photoGet({trainer:T,member:M,id:'p1',who:'trainer'})).code,'no_consent');
+ assert.equal((await s.photoList({trainer:T,member:M,who:'trainer'})).code,'no_consent');
+ const mine=await s.photoList({trainer:T,member:M,who:'member'});
+ assert.equal(mine.photos[0].comment,'Mooi bezig');assert.equal(mine.photos[0].status,'bekeken');
+ assert.equal((await s.photoGet({trainer:T,member:M,id:'p1',who:'member'})).ok,true);
+ assert.equal((await s.photoGet({trainer:T,member:'16000000-0000-4000-8000-000000000004',id:'p1',who:'member'})).code,'not_found');
+});
