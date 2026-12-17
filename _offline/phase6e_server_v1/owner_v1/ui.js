@@ -100,7 +100,7 @@
   // Shell
   const shell=el('div',null,'ow-shell');shell.hidden=true;shell.setAttribute('role','region');shell.setAttribute('aria-label',T.menu);
   const nav=el('nav',null,'ow-nav',shell);nav.setAttribute('aria-label',T.menu);
-  const brand=el('div',null,'ow-brand',nav),logo=el('img',null,'ow-logo',brand);logo.src='/owner_v1/logo-sneeuw.png';logo.alt='Fit Met Zorge';el('span',T.menu,null,brand);
+  const brand=el('div',null,'ow-brand',nav),logo=el('img',null,'ow-logo',brand);logo.src='/owner_v1/logo-sneeuw.png';logo.alt='Fit Met Zorge – '+T.menu;
   const list=el('ul',null,'ow-menu',nav);
   const links={};
   for(const m of MENU){const li=el('li',null,null,list),a=el('a',null,'ow-link',li);a.href=href(m.id);icon(m.icon,a);el('span',m.label,'ow-label',a);a.title=m.label;links[m.id]=a;}

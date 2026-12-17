@@ -335,3 +335,7 @@ body.ow-open{overflow:hidden}
 .coach-day summary::-webkit-details-marker{display:none}
 .coach-day summary::after{content:"";width:9px;height:9px;border-right:2px solid #30566A;border-bottom:2px solid #30566A;transform:rotate(45deg);margin-right:6px;flex:none}
 .coach-day[open] summary::after{transform:rotate(-135deg)}
+/* Brand: only Youri's logo, large, top-left */
+.ow-shell .ow-brand{padding:6px 8px 28px;align-items:flex-start}
+.ow-shell .ow-logo{width:100%;max-width:210px;margin:0}
+@media (max-width:1023px){.ow-shell .ow-brand{padding:4px 0 18px;align-items:center}.ow-shell .ow-logo{width:56px}}

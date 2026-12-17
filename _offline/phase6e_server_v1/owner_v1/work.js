@@ -17,6 +17,8 @@
   sparLead:'Privé: alleen jij ziet dit gesprek. Youri AI is hier een testversie met vaste regels, geen echte AI.',
   sparNoConsent:n=>`${n} deelt geen gegevens. Youri AI geeft dan alleen algemene tips.`,
   youri:'Youri AI',you:'Jij',ask:'Vraag Youri AI',askLabel:'Je vraag',asking:'Youri AI denkt mee…',empty:'Stel een vraag over deze klant, of kies hieronder.',
+  askExample:'Bijvoorbeeld:\nDag A: squat 3x8-10 60 kg, bankdrukken 3x8 rust 120\nDag B: deadlift 3x5, roeien 3x10\nOntbijt 08:00: 60 g havermout, 250 g kwark, 1 banaan',
+  askHint:'Typ zelf de oefeningen (sets x herhalingen, gewicht, rust) of maaltijden met hoeveelheden, dan zet Youri AI het in een schema. Of vraag "maak een schema" en hij verzint het.',
   quick:['Maak een schema van 3 dagen','Maak een voedingsvoorstel','Hoe slaapt deze klant?','Tips voor motivatie'],
   useDraft:'Gebruik als concept',leave:'Je schema heeft wijzigingen die nog niet zijn opgeslagen. Weggaan zonder op te slaan?',replace:'Dit vervangt je huidige concept in de schema-bouwer. Doorgaan?',useDraftHint:'Vervangt je huidige concept. Je klant ziet het pas als je publiceert.',draftSummary:(d,m)=>`Voorstel: ${d} trainingsdagen, ${m} maaltijden`,
   draftUsed:'Staat als concept in de schema-bouwer.',
@@ -154,7 +156,8 @@
    draw(d.messages);
    const chips=el('div',null,'ow-chips ow-quick',panel);
    const form=el('form',null,'ow-askform',panel);const l=el('label',null,'ow-field ow-wide-field',form);el('span',T.askLabel,null,l);
-   const ta=el('textarea',null,null,l);ta.rows=2;ta.maxLength=2000;
+   const ta=el('textarea',null,null,l);ta.rows=4;ta.maxLength=2000;ta.placeholder=T.askExample;
+   el('p',T.askHint,'ow-sub ow-askhint',form);
    const b=el('button',T.ask,'ow-primary',form);b.type='submit';const msg=el('p',null,'ow-msg',form);msg.setAttribute('aria-live','polite');
    async function ask(text){if(!text.trim())return;b.disabled=true;msg.textContent=T.asking;
     try{const r=await call('coach_spar_send',{member,text});ta.value='';msg.textContent='';draw(r.messages);}catch(e){msg.textContent=errText(e);}b.disabled=false;}
