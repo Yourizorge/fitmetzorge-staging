@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Storage contract for billing_v1 (LOCAL durable app). One JSON document per
 // actor plus two global indexes: processed Stripe event ids (idempotency) and
 // Stripe customer -> actor. The owner's own data (coupons) lives in OWNER_DOC.

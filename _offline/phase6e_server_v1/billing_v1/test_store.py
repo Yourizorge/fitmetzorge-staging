@@ -1,4 +1,4 @@
-﻿"""billing_v1 persistence against the REAL loopback PostgreSQL 17.
+"""billing_v1 persistence against the REAL loopback PostgreSQL 17.
 
 Own disposable database fmz_staging_lokaal_test_billing (dropped/recreated).
 Synthetic actors only. Run from _offline/phase6e_server_v1:

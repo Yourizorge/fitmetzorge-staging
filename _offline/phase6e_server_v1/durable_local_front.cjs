@@ -44,7 +44,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort,youriStore=null}){
+function createServer({backendPort,youriStore=null,billingStore=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -52,23 +52,29 @@ function createServer({backendPort,youriStore=null}){
  // seeded synthetic accounts; any other actor has no source (locked, never Free).
  const YOURI_FIXTURE_NAMES=Object.freeze({'16000000-0000-4000-8000-000000000001':'member','16000000-0000-4000-8000-000000000002':'member2',
   // Youri AI onboarding (claude/youri-intake): fresh synthetic sign-ups seeded by durable_local.py.
-  '16000000-0000-4000-8000-000000000003':'member3','16000000-0000-4000-8000-000000000004':'member4'});
+  '16000000-0000-4000-8000-000000000003':'member3','16000000-0000-4000-8000-000000000004':'member4',
+  '16000000-0000-4000-8000-000000000009':'youri'});
  // Onboarding sidecar is stateless; the durable state is the domain intake/review/plan in PG.
  const onboarding=require('./youri_ai_v1/onboarding_sidecar.cjs').create(model,{accountName:actor=>YOURI_FIXTURE_NAMES[actor]||null});
  const youriFixtures=require('./youri_ai_v1/fixtures.cjs');
- const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
-  const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}});
+ // billing_v1: real subscriptions/trial/grants (local PG via the private pipe, or
+ // process memory when started without a backend pipe). Accounts WITHOUT a billing
+ // record keep the old synthetic fixture entitlement (member2/3/4 demo states).
+ const billing=require('./billing_v1/front.cjs').create({billingStore,
+  fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
+  nameFor:actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4)});
+ const entitlementFor=billing.entitlementFor;
+ const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor});
  // Youri AI day coaching (OB-5..OB-10). Same synthetic entitlement mapping. The
  // adapted-day registration is executed per request through the backend's own
  // /api/action (RegistrationStore transaction in PostgreSQL), see youriExecute.
- const youriDay=require('./youri_ai_v1/day_sidecar.cjs').create(model,{entitlementFor:(actor,view)=>{
-  const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},clientName:()=>null});
+ const youriDay=require('./youri_ai_v1/day_sidecar.cjs').create(model,{entitlementFor,clientName:()=>null});
  // Youri AI notifications: same service as the preview, persisted in PostgreSQL
  // (youri_ai_v1/notify_store.py) through the backend pipe. Without it: unavailable.
  const YN=require('./youri_ai_v1/notify_service.cjs');
  const youriNotify=youriStore?YN.create({model,store:require('./youri_ai_v1/notify_store.cjs').remote(youriStore),push:YN.pushConfig(),
   badgesFor:extensions.youriBadges(model),
-  entitlementFor:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;}}):null;
+  entitlementFor}):null;
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
   const h={Host:'127.0.0.1:'+backendPort,...headers};
   if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
@@ -136,6 +142,8 @@ function createServer({backendPort,youriStore=null}){
     const actor=current.json.views[0]?.actor;if(!actor)return reply(403,{code:'workspace_denied'});
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
+    await billing.refresh(actor); // sync entitlement cache for this request
+    if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation))return reply(200,await billing.handle(actor,body)); // billing_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
@@ -158,8 +166,13 @@ function createServer({backendPort,youriStore=null}){
     }
     return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
    }
+   if(req.url.startsWith('/billing/')){ // billing_v1: simulated Stripe pages + webhook
+    const r=await billing.route(req,raw);if(!r)return reply(404,{code:'route'});
+    if(r.json)return reply(r.status,r.json);
+    res.writeHead(r.status,{'Cache-Control':'no-store',...(r.type?{'Content-Type':r.type+'; charset=utf-8'}:{}),...(r.headers||{})});return res.end(r.body||'');
+   }
    if(req.method!=='GET')return reply(405,{code:'method'});
-   const file=served.get(req.url);if(!file)return reply(404,{code:'route'});
+   const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
@@ -199,11 +212,11 @@ module.exports={createServer,startBackend,html};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready,youriStore}=startBackend();
+ const {child,ready,youriStore,billingStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));

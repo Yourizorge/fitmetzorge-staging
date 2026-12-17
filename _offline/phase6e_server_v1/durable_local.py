@@ -48,6 +48,9 @@ EMAIL=lambda name:name+'@example.invalid'
 ONBOARDING_ACCOUNTS={
     'member3':{'user':_uid(3),'primary':_uid(103)},
     'member4':{'user':_uid(4),'primary':_uid(104)},
+    # billing_v1: the owner (Youri) as a synthetic local login. The front treats
+    # exactly this user id as owner (FMZ_OWNER_ACTOR); it is not a trainer role.
+    'youri':{'user':_uid(9),'primary':_uid(109)},
 }
 
 

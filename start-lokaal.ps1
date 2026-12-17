@@ -34,6 +34,8 @@ try {
     Write-Host '          member2@example.invalid /  fixture-only   (tweede account, AI-proefperiode)'
     Write-Host '          member3@example.invalid /  fixture-only   (nieuw lid: intake, AI-proefperiode)'
     Write-Host '          member4@example.invalid /  fixture-only   (nieuw lid: intake, gratis)'
+    Write-Host '          youri@example.invalid   /  fixture-only   (owner: Beheer, abonnementen, kortingscodes)'
+    Write-Host '  Betalen: nagebootste Stripe, geen echt geld'
     Write-Host '  Opslag: lokale PostgreSQL, database fmz_staging_lokaal (blijft bewaard na herstart)'
     Write-Host '  Stop:   Ctrl+C'
     Write-Host ''

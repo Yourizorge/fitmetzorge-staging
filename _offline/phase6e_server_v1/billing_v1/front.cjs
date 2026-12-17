@@ -1,0 +1,100 @@
+'use strict';
+// billing_v1 wiring for the durable LOCAL front (durable_local_front.cjs).
+// - Synchronous entitlement for the existing Youri AI modules, from a per-request
+//   cache of the actor's billing document (fallback: the old synthetic fixtures for
+//   accounts that have no billing record yet).
+// - Stripe simulator pages: hosted-checkout look-alike, return URL, portal, webhook.
+const crypto=require('node:crypto');
+const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),Svc=require('./service.cjs');
+const {createStripe}=require('./stripe.cjs');
+const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,now=()=>Date.now()}){
+ const store=billingStore?S.remote(billingStore):S.memory();
+ const cache=new Map();
+ let stripe;
+ const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:()=>stripe.sim.now()},stripe.verify(raw,header));
+ stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
+ const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor});
+ const refresh=async actor=>{cache.set(actor,await store.load(actor));};
+ const entitlementFor=(actor,view)=>{
+  const state=cache.get(actor);
+  if(state&&state.revision>0)return R.envelopeFor(actor,view,state);
+  return fixtureEntitlement(actor,view);
+ };
+ const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal'];
+ async function handle(actor,body){
+  const op=body?.operation;
+  if(SIM_OPS.includes(op)){
+   if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
+   try{
+    if(op==='owner_sim_advance'){const d=Number(body.days);if(!Number.isInteger(d)||d<1||d>400)return {ok:false,code:'request_invalid'};await stripe.sim.advance(d*R.DAY);await svc.tick();}
+    else{const st=await store.load(body.actor);const sub=st.subscriptions.find(s=>s.status==='active');if(!sub)return {ok:false,code:'no_subscription'};await stripe.sim.failRenewal(sub.stripe_id);}
+    return {ok:true,simNow:stripe.sim.now()};
+   }catch{return {ok:false,code:'request_invalid'};}
+  }
+  const out=await svc.handle(actor,body);
+  await refresh(actor);
+  return out;
+ }
+ // Pages of the simulated Stripe (not part of the app, like the real hosted pages).
+ function checkoutPage(id){
+  return stripe.getCheckoutSession(id).then(cs=>{
+   const lines=C.summaryLines({plan:cs.plan,interval:cs.interval,amount:cs.amount_total,lang:'nl'});
+   const discount=cs.amount_total!==cs.amount_subtotal?`<p class="d">Kortingscode ${esc(cs.promotion_code)}: ${C.eur(cs.amount_subtotal)} → ${C.eur(cs.amount_total)} (eerste periode)</p>`:'';
+   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betalen – Fit Met Zorge (testomgeving)</title>
+<style>body{font-family:system-ui,sans-serif;background:#F7F8F6;color:#23414F;margin:0;padding:24px}main{max-width:420px;margin:0 auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 1px 3px #23414F22}
+.sim{background:#C9DAE1;border-radius:8px;padding:8px 12px;font-size:14px}h1{font-size:22px}button{display:block;width:100%;margin:10px 0;padding:14px;border-radius:10px;border:1px solid #30566A;background:#30566A;color:#fff;font-size:16px;cursor:pointer}
+button.alt{background:#fff;color:#30566A}.d{color:#30566A;font-weight:600}a{color:#30566A}</style></head><body><main>
+<p class="sim">Nagebootste Stripe-betaalpagina (testomgeving). Er wordt geen echt geld afgeschreven.</p>
+<h1>${esc(lines[0])}</h1>${discount}<p>${esc(lines[1])}</p><p>${esc(lines[2])}</p>
+${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Terug naar de app</a></p>':`
+<button data-m="apple_pay" data-o="paid">Betalen met Apple Pay (test)</button>
+<button data-m="google_pay" data-o="paid">Betalen met Google Pay (test)</button>
+<button data-m="ideal" data-o="paid">Betalen met iDEAL (test)</button>
+<button class="alt" data-m="ideal" data-o="async_pending">iDEAL, bevestiging later (test)</button>
+<button class="alt" data-m="card" data-o="declined">Kaart geweigerd (test)</button>
+<p><a href="${esc(cs.cancel_url)}">Annuleren en terug naar de app</a></p>`}
+<p id="msg" role="status"></p></main>
+<script>document.querySelectorAll('button[data-m]').forEach(b=>b.onclick=async()=>{
+ if(b.dataset.o==='declined'){document.getElementById('msg').textContent='Betaling geweigerd. Kies een andere betaalmethode.';return;}
+ document.querySelectorAll('button').forEach(x=>x.disabled=true);
+ const r=await fetch('/billing/sim/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session:${JSON.stringify(cs.id)},method:b.dataset.m,outcome:b.dataset.o})});
+ const j=await r.json();if(j.ok)location.href=j.redirect;else document.getElementById('msg').textContent='Er ging iets mis. Probeer het opnieuw.';});</script></body></html>`;
+  });
+ }
+ async function route(req,raw){
+  const url=new URL(req.url,'http://local');
+  let m;
+  if(req.method==='GET'&&(m=/^\/billing\/checkout\/(cs_[A-Za-z0-9_]+)$/.exec(url.pathname))){
+   try{return {status:200,type:'text/html',body:await checkoutPage(m[1])};}catch{return {status:404,type:'text/html',body:'<p>Onbekende betaalsessie.</p>'};}
+  }
+  if(req.method==='POST'&&url.pathname==='/billing/sim/complete'){
+   let b;try{b=JSON.parse(raw);}catch{return {status:400,json:{ok:false}};}
+   try{
+    const cs=await stripe.getCheckoutSession(String(b.session));
+    if(cs.status==='open')await stripe.sim.completeCheckout(cs.id,{method:['apple_pay','google_pay','ideal','card'].includes(b.method)?b.method:'card',outcome:b.outcome==='async_pending'?'async_pending':'paid'});
+    return {status:200,json:{ok:true,redirect:cs.success_url+'?status='+(b.outcome==='async_pending'?'pending':'paid')}};
+   }catch{return {status:409,json:{ok:false}};}
+  }
+  if(req.method==='GET'&&url.pathname==='/billing/return'){
+   const st=url.searchParams.get('status')==='pending'?'pending':'paid';
+   return {status:302,headers:{Location:'/?billing='+st}};
+  }
+  if(req.method==='GET'&&(m=/^\/billing\/portal\/(cus_[A-Za-z0-9_]+)$/.exec(url.pathname))){
+   return {status:200,type:'text/html',body:`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betaalmethode – testomgeving</title></head>
+<body style="font-family:system-ui;background:#F7F8F6;color:#23414F;padding:24px"><main style="max-width:420px;margin:auto;background:#fff;border-radius:14px;padding:24px">
+<p style="background:#C9DAE1;border-radius:8px;padding:8px 12px">Nagebootst Stripe-klantportaal (testomgeving).</p><h1 style="font-size:22px">Betaalmethode wijzigen</h1>
+<p>Hier wijzig je later je betaalmethode en zie je je facturen. In deze testomgeving is er niets te wijzigen.</p><p><a href="/" style="color:#30566A">Terug naar de app</a></p></main></body></html>`};
+  }
+  if(req.method==='POST'&&url.pathname==='/billing/webhook'){
+   try{await handleWebhook(raw,String(req.headers['stripe-signature']||''));return {status:200,json:{received:true}};}
+   catch(e){return {status:e.message==='signature'?400:500,json:{received:false}};}
+  }
+  return null;
+ }
+ const timer=setInterval(()=>svc.tick().catch(()=>{}),3600000);timer.unref();
+ return Object.freeze({OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc});
+}
+module.exports=Object.freeze({create,OWNER_ACTOR});
