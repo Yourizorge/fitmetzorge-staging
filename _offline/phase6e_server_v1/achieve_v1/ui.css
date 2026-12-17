@@ -1,0 +1,28 @@
+/* achieve_v1 (streak, Mijn prestaties, Pauze, Meldingen, Beheer-overzicht). Fjord palette. */
+.fmz-achieve{--fj:#30566A;--fj-deep:#23414F;--fj-mist:#C9DAE1;--fj-snow:#F7F8F6;color:var(--fj-deep);margin:16px 0;display:grid;gap:12px}
+.fmz-achieve .fac-card{background:#fff;border:1px solid var(--fj-mist);border-radius:14px;padding:16px}
+.fmz-achieve .fac-streak{background:var(--fj);color:#fff;border-color:var(--fj)}
+.fmz-achieve .fac-streak .fac-note{color:var(--fj-mist)}
+.fmz-achieve .fac-big{font-size:1.25rem;font-weight:700;margin:0}
+.fmz-achieve .fac-h{margin:0 0 8px;font-size:1.05rem}
+.fmz-achieve .fac-sub{font-weight:600;margin:12px 0 4px}
+.fmz-achieve .fac-title{font-weight:700;margin:0 0 4px}
+.fmz-achieve .fac-news{border-left:4px solid var(--fj)}
+.fmz-achieve .fac-note{color:#4a6472;font-size:.92rem;margin:4px 0}
+.fmz-achieve .fac-progress{font-weight:600;margin:4px 0}
+.fmz-achieve .fac-list{margin:4px 0;padding-left:1.2em}
+.fmz-achieve .fac-todo{color:#6b818c}
+.fmz-achieve .fac-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.fmz-achieve button{min-height:44px;padding:0 16px;border-radius:10px;font:inherit;cursor:pointer}
+.fmz-achieve .fac-secondary{background:#fff;color:var(--fj);border:1px solid var(--fj)}
+.fmz-achieve .fac-link{background:none;border:0;color:var(--fj);text-decoration:underline;min-height:44px;padding:0 8px}
+.fmz-achieve button:focus-visible,.fmz-achieve input:focus-visible{outline:3px solid var(--fj-mist);outline-offset:2px}
+.fmz-achieve .fac-toggles{display:grid;gap:4px}
+.fmz-achieve label.fac-toggle{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:44px;font-size:1rem}
+.fmz-achieve label.fac-toggle span{font-size:1rem;color:var(--fj-deep)}
+.fmz-achieve .fac-toggle input{width:22px;height:22px;accent-color:var(--fj)}
+.fmz-achieve .fac-status[data-kind=error]{color:#9b2c2c}
+.fmz-achieve .fac-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.fmz-achieve .fac-table th,.fmz-achieve .fac-table td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--fj-mist)}
+.fmz-achieve .fac-table tr[data-attention] td:first-child{font-weight:700;color:#9b2c2c}
+@media (max-width:520px){.fmz-achieve .fac-table thead{display:none}.fmz-achieve .fac-table tr{display:grid;grid-template-columns:1fr 1fr;padding:6px 0;border-bottom:1px solid var(--fj-mist)}.fmz-achieve .fac-table td{border:0}.fmz-achieve .fac-table td:first-child{grid-column:1/-1}.fmz-achieve .fac-table td:not(:first-child)::before{content:attr(data-label) ': ';color:#4a6472}}

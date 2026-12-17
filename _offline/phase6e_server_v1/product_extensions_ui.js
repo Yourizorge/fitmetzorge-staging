@@ -113,6 +113,8 @@
      onChanged:d=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});}}));
     // growth_v1: Loyaliteitskorting + Nodig een vriend uit, under Abonnement.
     if(tab==='settings'&&typeof FMZGrowth==='object')controllers.push(FMZGrowth.member({document,host:mountHost('growth-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+    // achieve_v1: Mijn prestaties, Pauze, Meldingen (members only; the server refuses others).
+    if(tab==='settings'&&typeof FMZAchieve==='object')controllers.push(FMZAchieve.settings({document,host:mountHost('achieve-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     if(tab==='settings'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
      if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
      controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
@@ -120,6 +122,8 @@
      if(typeof FMZGeld==='object')controllers.push(FMZGeld.create({document,host:mountHost('geld-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
      // growth_v1: Beloningen (loyalty + invite rewards), owner only.
      if(typeof FMZGrowth==='object')controllers.push(FMZGrowth.owner({document,host:mountHost('growth-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+     // achieve_v1: streaks and achievements per member, owner only.
+     if(typeof FMZAchieve==='object')controllers.push(FMZAchieve.owner({document,host:mountHost('achieve-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     }).catch(()=>{});
    }
   }
@@ -131,7 +135,13 @@
    opening=request(view,epoch,'rewards_open',{requestId:crypto.randomUUID()}).catch(()=>{});opened.set(openKey,opening);
   }
   void rewardContext(view,epoch).then(c=>{if(id===generation)rewards.setContext(c);}).catch(()=>{if(id===generation)rewards.clear();});
-  if(view.role==='member'&&['today','account'].includes(tab)){
+  // achieve_v1: streak line + new notifications at the top of Vandaag (durable app only).
+  if(view.role==='member'&&tab==='today'&&typeof FMZAchieve==='object'){
+   const host=mountHost('achieve-today-host');$('#content').prepend(host);
+   controllers.push(FMZAchieve.today({document,host,request:(operation,input)=>request(view,epoch,operation,input)}));
+  }
+  // The old process-memory trophy cabinet stays in the old preview only; the durable app shows achieve_v1.
+  if(view.role==='member'&&['today','account'].includes(tab)&&typeof FMZAchieve!=='object'){
    const host=mountHost('reward-cabinet-host');if(tab==='today')$('#content').prepend(host);
    controllers.push(FMZRewardCabinetUI.create({document,host,context,language:()=>language,
     read:async()=>{await opening;return request(view,epoch,'rewards_read');},
