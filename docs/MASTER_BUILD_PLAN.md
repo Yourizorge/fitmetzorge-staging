@@ -1025,6 +1025,8 @@ Not every small self-chosen goal may grant free AI.
 
 When a predefined serious main goal is achieved, the reward is 1 month Youri AI for the next goal. Maximum: 2 Goal Rewards per 12 months. Paid users must not lose bonus days; bonuses should extend or stack according to final entitlement logic.
 
+> **Owner decision 17-12-2026:** Youri replaced the goal reward by an automatic **loyaliteitskorting** based on real training months (a month counts when trained in 3 of 4 weeks): 2 → 25%, 6 → 50%, 12 → one free month, then every 6 → 25%; yearly payers get days instead. See `docs/superpowers/specs/2026-12-17-groei-trouwkorting-vrienden-design.md` (built locally in `growth_v1`).
+
 ## Consumer App Functional Domains
 
 ### Home / Vandaag
