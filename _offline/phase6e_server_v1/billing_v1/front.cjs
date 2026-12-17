@@ -10,9 +10,9 @@ const {createStripe}=require('./stripe.cjs');
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,knownActors=()=>[],now=()=>Date.now()}){
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,knownActors=()=>[],now=()=>Date.now()}){
  const actorForEmail=email=>knownActors().find(a=>nameFor(a)===String(email).trim().toLowerCase())||null;
- const store=billingStore?S.remote(billingStore):S.memory();
+ const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
  let stripe;
  const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:()=>stripe.sim.now()},stripe.verify(raw,header));
@@ -26,6 +26,7 @@ function create({billingStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,
  };
  const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal'];
  async function handle(actor,raw){
+  await ready;
   // The app sends {workspace,version,operation,input}; operations read flat fields.
   const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
@@ -71,6 +72,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   });
  }
  async function route(req,raw){
+  await ready;
   const url=new URL(req.url,'http://local');
   let m;
   if(req.method==='GET'&&(m=/^\/billing\/checkout\/(cs_[A-Za-z0-9_]+)$/.exec(url.pathname))){
@@ -100,7 +102,13 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return null;
  }
+ // Rebuild the simulator's memory from the durable store (after a restart).
+ const ready=(async()=>{
+  const members=await store.list(),own=await store.load(S.OWNER_DOC);
+  stripe.sim.restore({customers:members.filter(m=>m.state.customer).map(m=>({id:m.state.customer,actor:m.actor})),
+   subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons});
+ })().catch(()=>{});
  const timer=setInterval(()=>svc.tick().catch(()=>{}),3600000);timer.unref();
- return Object.freeze({OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc});
+ return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

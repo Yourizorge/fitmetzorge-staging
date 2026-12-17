@@ -87,6 +87,11 @@ test('owner_grant to paying member flags paying_and_free and does not cancel',as
  assert.equal((await s.call(OWNER,'owner_stop_paid',{actor:M})).ok,true);
  assert.equal((await s.call(M,'billing_read')).subscription.cancelAtPeriodEnd,true);
 });
+test('owner outbox also shows mails sent to members, newest first, with recipient',async()=>{
+ const s=await setup();await s.pay();await s.call(M,'billing_cancel');
+ const ov=await s.call(OWNER,'owner_overview');
+ assert.deepEqual(ov.outbox.slice(0,2).map(m=>[m.kind,m.toName]),[['subscription_cancelled',M],['subscription_started',M]]);
+});
 test('owner grant and revoke',async()=>{
  const s=await setup();
  const g=await s.call(OWNER,'owner_grant',{actor:M2,tier:'pro',end:T0+10*DAY,reason:''});

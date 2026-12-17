@@ -9,7 +9,7 @@
   tier:{free:'Gratis',pro:'Pro',ai:'Youri AI'},
   source:{trial:'proefperiode',subscription:'betaald',complimentary:'gratis van jou',personal_coaching:'Personal Coaching'},
   flag:{paying_and_free:'Betaalt én heeft gratis toegang',past_due:'Betaling mislukt',trial_ended:'Proef voorbij'},
-  until:'tot',forever:'onbeperkt',
+  until:'tot',unlimited:'onbeperkt',
   give:'Gratis toegang geven',email:'E-mail van het lid',level:'Niveau',end:'Einddatum (leeg = onbeperkt)',reason:'Reden (alleen voor jou)',save:'Toegang geven',
   revoke:'Intrekken',stopPaid:'Betaald abonnement stoppen',ptAdd:'Personal Coaching geven',
   pt:'Aanvragen Personal Coaching',noPt:'Geen open aanvragen.',accept:'Accepteren',reject:'Afwijzen',goal:'Doel',days:'Dagen',note:'Toelichting',
@@ -36,7 +36,7 @@
   async function call(op,input){
    if(busy||!alive)return;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{const r=await request(op,input);if(!alive)return;
-    if(!r||r.ok===false){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(T.errors[r?.code]||T.failed,'error');return;}
+    if(!r||r.ok===false){const msg=T.errors[r?.code]||T.failed;try{await load();}catch{}if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(msg,'error');}return;}
     await load(T.done);onChanged();}
    catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(T.failed,'error');}}
    finally{busy=false;}
@@ -52,10 +52,10 @@
     if(m.subscription)el('span',' · '+(m.subscription.cancelAtPeriodEnd?'stopt ':'verlengt ')+day(m.subscription.accessUntil<m.subscription.periodEnd?m.subscription.accessUntil:m.subscription.periodEnd),'fb-note',head);
     for(const f of m.flags)el('span',T.flag[f]||f,'fb-flag',head).dataset.fbFlag=f;
     const row=el('div',null,'fb-actions',li);
-    for(const g of m.grants){const s=el('span',(g.kind==='personal_coaching'?'Personal Coaching':'Gratis '+T.tier[g.tier])+' '+(g.end?T.until+' '+day(g.end):T.forever)+(g.reason?' · '+g.reason:''),'fb-grant',row);
+    for(const g of m.grants){const s=el('span',(g.kind==='personal_coaching'?'Personal Coaching':'Gratis '+T.tier[g.tier])+' '+(g.end?T.until+' '+day(g.end):T.unlimited)+(g.reason?' · '+g.reason:''),'fb-grant',row);
      btn(T.revoke,'fb-small',s,()=>call('owner_revoke',{actor:m.actor,grantId:g.id})).dataset.fbRevoke=g.id;}
     if(m.flags.includes('paying_and_free'))btn(T.stopPaid,'fb-small fb-danger-outline',row,()=>call('owner_stop_paid',{actor:m.actor})).dataset.fbStopPaid='';
-    if(m.source!=='personal_coaching')btn(T.ptAdd,'fb-small',row,()=>call('owner_pt_add',{actor:m.actor,end:null})).dataset.fbPtAdd='';
+    if(!m.grants.some(g=>g.kind==='personal_coaching'))btn(T.ptAdd,'fb-small',row,()=>call('owner_pt_add',{actor:m.actor,end:null})).dataset.fbPtAdd='';
     if(m.subscription&&m.subscription.status==='active')btn(T.fail,'fb-small fb-sim',row,()=>call('owner_sim_fail_renewal',{actor:m.actor})).dataset.fbSimFail='';
    }
   }
@@ -106,7 +106,7 @@
   function outbox(d){
    const sec=el('details',null,'fb-block',box);el('summary',T.outbox+' ('+d.outbox.length+')',null,sec);
    if(!d.outbox.length){el('p',T.noMail,'fb-note',sec);return;}
-   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);}
+   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · aan '+(m.toName||'Youri')+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);}
   }
   function sim(){
    const sec=el('div',null,'fb-block fb-sim',box);el('h3',T.sim,null,sec);el('p',T.simNote,'fb-note',sec);

@@ -77,6 +77,19 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
   async setPromotionCodeActive(code,active){const p=promos.get(code);if(!p)fail('promo_invalid');p.active=active===true;},
   sim:{
    now:clock,
+   // LOCAL restart: the simulator keeps no state of its own, so re-create the
+   // customers, subscriptions and promotion codes the durable store remembers.
+   restore({customers:cs=[],subscriptions:ss=[],coupons:co=[]}){
+    for(const {id,actor} of cs)if(!customers.has(id))customers.set(id,{id,object:'customer',metadata:{actor}});
+    for(const r of ss)if(!subs.has(r.stripe_id))subs.set(r.stripe_id,{id:r.stripe_id,customer:r.customer,plan:r.plan,interval:r.interval,status:r.status,period_start:r.period_start,period_end:r.period_end,
+     cancel_at_period_end:r.cancel_at_period_end,cancel_at:r.cancel_at,first_paid_at:r.first_paid_at,failed_at:r.status==='past_due'?r.period_start:null,method:'restored',discount:null,discountLeft:0});
+    for(const c of co)if(!promos.has(c.code)){
+     coupons.set(c.stripe_coupon,{id:c.stripe_coupon,percentOff:c.percent_off,amountOff:c.amount_off,duration:c.duration,durationInMonths:c.months});
+     promos.set(c.code,{id:c.stripe_promo,coupon:c.stripe_coupon,code:c.code,maxRedemptions:c.max_redemptions,expiresAt:c.expires_at,active:c.active,plans:[...c.plans],redeemed:0});
+    }
+    // Paid invoices are not restored: a withdrawal refund after a restart uses the plan price.
+    for(const r of ss)if(r.first_paid_at!==null&&!invoices.some(i=>i.subscription===r.stripe_id))invoices.push({id:rid('in'),object:'invoice',customer:r.customer,subscription:r.stripe_id,amount_paid:price(r.plan,r.interval),amount_due:price(r.plan,r.interval),status:'paid',created:0});
+   },
    async completeCheckout(id,{method='ideal',outcome='paid'}={}){
     const cs=sessions.get(id);if(!cs||cs.status!=='open')fail('session_unknown');
     const d=cs.promotion_code?promos.get(cs.promotion_code):null,coupon=d?coupons.get(d.coupon):null;

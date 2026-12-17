@@ -99,19 +99,19 @@
      const destination=target==='recovery'?'recovery':'training';if(FMZAccountCenter.tabs(current).includes(destination))openTab(destination);
     }}));
   }
-  // Abonnement (billing_v1, durable local app only): member panel on Account,
+  // Abonnement (billing_v1, durable local app only): member panel on Instellingen,
   // owner Beheer below it for Youri. A return from the payment page is shown on
   // whatever tab opens first. Absent outside the durable app (no FMZBilling).
   if(view.role==='member'&&typeof FMZBilling==='object'){
    const returned=FMZBilling.takeReturn();
-   if(tab==='account'||returned){
-    const host=mountHost('billing-host');if(tab!=='account')$('#content').prepend(host);
+   if(tab==='settings'||returned){
+    const host=mountHost('billing-host');if(tab!=='settings')$('#content').prepend(host);
     let ownerMounted=false;
     controllers.push(FMZBilling.create({document,host,language:()=>language,returned,
      request:(operation,input)=>request(view,epoch,operation,input),
      onPaid:()=>{if(typeof FMZInstall==='object')FMZInstall.offer({document,language:()=>language,reason:'paid'});},
      onChanged:d=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});}}));
-    if(tab==='account'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
+    if(tab==='settings'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
      if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
      controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     }).catch(()=>{});

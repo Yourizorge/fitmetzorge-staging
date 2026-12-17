@@ -38,6 +38,18 @@ test('app envelope {operation,input} is flattened; owner can address a member by
  assert.equal((await b.handle(M,{operation:'billing_read',input:{}})).source,'complimentary');
  assert.equal((await b.handle(OWNER,{operation:'owner_grant',input:{email:'nobody@example.invalid',tier:'ai',end:null,reason:''}})).ok,false);
 });
+test('after a restart the simulator is restored from the store (cancel and coupons keep working)',async()=>{
+ const S=require('./store.cjs');const shared=S.memory();
+ // Same durable store, two front instances = before and after a restart.
+ const a=F.create({store:shared});
+ await a.handle(OWNER,{operation:'owner_coupon_create',code:'BACK10',percentOff:10,amountOff:null,duration:'once',months:null,maxRedemptions:null,expiresAt:null,plans:['ai']});
+ const r=await a.handle(M,{operation:'billing_checkout_start',plan:'ai',interval:'month',consent});
+ await a.route(req('POST','/billing/sim/complete'),JSON.stringify({session:r.url.split('/').pop(),method:'card',outcome:'paid'}));
+ const b=F.create({store:shared});await b.ready;
+ assert.equal((await b.handle(M,{operation:'billing_cancel'})).ok,true);
+ assert.equal((await b.handle(M,{operation:'billing_read'})).subscription.cancelAtPeriodEnd,true);
+ assert.equal((await b.handle('16000000-0000-4000-8000-000000000002',{operation:'billing_checkout_start',plan:'ai',interval:'month',promo:'BACK10',consent})).amount,1799);
+});
 test('webhook route rejects a bad signature',async()=>{
  const b=F.create({});
  const r=await b.route(req('POST','/billing/webhook',{'stripe-signature':'t=1,v1=00'}),'{"id":"evt"}');

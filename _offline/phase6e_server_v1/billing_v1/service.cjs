@@ -125,7 +125,10 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    for(const actor of knownActors())if(actor!==ownerActor&&!list.some(x=>x.actor===actor))members.push(await row(actor,S.empty(),t));
    return {ok:true,members,
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
-    coupons:own.coupons,outbox:[...own.mails].reverse().slice(0,50)};
+    coupons:own.coupons,
+    // Local outbox: mails to Youri and to members, newest first (later in a list = newer).
+    outbox:[...own.mails.map((m,i)=>({...m,toName:'Youri',i})),...list.flatMap(({actor,state})=>state.mails.map((m,i)=>({...m,toName:nameFor(actor)||actor,i})))]
+     .sort((a,b)=>b.at-a.at||b.i-a.i).slice(0,50).map(({i,...m})=>m)};
   },
   async owner_grant(_,b){
    const actor=target(b);if(!PLANS.includes(b.tier))fail('request_invalid');

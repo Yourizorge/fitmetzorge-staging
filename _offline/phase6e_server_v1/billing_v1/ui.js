@@ -77,7 +77,12 @@
   async function call(op,input,done){
    if(busy||!alive)return null;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{const r=await request(op,{...input,language:code});if(!alive)return null;
-    if(!r||r.ok===false){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(errorText(r),'error');return null;}
+    if(!r||r.ok===false){
+     // The shown state may be older than the server's (e.g. a re-render raced a
+     // change): re-read first, then show why it did not work.
+     const msg=errorText(r);
+     try{const d=await request('billing_read',{language:code});if(alive&&d&&d.ok!==false)paint(d);}catch{}
+     if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(msg,'error');}return null;}
     if(done)await done(r);return r;}
    catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(t('failed'),'error');}return null;}
    finally{busy=false;}
