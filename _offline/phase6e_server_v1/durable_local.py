@@ -297,13 +297,18 @@ def serve_main(env,database,port):
     sys.path.insert(0,str(HERE/'youri_ai_v1'))
     import notify_store
     youri=notify_store.NotifyStore(dsn_for(env,database))
+    # Subscriptions/trial/grants (billing_v1/billing_store.py): same private pipe,
+    # requests tagged "billing":1 instead of "youri":1.
+    sys.path.append(str(HERE/'billing_v1'))
+    import billing_store
+    billing=billing_store.BillingStore(dsn_for(env,database))
     out_lock=threading.Lock()
     def watch_parent():
         # The front process owns us through stdin: EOF means it is gone. Lines on
-        # stdin are Youri store requests; any other input is ignored.
+        # stdin are Youri or billing store requests; any other input is ignored.
         try:
             for line in sys.stdin:
-                reply=youri.handle_line(line)
+                reply=youri.handle_line(line) or billing.handle_line(line)
                 if reply:
                     with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
         finally:threading.Thread(target=server.shutdown,daemon=True).start()

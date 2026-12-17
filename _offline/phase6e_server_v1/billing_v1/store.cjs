@@ -1,0 +1,121 @@
+﻿'use strict';
+// Storage contract for billing_v1 (LOCAL durable app). One JSON document per
+// actor plus two global indexes: processed Stripe event ids (idempotency) and
+// Stripe customer -> actor. The owner's own data (coupons) lives in OWNER_DOC.
+//
+// The mutation contract and its pure apply() live HERE only. The PostgreSQL
+// driver (billing_v1/billing_store.py, reached over the backend's private stdin pipe)
+// stores the resulting document with an optimistic revision check in ONE
+// transaction, together with the new event ids and customer ids.
+const R=require('./rules.cjs');
+const OWNER_DOC='__owner__';
+const fail=code=>{throw Error(code);};
+const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
+const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
+const str=(x,max)=>typeof x==='string'&&x.length<=max;
+const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500});
+const KEYS={
+ subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at'],
+ grant:['id','kind','tier','start','end','revoked','reason'],
+ consent:['id','kind','text_version','at','session'],
+ request:['id','kind','goal','days','note','status','at'],
+ mail:['id','kind','to','subject','body','at'],
+ session:['id','plan','interval','status','url','at'],
+ coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at']
+};
+
+function empty(){return {...R.emptyState(),sessions:[],coupons:[]};}
+
+function check(m){
+ if(!m||typeof m!=='object')fail('mutation_invalid');
+ const r=m.record;
+ const ok=(()=>{switch(m.op){
+  case 'customer_put':return exact(m,['op','customer'])&&id(m.customer);
+  case 'trial_put':return exact(m,['op','start'])&&ms(m.start);
+  case 'subscription_put':return exact(m,['op','record'])&&exact(r,KEYS.subscription)&&id(r.stripe_id)&&id(r.customer)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)
+   &&STATUSES.includes(r.status)&&ms(r.period_start)&&ms(r.period_end)&&typeof r.cancel_at_period_end==='boolean'&&(r.cancel_at===null||ms(r.cancel_at))&&(r.first_paid_at===null||ms(r.first_paid_at));
+  case 'grant_put':return exact(m,['op','record'])&&exact(r,KEYS.grant)&&id(r.id)&&['complimentary','personal_coaching'].includes(r.kind)&&['pro','ai'].includes(r.tier)
+   &&ms(r.start)&&(r.end===null||ms(r.end)&&r.end>r.start)&&r.revoked===false&&str(r.reason,500);
+  case 'grant_revoke':return exact(m,['op','id','at'])&&id(m.id)&&ms(m.at);
+  case 'consent_put':return exact(m,['op','record'])&&exact(r,KEYS.consent)&&id(r.id)&&['immediate_start'].includes(r.kind)&&id(r.text_version)&&ms(r.at)&&id(r.session);
+  case 'event_seen':return exact(m,['op','event_id'])&&id(m.event_id);
+  case 'request_put':return exact(m,['op','record'])&&exact(r,KEYS.request)&&id(r.id)&&r.kind==='pt'&&str(r.goal,300)&&Array.isArray(r.days)&&r.days.length<=7&&r.days.every(d=>['ma','di','wo','do','vr','za','zo'].includes(d))
+   &&str(r.note,1000)&&r.status==='open'&&ms(r.at);
+  case 'request_status':return exact(m,['op','id','status','at'])&&id(m.id)&&['accepted','rejected'].includes(m.status)&&ms(m.at);
+  case 'mail_put':return exact(m,['op','record'])&&exact(r,KEYS.mail)&&id(r.id)&&id(r.kind)&&['owner','member'].includes(r.to)&&str(r.subject,200)&&str(r.body,4000)&&ms(r.at);
+  case 'session_put':return exact(m,['op','record'])&&exact(r,KEYS.session)&&id(r.id)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)&&['open','complete','expired'].includes(r.status)&&str(r.url,500)&&ms(r.at);
+  case 'session_status':return exact(m,['op','id','status'])&&id(m.id)&&['open','complete','expired'].includes(m.status);
+  case 'coupon_put':return exact(m,['op','record'])&&exact(r,KEYS.coupon)&&/^[A-Z0-9]{3,20}$/.test(r.code)
+   &&(Number.isInteger(r.percent_off)&&r.percent_off>=1&&r.percent_off<=100&&r.amount_off===null||r.percent_off===null&&Number.isInteger(r.amount_off)&&r.amount_off>0)
+   &&['once','repeating','forever'].includes(r.duration)&&(r.duration==='repeating'?Number.isInteger(r.months)&&r.months>=1&&r.months<=36:r.months===null)
+   &&(r.max_redemptions===null||Number.isInteger(r.max_redemptions)&&r.max_redemptions>=1)&&(r.expires_at===null||ms(r.expires_at))
+   &&Array.isArray(r.plans)&&r.plans.length>0&&r.plans.every(p=>['pro','ai'].includes(p))&&typeof r.active==='boolean'&&id(r.stripe_coupon)&&id(r.stripe_promo)&&ms(r.at);
+  case 'coupon_status':return exact(m,['op','code','active'])&&typeof m.code==='string'&&typeof m.active==='boolean';
+  default:return false;
+ }})();
+ if(!ok)fail('mutation_invalid');
+}
+
+const cap=(list,name)=>{if(list.length>=LIMITS[name])fail('store_capacity');};
+// Pure: returns {state, events, customers}. Throws store_conflict on a broken invariant.
+function apply(state,mutations){
+ if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
+ const s=structuredClone(state),events=[],customers=[];
+ for(const m of mutations){
+  check(m);const r=m.record?structuredClone(m.record):null;
+  switch(m.op){
+   case 'customer_put':if(s.customer&&s.customer!==m.customer)fail('store_conflict');if(!s.customer){s.customer=m.customer;customers.push(m.customer);}break;
+   case 'trial_put':if(s.trial)fail('store_conflict');s.trial={start:m.start};break;
+   case 'subscription_put':{const i=s.subscriptions.findIndex(x=>x.stripe_id===r.stripe_id);if(i>=0)s.subscriptions[i]=r;else{cap(s.subscriptions,'subscriptions');s.subscriptions.push(r);}break;}
+   case 'grant_put':if(s.grants.some(g=>g.id===r.id))fail('store_conflict');cap(s.grants,'grants');s.grants.push(r);break;
+   case 'grant_revoke':{const g=s.grants.find(x=>x.id===m.id);if(!g||g.revoked)fail('store_conflict');g.revoked=true;g.end=g.end===null?m.at:Math.min(g.end,Math.max(m.at,g.start+1));break;}
+   case 'consent_put':cap(s.consents,'consents');s.consents.push(r);break;
+   case 'event_seen':if(events.includes(m.event_id))fail('store_conflict');events.push(m.event_id);break;
+   case 'request_put':if(s.requests.some(x=>x.id===r.id))fail('store_conflict');cap(s.requests,'requests');s.requests.push(r);break;
+   case 'request_status':{const q=s.requests.find(x=>x.id===m.id);if(!q||q.status!=='open')fail('store_conflict');q.status=m.status;q.decided_at=m.at;break;}
+   case 'mail_put':cap(s.mails,'mails');s.mails.push(r);break;
+   case 'session_put':{const i=s.sessions.findIndex(x=>x.id===r.id);if(i>=0)s.sessions[i]=r;else{cap(s.sessions,'sessions');s.sessions.push(r);}break;}
+   case 'session_status':{const x=s.sessions.find(y=>y.id===m.id);if(!x)fail('store_conflict');x.status=m.status;break;}
+   case 'coupon_put':if(s.coupons.some(c=>c.code===r.code))fail('store_conflict');cap(s.coupons,'coupons');s.coupons.push(r);break;
+   case 'coupon_status':{const c=s.coupons.find(x=>x.code===m.code);if(!c)fail('store_conflict');c.active=m.active;break;}
+  }
+ }
+ s.revision=state.revision+1;
+ return {state:s,events,customers};
+}
+
+function memory(){
+ const docs=new Map(),seen=new Set(),index=new Map();
+ return Object.freeze({kind:'process_memory',
+  async load(actor){return structuredClone(docs.get(actor)||empty());},
+  async apply(actor,revision,mutations){
+   const current=docs.get(actor)||empty();
+   if(current.revision!==revision)fail('store_conflict');
+   const next=apply(current,mutations);
+   if(next.events.some(e=>seen.has(e))||next.customers.some(c=>index.has(c)))fail('store_conflict');
+   next.events.forEach(e=>seen.add(e));next.customers.forEach(c=>index.set(c,actor));docs.set(actor,next.state);return next.state.revision;},
+  async actorForCustomer(customer){return index.get(customer)||null;},
+  async list(){return [...docs.entries()].filter(([a])=>a!==OWNER_DOC).map(([actor,state])=>({actor,state:structuredClone(state)}));}
+ });
+}
+
+// call(request) -> Promise<reply>; requests as in billing_v1/billing_store.py.
+function remote(call){
+ if(typeof call!=='function')fail('store_transport');
+ const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
+ const load=async actor=>{const r=need(await call({op:'load',actor}));return r.state?{...empty(),...r.state}:empty();};
+ return Object.freeze({kind:'postgresql',load,
+  async apply(actor,revision,mutations){
+   const current=await load(actor);
+   if(current.revision!==revision)fail('store_conflict');
+   const next=apply(current,mutations);
+   need(await call({op:'put',actor,revision,doc:next.state,events:next.events,customers:next.customers}));
+   return next.state.revision;},
+  async actorForCustomer(customer){return need(await call({op:'actor_for_customer',customer})).actor||null;},
+  async list(){return need(await call({op:'list'})).members.filter(m=>m.actor!==OWNER_DOC).map(m=>({actor:m.actor,state:{...empty(),...m.state}}));}
+ });
+}
+
+module.exports=Object.freeze({OWNER_DOC,LIMITS,empty,check,apply,memory,remote});
