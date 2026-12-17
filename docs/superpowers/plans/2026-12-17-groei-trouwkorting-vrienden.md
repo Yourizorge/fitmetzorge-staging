@@ -1,4 +1,4 @@
-# Groei (trouwkorting + vrienden uitnodigen) Implementation Plan
+# Groei (loyaliteitskorting + vrienden uitnodigen) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 22 (CommonJS, `node:test`), Python 3.13 + psycopg 3, PostgreSQL 17 (local, port 5433), vanilla JS UI.
 
-**Spec:** `docs/superpowers/specs/2026-12-17-groei-trouwkorting-vrienden-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-17-groei-loyaliteitskorting-vrienden-design.md`
 
 All paths below are relative to `_offline/phase6e_server_v1/` unless they start with `docs/`.
 
@@ -221,7 +221,7 @@ test('newCode uses the safe alphabet, 6 chars',()=>{
 **Interfaces:**
 - `FMZGrowth.member({document, host, request})`, `FMZGrowth.owner({document, host, request})`, `FMZGrowth.codeField({document, host, request, initial})`.
 - Copy (exact):
-  - card title `Trouwkorting`; progress `{counted} van {next} trainingsmaanden · nog {left} tot {percent}% korting` (100 → `een gratis maand`); month line `Deze maand: {weeks} van 4 weken getraind`; rule line `Een maand telt als je in minstens 3 van de 4 weken traint.`; free member line `Trouwkorting krijg je zodra je een abonnement hebt.`; news line on the card for a reward used in the last 14 days: credit `Gefeliciteerd! Je hebt {percent}% korting verdiend op je volgende maand.` (100 → `een gratis maand verdiend`), extend `Gefeliciteerd! Je abonnement loopt {days} dagen langer, gratis.`, grant `Je hebt 14 dagen Youri AI gekregen.`
+  - card title `Loyaliteitskorting`; progress `{counted} van {next} trainingsmaanden · nog {left} tot {percent}% korting` (100 → `een gratis maand`); month line `Deze maand: {weeks} van 4 weken getraind`; rule line `Een maand telt als je in minstens 3 van de 4 weken traint.`; free member line `Loyaliteitskorting krijg je zodra je een abonnement hebt.`; news line on the card for a reward used in the last 14 days: credit `Gefeliciteerd! Je hebt {percent}% korting verdiend op je volgende maand.` (100 → `een gratis maand verdiend`), extend `Gefeliciteerd! Je abonnement loopt {days} dagen langer, gratis.`, grant `Je hebt 14 dagen Youri AI gekregen.`
   - invite block title `Nodig een vriend uit`; text `Jullie krijgen allebei 14 dagen Youri AI als je vriend de intake afrondt en de eerste training doet.`; buttons `Code kopiëren`, `Delen`.
   - intake field label `Heb je een code van een vriend?`; errors `code_unknown: Deze code bestaat niet.`, `code_own: Je eigen code kun je niet gebruiken.`, `code_not_new: Een code kun je alleen bij een nieuw account gebruiken.`
   - owner list title `Beloningen`; columns Lid · Soort · Waarde · Status; button `Intrekken` (only `earned`).

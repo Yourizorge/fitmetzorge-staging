@@ -1,4 +1,4 @@
-# Groei: trouwkorting en vrienden uitnodigen (fase 7, lokaal)
+# Groei: loyaliteitskorting en vrienden uitnodigen (fase 7, lokaal)
 
 Datum: 17 december 2026 · Werkmap: `staging-werk/samen` (branch `claude/staging-samen`),
 code in `_offline/phase6e_server_v1`. Alleen lokaal, synthetische testdata, geen echte
@@ -17,7 +17,7 @@ de regels uit het masterplan (server-side, max 2 per maand, geen misbruik).
 
 ## Besluiten van Youri (17 december 2026)
 
-1. **Trouwkorting in plaats van doelbeloning**, automatisch, zonder goedkeuring:
+1. **Loyaliteitskorting in plaats van doelbeloning**, automatisch, zonder goedkeuring:
    - na **2** trainingsmaanden: **25% korting** op de volgende maand;
    - na **6** trainingsmaanden: **50% korting** op één maand;
    - na **12** trainingsmaanden: **1 maand gratis**.
@@ -38,11 +38,11 @@ de regels uit het masterplan (server-side, max 2 per maand, geen misbruik).
   Dit sluit aan op de bestaande kortingscodes in het abonnementsdeel (`billing_v1`).
   Korting stapelt niet met een andere korting op dezelfde factuur: een tweede beloning
   schuift door naar de factuur daarna.
-- **Gratis gebruikers en proef:** krijgen geen trouwkorting (niets om korting op te geven);
+- **Gratis gebruikers en proef:** krijgen geen loyaliteitskorting (niets om korting op te geven);
   hun route naar Youri AI is vrienden uitnodigen en de proefperiode.
 - **Opzeggen en terugkomen:** al verdiende trainingsmaanden blijven staan; elke trap wordt
   maar één keer gegeven per lid.
-- **Wat het lid ziet:** in Instellingen > Abonnement een kaartje "Trouwkorting" met de
+- **Wat het lid ziet:** in Instellingen > Abonnement een kaartje "Loyaliteitskorting" met de
   voortgang: "3 van 6 trainingsmaanden · nog 3 tot 50% korting" en hoe deze maand ervoor
   staat ("2 van 4 weken getraind"). Een melding in de app als een korting verdiend is.
 - **Wat Youri ziet:** in Beheer > Abonnementen een lijst "Beloningen" (wie, welke,
@@ -84,7 +84,7 @@ server het tijdstip zet**.
 ## Aanpakken
 
 - **A. Eigen onderdeel "Groei" (gekozen, voorstel van Claude; Youri reageerde met de
-  trouwkorting-invulling).** Eigen module `growth_v1` met opslag in de lokale database
+  loyaliteitskorting-invulling).** Eigen module `growth_v1` met opslag in de lokale database
   (zelfde opbouw als `geld_v1`/`billing_v1`: Node-service, Python-opslag via de private
   pijp met tag `{"growth":1}`), met trainingslogboek, codes, uitnodigingen en beloningen.
   Een beloning wordt een kortingscode of toegang via het abonnementsdeel.
