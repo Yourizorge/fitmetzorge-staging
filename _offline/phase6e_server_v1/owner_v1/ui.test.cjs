@@ -31,3 +31,8 @@ test('euro and texts',()=>{
 test('menu has the owner items in order',()=>{
  assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
 });
+test('tracker texts',()=>{
+ assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');
+ assert.equal(U.average([{minutes:420},{minutes:480}],'minutes'),450);assert.equal(U.average([],'minutes'),null);
+ assert.equal(U.recoveryText('low'),'Matig');assert.equal(U.recoveryText('okay'),'Goed');assert.equal(U.recoveryText(null),null);
+});

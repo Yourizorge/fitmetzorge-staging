@@ -56,7 +56,7 @@ class CoachStore(unittest.TestCase):
         call(s,op='put',key=T,revision=1,doc=doc(2,**{M:(True,True),N:(False,True)}))
         r=call(s,op='member_view',trainer=T,member=M)
         self.assertTrue(r['ok'])
-        self.assertEqual(set(r['view']),{'health','recovery','workouts','intakes','plan_version','review'})
+        self.assertEqual(set(r['view']),{'health','recovery','workouts','intakes','plan_version','review','sleep','scores','nutrition'})
         self.assertEqual(r['view']['health'],False)
         # trainer b cannot read a: B has its own (empty) document
         self.assertEqual(call(s,op='member_view',trainer=B,member=M)['code'],'no_relation')
@@ -71,4 +71,22 @@ class CoachStore(unittest.TestCase):
                'workoutClosures':[{'at':5,'summary':{'recorded':4,'lines':['secret']}}],'active':{'version':3},'status':'ready',
                'facts':['private'],'records':[1]}
         self.assertEqual(C.project(state),{'health':True,'recovery':{'reported':'low','health':'injury'},
-            'workouts':[{'at':5,'sets':4}],'intakes':2,'plan_version':3,'review':'ready'})
+            'workouts':[{'at':5,'sets':4}],'intakes':2,'plan_version':3,'review':'ready',
+            'sleep':[],'scores':[],'nutrition':{'target':None,'today':{'eaten':0,'total':0},'days':[]}})
+
+    def test_e_projection_trackers_without_food_names(self):
+        D=86400000
+        rows=[{'metric':'sleep','day':2*D,'value':420,'unit':'min'},{'metric':'sleep','day':1*D,'value':480,'unit':'min'},
+              {'metric':'recovery','day':1*D,'value':7,'unit':'score_1_10'},{'metric':'sleep','day':3*D,'value':'x'}]
+        item=lambda e:{'name':['Havermout'],'nutrients':{'energy':e,'protein':10000}}
+        state={'recovery':{'rows':rows},
+               'active':{'version':1,'nutrition':{'meals':[{'items':[item(400000),item(300000)]}]}},
+               'records':[{'kind':'nutrition','label':'Havermout','actual':{'state':'eaten','grams':80}},
+                          {'kind':'nutrition','label':'Kwark','actual':{'state':'missing','grams':None}},{'kind':'training','actual':{}}],
+               'dayHistory':[{'id':'d1','summary':{'recorded':3,'total':4,'totals':{'energy':1650000,'protein':98000,'carb':1,'fat':2}},'rows':['secret']}]}
+        v=C.project(state)
+        self.assertEqual(v['sleep'],[{'day':1*D,'minutes':480},{'day':2*D,'minutes':420}])
+        self.assertEqual(v['scores'],[{'day':1*D,'score':7}])
+        self.assertEqual(v['nutrition'],{'target':{'kcal':700,'protein':20},'today':{'eaten':1,'total':2},
+            'days':[{'recorded':3,'total':4,'kcal':1650,'protein':98}]})
+        self.assertNotIn('Havermout',str(v));self.assertNotIn('secret',str(v))

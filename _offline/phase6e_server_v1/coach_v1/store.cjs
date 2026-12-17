@@ -48,14 +48,18 @@ function apply(doc,key,mutations){
    case 'relation_sync':{
     let r=s.relations[m.member];
     if(!r){if(Object.keys(s.relations).length>=LIMITS.relations)fail('store_capacity');if(!m.active)break;r=s.relations[m.member]=relation();}
-    if(r.active!==m.active){r.active=m.active;if(m.active){r.since=m.at;event(r,m.at,'pt_start');}else event(r,m.at,'pt_end');}
+    if(r.active!==m.active){r.active=m.active;if(m.active){r.since=m.at;event(r,m.at,'pt_start');}else{event(r,m.at,'pt_end');
+     // Consent belongs to this PT period: a restart asks again.
+     if(r.consent){r.consent=false;r.consent_at=null;event(r,m.at,'consent_off');}}}
     break;}
    case 'consent':{const r=rel(m.member);if(r.consent!==m.on){r.consent=m.on;r.consent_at=m.on?m.at:null;event(r,m.at,m.on?'consent_on':'consent_off');}break;}
    case 'note_put':{const r=rel(m.member);if(r.notes.some(n=>n.id===m.note.id))fail('store_conflict');if(r.notes.length>=LIMITS.notes)fail('store_capacity');r.notes.push({...m.note});break;}
    case 'note_edit':{const n=rel(m.member).notes.find(x=>x.id===m.id)||fail('not_found');n.text=m.text;n.edited_at=m.at;break;}
    case 'note_delete':{const r=rel(m.member);if(!r.notes.some(n=>n.id===m.id))fail('not_found');r.notes=r.notes.filter(n=>n.id!==m.id);break;}
    case 'event_add':event(rel(m.member),m.event.at,m.event.kind,m.event.text);break;
-   case 'snooze':if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;
+   case 'snooze':{const now=m.until-R.SNOOZE_MS; // expired snoozes are dropped first
+    for(const [k,u] of Object.entries(s.snoozed))if(u<=now)delete s.snoozed[k];
+    if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;}
    case 'unsnooze':delete s.snoozed[m.key];break;
    case 'sim_shift':
     for(const k of Object.keys(s.snoozed))s.snoozed[k]-=m.ms;

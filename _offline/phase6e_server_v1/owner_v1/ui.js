@@ -39,6 +39,11 @@
   noteLabel:'Nieuwe notitie (alleen voor jou)',noteSave:'Notitie opslaan',edit:'Bewerken',del:'Verwijderen',sure:'Zeker weten?',save:'Opslaan',cancel:'Annuleren',
   noteSaved:'Notitie opgeslagen.',noteTooLong:'Een notitie mag hooguit 4000 tekens zijn.',edited:'bewerkt',
   noHistory:'Nog niets gebeurd.',
+  sleep:'Slaap per nacht',sleepAvg:h=>'Gemiddeld '+h+' per nacht',avgLine:'gemiddelde',noSleep:'Nog geen slaap ingevuld.',
+  scores:'Herstelgevoel (1 tot 10)',noScores:'Nog geen herstelgevoel ingevuld.',
+  weight:'Gewicht, metingen en stappen',weightLater:'Nog niet in de nieuwe app. Komt mee bij de overstap van appfmz.',
+  plan:'Voedingsplan per dag',planText:(k,p)=>`${k} kcal en ${p} g eiwit`,today:'Vandaag gegeten',todayText:(a,b)=>`${a} van ${b} onderdelen afgevinkt`,
+  closedDays:'Afgesloten dagen',dayCols:['Dag','Afgevinkt','Energie','Eiwit'],noDays:'Nog geen dag afgesloten.',noPlan:'Nog geen voedingsplan.',
   ledenTitle:'App-leden',ledenLead:'Wie welk pakket gebruikt. Gezondheidsgegevens staan hier nooit.',all:'Alle',search:'Zoek op naam',
   ledenCols:['Naam','Pakket','Sinds','Proef tot','Stopt op','Laatst getraind','Streak','Prestaties','Beloningen'],noLeden:'Geen leden gevonden.',
   geldLead:'Facturen, uitgaven en btw.',abboLead:'Abonnementen, proefperiodes, gratis toegang, PT-aanvragen en kortingscodes.',
@@ -74,6 +79,9 @@
   const a=attention===0?'niemand vraagt extra aandacht':attention===1?'1 klant vraagt aandacht':attention+' klanten vragen aandacht';
   return t+', '+a+'.';
  }
+ const hoursText=m=>String(Math.round(m/6)/10).replace('.',',')+' uur';
+ const average=(list,key)=>list.length?list.reduce((a,x)=>a+x[key],0)/list.length:null;
+ const recoveryText=v=>({low:'Matig',okay:'Goed'})[v]||null;
  const vatText=v=>`Btw ${v.period.kind==='quarter'?'Q'+v.period.n+' ':v.period.kind==='month'?LONG[v.period.n-1]+' ':''}${v.period.year} indienen vóór ${longDay(v.deadline)}`;
 
  // Browser controller.
@@ -142,6 +150,21 @@
   const rerender=()=>{lists=null;if(alive&&current)void show(current,false);};
   const card=(parent,title,cls)=>{const s=el('section',null,'ow-card '+(cls||''),parent);const h=el('h2',title,null,s);s.setAttribute('aria-label',title);return {s,h};};
 
+  // Small SVG line chart: fjord line, dashed average; values also in text for screen readers.
+  function lineChart(parent,points,{label,fmt,min=0,max}){
+   const W=560,H=150,P=24,n=points.length,hi=max??Math.max(...points.map(p=>p.v))*1.15,lo=min;
+   const x=i=>P+(n<2?0:(W-2*P)*i/(n-1)),y=v=>H-P-(H-2*P)*((v-lo)/((hi-lo)||1));
+   const s=doc.createElementNS(SVG,'svg');s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('class','ow-chart');s.setAttribute('role','img');
+   s.setAttribute('aria-label',label+': '+points.map(p=>dayText(p.day)+' '+fmt(p.v)).join(', '));
+   const mk=(tag,attrs)=>{const e=doc.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));s.append(e);return e;};
+   const avg=average(points,'v');
+   mk('line',{x1:P,x2:W-P,y1:y(avg),y2:y(avg),class:'ow-avg'});
+   mk('text',{x:W-P,y:y(avg)-6,'text-anchor':'end',class:'ow-avgtext'}).textContent=T.avgLine+' '+fmt(avg);
+   mk('polyline',{points:points.map((p,i)=>x(i)+','+y(p.v)).join(' '),class:'ow-line'});
+   points.forEach((p,i)=>{mk('circle',{cx:x(i),cy:y(p.v),r:3.5,class:'ow-dot'});});
+   [0,n-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{mk('text',{x:x(i),y:H-4,'text-anchor':i?'end':'start',class:'ow-axis'}).textContent=dayText(points[i].day).replace(/ \d{4}$/,'');});
+   parent.append(s);return s;
+  }
   async function dashboard(page,my){
    const d=await call('coach_dashboard');if(my!==token)return;
    const who=new Set(d.attention.map(a=>a.member));
@@ -153,7 +176,7 @@
    else{const ul=el('ul',null,'ow-list',t.s);
     for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=taskHref(x);
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
-     b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;}});}}
+     b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht
    const a=card(grid,T.cards.attention,'ow-attn');
    if(!d.attention.length)el('p',T.noAttention,'ow-empty',a.s);
@@ -249,11 +272,30 @@
     if(!tr.workouts.length)el('p',T.noWorkouts,'ow-empty',panel);
     else{const ul=el('ul',null,'ow-list ow-plain',panel);for(const w of [...tr.workouts].reverse().slice(0,12)){const li=el('li',null,'ow-row',ul);el('span',longDay(w.at),null,li);el('span',T.sets(w.sets),'ow-sub',li);}}
    }else if(r.tab==='voeding'){
-    el('p',d.nutrition?'':T.missing,'ow-empty',panel);
+    const n=d.nutrition;
+    if(!n){el('p',T.missing,'ow-empty',panel);}
+    else{const f=dl();
+     row(f,T.plan,n.target?T.planText(n.target.kcal,n.target.protein):T.noPlan);
+     row(f,T.today,n.today.total?T.todayText(n.today.eaten,n.today.total):T.missing);
+     el('h3',T.closedDays,null,panel);
+     if(!n.days.length)el('p',T.noDays,'ow-empty',panel);
+     else{const table=el('table',null,'ow-table ow-compact',panel),hr=el('tr',null,null,el('thead',null,null,table));
+      for(const c of T.dayCols)el('th',c,null,hr).scope='col';const body=el('tbody',null,null,table);
+      n.days.forEach((x,i)=>{const tr=el('tr',null,null,body);
+       [String(i+1),x.total?`${x.recorded} van ${x.total}`:'—',x.kcal!==null?x.kcal+' kcal':'—',x.protein!==null?x.protein+' g':'—']
+        .forEach((v,j)=>{el('td',v,null,tr).dataset.label=T.dayCols[j];});});}}
    }else if(r.tab==='voortgang'){
     const p=d.progress,f=dl();
     const hv=el('div',null,p.health?'ow-warnrow':null,f);el('dt',T.health,null,hv);el('dd',p.health?T.healthYes:T.healthNo,null,hv);
-    row(f,T.recovery,p.recovery?.reported?String(p.recovery.reported):T.missing);
+    row(f,T.recovery,recoveryText(p.recovery?.reported)||T.missing);
+    el('h3',T.sleep,null,panel);
+    if(!p.sleep.length)el('p',T.noSleep,'ow-empty',panel);
+    else{el('p',T.sleepAvg(hoursText(average(p.sleep,'minutes'))),'ow-sub',panel);
+     lineChart(panel,p.sleep.map(s=>({day:s.day,v:s.minutes})),{label:T.sleep,fmt:hoursText,max:Math.max(600,...p.sleep.map(s=>s.minutes))});}
+    el('h3',T.scores,null,panel);
+    if(!p.scores.length)el('p',T.noScores,'ow-empty',panel);
+    else lineChart(panel,p.scores.map(s=>({day:s.day,v:s.score})),{label:T.scores,fmt:v=>String(Math.round(v*10)/10).replace('.',','),min:0,max:10});
+    el('h3',T.weight,null,panel);el('p',T.weightLater,'ow-empty',panel);
     el('h3',T.achievements,null,panel);
     if(!p.achievements.length)el('p',T.noAch,'ow-empty',panel);
     else{const ul=el('ul',null,'ow-list ow-plain',panel);for(const a of p.achievements){const li=el('li',null,'ow-row',ul);el('span',a.title||a.id,null,li);el('span',dayText(a.at),'ow-sub',li);}}
@@ -284,8 +326,8 @@
      cb.addEventListener('click',()=>{ef.replaceWith(text);acts.hidden=false;eb.focus();});
      ef.addEventListener('submit',async e=>{e.preventDefault();if(!t2.value.trim())return;sb.disabled=true;try{await call('coach_note_edit',{member:r.member,id:n.id,text:t2.value});rerender();}catch(err){sb.disabled=false;}});});
     let armed=false;
-    db.addEventListener('click',async()=>{if(!armed){armed=true;db.textContent=T.sure;return;}db.disabled=true;try{await call('coach_note_delete',{member:r.member,id:n.id});rerender();}catch{db.disabled=false;}});
-    db.addEventListener('blur',()=>{if(armed&&!db.disabled){armed=false;db.textContent=T.del;}});}
+    db.addEventListener('click',async()=>{if(!armed){armed=true;db.textContent=T.sure;db.setAttribute('aria-label',T.sure+' '+T.del+': '+longDay(n.at));return;}db.disabled=true;try{await call('coach_note_delete',{member:r.member,id:n.id});rerender();}catch{db.disabled=false;}});
+    db.addEventListener('blur',()=>{if(armed&&!db.disabled){armed=false;db.textContent=T.del;db.setAttribute('aria-label',T.del+': '+longDay(n.at));}});}
   }
 
   async function leden(page,my){
@@ -319,5 +361,5 @@
   return {open(page='dashboard'){win.location.hash=href(page);},refresh(){if(current)rerender();},
    destroy(){alive=false;token++;drop();win.removeEventListener('hashchange',sync);shell.remove();entry.remove();doc.body.classList.remove('ow-open');}};
  }
- return Object.freeze({create,route,taskHref,euro,dayText,weeksText,eventText,headline,MENU,TABS,T});
+ return Object.freeze({create,route,taskHref,euro,dayText,weeksText,eventText,headline,hoursText,average,recoveryText,MENU,TABS,T});
 });

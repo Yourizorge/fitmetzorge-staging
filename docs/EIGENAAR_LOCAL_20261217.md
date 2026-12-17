@@ -19,7 +19,7 @@ Log in als `youri@example.invalid`. Rechtsboven staat de knop **Eigenaar**, en b
 - Bij de start van PT krijgt het lid één melding: "Youri is je trainer".
 
 ## Nog niet in deze versie
-Voeding in het dossier (9B), schema's maken (9B), agenda (9C), volledige overname van de oude trainersapp (9D). Waar gegevens ontbreken staat "Nog niet in de nieuwe app".
+Gewicht, metingen en stappen in het dossier (worden in de lokale app nog niet opgeslagen; komen mee bij de overstap, 9D), schema's maken (9B), agenda (9C), volledige overname van de oude trainersapp (9D). Waar gegevens ontbreken staat "Nog niet in de nieuwe app".
 
 ## Bekend
 De lokale app is traag (1 tot 3 seconden per scherm), omdat elke opvraging achter elkaar door één lokaal databaseproces gaat. Dat geldt voor de hele lokale app, niet alleen voor dit menu.

@@ -144,7 +144,8 @@
   if(view.role==='member'&&typeof FMZOwner==='object'&&typeof FMZBilling==='object'&&!ownerProbe){
    const live=(operation,input)=>request(current,uiSessionEpoch(),operation,input);
    ownerProbe=request(view,epoch,'billing_read',{}).then(d=>{
-    if(!d?.isOwner||ownerConsole||!same(view,epoch))return;
+    if(!d?.isOwner||ownerConsole)return;
+    if(!same(view,epoch)){ownerProbe=null;return;} // view changed meanwhile: probe again on the next mount
     const R=live,embed=fn=>host=>fn({document,host,request:R});
     ownerConsole=FMZOwner.create({document,request:R,mounts:{
      abonnementen:embed(FMZBillingOwner.create),

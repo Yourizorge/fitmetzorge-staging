@@ -49,3 +49,10 @@ test('revision conflict and bad mutations',async()=>{
  await assert.rejects(s.apply(T,1,[{op:'consent',member:M,on:'yes',at:AT}]),/mutation_invalid/);
  await assert.rejects(s.apply('owner',0,[{op:'unsnooze',key:'a'}]),/request_invalid/);
 });
+test('review M1: a new snooze drops expired ones',async()=>{
+ const s=S.memory(),K='16000000-0000-4000-8000-000000000009';
+ const all=Array.from({length:S.LIMITS.snoozes},(_,i)=>({op:'snooze',key:'k'+i,until:AT}));let rev=0;
+ for(let i=0;i<all.length;i+=50)rev=await s.apply(K,rev,all.slice(i,i+50));
+ await s.apply(K,rev,[{op:'snooze',key:'new',until:AT+DAY+5}]);
+ assert.deepEqual(Object.keys((await s.load(K)).snoozed),['new']);
+});

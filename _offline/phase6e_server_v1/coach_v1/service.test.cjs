@@ -123,3 +123,30 @@ test('money: credit notes are not counted as open or late',()=>{
  const inv=[{state:'open',total:{gross:6050}},{state:'open',creditOf:'i1',total:{gross:-24200}},{state:'te_laat',total:{gross:1000}},{state:'te_laat',credit_of:'i2',total:{gross:-500}},{state:'betaald',total:{gross:9}}];
  assert.deepEqual(R.moneyDue(inv),{open:6050,late:1000});
 });
+test('review C1: PT restart needs new consent',async()=>{
+ const t=setup();await pt(t);t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const g=(await t.billing.store.load(P)).grants.find(x=>x.kind==='personal_coaching');
+ await t.bill(OWNER,'owner_revoke',{actor:P,grantId:g.id});await t.call(OWNER,'coach_pt_list');
+ await t.days(1);await pt(t);
+ const d=await t.call(OWNER,'coach_dossier',{member:P});
+ assert.equal(d.active,true);assert.equal(d.consent,false);assert.equal(d.training,undefined);
+ assert.deepEqual(await t.call(P,'coach_consent_read'),{ok:true,trainer:'Youri',active:true,consent:false});
+});
+test('review I1: trainer B gets no owner member list or dashboard data',async()=>{
+ const t=setup();await pt(t);await t.billing.handle(Q,{operation:'billing_pt_request',goal:'Fit',days:['ma'],note:'',contactOk:true});
+ const b=t.make(TB),h=(op)=>b.handle(TB,{operation:op,input:{}});
+ assert.deepEqual((await h('coach_members')).members,[]);
+ const d=await h('coach_dashboard');assert.deepEqual(d.tasks,[]);assert.equal(d.counts.total,0);assert.equal(d.money,null);
+});
+test('review I2: time shift retries on a store conflict',async()=>{
+ const t=setup();const base=S.memory();let fails=1;
+ const store={...base,load:k=>base.load(k),list:()=>base.list(),apply:async(k,r,m)=>{if(m[0]?.op==='sim_shift'&&fails-->0)throw Error('store_conflict');return base.apply(k,r,m);}};
+ const c=CF.create({store,billing:t.billing,growth:t.growth,achieve:t.achieve,geld:t.geld,memberView:async()=>({ok:false}),ownerActor:OWNER,nameFor:()=>null,now:t.now});
+ await c.handle(OWNER,{operation:'coach_snooze',input:{key:'k1'}});const before=(await base.load(OWNER)).snoozed.k1;
+ await c.simShift(DAY);
+ assert.equal((await base.load(OWNER)).snoozed.k1,before-DAY);
+});
+test('review M3: no attention texts for a client without consent',async()=>{
+ const t=setup();await pt(t);await t.growth.record(P,{sets:4});await t.days(10);
+ const c=(await t.call(OWNER,'coach_pt_list')).clients[0];assert.equal(c.status,'wait');assert.deepEqual(c.attention,[]);
+});

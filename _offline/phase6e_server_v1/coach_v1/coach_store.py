@@ -35,7 +35,38 @@ def project(state):
             'workouts':[{'at':c.get('at'),'sets':(c.get('summary') or {}).get('recorded')} for c in closures[-60:]],
             'intakes':len(state.get('intakeHistory') or []),
             'plan_version':(state.get('active') or {}).get('version'),
-            'review':state.get('status')}
+            'review':state.get('status'),
+            'sleep':_series(rec.get('rows'),'sleep','minutes'),
+            'scores':_series(rec.get('rows'),'recovery','score'),
+            'nutrition':_nutrition(state)}
+
+
+def _num(v):
+    return v if isinstance(v,(int,float)) and not isinstance(v,bool) else None
+
+
+def _series(rows,metric,name):
+    """Last 14 days of one check-in metric (sleep minutes or recovery score 1-10), oldest first."""
+    out={}
+    for r in rows if isinstance(rows,list) else []:
+        if isinstance(r,dict) and r.get('metric')==metric and _num(r.get('day')) is not None and _num(r.get('value')) is not None:
+            out[r['day']]=r['value']
+    return [{'day':d,name:out[d]} for d in sorted(out)[-14:]]
+
+
+def _nutrition(state):
+    """Totals only (kcal, protein g): never food names or grams per item. Stored values are x1000."""
+    k=lambda v:round(v/1000) if _num(v) is not None else None
+    items=[i for m in ((state.get('active') or {}).get('nutrition') or {}).get('meals') or [] for i in (m or {}).get('items') or [] if isinstance(i,dict)]
+    sums=lambda key:sum(_num((i.get('nutrients') or {}).get(key)) or 0 for i in items)
+    target={'kcal':k(sums('energy')),'protein':k(sums('protein'))} if items else None
+    food=[r for r in state.get('records') or [] if isinstance(r,dict) and r.get('kind')=='nutrition']
+    eaten=sum(1 for r in food if (r.get('actual') or {}).get('state')=='eaten')
+    days=[]
+    for d in (state.get('dayHistory') or [])[-14:]:
+        sm=(d or {}).get('summary') or {};t=sm.get('totals') or {}
+        days.append({'recorded':_num(sm.get('recorded')),'total':_num(sm.get('total')),'kcal':k(t.get('energy')),'protein':k(t.get('protein'))})
+    return {'target':target,'today':{'eaten':eaten,'total':len(food)},'days':days}
 
 
 class Invalid(Exception):pass

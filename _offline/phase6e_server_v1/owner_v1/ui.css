@@ -201,3 +201,20 @@ body.ow-open{overflow:hidden}
 .ow-big{flex-wrap:wrap}
 .ow-big strong{white-space:nowrap}
 @media (min-width:1024px) and (max-width:1279px){.ow-tasks,.ow-attn{grid-column:span 3}}
+
+/* Design pass: one primary surface (Te doen); figures are open sections under a strong rule. */
+.ow-grid{gap:28px 36px}
+.ow-card.ow-counts,.ow-card.ow-money,.ow-card.ow-attn{background:transparent;border:0;border-top:3px solid var(--ow-deep);border-radius:0;padding:14px 0 0}
+.ow-card.ow-attn{border-top-color:var(--ow-fjord)}
+.ow-card.ow-tasks{border-left:4px solid var(--ow-fjord);border-radius:4px 12px 12px 4px}
+.ow-card.ow-today{border:0;border-top:1px dashed #9FB6C0;border-radius:0;padding:14px 0 0}
+.ow-attn .ow-rowlink strong{color:var(--ow-deep)}
+
+/* Tracker charts (dossier) */
+.ow-chart{display:block;width:100%;max-width:620px;height:auto;margin:6px 0 4px;overflow:visible}
+.ow-chart .ow-line{fill:none;stroke:var(--ow-fjord);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.ow-chart .ow-dot{fill:#fff;stroke:var(--ow-fjord);stroke-width:2}
+.ow-chart .ow-avg{stroke:#8FAAB6;stroke-width:1.5;stroke-dasharray:5 5}
+.ow-chart .ow-avgtext,.ow-chart .ow-axis{font:12px system-ui,sans-serif;fill:var(--ow-muted)}
+.ow-compact{font-size:14px;max-width:620px}
+.ow-table td a{min-height:44px}

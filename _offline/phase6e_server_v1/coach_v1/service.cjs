@@ -60,10 +60,12 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
  }
 
  async function overview(){
+  // The business overview is the app owner's; any other trainer gets nothing from it.
+  if(ownerActor!==billing.OWNER_ACTOR)return {members:[],ptRequests:[]};
   try{return await billing.handle(billing.OWNER_ACTOR,{operation:'owner_overview'});}catch{return {members:[],ptRequests:[]};}
  }
  async function money(){
-  if(!geld)return null;
+  if(!geld||ownerActor!==billing.OWNER_ACTOR)return null;
   const t=day(now()),y=Number(t.slice(0,4)),n=Number(t.slice(5,7));
   const read=async period=>{const r=await geld.handle(ownerActor,{operation:'geld_read',input:{period,side:'all'}});if(!r||r.ok===false)fail('geld');return r;};
   try{
@@ -100,7 +102,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   const {doc,pts}=await load();
   const clients=await Promise.all(Object.entries(doc.relations).filter(([,r])=>r.active).map(async ([member,r])=>{
    const {f,items}=await attentionOf(member,r,pts),month=f.today.slice(0,7);
-   return {member,name:name(member),status:!r.consent?'wait':items.length?'attention':'active',attention:items.map(i=>i.text),
+   return {member,name:name(member),status:!r.consent?'wait':items.length?'attention':'active',attention:r.consent?items.map(i=>i.text):[],
     last_training:f.lastDay,streak:f.streak.current,month_trainings:f.g.days.filter(d=>d.slice(0,7)===month).length,since:r.since};}));
   const rank={attention:0,wait:1,active:2};
   return {ok:true,clients:clients.sort((a,b)=>rank[a.status]-rank[b.status]||a.name.localeCompare(b.name))};
@@ -118,8 +120,8 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   return {...base,
    overview:{attention:items.map(i=>i.text),streak:f.streak,weeks,last_note:base.notes[0]||null},
    training:{workouts:v.workouts,days:f.g.days.slice(-60),plan_version:v.plan_version,review:v.review},
-   nutrition:null,
-   progress:{health:v.health,recovery:v.recovery,achievements:(f.a?.achievements||[]).map(x=>({id:x.id,title:A.TITLES[x.id],at:x.at}))}};
+   nutrition:v.nutrition||null,
+   progress:{health:v.health,recovery:v.recovery,sleep:v.sleep||[],scores:v.scores||[],achievements:(f.a?.achievements||[]).map(x=>({id:x.id,title:A.TITLES[x.id],at:x.at}))}};
  }
  async function members(){
   const [ov,{pts}]=await Promise.all([overview(),load()]);
@@ -157,7 +159,10 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
  }
 
  async function tick(){if(ownerActor===billing.OWNER_ACTOR)await sync({notify:true});}
- async function simShift(ms){for(const {key} of await store.list())await store.apply(key,(await store.load(key)).revision,[{op:'sim_shift',ms}]);}
+ async function simShift(ms){
+  for(const {key} of await store.list())for(let i=0;;i++){ // retry like change(): a tick may write meanwhile
+   try{await store.apply(key,(await store.load(key)).revision,[{op:'sim_shift',ms}]);break;}catch(e){if(e.message!=='store_conflict'||i>=3)throw e;}}
+ }
 
  async function handle(actor,body){
   const op=body?.operation;
