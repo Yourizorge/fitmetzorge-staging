@@ -208,17 +208,17 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
    while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
     if(!started){started=true;try{resolve(JSON.parse(line));}catch(e){reject(e);}continue;}
     let reply=null;try{reply=JSON.parse(line);}catch{}
-    const tag=reply?.youri===1?'youri':reply?.billing===1?'billing':null;
+    const tag=reply?.youri===1?'youri':reply?.billing===1?'billing':reply?.geld===1?'geld':null;
     const p=tag&&pending.get(tag+':'+reply.id);if(p){pending.delete(tag+':'+reply.id);clearTimeout(p.timer);p.resolve(reply);}}});
   child.once('exit',code=>{reject(Error('backend_exit_'+code));for(const p of pending.values())p.reject(Error('store_unavailable'));pending.clear();});
  });
- // One private pipe, two stores: requests are tagged {youri:1} or {billing:1}.
+ // One private pipe, three stores: requests are tagged {youri:1}, {billing:1} or {geld:1}.
  const pipe=tag=>request=>new Promise((resolve,reject)=>{
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
  });
- const youriStore=pipe('youri'),billingStore=pipe('billing');
- return {child,ready,youriStore,billingStore};
+ const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld');
+ return {child,ready,youriStore,billingStore,geldStore};
 }
 
 module.exports={createServer,startBackend,html};
