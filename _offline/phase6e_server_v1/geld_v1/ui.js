@@ -23,7 +23,7 @@
   cycles:[['4w','Elke 4 weken'],['month','Elke maand']],pkgNext:'Eerste factuur op',
   line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',saveDraft:'Opslaan als concept',saveSend:'Opslaan en versturen',
   trips:'Kilometers',from:'Van',to:'Naar',kmField:'Aantal km',noTrips:'Nog geen ritten in deze periode.',
-  vatHelp:'Btw-hulp',vatIntro:'Zo vul je de btw-aangifte in (bedragen in hele euro\'s, naar beneden afgerond):',
+  vatHelp:'Btw-hulp',vatIntro:'Zo vul je de btw-aangifte in (hele euro\'s, afgerond in jouw voordeel):',
   box:{r1a:'Vakje 1a – omzet 21%',r1b:'Vakje 1b – omzet 9%',r1e:'Vakje 1e – omzet zonder btw',r4a:'Vakje 4a – diensten van buiten de EU (bijv. AI-kosten)',
    r4b:'Vakje 4b – diensten uit EU-landen',r5b:'Vakje 5b – btw die je terugkrijgt over je kosten'},
   omzet:'omzet',btw:'btw',toPay:'Te betalen',toGet:'Terug te krijgen',before:'Uiterlijk {date} indienen.',
