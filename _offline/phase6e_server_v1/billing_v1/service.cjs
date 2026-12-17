@@ -1,0 +1,197 @@
+'use strict';
+// billing_v1 operations for members and for the owner (Youri). Display-ready
+// results only; the server decides everything. Errors are returned as
+// {ok:false,code}, never thrown to the caller.
+const crypto=require('node:crypto');
+const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs');
+const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
+const PLANS=['pro','ai'],INTERVALS=['month','year'];
+const KNOWN=new Set(['store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
+ 'no_subscription','withdraw_expired','pt_request_open','contact_required','request_invalid','not_found']);
+const GRANTING=new Set(['active','trialing','past_due']);
+const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request'];
+const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause'];
+const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
+const fail=code=>{throw Error(code);};
+const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
+const lang=b=>C.LANGS.includes(b?.language)?b.language:'nl';
+const endOrNull=x=>x===null||x===undefined?null:Number.isSafeInteger(x)?x:fail('request_invalid');
+
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null}){
+ if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
+ // load -> mutations -> apply, retried on a revision race.
+ async function change(actor,build){
+  for(let i=0;i<3;i++){
+   const state=await store.load(actor);const out=await build(state);
+   if(!out||!out.mutations?.length)return out?.result;
+   try{await store.apply(actor,state.revision,out.mutations);return out.result;}
+   catch(e){if(e.message!=='store_conflict')throw e;}
+  }
+  fail('store_conflict');
+ }
+ const current=s=>[...s.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(x=>GRANTING.has(x.status))||null;
+ const withdrawable=(sub,t)=>!!sub&&sub.first_paid_at!==null&&t<sub.first_paid_at+WITHDRAW_MS;
+ async function ensureCustomer(actor){
+  const s=await store.load(actor);if(s.customer)return s.customer;
+  const c=await stripe.createCustomer({actor});
+  await change(actor,st=>st.customer?null:{mutations:[{op:'customer_put',customer:c.id}]});
+  return (await store.load(actor)).customer;
+ }
+ const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
+
+ const member={
+  async billing_read(actor,b){
+   const s=await store.load(actor),t=now(),sum=R.summary(s,t),sub=current(s);
+   const open=s.sessions.find(x=>x.status==='open'&&t-x.at<SESSION_REUSE_MS)||null;
+   return {ok:true,isOwner:actor===ownerActor,hasRecord:s.revision>0,...sum,prices:R.PRICES,vatPercent:R.VAT_PERCENT,
+    trialAvailable:!s.trial&&sum.tier!=='ai',canWithdraw:withdrawable(sub,t),withdrawUntil:sub&&sub.first_paid_at?sub.first_paid_at+WITHDRAW_MS:null,
+    consent:{version:C.CONSENT_VERSION,text:C.pick(C.CONSENT,lang(b))},
+    offers:PLANS.flatMap(plan=>INTERVALS.map(interval=>({plan,interval,amount:R.PRICES[plan][interval],lines:C.summaryLines({plan,interval,amount:R.PRICES[plan][interval],lang:lang(b)})}))),
+    pendingSession:open?{id:open.id,plan:open.plan,interval:open.interval}:null,
+    requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at}))};
+  },
+  async billing_trial_start(actor){
+   return change(actor,s=>{const r=R.startTrial(s,now());if(!r.ok)fail(r.code);return {mutations:r.mutations,result:{ok:true,trialEnd:now()+R.TRIAL_MS}};});
+  },
+  async billing_checkout_start(actor,b){
+   const plan=b.plan,interval=b.interval;
+   if(!PLANS.includes(plan)||!INTERVALS.includes(interval))fail('request_invalid');
+   if(b.consent?.immediateStart!==true||b.consent?.textVersion!==C.CONSENT_VERSION)fail('consent_required');
+   const promo=typeof b.promo==='string'&&b.promo.trim()?b.promo.trim().toUpperCase():null;
+   const s0=await store.load(actor),t=now();
+   if(current(s0))fail('already_subscribed');
+   const reuse=s0.sessions.find(x=>x.status==='open'&&x.plan===plan&&x.interval===interval&&t-x.at<SESSION_REUSE_MS&&x.promo===undefined);
+   if(reuse){const cs=await stripe.getCheckoutSession(reuse.id);if(cs.status==='open'&&(cs.promotion_code||null)===promo)return {ok:true,url:cs.url,amount:cs.amount_total};}
+   const customer=await ensureCustomer(actor);
+   const s=await store.load(actor);
+   const cs=await stripe.createCheckoutSession({customer,plan,interval,promotionCode:promo,idempotencyKey:'co-'+actor+'-'+s.revision+'-'+plan+'-'+interval+'-'+(promo||''),
+    successUrl:origin+'/billing/return',cancelUrl:origin+'/'});
+   await change(actor,st=>({mutations:[{op:'session_put',record:{id:cs.id,plan,interval,status:'open',url:cs.url,at:t}},
+    {op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.CONSENT_VERSION,at:t,session:cs.id}}]}));
+   return {ok:true,url:cs.url,amount:cs.amount_total};
+  },
+  async billing_cancel(actor,b){
+   const s=await store.load(actor),sub=current(s),t=now();if(!sub)fail('no_subscription');
+   let until=sub.period_end;
+   if(sub.interval==='year'&&sub.first_paid_at!==null&&t>=sub.first_paid_at+YEAR_MS){
+    until=sub.period_start;while(until<=t)until+=MONTH_MS;until=Math.min(until,sub.period_end);
+    await stripe.setCancelAt(sub.stripe_id,until);
+   }else await stripe.cancelAtPeriodEnd(sub.stripe_id,true);
+   const m=C.mail('subscription_cancelled',{until},lang(b));
+   await change(actor,()=>({mutations:[mailRec('subscription_cancelled','member',m)]}));
+   return {ok:true,until};
+  },
+  async billing_resume(actor){
+   const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
+   await stripe.cancelAtPeriodEnd(sub.stripe_id,false);return {ok:true};
+  },
+  async billing_withdraw(actor,b){
+   const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
+   if(!withdrawable(sub,now()))fail('withdraw_expired');
+   const refund=await stripe.refundLatest(sub.stripe_id);await stripe.cancelNow(sub.stripe_id);
+   const m=C.mail('subscription_withdrawn',{amount:refund.amount},lang(b));
+   await change(actor,()=>({mutations:[mailRec('subscription_withdrawn','member',m)]}));
+   return {ok:true,amount:refund.amount};
+  },
+  async billing_portal(actor){
+   const s=await store.load(actor);if(!s.customer)fail('no_subscription');
+   return {ok:true,url:(await stripe.createPortalSession(s.customer)).url};
+  },
+  async billing_pt_request(actor,b){
+   if(b.contactOk!==true)fail('contact_required');
+   const goal=typeof b.goal==='string'?b.goal.trim():'';if(!goal)fail('request_invalid');
+   const record={id:rid('pt'),kind:'pt',goal,days:Array.isArray(b.days)?b.days:[],note:typeof b.note==='string'?b.note.trim():'',status:'open',at:now()};
+   try{S.check({op:'request_put',record});}catch{fail('request_invalid');}
+   await change(actor,s=>{if(s.requests.some(r=>r.status==='open'))fail('pt_request_open');return {mutations:[{op:'request_put',record}]};});
+   const m=C.mail('pt_request_owner',{member:nameFor(actor)||actor,goal,days:record.days,note:record.note});
+   await change(S.OWNER_DOC,()=>({mutations:[mailRec('pt_request_owner','owner',m)]}));
+   try{await notifyOwner({kind:'pt_request',actor,requestId:record.id});}catch{}
+   return {ok:true,requestId:record.id};
+  }
+ };
+
+ const row=async(actor,state,t)=>{
+  const sum=R.summary(state,t);
+  return {actor,name:nameFor(actor),...sum,
+   grants:state.grants.filter(g=>!g.revoked&&(g.end===null||g.end>t)).map(g=>({id:g.id,kind:g.kind,tier:g.tier,end:g.end,reason:g.reason})),
+   openRequests:state.requests.filter(r=>r.status==='open').length,aiCost:await aiCostFor(actor)};
+ };
+ const target=b=>{if(typeof b.actor!=='string'||!b.actor||b.actor===S.OWNER_DOC)fail('request_invalid');return b.actor;};
+ const owner={
+  async owner_overview(){
+   const t=now(),list=await store.list(),own=await store.load(S.OWNER_DOC);
+   const members=[];for(const {actor,state} of list)if(actor!==ownerActor)members.push(await row(actor,state,t));
+   return {ok:true,members,
+    ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
+    coupons:own.coupons,outbox:[...own.mails].reverse().slice(0,50)};
+  },
+  async owner_grant(_,b){
+   const actor=target(b);if(!PLANS.includes(b.tier))fail('request_invalid');
+   const t=now(),record={id:rid('g'),kind:'complimentary',tier:b.tier,start:t,end:endOrNull(b.end),revoked:false,reason:typeof b.reason==='string'?b.reason.slice(0,500):''};
+   try{S.check({op:'grant_put',record});}catch{fail('request_invalid');}
+   await change(actor,()=>({mutations:[{op:'grant_put',record}]}));return {ok:true,grantId:record.id};
+  },
+  async owner_revoke(_,b){
+   const actor=target(b);
+   await change(actor,s=>{if(!s.grants.some(g=>g.id===b.grantId&&!g.revoked))fail('not_found');return {mutations:[{op:'grant_revoke',id:b.grantId,at:now()}]};});
+   return {ok:true};
+  },
+  async owner_stop_paid(_,b){
+   const sub=current(await store.load(target(b)));if(!sub)fail('no_subscription');
+   await stripe.cancelAtPeriodEnd(sub.stripe_id,true);return {ok:true,until:sub.period_end};
+  },
+  async owner_pt_decide(_,b){
+   const actor=target(b),t=now();
+   await change(actor,s=>{const r=s.requests.find(x=>x.id===b.requestId&&x.status==='open');if(!r)fail('not_found');
+    const muts=[{op:'request_status',id:r.id,status:b.accept===true?'accepted':'rejected',at:t}];
+    if(b.accept===true)muts.push({op:'grant_put',record:{id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:endOrNull(b.end),revoked:false,reason:'Personal Coaching'}});
+    return {mutations:muts};});
+   return {ok:true};
+  },
+  async owner_pt_add(_,b){
+   const actor=target(b),t=now();
+   const record={id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:endOrNull(b.end),revoked:false,reason:'Personal Coaching'};
+   try{S.check({op:'grant_put',record});}catch{fail('request_invalid');}
+   await change(actor,()=>({mutations:[{op:'grant_put',record}]}));return {ok:true,grantId:record.id};
+  },
+  async owner_coupon_create(_,b){
+   const code=typeof b.code==='string'?b.code.trim().toUpperCase():'';
+   const record={code,percent_off:b.percentOff??null,amount_off:b.amountOff??null,duration:b.duration,months:b.duration==='repeating'?b.months:null,
+    max_redemptions:b.maxRedemptions??null,expires_at:b.expiresAt??null,plans:Array.isArray(b.plans)?b.plans:[],active:true,stripe_coupon:'pending',stripe_promo:'pending',at:now()};
+   try{S.check({op:'coupon_put',record});}catch{fail('request_invalid');}
+   if((await store.load(S.OWNER_DOC)).coupons.some(c=>c.code===code))fail('request_invalid');
+   const coupon=await stripe.createCoupon({percentOff:record.percent_off,amountOff:record.amount_off,duration:record.duration,durationInMonths:record.months});
+   const promo=await stripe.createPromotionCode({coupon:coupon.id,code,maxRedemptions:record.max_redemptions,expiresAt:record.expires_at,active:true,plans:record.plans});
+   await change(S.OWNER_DOC,()=>({mutations:[{op:'coupon_put',record:{...record,stripe_coupon:coupon.id,stripe_promo:promo.id}}]}));
+   return {ok:true,code};
+  },
+  async owner_coupon_pause(_,b){
+   const active=b.active===true;
+   await change(S.OWNER_DOC,s=>{if(!s.coupons.some(c=>c.code===b.code))fail('not_found');return {mutations:[{op:'coupon_status',code:b.code,active}]};});
+   await stripe.setPromotionCodeActive(b.code,active);return {ok:true};
+  }
+ };
+
+ async function handle(actor,body){
+  const op=body?.operation;
+  try{
+   if(MEMBER_OPS.includes(op))return await member[op](actor,body||{});
+   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)fail('owner_only');return await owner[op](actor,body||{});}
+   fail('request_invalid');
+  }catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:e.message==='mutation_invalid'?'request_invalid':'request_invalid'};}
+ }
+ // Time-based duties (call periodically): yearly renewal reminder 14 days ahead.
+ async function tick(){
+  const t=now();
+  for(const {actor,state} of await store.list()){
+   const sub=current(state);
+   if(!sub||sub.interval!=='year'||sub.cancel_at_period_end||sub.cancel_at)continue;
+   const left=sub.period_end-t,id='m-renew-'+sub.stripe_id+'-'+sub.period_end;
+   if(left<=0||left>REMINDER_MS||state.mails.some(m=>m.id===id))continue;
+   const m=C.mail('renewal_reminder',{at:sub.period_end,amount:R.PRICES[sub.plan].year});
+   try{await change(actor,s=>s.mails.some(x=>x.id===id)?null:{mutations:[mailRec('renewal_reminder','member',m,id)]});}catch{}
+  }
+ }
+ return Object.freeze({OPS,handle,tick});
+}
+module.exports=Object.freeze({create,OPS});
