@@ -63,3 +63,10 @@ De lokale app is traag (1 tot 3 seconden per scherm), omdat elke opvraging achte
 - Verbeterd na de controle: bankbestanden tot 2 MB; een factuur die je al op betaald had gezet telt niet dubbel (ook creditfacturen); de tab Bank toont open regels van elk kwartaal; je eigen percentage telt; bestanden zonder min-teken (Knab) worden goed gelezen; een grote aankoop via de bank (**Bezitting**) geeft de btw terug en wordt afgeschreven in plaats van dubbel als kosten; het jaaroverzicht toont de stand op 31 december.
 - **Niet in deze versie**: bank automatisch koppelen (PSD2), grootboek, belastingadvies, gegevens overzetten uit appfmz (eerst apart vragen).
 - Schermen: `docs/screens/geld-0-voor.jpg` (oud), `geld-1-overzicht.jpg`, `geld-2-bank.jpg`, `geld-3-bezittingen.jpg`, `geld-4-jaar.jpg`, `geld-5-telefoon.jpg`, `geld-6-bank-telefoon.jpg`.
+
+### Youri AI in Geld (18 december 2026)
+- Onder "Over voor jou" staat **Vraag het Youri AI**. Typ je vraag of zeg hem met de microfoon. Bijvoorbeeld: "Wat moet ik nog doen?", "Hoeveel heb ik over dit kwartaal?", "Hoeveel btw moet ik betalen?", "Waar zet ik een bon?", "Hoe lees ik de bank in?", "Wie heeft nog niet betaald?", "Ik heb een laptop gekocht", "Waar verander ik mijn IBAN?" of "Waarom gaat het fout?".
+- Youri AI antwoordt kort met de bedragen van de gekozen periode, en een knop **Breng me erheen** die meteen het goede tabblad of formulier opent. Bij "Waarom gaat het fout?" legt hij de laatste melding uit en zegt wat je kunt doen.
+- Hij werkt met vaste regels in je browser, zonder AI-dienst: je vragen en je geld gaan nergens heen. Spraak zet je browser om in tekst (Chrome via Google, iPhone via Apple).
+- Bonnetjes: bij Geld uit of via Bewerken (ook bij regels uit de bank) voeg je een foto of PDF toe. De app leest de bon nog niet zelf uit.
+- Schermen: `docs/screens/geld-7-youri-ai.jpg`, `geld-8-youri-ai-telefoon.jpg`.

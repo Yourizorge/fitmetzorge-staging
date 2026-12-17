@@ -122,3 +122,34 @@
  .fmz-geld .fg-tab{min-height:40px;padding:6px 12px;border:1px solid #9FB6C0;border-radius:999px;margin:0;font-size:.92rem}
  .fmz-geld .fg-tabon{background:var(--fb-main,#30566A);border-color:var(--fb-main,#30566A);color:#fff}
 }
+
+/* ---- Youri AI vraagbalk ---- */
+.fmz-geld .fg-ask{border:1px solid var(--fb-mist,#C9DAE1);border-radius:20px;background:#fff;padding:14px 16px;margin:0 0 16px;display:grid;gap:10px}
+.fmz-geld .fg-askhead{display:flex;align-items:center;gap:10px}
+.fmz-geld .fg-askhead h3{margin:0;flex:1}
+.fmz-geld .fg-avatar{width:32px;height:32px;border-radius:50%;background:var(--fb-main,#30566A);color:#fff;display:grid;place-items:center;font-weight:700;font-family:var(--ow-kop,inherit);flex:none}
+.fmz-geld .fg-askclear{border:0;background:none;text-decoration:underline;min-height:36px;color:#4A6470}
+.fmz-geld .fg-asklog{display:grid;gap:8px;max-height:420px;overflow:auto}
+.fmz-geld .fg-asklog:empty{display:none}
+.fmz-geld .fg-q{margin:0;justify-self:end;max-width:85%;background:var(--fb-snow,#F7F8F6);border:1px solid var(--fb-mist,#C9DAE1);border-radius:14px 14px 4px 14px;padding:8px 12px}
+.fmz-geld .fg-who{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fmz-geld .fg-a{max-width:92%;background:#EAF1F4;border-radius:14px 14px 14px 4px;padding:10px 12px;border-left:4px solid var(--fb-main,#30566A)}
+.fmz-geld .fg-a p{margin:0 0 6px;line-height:1.5}
+.fmz-geld .fg-aacts{display:flex;flex-wrap:wrap;gap:6px}
+.fmz-geld .fg-aacts:empty{display:none}
+.fmz-geld .fg-gobtn{background:var(--fb-main,#30566A);color:#fff;border-color:var(--fb-main,#30566A)}
+.fmz-geld .fg-chip{border-radius:999px;background:#fff}
+.fmz-geld .fg-askform{display:flex;gap:8px;align-items:stretch}
+.fmz-geld .fg-askfield{flex:1;display:block;margin:0}
+.fmz-geld .fg-askfield input{width:100%;min-height:46px;border:1px solid #9FB6C0;border-radius:12px;padding:8px 12px;font:inherit;box-sizing:border-box}
+.fmz-geld .fg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fmz-geld .fg-mic{width:46px;min-height:46px;border-radius:50%;border:1px solid var(--fb-main,#30566A);background:#fff;display:grid;place-items:center;padding:0;flex:none}
+.fmz-geld .fg-mic svg{width:22px;height:22px;fill:none;stroke:var(--fb-main,#30566A);stroke-width:2;stroke-linecap:round}
+.fmz-geld .fg-listening .fg-mic{background:#9B2C2C;border-color:#9B2C2C}
+.fmz-geld .fg-listening .fg-mic svg{stroke:#fff}
+.fmz-geld .fg-askstatus:empty{display:none}
+.fmz-geld .fg-askstatus{margin:0;color:#4A6470}
+.fmz-geld .fg-askprivacy{margin:0;font-size:.82rem;color:#4A6470}
+@media (prefers-reduced-motion:no-preference){.fmz-geld .fg-listening .fg-mic{animation:fg-pulse 1.2s ease-in-out infinite}}
+@keyframes fg-pulse{50%{box-shadow:0 0 0 6px rgba(155,44,44,.18)}}
+@media (max-width:600px){.fmz-geld .fg-ask{padding:12px;border-radius:16px}.fmz-geld .fg-askform .fb-primary{padding:0 12px}}

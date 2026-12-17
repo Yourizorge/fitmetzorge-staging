@@ -40,6 +40,9 @@
  };
  Object.assign(T,{
   views:[['overzicht','Overzicht'],['bank','Bank'],['facturen','Facturen'],['bezittingen','Bezittingen'],['jaar','Jaar'],['btw','Btw'],['instellingen','Instellingen']],
+  ask:{title:'Vraag het Youri AI',label:'Je vraag',placeholder:'Typ of zeg je vraag',send:'Vraag',you:'Jij',ai:'Youri AI',
+   mic:'Vraag met je stem',micStop:'Stop met luisteren',listening:'Ik luister…',noSpeech:'Spraak werkt niet in deze browser. Typ je vraag.',micDenied:'De microfoon mag niet. Typ je vraag, of geef toestemming in je browser.',
+   privacy:'Youri AI kijkt alleen naar je geld in deze app en stuurt niets weg. Spraak zet je browser om in tekst (Chrome via Google, iPhone via Apple).',clear:'Wissen'},
   heroLabel:'Over voor jou',months:'Binnen en uit per maand',todo:'Te doen',todoNone:'Alles is bij. Mooi zo.',
   todoText:{bank:n=>n===1?'1 bankregel afvinken':n+' bankregels afvinken',late:n=>n===1?'1 factuur is te laat betaald':n+' facturen zijn te laat betaald',
    vat:(p,dl)=>`Btw-aangifte ${p} uiterlijk ${dl}`,receipt:n=>n===1?'1 uitgave zonder bon':n+' uitgaven zonder bon',drafts:n=>n===1?'1 factuur klaarzetten om te versturen':n+' facturen klaar om te versturen'},
@@ -66,14 +69,14 @@
 
  function create({document,host,request}){
   const win=document.defaultView;
-  let alive=true,busy=false,d=null,yd=null,view='overzicht',bankTab='open',side='all',period=M.periodFor(M.today(),'quarter'),panel=null,editing=null,tab='open';
+  let alive=true,busy=false,d=null,yd=null,chat=[],lastError=null,askFocus=false,view='overzicht',bankTab='open',side='all',period=M.periodFor(M.today(),'quarter'),panel=null,editing=null,tab='open';
   const el=(tag,text,cls,parent)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const btn=(text,cls,parent,fn)=>{const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b;};
   const field=(parent,label,type='text',value)=>{const l=el('label',label,'fb-field',parent),i=el(type==='select'?'select':type==='textarea'?'textarea':'input',null,null,l);
    if(type!=='select'&&type!=='textarea')i.type=type;if(value!==undefined&&value!==null)i.value=value;return i;};
   const opt=(sel,value,label,selected)=>{const o=el('option',label,null,sel);o.value=value;if(selected)o.selected=true;return o;};
   const box=el('section',null,'fmz-billing fmz-geld',host);box.dataset.geld='';
-  const say=(text,kind)=>{let s=box.querySelector('[data-fg-status]');if(!s){s=el('p','','fb-status',null);s.dataset.fgStatus='';s.setAttribute('role','status');s.setAttribute('aria-live','polite');box.prepend(s);}s.textContent=text;s.dataset.kind=kind||'';};
+  const say=(text,kind)=>{let s=box.querySelector('[data-fg-status]');if(!s){s=el('p','','fb-status',null);s.dataset.fgStatus='';s.setAttribute('role','status');s.setAttribute('aria-live','polite');box.prepend(s);}s.textContent=text;if(kind==='error')lastError=text;s.dataset.kind=kind||'';};
   const lock=on=>box.querySelectorAll('button,input,select,textarea').forEach(b=>{b.disabled=on;});
   async function call(op,input,{keepPanel=false}={}){
    if(busy||!alive)return null;busy=true;lock(true);
@@ -139,6 +142,57 @@
    for(const t of d.todo){const li=el('li',null,'fg-todo-'+t.kind,ul);
     const text=t.kind==='vat'?T.todoText.vat(M.periodLabel(t.period),M.longDate(t.deadline)):T.todoText[t.kind](t.count);
     btn(text,'fg-todobtn',li,()=>{if(t.kind==='vat')period=t.period;view=go[t.kind];if(t.kind==='bank')bankTab='open';load();}).dataset.fgTodo=t.kind;}
+  }
+  // ---- Youri AI: ask about your money (fixed rules in the browser, nothing leaves the computer) ----
+  function askBar(){
+   if(typeof FMZGeldAsk!=='object')return;
+   const A=T.ask,sec=el('section',null,'fg-ask',box);sec.setAttribute('aria-label',A.title);sec.dataset.fgAsk='';
+   const head=el('div',null,'fg-askhead',sec);el('span','Y','fg-avatar',head).setAttribute('aria-hidden','true');el('h3',A.title,null,head);
+   if(chat.length)btn(A.clear,'fg-askclear',head,()=>{chat=[];render();});
+   const log=el('div',null,'fg-asklog',sec);log.setAttribute('aria-live','polite');
+   for(const c of chat){
+    const q=el('p',null,'fg-q',log);el('span',A.you+': ',null,q).className='fg-who';q.append(c.q);
+    const a=el('div',null,'fg-a',log);el('p',c.res.text,null,a);
+    const acts=el('div',null,'fg-aacts',a);
+    for(const x of c.res.actions)btn(x.label,'fb-small fg-gobtn',acts,()=>goTo(x.go)).dataset.fgAskGo=x.go.view;
+    if(c.res.examples)for(const e of c.res.examples)btn(e,'fb-small fg-chip',acts,()=>ask(e));
+   }
+   const f=el('form',null,'fg-askform',sec);
+   const SR=win?.SpeechRecognition||win?.webkitSpeechRecognition;
+   const mic=el('button',null,'fg-mic',f);mic.type='button';mic.setAttribute('aria-label',A.mic);mic.setAttribute('aria-pressed','false');
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8');svg.append(path);mic.append(svg);
+   if(!SR)mic.hidden=true;
+   const lab=el('label',null,'fg-askfield',f);el('span',A.label,'fg-sr',lab);const input=el('input',null,null,lab);
+   input.type='text';input.autocomplete='off';input.maxLength=300;input.placeholder=A.placeholder;input.dataset.fgAskInput='';
+   const send=el('button',A.send,'fb-primary',f);send.type='submit';
+   const status=el('p','','fg-askstatus',sec);status.setAttribute('aria-live','polite');
+   if(!chat.length){const ex=el('div',null,'fg-aacts fg-examples',sec);for(const e of FMZGeldAsk.EXAMPLES.slice(0,4))btn(e,'fb-small fg-chip',ex,()=>ask(e)).dataset.fgExample='';}
+   el('p',A.privacy,'fg-askprivacy',sec);
+   f.onsubmit=ev=>{ev.preventDefault();if(input.value.trim())ask(input.value);};
+   let rec=null;
+   mic.onclick=()=>{
+    if(rec){rec.stop();return;}
+    try{rec=new SR();}catch{status.textContent=A.noSpeech;mic.hidden=true;return;}
+    rec.lang='nl-NL';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;
+    let text='',failed=false;
+    sec.classList.add('fg-listening');mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label',A.micStop);status.textContent=A.listening;
+    rec.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(' ');input.value=text;};
+    rec.onerror=e=>{failed=true;status.textContent=e.error==='not-allowed'?A.micDenied:e.error==='no-speech'||e.error==='aborted'?'':A.noSpeech;};
+    rec.onend=()=>{rec=null;sec.classList.remove('fg-listening');mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label',A.mic);
+     if(!failed&&text.trim())ask(text);else if(!failed)status.textContent='';};
+    try{rec.start();}catch{rec=null;sec.classList.remove('fg-listening');status.textContent=A.noSpeech;}
+   };
+   if(askFocus){askFocus=false;input.focus({preventScroll:true});}
+  }
+  function ask(q){
+   const res=FMZGeldAsk.answer(q,{d,M,lastError});
+   chat.push({q:String(q).trim().slice(0,300),res});if(chat.length>4)chat=chat.slice(-4);
+   askFocus=true;render();
+  }
+  function goTo(g){
+   if(g.period)period=g.period;view=g.view;panel=g.panel||null;editing=null;if(view==='bank')bankTab='open';
+   load().then(()=>{const t=g.panel?box.querySelector('[data-fg-form],[data-fg-assetform]')||box.querySelector('.fg-tabs'):box.querySelector('.fg-tabs');t?.scrollIntoView({block:'start',behavior:'smooth'});});
   }
   function tabs(){
    const nav=el('nav',null,'fg-tabs',box);nav.setAttribute('aria-label','Onderdelen van Geld');
@@ -456,7 +510,7 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
    if(!d||!alive)return;
    const status=box.querySelector('[data-fg-status]');
    box.replaceChildren();if(status)box.append(status);
-   header();hero();tabs();
+   header();hero();askBar();tabs();
    if(d.closed)el('p',T.closed,'fb-warn',box).dataset.fgClosed='';
    if(view==='overzicht'){actions();if(d.trips.km)el('p',fill(T.km,{km:d.trips.km,amount:M.euro(d.trips.amount)}),'fb-note',box).dataset.fgKm='';
     if(d.aiEstimate)el('p',fill(T.ai,{amount:M.euro(d.aiEstimate)}),'fb-note',box);rows();downloads();}
