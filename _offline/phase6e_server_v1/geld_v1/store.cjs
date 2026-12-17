@@ -16,7 +16,7 @@ function date(x){
  const d=new Date(x+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===x&&x>='2000-01-01'&&x<='2099-12-31';
 }
 const KEY=/^(settings|y\d{4})$/;
-const LIMITS=Object.freeze({entries:5000,trips:2000,invoices:1000,clients:500,drafts:200,outbox:500,closed:400,notices:400});
+const LIMITS=Object.freeze({entries:5000,trips:2000,invoices:1000,clients:500,drafts:200,outbox:500,closed:400,notices:400,pending:500});
 const SETTINGS={company:'',address:'',kvk:'',vat_number:'',iban:'',email:'',prefix:'FMZ',start_number:1,vat_period:'quarter',km_rate:23,pt_vat_rate:21,payment_days:14,share_app:50};
 const KEYS={
  entry:['id','date','dir','amount','mode','category','part','share_app','text','file','source','source_key','at'],
@@ -25,16 +25,17 @@ const KEYS={
  pkg:['text','price','cycle','anchor','next'],
  invoice:['id','number','client','client_snapshot','date','due','lines','vat_rate','status','paid_on','credit_of','credited_by','sent_at'],
  snapshot:['name','address','email'],line:['text','qty','price'],
- mail:['id','to','subject','body','at']
+ mail:['id','to','subject','body','at'],
+ pending:['key','date','kind','amount','actor','plan']
 };
-function emptySettings(){return {revision:0,settings:{...SETTINGS},clients:[],drafts:[],closed:[],outbox:[],notices:[]};}
+function emptySettings(){return {revision:0,settings:{...SETTINGS},clients:[],drafts:[],closed:[],outbox:[],notices:[],pending:[]};}
 function emptyYear(){return {revision:0,entries:[],trips:[],invoices:[]};}
 const empty=key=>key==='settings'?emptySettings():emptyYear();
 
 const part=r=>['app','pt','shared'].includes(r.part)&&int(r.share_app,0,100);
 function entryOk(r){
  const c=T.CATEGORIES[r.category];
- return exact(r,KEYS.entry)&&id(r.id)&&date(r.date)&&['in','out'].includes(r.dir)&&c&&c.dir===r.dir&&T.MODES.includes(r.mode)
+ return exact(r,KEYS.entry)&&id(r.id)&&date(r.date)&&['in','out'].includes(r.dir)&&c&&c.dir===r.dir&&T.MODES.includes(r.mode)&&(r.dir==='out'||!r.mode.endsWith('_reverse')) // reverse charge only on costs
   &&int(r.amount,-1e9,1e9)&&r.amount!==0&&(r.amount>0||r.source!==null)&&part(r)&&str(r.text,120)&&(r.file===null||id(r.file))
   &&[null,'app','invoice'].includes(r.source)&&(r.source_key===null||id(r.source_key))&&ms(r.at);
 }
@@ -54,9 +55,11 @@ function settingsOk(r){
   &&/^[A-Z]{1,6}$/.test(r.prefix)&&int(r.start_number,1,999999)&&['month','quarter','year'].includes(r.vat_period)
   &&int(r.km_rate,0,200)&&[21,9].includes(r.pt_vat_rate)&&int(r.payment_days,0,90)&&int(r.share_app,0,100);
 }
+const pendingOk=r=>exact(r,KEYS.pending)&&id(r.key)&&date(r.date)&&['payment','refund','fee'].includes(r.kind)&&int(r.amount,-1e9,1e9)&&r.amount!==0
+  &&(r.actor===null||id(r.actor))&&(r.plan===null||str(r.plan,20));
 const mailOk=r=>exact(r,KEYS.mail)&&id(r.id)&&str(r.to,120,1)&&str(r.subject,200,1)&&str(r.body,4000)&&ms(r.at);
-const ONLY={settings:['settings_put','client_put','draft_put','draft_delete','closed_put','closed_delete','outbox_put','notice_put'],
- year:['entry_put','entry_delete','trip_put','trip_delete','invoice_issue','invoice_paid','invoice_credited']};
+const ONLY={settings:['settings_put','client_put','draft_put','draft_delete','closed_put','closed_delete','outbox_put','notice_put','pending_put','pending_delete'],
+ year:['entry_put','entry_delete','trip_put','trip_delete','invoice_issue','invoice_paid','invoice_unpaid','invoice_credited']};
 function check(key,m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
  const allowed=key==='settings'?ONLY.settings:ONLY.year;
@@ -72,6 +75,9 @@ function check(key,m){
   case 'trip_put':return exact(m,['op','record'])&&tripOk(m.record);
   case 'invoice_issue':return exact(m,['op','record'])&&invoiceOk(m.record,'sent');
   case 'invoice_paid':return exact(m,['op','id','paid_on'])&&id(m.id)&&date(m.paid_on);
+  case 'invoice_unpaid':return exact(m,['op','id'])&&id(m.id);
+  case 'pending_put':return exact(m,['op','record'])&&pendingOk(m.record);
+  case 'pending_delete':return exact(m,['op','key'])&&id(m.key);
   case 'invoice_credited':return exact(m,['op','id','by'])&&id(m.id)&&id(m.by);
  }})();
  if(!ok)fail('mutation_invalid');
@@ -102,6 +108,9 @@ function apply(doc,key,mutations){
     if(s.invoices.some(x=>x.id===r.id||x.number===r.number))fail('store_conflict');
     s.invoices.push(r);cap(s.invoices,'invoices');break;
    case 'invoice_paid':{const x=s.invoices.find(i=>i.id===m.id);if(!x||x.status!=='sent')fail('mutation_invalid');x.status='paid';x.paid_on=m.paid_on;break;}
+   case 'invoice_unpaid':{const x=s.invoices.find(i=>i.id===m.id);if(!x||x.status!=='paid'||x.credited_by)fail('mutation_invalid');x.status='sent';x.paid_on=null;break;}
+   case 'pending_put':if(!s.pending.some(x=>x.key===r.key))s.pending.push(r);cap(s.pending,'pending');break;
+   case 'pending_delete':s.pending=s.pending.filter(x=>x.key!==m.key);break;
    case 'invoice_credited':{const x=s.invoices.find(i=>i.id===m.id);if(!x||x.credited_by)fail('mutation_invalid');x.credited_by=m.by;break;}
   }
  }

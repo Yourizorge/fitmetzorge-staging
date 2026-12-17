@@ -41,3 +41,13 @@ test('the Amsterdam calendar day decides the quarter',async()=>{
  assert.equal((await read(t,{kind:'quarter',year:2026,n:4})).summary.in,0);
  assert.equal((await read(t,{kind:'quarter',year:2027,n:1})).summary.in,1999);
 });
+test('review I4: app money that could not be booked survives a restart and is booked on the next tick',async()=>{
+ const gstore=GS.memory();let broken=true;
+ const flaky=Object.freeze({...gstore,async apply(key,rev,m){if(broken&&key!=='settings')throw Error('store_unavailable');return gstore.apply(key,rev,m);}});
+ const mk=()=>Svc.create({store:flaky,now:()=>Date.UTC(2026,11,17),today:()=>'2026-12-17',ownerActor:OWNER});
+ await mk().recordApp({key:'pay-x1',date:'2026-12-17',kind:'payment',amount:1999,actor:M,plan:'ai'});
+ broken=false;const after=mk(); // "restart": a fresh service with an empty memory
+ await after.tick();
+ const y=await gstore.load('y2026');assert.equal(y.entries.filter(e=>e.source_key==='pay-x1').length,1);
+ assert.equal((await gstore.load('settings')).pending.length,0);
+});

@@ -128,3 +128,29 @@ test('tick: recurring draft once; vat reminder in the last 7 days',async()=>{
  const r=await t.call('geld_read',{period:{kind:'quarter',year:2027,n:1},side:'all'});
  assert.deepEqual(r.notice,{period:Q4,deadline:'2027-01-31'});
 });
+test('review I1: an unpaid invoice from last year stays visible in every period',async()=>{
+ const t=setup('2026-12-20');const c=await withClient(t);const a=await draft(t,c,12100);await t.call('geld_invoice_send',{id:a});
+ t.setDay('2027-01-05');
+ const r=await t.call('geld_read',{period:{kind:'quarter',year:2027,n:1},side:'all'});
+ assert.deepEqual(r.invoices.map(i=>[i.id,i.state]),[[a,'te_laat']]);
+ await t.call('geld_invoice_paid',{id:a,paid_on:'2027-01-05'});
+ assert.equal((await t.call('geld_read',{period:{kind:'quarter',year:2027,n:1},side:'all'})).invoices.length,0);
+});
+test('review I2: a wrong paid date can be undone (not in a closed quarter)',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);await t.call('geld_invoice_send',{id:a});
+ await t.call('geld_invoice_paid',{id:a,paid_on:'2026-10-01'});
+ await t.call('geld_close',{key:'2026-Q4'});
+ assert.equal((await t.call('geld_invoice_unpaid',{id:a})).code,'period_closed');
+ await t.call('geld_reopen',{key:'2026-Q4'});
+ assert.equal((await t.call('geld_invoice_unpaid',{id:a})).ok,true);
+ let r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.summary.in,0);assert.equal(r.invoices.find(i=>i.id===a).state,'open');
+ await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'});
+ r=await t.call('geld_read',{period:Q4,side:'all'});assert.equal(r.summary.in,12100);assert.equal(r.rows.length,1);
+ assert.equal((await t.call('geld_invoice_unpaid',{id:'nope'})).code,'not_found');
+});
+test('review I3: income can not get a reverse-charge btw mode',async()=>{
+ const t=setup();
+ for(const mode of ['eu_reverse','noneu_reverse'])
+  assert.equal((await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'in',amount:12100,category:'overig_in',mode,part:'pt',text:'x'}})).code,'request_invalid');
+});

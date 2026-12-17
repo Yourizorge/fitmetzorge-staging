@@ -5,7 +5,7 @@ const crypto=require('node:crypto');
 const T=require('./tax.cjs'),I=require('./invoices.cjs'),S=require('./store.cjs'),CSV=require('./csv.cjs');
 const KNOWN=new Set(['owner_only','request_invalid','not_found','period_closed','invoice_sent','store_conflict','store_unavailable','file_invalid','settings_missing','store_capacity']);
 const OPS=['geld_read','geld_entry_save','geld_entry_delete','geld_trip_save','geld_trip_delete','geld_client_save','geld_invoice_save','geld_invoice_delete',
- 'geld_invoice_send','geld_invoice_paid','geld_invoice_credit','geld_settings_save','geld_close','geld_reopen','geld_file_put','geld_file_get','geld_export'];
+ 'geld_invoice_send','geld_invoice_paid','geld_invoice_unpaid','geld_invoice_credit','geld_settings_save','geld_close','geld_reopen','geld_file_put','geld_file_get','geld_export'];
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(9).toString('hex');
 const yearKey=d=>'y'+d.slice(0,4);
@@ -156,6 +156,24 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   }
   return {doc,rows:out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)};
  }
+ // Invoices sent in this period, plus every invoice still waiting for money (any year),
+ // so an unpaid December invoice is not forgotten in January.
+ async function invoicesFor(doc,period){
+  const out=doc.invoices.filter(i=>T.inPeriod(i.date,period)).reverse(),seen=new Set(out.map(i=>i.id)); // newest first
+  for(const y of (await store.years()).sort((a,b)=>b-a)){const d=y===period.year?doc:await store.load('y'+y);
+   for(const i of [...d.invoices].reverse())if(i.status==='sent'&&!i.credited_by&&!seen.has(i.id)){seen.add(i.id);out.push(i);}}
+  return out;
+ }
+ async function unpaid(b){
+  const f=await findIn('invoices',b.id);if(!f)fail('not_found');
+  if(f.item.status!=='paid'||f.item.credited_by)fail('request_invalid');
+  const key='inv-'+f.item.id;let e=null;
+  for(const y of await store.years()){const d=await store.load('y'+y);const x=d.entries.find(r=>r.source_key===key);if(x){e={key:'y'+y,item:x};break;}}
+  await assertOpen(e?.item.date);
+  if(e)await change(e.key,doc=>doc.entries.some(r=>r.id===e.item.id)?[{op:'entry_delete',id:e.item.id}]:[]);
+  await change(f.key,doc=>doc.invoices.find(x=>x.id===f.item.id).status==='paid'?[{op:'invoice_unpaid',id:f.item.id}]:[]);
+  return {ok:true};
+ }
  async function read(b){
   const period=b.period,side=b.side;
   if(!periodOk(period)||!['app','pt','all'].includes(side))fail('request_invalid');
@@ -167,15 +185,17 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   return {ok:true,period,side,summary:T.summary(doc.entries,side,period),
    vat:period.kind==='quarter'?{...T.vatReturn(doc.entries,period),deadline:T.deadline(period)}:null,
    trips:{km,amount:km*s.settings.km_rate,list:trips.sort((a,b)=>a.date<b.date?1:-1)},rows,
-   invoices:doc.invoices.filter(i=>T.inPeriod(i.date,period)).map(i=>({...i,state:I.status(i,t),total:I.totals(i.lines,i.vat_rate)})).reverse(),
+   invoices:(await invoicesFor(doc,period)).map(i=>({...i,state:I.status(i,t),total:I.totals(i.lines,i.vat_rate)})),
    drafts:s.drafts.map(d=>({...d,state:'concept',total:I.totals(d.lines,d.vat_rate)})),clients:s.clients,settings:s.settings,
    ptMembers:await ptClients(),closed:period.kind!=='year'&&s.closed.includes(qKey(T.periodRange(period).from))&&s.closed.includes(qKey(T.periodRange(period).to)),
    closedKeys:s.closed,notice:s.notices.includes(noticeKey(due))&&t<=deadline?{period:due,deadline}:null,
    aiEstimate:await aiEstimate(period),outbox:s.outbox.slice(-20).reverse(),categories:T.CATEGORIES,today:t};
  }
  // App money from billing_v1 (payments, refunds, Stripe fees): booked once by key.
- // A failed write waits in a small queue and is retried on the next tick().
+ // A failed write waits in a queue that is also kept in the settings document (so a
+ // restart does not lose it) and is retried on the next tick().
  const queue=new Map();
+ const ev=e=>({key:e.key,date:e.date,kind:e.kind,amount:e.amount,actor:typeof e.actor==='string'?e.actor:null,plan:typeof e.plan==='string'?e.plan:null});
  async function book(e){
   const pay=e.kind!=='fee',who=nameFor(e.actor)||'lid',plan=e.plan==='ai'?'Youri AI':e.plan==='pro'?'Pro':'abonnement';
   const record={id:rid('e'),date:e.date,dir:pay?'in':'out',amount:e.amount,mode:pay?'nl21':'none',category:pay?'app_abonnement':'stripe',part:'app',share_app:100,
@@ -186,10 +206,14 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  }
  async function recordApp(e){
   if(!e||typeof e.key!=='string'||!S.date(e.date)||!Number.isSafeInteger(e.amount)||e.amount===0)return;
-  try{await book(e);queue.delete(e.key);}catch{queue.set(e.key,e);}
+  try{await book(e);queue.delete(e.key);}
+  catch{queue.set(e.key,e);try{await change('settings',doc=>doc.pending.some(x=>x.key===e.key)?[]:[{op:'pending_put',record:ev(e)}]);}catch{}}
  }
  async function tick(){
-  for(const e of [...queue.values()])await recordApp(e);
+  let kept=[];try{kept=(await settings()).pending;}catch{}
+  for(const e of [...kept,...queue.values()]){
+   try{await book(e);queue.delete(e.key);if(kept.some(x=>x.key===e.key))await change('settings',doc=>doc.pending.some(x=>x.key===e.key)?[{op:'pending_delete',key:e.key}]:[]);}
+   catch{queue.set(e.key,e);}}
   const t=today();
   // (a) recurring PT packages -> one draft per due date
   await change('settings',doc=>{
@@ -218,7 +242,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   async geld_invoice_delete(b){const s=await settings();
    if(!s.drafts.some(d=>d.id===b.id)){if(await findIn('invoices',b.id))fail('invoice_sent');fail('not_found');}
    await change('settings',()=>[{op:'draft_delete',id:b.id}]);return {ok:true};},
-  geld_invoice_send:b=>send(b.id),geld_invoice_paid:paid,geld_invoice_credit:credit,
+  geld_invoice_send:b=>send(b.id),geld_invoice_paid:paid,geld_invoice_unpaid:unpaid,geld_invoice_credit:credit,
   async geld_settings_save(b){if(!b.record||typeof b.record!=='object')fail('request_invalid');
    await change('settings',doc=>{const record={...doc.settings};for(const k of Object.keys(S.SETTINGS))if(b.record[k]!==undefined)record[k]=typeof b.record[k]==='string'?b.record[k].trim():b.record[k];
     return [{op:'settings_put',record}];});return {ok:true};},
