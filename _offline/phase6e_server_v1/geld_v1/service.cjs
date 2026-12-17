@@ -162,7 +162,23 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
    closedKeys:s.closed,notice:s.notices.includes(noticeKey(due))&&t<=deadline?{period:due,deadline}:null,
    aiEstimate:await aiEstimate(period),outbox:s.outbox.slice(-20).reverse()};
  }
+ // App money from billing_v1 (payments, refunds, Stripe fees): booked once by key.
+ // A failed write waits in a small queue and is retried on the next tick().
+ const queue=new Map();
+ async function book(e){
+  const pay=e.kind!=='fee',who=nameFor(e.actor)||'lid',plan=e.plan==='ai'?'Youri AI':e.plan==='pro'?'Pro':'abonnement';
+  const record={id:rid('e'),date:e.date,dir:pay?'in':'out',amount:e.amount,mode:pay?'nl21':'none',category:pay?'app_abonnement':'stripe',part:'app',share_app:100,
+   text:(e.kind==='payment'?`${plan} – ${who}`:e.kind==='refund'?`Terugbetaling ${plan} – ${who}`:`Stripe-kosten ${plan} – ${who}`).slice(0,120),
+   file:null,source:'app',source_key:e.key,at:now()};
+  try{await change(yearKey(e.date),doc=>doc.entries.some(x=>x.source_key===e.key)?[]:[{op:'entry_put',record}]);}
+  catch(err){if(err.message!=='duplicate')throw err;}
+ }
+ async function recordApp(e){
+  if(!e||typeof e.key!=='string'||!S.date(e.date)||!Number.isSafeInteger(e.amount)||e.amount===0)return;
+  try{await book(e);queue.delete(e.key);}catch{queue.set(e.key,e);}
+ }
  async function tick(){
+  for(const e of [...queue.values()])await recordApp(e);
   const t=today();
   // (a) recurring PT packages -> one draft per due date
   await change('settings',doc=>{
@@ -212,6 +228,6 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   try{return await H[op](body);}
   catch(e){const c=e.message==='mutation_invalid'||e.message==='duplicate'?'request_invalid':e.message;return {ok:false,code:KNOWN.has(c)?c:'store_unavailable'};}
  }
- return Object.freeze({OPS,handle,tick,change,shiftPeriod});
+ return Object.freeze({OPS,handle,tick,recordApp,change,shiftPeriod});
 }
 module.exports=Object.freeze({create,OPS,shiftPeriod,periodOk});

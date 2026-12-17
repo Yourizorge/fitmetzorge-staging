@@ -23,7 +23,13 @@ function record(sub){
   promo:sub.metadata?.promo||null,amount_paid:sub.metadata?.amount_paid===''||sub.metadata?.amount_paid===undefined?null:Number(sub.metadata.amount_paid)};
 }
 
-async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()},event){
+// Calendar day in Amsterdam, for bookkeeping ('YYYY-MM-DD').
+const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
+// Money events for the owner's administration (geld_v1). Failures never break billing.
+async function money(onMoney,e){try{await onMoney(e);}catch{}}
+// Simulator fee per paid invoice; the real Stripe fee comes from the balance transaction later.
+const simFee=amount=>Math.round(amount*0.015)+25;
+async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now(),onMoney=async()=>{}},event){
  const customer=event?.data?.object?.customer;
  const actor=typeof customer==='string'?await store.actorForCustomer(customer):null;
  if(!actor)return {applied:false,actor:null};
@@ -49,10 +55,17 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
   // gives access is refunded and cancelled at once (the existing one stays).
   const duplicate=rec&&GRANTING.has(rec.status)&&state.subscriptions.some(x=>x.stripe_id!==rec.stripe_id&&GRANTING.has(x.status));
   try{await store.apply(actor,state.revision,muts);
-   if(duplicate){try{await stripe.refundLatest(rec.stripe_id);}catch{}await stripe.cancelNow(rec.stripe_id);}
+   if(event.type==='invoice.paid'&&Number.isSafeInteger(o.amount_paid)&&o.amount_paid>0){
+    const date=amsDay(at),plan=rec?.plan??null;
+    await money(onMoney,{key:'pay-'+o.id,date,kind:'payment',amount:o.amount_paid,actor,plan});
+    await money(onMoney,{key:'fee-'+o.id,date,kind:'fee',amount:simFee(o.amount_paid),actor,plan});
+   }
+   if(duplicate){try{const r=await stripe.refundLatest(rec.stripe_id);
+     if(r.amount>0)await money(onMoney,{key:'ref-'+r.id,date:amsDay(at),kind:'refund',amount:-r.amount,actor,plan:rec.plan});}catch{}
+    await stripe.cancelNow(rec.stripe_id);}
    return {applied:true,actor};}
   catch(error){if(error.message!=='store_conflict')throw error;}
  }
  return {applied:false,actor};
 }
-module.exports=Object.freeze({handleEvent,record,WITHDRAW_MS});
+module.exports=Object.freeze({handleEvent,record,WITHDRAW_MS,amsDay,simFee});

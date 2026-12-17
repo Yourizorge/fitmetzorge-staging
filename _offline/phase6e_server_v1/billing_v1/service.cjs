@@ -3,7 +3,7 @@
 // results only; the server decides everything. Errors are returned as
 // {ok:false,code}, never thrown to the caller.
 const crypto=require('node:crypto');
-const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs');
+const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
@@ -17,7 +17,7 @@ const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
 const lang=b=>C.LANGS.includes(b?.language)?b.language:'nl';
 const endOrNull=x=>x===null||x===undefined?null:Number.isSafeInteger(x)?x:fail('request_invalid');
 
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[]}){
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{}}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  // load -> mutations -> apply, retried on a revision race.
  async function change(actor,build){
@@ -98,6 +98,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    // Youri 17-12: only the unused days come back. A started day counts as used.
    const total=Math.round((sub.period_end-sub.period_start)/DAY),used=Math.min(total,Math.max(0,Math.ceil((now()-sub.period_start)/DAY)));
    const refund=await stripe.refundLatest(sub.stripe_id,{share:(total-used)/total});await stripe.cancelNow(sub.stripe_id);
+   if(refund.amount>0)try{await onMoney({key:'ref-'+refund.id,date:W.amsDay(now()),kind:'refund',amount:-refund.amount,actor,plan:sub.plan});}catch{}
    const m=C.mail('subscription_withdrawn',{amount:refund.amount},lang(b));
    await change(actor,()=>({mutations:[mailRec('subscription_withdrawn','member',m)]}));
    return {ok:true,amount:refund.amount};
