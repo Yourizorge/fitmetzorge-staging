@@ -25,7 +25,8 @@ function assets(){
  for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'billing_v1/icons/icon-'+s+'.png'));
  return map;
 }
-const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js'];
+const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
+ 'geld_v1/ui.css','geld_v1/model.js','geld_v1/ui.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
 const BANNER=[
@@ -56,7 +57,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort,youriStore=null,billingStore=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -72,10 +73,17 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
  // billing_v1: real subscriptions/trial/grants (local PG via the private pipe, or
  // process memory when started without a backend pipe). Accounts WITHOUT a billing
  // record keep the old synthetic fixture entitlement (member2/3/4 demo states).
- const billing=require('./billing_v1/front.cjs').create({billingStore,
+ const nameFor=actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4);
+ const BillingFront=require('./billing_v1/front.cjs');
+ // geld_v1: the owner's own administration (Beheer -> Geld). Created first so
+ // billing can hand it payments, refunds and Stripe fees.
+ const geld=require('./geld_v1/front.cjs').create({geldStore,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
+ const billing=BillingFront.create({billingStore,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
-  nameFor:actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4),
-  knownActors:()=>Object.keys(YOURI_FIXTURE_NAMES)});
+  nameFor,knownActors:()=>Object.keys(YOURI_FIXTURE_NAMES),onMoney:geld.recordApp});
+ geld.useBilling(billing);
+ const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
+ setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();
  const entitlementFor=billing.entitlementFor;
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor});
  // Youri AI day coaching (OB-5..OB-10). Same synthetic entitlement mapping. The
@@ -120,7 +128,9 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
    const host='127.0.0.1:'+server.address().port;
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!=='http://'+host)return reply(403,{code:'origin'});
    let raw;
-   if(req.method==='POST'){raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>131072)return reply(400,{code:'request_size'});}}
+   // Receipts (geld_file_put, max 5 MB as base64) may use up to 7 MB; everything else 128 KB.
+   const LIMIT=req.url==='/api/extensions'?7000000:131072;
+   if(req.method==='POST'){raw='';let size=0;for await(const chunk of req){raw+=chunk;size+=chunk.length;if(size>LIMIT)return reply(400,{code:'request_size'});}}
    const cookie=req.headers.cookie;
    if(PROXIED.has(req.url)){
     if(req.method==='POST')sharedToday.clear();
@@ -155,6 +165,8 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
     const actor=current.json.views[0]?.actor;if(!actor)return reply(403,{code:'workspace_denied'});
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
+    if(Buffer.byteLength(raw)>131072&&body?.operation!=='geld_file_put')return reply(400,{code:'request_size'});
+    if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
     await billing.refresh(actor); // sync entitlement cache for this request
     if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation))return reply(200,await billing.handle(actor,body)); // billing_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
@@ -187,7 +199,7 @@ function createServer({backendPort,youriStore=null,billingStore=null}){
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
-   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self'; object-src 'none'; frame-src 'none'"});res.end(data);
+   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
  return server;
@@ -225,11 +237,11 @@ module.exports={createServer,startBackend,html};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready,youriStore,billingStore}=startBackend();
+ const {child,ready,youriStore,billingStore,geldStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));
