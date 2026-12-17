@@ -309,13 +309,17 @@ def serve_main(env,database,port):
     sys.path.append(str(HERE/'geld_v1'))
     import geld_store
     geld=geld_store.GeldStore(dsn_for(env,database))
+    # Growth: training log, invite codes, loyalty rewards (growth_v1/growth_store.py): "growth":1.
+    sys.path.append(str(HERE/'growth_v1'))
+    import growth_store
+    growth=growth_store.GrowthStore(dsn_for(env,database))
     out_lock=threading.Lock()
     def watch_parent():
         # The front process owns us through stdin: EOF means it is gone. Lines on
         # stdin are Youri, billing or geld store requests; any other input is ignored.
         try:
             for line in sys.stdin:
-                reply=youri.handle_line(line) or billing.handle_line(line) or geld.handle_line(line)
+                reply=youri.handle_line(line) or billing.handle_line(line) or geld.handle_line(line) or growth.handle_line(line)
                 if reply:
                     with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
         finally:threading.Thread(target=server.shutdown,daemon=True).start()
