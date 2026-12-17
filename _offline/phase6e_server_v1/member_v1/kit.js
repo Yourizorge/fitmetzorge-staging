@@ -187,35 +187,57 @@
   const rank=f=>{const w=fold(f.name);return w.startsWith(n)?0:w.split(/[\s,()]+/).some(x=>x.startsWith(n))?1:2;};
   return all.filter(f=>fold(f.name).includes(n)).sort((a,b)=>rank(a)-rank(b)||(b.own?1:0)-(a.own?1:0)||a.name.localeCompare(b.name)).slice(0,8);
  }
- // Mini-Youri: a cartoon bust of Youri (buzz cut, big smile, light stubble, black hoodie
- // with the small teal logo) in a pose per badge kind. Static SVG, no scripts.
- const SKIN='#F2C6A5',SKIN2='#E2AE8C',HAIR='#6B4E37',HOOD='#1F252B',HOOD2='#323A42',TEAL='#5BC0BE';
- const DEFS=`<defs><radialGradient id="fmzHuid" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#FBDCC2"/><stop offset=".6" stop-color="${SKIN}"/><stop offset="1" stop-color="${SKIN2}"/></radialGradient>`
-  +`<linearGradient id="fmzTrui" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A434C"/><stop offset="1" stop-color="#14191D"/></linearGradient></defs>`;
- const head=`<path d="M10 66C12 50 21 45 32 45s20 5 22 21z" fill="url(#fmzTrui)"/><path d="M23 46q9 8 18 0" fill="none" stroke="${HOOD2}" stroke-width="2.4" stroke-linecap="round"/>`
-  +`<rect x="38" y="55" width="7" height="1.8" rx=".9" fill="${TEAL}"/><rect x="28" y="37" width="8" height="9" rx="3" fill="${SKIN2}"/>`
-  +`<circle cx="20.5" cy="28" r="3.2" fill="${SKIN2}"/><circle cx="43.5" cy="28" r="3.2" fill="${SKIN2}"/>`
-  +`<ellipse cx="32" cy="27" rx="11.6" ry="12.6" fill="url(#fmzHuid)"/>`
-  +`<path d="M20.6 25c-.6-9 5-13.6 11.4-13.6S44 16 43.4 25c-2-5.6-6.4-7.6-11.4-7.6S22.6 19.4 20.6 25z" fill="${HAIR}"/>`
-  +`<path d="M22 31.5c1.4 6.6 5.4 8.6 10 8.6s8.6-2 10-8.6c-2.6 3.4-6 4.4-10 4.4s-7.4-1-10-4.4z" fill="${HAIR}" opacity=".22"/>`
-  +`<path d="M25.2 24.4q2-1.4 4 0M34.8 24.4q2-1.4 4 0" fill="none" stroke="${HAIR}" stroke-width="1.2" stroke-linecap="round"/>`
-  +`<circle cx="27.2" cy="27.4" r="1.5" fill="#2A2A2A"/><circle cx="36.8" cy="27.4" r="1.5" fill="#2A2A2A"/>`
-  +`<circle cx="24.6" cy="31.4" r="2" fill="#E88A7A" opacity=".3"/><circle cx="39.4" cy="31.4" r="2" fill="#E88A7A" opacity=".3"/>`
-  +`<path d="M26.6 31.6q5.4 6 10.8 0z" fill="#fff" stroke="#9A4A3A" stroke-width="1.2" stroke-linejoin="round"/>`;
- const arm=(d)=>`<path d="${d}" fill="none" stroke="#2A3239" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>`;
- const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.3" fill="${SKIN}"/>`;
+ // Mini-Youri: a semi-realistic cartoon of Youri (buzz cut with fade, big smile, short beard,
+ // broad shoulders, tight black FitMetZorge tee, bare muscular arms) in a pose per badge kind.
+ // Static SVG, no scripts.
+ const SKIN='#EDBF9C',SKIN2='#C98E6B',SKIN3='#F8D9C0',HAIR='#5A4030',TEE='#1C2227',TEAL='#5BC0BE';
+ const DEFS=`<defs><radialGradient id="fmzHuid" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="${SKIN3}"/><stop offset=".55" stop-color="${SKIN}"/><stop offset="1" stop-color="${SKIN2}"/></radialGradient>`
+  +`<linearGradient id="fmzHaar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A3426"/><stop offset="1" stop-color="#8A6A55"/></linearGradient>`
+  +`<linearGradient id="fmzTrui" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#333C44"/><stop offset=".5" stop-color="${TEE}"/><stop offset="1" stop-color="#0E1215"/></linearGradient></defs>`;
+ const r1=n=>Math.round(n*10)/10;
+ // One arm: shoulder -> elbow -> fist: thick upper arm with a biceps bulge, forearm, fist, sleeve cap.
+ const arm=(sx,sy,ex,ey,hx,hy,big=1)=>{
+  const ang=Math.atan2(ey-sy,ex-sx)*180/Math.PI,len=Math.hypot(ex-sx,ey-sy),side=hx<32?1:-1;
+  const ux=(ex-sx)/len,uy=(ey-sy)/len,nx=-uy*side,ny=ux*side; // n points to the inner (biceps) side
+  const bx=r1(sx+ux*len*.55+nx*2.2*big),by=r1(sy+uy*len*.55+ny*2.2*big);
+  const st=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const up=`M${sx} ${sy}L${ex} ${ey}`,fo=`M${ex} ${ey}L${hx} ${hy}`;
+  return st(fo,SKIN2,8.4)+st(up,SKIN2,10.6)+st(fo,SKIN,6.8)+st(up,SKIN,9)
+   +`<ellipse cx="${bx}" cy="${by}" rx="${r1(len*.42)}" ry="${r1(4.4*big)}" transform="rotate(${r1(ang)} ${bx} ${by})" fill="url(#fmzHuid)" stroke="${SKIN2}" stroke-width=".7"/>`
+   +`<ellipse cx="${r1(bx+nx*1.6)}" cy="${r1(by+ny*1.6)}" rx="${r1(len*.16)}" ry="1" transform="rotate(${r1(ang)} ${r1(bx+nx*1.6)} ${r1(by+ny*1.6)})" fill="#fff" opacity=".4"/>`
+   +`<circle cx="${hx}" cy="${hy}" r="4.2" fill="${SKIN}" stroke="${SKIN2}" stroke-width=".8"/><path d="M${r1(hx-2.2)} ${r1(hy-1)}h4.4M${r1(hx-2.2)} ${r1(hy+.9)}h4.4" stroke="${SKIN2}" stroke-width=".5" opacity=".7"/>`
+   +`<ellipse cx="${r1(sx+ux*2.2)}" cy="${r1(sy+uy*2.2)}" rx="6.4" ry="5.4" transform="rotate(${r1(ang)} ${r1(sx+ux*2.2)} ${r1(sy+uy*2.2)})" fill="${TEE}"/>`;};
+ const body=`<path d="M1 68C1 49 7 41.5 15 38.5L25 36h14l10 2.5c8 3 14 10.5 14 29.5z" fill="url(#fmzTrui)"/>`
+  +`<path d="M20 48q12 4.5 24 0M32 40v8" fill="none" stroke="#000" stroke-width=".8" opacity=".5"/>`
+  +`<g opacity=".95"><path d="M24 56h16" stroke="${TEAL}" stroke-width="1.2"/><rect x="21.8" y="54" width="2.4" height="4" rx=".5" fill="${TEAL}"/><rect x="39.8" y="54" width="2.4" height="4" rx=".5" fill="${TEAL}"/>`
+  +`<circle cx="28.6" cy="51.6" r="1.2" fill="none" stroke="${TEAL}" stroke-width=".6"/><rect x="31.1" y="50.3" width="1.8" height="2.6" fill="none" stroke="${TEAL}" stroke-width=".6"/><circle cx="35.4" cy="51.8" r="1.2" fill="none" stroke="${TEAL}" stroke-width=".6"/></g>`;
+ const neck=`<path d="M25.6 25h12.8l2 11c-3.4 3-13.4 3-16.8 0z" fill="${SKIN}"/><path d="M25.6 25h12.8l.6 4c-4 2.5-10 2.5-14 0z" fill="${SKIN2}" opacity=".7"/>`
+  +`<path d="M21 37.6q11 5 22 0l-2-2.6q-9 3.6-18 0z" fill="${TEE}"/>`;
+ const face=`<g transform="translate(32 0) scale(.82) translate(-32 0)">`
+  +`<ellipse cx="22.6" cy="22.5" rx="1.9" ry="2.8" fill="${SKIN2}"/><ellipse cx="41.4" cy="22.5" rx="1.9" ry="2.8" fill="${SKIN2}"/>`
+  +`<path d="M23 21C23 13 27 9.6 32 9.6S41 13 41 21c0 6.5-1.4 10.6-4.6 13.2-2.4 1.8-6.4 1.8-8.8 0C24.4 31.6 23 27.5 23 21z" fill="url(#fmzHuid)"/>`
+  +`<path d="M24.2 27.5c1 4.5 3.6 7.6 7.8 7.6s6.8-3.1 7.8-7.6c-1.2 2-3 2.6-4.4 2.4-1.2 1.6-5.6 1.6-6.8 0-1.4.2-3.2-.4-4.4-2.4z" fill="#6B4C3A" opacity=".42"/>`
+  +`<path d="M23.1 20.5C22.6 12.4 27 8.2 32 8.2s9.4 4.2 8.9 12.3c-.6-4.4-3.4-7-8.9-7s-8.3 2.6-8.9 7z" fill="url(#fmzHaar)"/>`
+  +`<path d="M26 18.4q2.3-1.2 4.4-.2M33.6 18.2q2.1-1 4.4.2" fill="none" stroke="#4A3426" stroke-width="1.1" stroke-linecap="round"/>`
+  +`<ellipse cx="28.2" cy="21.4" rx="1.6" ry="1" fill="#fff"/><ellipse cx="35.8" cy="21.4" rx="1.6" ry="1" fill="#fff"/>`
+  +`<circle cx="28.4" cy="21.4" r=".8" fill="#3B5A6A"/><circle cx="35.6" cy="21.4" r=".8" fill="#3B5A6A"/>`
+  +`<path d="M26.6 22.9q1.6.8 3.2 0M34.2 22.9q1.6.8 3.2 0" fill="none" stroke="${SKIN2}" stroke-width=".5"/>`
+  +`<path d="M32 22v4.2q-.4.9-1.4.8M32.6 26.4q.8.4 1.4-.1" fill="none" stroke="${SKIN2}" stroke-width=".7" stroke-linecap="round"/>`
+  +`<path d="M27.8 28.6q4.2 4.2 8.4 0q-4.2 1-8.4 0z" fill="#fff" stroke="#8E4436" stroke-width=".8" stroke-linejoin="round"/>`
+  +`<ellipse cx="25.8" cy="26" rx="1.6" ry="1" fill="#E88A7A" opacity=".25"/><ellipse cx="38.2" cy="26" rx="1.6" ry="1" fill="#E88A7A" opacity=".25"/></g>`;
+ const head=neck+face;
  const POSES={
-  lift:`<g transform="translate(0 5)">${head}${arm('M15 52 13 12')}${arm('M49 52 51 12')}`
-   +`<path d="M7 9h50" stroke="#59616A" stroke-width="2.6" stroke-linecap="round"/><rect x="3" y="3.5" width="6" height="11" rx="2" fill="#30566A"/><rect x="55" y="3.5" width="6" height="11" rx="2" fill="#30566A"/>`
-   +`${hand(13,10)}${hand(51,10)}</g>`,
-  flame:`<g transform="translate(0 4)">${head}${arm('M15 54 12 44')}${arm('M49 54 53 36 47 22')}${hand(47,21)}`
-   +`<path d="M12 22c-5-4-3-10 1-14 0 4 3 5 4 2 3 4 4 9 0 12-1.4 1.2-3.6 1.2-5 0z" fill="#F08A2C"/><path d="M13.6 21c-2-1.8-1.4-4.4.4-6 .4 2 1.8 2.6 2.4 1.2 1.2 2 1.2 4-.4 4.8-.8.4-1.8.4-2.4 0z" fill="#FFD66B"/></g>`,
-  cal:`<g transform="translate(0 3)">${head}${arm('M15 55 20 50')}${arm('M49 55 44 50')}`
-   +`<rect x="19" y="44" width="26" height="20" rx="3" fill="#fff" stroke="#D6E0E4"/><rect x="19" y="44" width="26" height="6" rx="3" fill="#2F6B4F"/>`
-   +`<path d="M25 56l3 3 7-7" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${hand(19,52)}${hand(45,52)}</g>`,
-  cheer:`<g transform="translate(0 6)">${head}${arm('M15 52 7 18')}${arm('M49 52 57 18')}${hand(7,16)}${hand(57,16)}`
-   +`<path d="M23 12l3-7 6 5 6-5 3 7z" fill="#F5C531" stroke="#C9971A" stroke-width="1" stroke-linejoin="round"/>`
-   +`<circle cx="13" cy="6" r="1.6" fill="#F08A2C"/><circle cx="52" cy="4" r="1.6" fill="#5BC0BE"/><rect x="45" y="12" width="3" height="3" fill="#E85A8A" transform="rotate(20 46 13)"/></g>`
+  lift:`<path d="M1 5.5h62" stroke="#5E6770" stroke-width="2" stroke-linecap="round"/><rect x="1.5" y="0" width="4.5" height="11" rx="1.4" fill="#30566A"/><rect x="58" y="0" width="4.5" height="11" rx="1.4" fill="#30566A"/>`
+   +`${body}${arm(13,41,7,25,12,6)}${arm(51,41,57,25,52,6)}${head}`,
+  flame:`${body}${arm(13,41,7,55,14,63,.85)}${arm(51,41,59,33,51,21,1.25)}${head}`
+   +`<g transform="translate(-3 5)"><path d="M54 13c-5-4-3-10 1-13 0 4 3 5 4 2 3 4 4 9 0 11-1.4 1.2-3.6 1.2-5 0z" fill="#F08A2C"/><path d="M55.6 12c-2-1.8-1.4-4.4.4-6 .4 2 1.8 2.6 2.4 1.2 1.2 2 1.2 4-.4 4.8-.8.4-1.8.4-2.4 0z" fill="#FFD66B"/></g>`,
+  cal:`${body}${arm(13,41,7,56,20,52,.9)}${arm(51,41,57,56,44,52,.9)}${head}`
+   +`<rect x="19" y="41" width="26" height="19" rx="3" fill="#fff" stroke="#D6E0E4"/><rect x="19" y="41" width="26" height="5.5" rx="2.5" fill="#2F6B4F"/>`
+   +`<path d="M26 52l3 3 7-7" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+   +`<circle cx="20" cy="51" r="4.2" fill="${SKIN}" stroke="${SKIN2}" stroke-width=".8"/><circle cx="44" cy="51" r="4.2" fill="${SKIN}" stroke="${SKIN2}" stroke-width=".8"/>`,
+  cheer:`${body}${arm(13,41,5,31,10,16,1.25)}${arm(51,41,59,31,54,16,1.25)}${head}`
+   +`<path d="M25.5 7.5l2.3-6.3L32 5.2l4.2-4L38.5 7.5z" fill="#F5C531" stroke="#C9971A" stroke-width=".9" stroke-linejoin="round"/>`
+   +`<circle cx="16" cy="6" r="1.5" fill="#F08A2C"/><circle cx="48" cy="5" r="1.5" fill="#5BC0BE"/><rect x="44" y="10" width="2.6" height="2.6" fill="#E85A8A" transform="rotate(20 45 11)"/><rect x="18" y="11" width="2.4" height="2.4" fill="#7B4FC0" transform="rotate(-25 19 12)"/>`
  };
  const mini=pose=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${DEFS}${POSES[pose]||POSES.lift}</svg>`;
  const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')?'cal':'lift';
