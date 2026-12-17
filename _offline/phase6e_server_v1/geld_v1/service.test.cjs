@@ -1,0 +1,108 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const S=require('./store.cjs'),Svc=require('./service.cjs');
+const OWNER='16000000-0000-4000-8000-000000000009',M='16000000-0000-4000-8000-000000000001';
+const Q4={kind:'quarter',year:2026,n:4};
+function setup(day='2026-12-17'){
+ const store=S.memory();let today=day;
+ const svc=Svc.create({store,now:()=>Date.UTC(2026,11,17),today:()=>today,ownerActor:OWNER,nameFor:a=>a===M?'member@example.invalid':null,ptClients:()=>[]});
+ const call=(op,input={},actor=OWNER)=>svc.handle(actor,{operation:op,...input});
+ return {store,svc,call,setDay:d=>{today=d;}};
+}
+const COMPANY={company:'Test BV',address:'Teststraat 1, Hoogerheide',kvk:'00000000',vat_number:'NL000000000B00',iban:'NL00TEST0000000000',email:'owner@example.invalid',start_number:41};
+async function withClient(t,pkg=null){
+ assert.equal((await t.call('geld_settings_save',{record:COMPANY})).ok,true);
+ const c=await t.call('geld_client_save',{record:{name:'Test Klant',address:'Straat 1',email:'k@example.invalid',package:pkg}});
+ assert.equal(c.ok,true);return c.id;
+}
+const draft=async(t,client,price=6050)=>(await t.call('geld_invoice_save',{draft:{client,lines:[{text:'PT 1 les',qty:1,price}]}})).id;
+
+test('only the owner',async()=>{
+ const t=setup();
+ for(const op of t.svc.OPS)assert.equal((await t.call(op,{},M)).code,'owner_only',op);
+});
+test('entries and the three views add up',async()=>{
+ const t=setup();
+ assert.equal((await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'in',amount:12100,category:'pt',part:'pt',text:'Losse les'}})).ok,true);
+ assert.equal((await t.call('geld_entry_save',{record:{date:'2026-12-02',dir:'out',amount:3001,category:'telefoon',part:'shared',text:'Telefoon'}})).ok,true);
+ const r={};for(const side of ['app','pt','all'])r[side]=(await t.call('geld_read',{period:Q4,side})).summary;
+ for(const k of ['in','out','vat','left'])assert.equal(r.app[k]+r.pt[k],r.all[k],k);
+ assert.equal(r.all.in,12100);assert.equal(r.all.out,3001);assert.equal(r.pt.out,1500);
+ const read=await t.call('geld_read',{period:Q4,side:'app'});
+ assert.deepEqual(read.rows.map(x=>x.amount),[-1501]); // pt-only income is not an app row
+});
+test('invoice numbers: settings first, no gaps, never change a sent invoice',async()=>{
+ const t=setup();
+ await t.call('geld_settings_save',{record:{start_number:41}});
+ const c0=await t.call('geld_client_save',{record:{name:'A',address:'',email:'',package:null}});
+ const d0=await draft(t,c0.id);
+ assert.equal((await t.call('geld_invoice_send',{id:d0})).code,'settings_missing');
+ const c=await withClient(t);
+ const a=await draft(t,c),b=await draft(t,c),x=await draft(t,c);
+ assert.equal((await t.call('geld_invoice_send',{id:a})).number,'FMZ-2026-41');
+ assert.equal((await t.call('geld_invoice_send',{id:b})).number,'FMZ-2026-42');
+ assert.equal((await t.call('geld_invoice_delete',{id:x})).ok,true);
+ const y=await draft(t,c);
+ assert.equal((await t.call('geld_invoice_send',{id:y})).number,'FMZ-2026-43');
+ assert.equal((await t.call('geld_invoice_delete',{id:a})).code,'invoice_sent');
+ assert.equal((await t.call('geld_invoice_save',{draft:{id:a,client:c,lines:[{text:'x',qty:1,price:1}]}})).code,'invoice_sent');
+ const settings=await t.store.load('settings');assert.equal(settings.outbox.length,3);
+});
+test('two sends at the same time get two consecutive numbers',async()=>{
+ const t=setup();const c=await withClient(t);
+ const a=await draft(t,c),b=await draft(t,c);
+ const [ra,rb]=await Promise.all([t.call('geld_invoice_send',{id:a}),t.call('geld_invoice_send',{id:b})]);
+ assert.deepEqual([ra.number,rb.number].sort(),['FMZ-2026-41','FMZ-2026-42']);
+});
+test('paid once books one PT entry; credit brings it back to 0',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);
+ await t.call('geld_invoice_send',{id:a});
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'})).ok,true);
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'})).ok,true);
+ let y=await t.store.load('y2026');assert.equal(y.entries.filter(e=>e.source_key==='inv-'+a).length,1);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,12100);
+ const cr=await t.call('geld_invoice_credit',{id:a});
+ assert.equal(cr.number,'FMZ-2026-42');
+ const read=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(read.invoices.find(i=>i.id===a).state,'gecrediteerd');
+ await t.call('geld_invoice_paid',{id:cr.id,paid_on:'2026-12-19'});
+ assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,0);
+});
+test('closed quarter refuses changes until reopened',async()=>{
+ const t=setup();
+ assert.equal((await t.call('geld_close',{key:'2026-Q4'})).ok,true);
+ const rec=date=>({record:{date,dir:'out',amount:500,category:'materiaal',part:'pt',text:'Band'}});
+ assert.equal((await t.call('geld_entry_save',rec('2026-11-01'))).code,'period_closed');
+ assert.equal((await t.call('geld_entry_save',rec('2027-01-02'))).ok,true);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'all'})).closed,true);
+ assert.equal((await t.call('geld_reopen',{key:'2026-Q4'})).ok,true);
+ assert.equal((await t.call('geld_entry_save',rec('2026-11-01'))).ok,true);
+});
+test('export csv for Dutch Excel',async()=>{
+ const t=setup();
+ await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'in',amount:12100,category:'pt',part:'pt',text:'a;"b"'}});
+ const x=await t.call('geld_export',{period:Q4,side:'all'});
+ assert.equal(x.ok,true);assert.ok(x.text.startsWith('﻿Datum;'));
+ assert.ok(x.text.includes('121,00'));assert.ok(x.text.includes('"a;""b"""'));
+ assert.match(x.filename,/^fitmetzorge-alles-2026-q4\.csv$/);
+});
+test('receipt files',async()=>{
+ const t=setup();
+ const f=await t.call('geld_file_put',{name:'bon.jpg',mime:'image/jpeg',data:Buffer.from('x').toString('base64')});
+ assert.equal(f.ok,true);assert.equal((await t.call('geld_file_get',{id:f.id})).name,'bon.jpg');
+ assert.equal((await t.call('geld_file_put',{name:'a.exe',mime:'application/x-msdownload',data:'AA=='})).code,'file_invalid');
+});
+test('tick: recurring draft once; vat reminder in the last 7 days',async()=>{
+ const t=setup();
+ await withClient(t,{text:'PT-pakket 4 weken',price:6050,cycle:'4w',next:'2026-12-17'});
+ await t.svc.tick();await t.svc.tick();
+ let s=await t.store.load('settings');
+ assert.equal(s.drafts.length,1);assert.equal(s.clients[0].package.next,'2027-01-14');
+ t.setDay('2027-01-23');await t.svc.tick();
+ s=await t.store.load('settings');assert.equal(s.notices.length,0);
+ t.setDay('2027-01-24');await t.svc.tick();await t.svc.tick();
+ s=await t.store.load('settings');assert.deepEqual(s.notices,['vat-2026-Q4']);
+ assert.equal(s.outbox.filter(m=>m.subject.startsWith('Btw-aangifte')).length,1);
+ const r=await t.call('geld_read',{period:{kind:'quarter',year:2027,n:1},side:'all'});
+ assert.deepEqual(r.notice,{period:Q4,deadline:'2027-01-31'});
+});

@@ -1,0 +1,217 @@
+'use strict';
+// geld_v1 operations for the owner (Youri) only. The server computes every number;
+// the browser only shows them. Errors come back as {ok:false, code}.
+const crypto=require('node:crypto');
+const T=require('./tax.cjs'),I=require('./invoices.cjs'),S=require('./store.cjs'),CSV=require('./csv.cjs');
+const KNOWN=new Set(['owner_only','request_invalid','not_found','period_closed','invoice_sent','store_conflict','store_unavailable','file_invalid','settings_missing','store_capacity']);
+const OPS=['geld_read','geld_entry_save','geld_entry_delete','geld_trip_save','geld_trip_delete','geld_client_save','geld_invoice_save','geld_invoice_delete',
+ 'geld_invoice_send','geld_invoice_paid','geld_invoice_credit','geld_settings_save','geld_close','geld_reopen','geld_file_put','geld_file_get','geld_export'];
+const fail=code=>{throw Error(code);};
+const rid=p=>p+crypto.randomBytes(9).toString('hex');
+const yearKey=d=>'y'+d.slice(0,4);
+const qKey=d=>{const p=T.periodOf(d,'quarter');return p.year+'-Q'+p.n;};
+const SIDE_FILE={app:'app',pt:'pt',all:'alles'};
+function periodOk(p){
+ return p&&typeof p==='object'&&['month','quarter','year'].includes(p.kind)&&Number.isInteger(p.year)&&p.year>=2000&&p.year<=2099
+  &&(p.kind==='year'?p.n===undefined:Number.isInteger(p.n)&&p.n>=1&&p.n<=(p.kind==='quarter'?4:12));
+}
+function shiftPeriod(p,d){
+ if(p.kind==='year')return {kind:'year',year:p.year+d};
+ const per=p.kind==='quarter'?4:12;let n=p.n+d,y=p.year;while(n<1){n+=per;y--;}while(n>per){n-=per;y++;}
+ return {kind:p.kind,year:y,n};
+}
+const label=p=>p.kind==='year'?String(p.year):p.kind==='quarter'?`${p.year}-q${p.n}`:`${p.year}-${String(p.n).padStart(2,'0')}`;
+const noticeKey=p=>'vat-'+label(p).toUpperCase(); // 'vat-2026-Q4'
+
+function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptClients=()=>[],aiEstimate=async()=>null}){
+ // Load, compute mutations, apply; retry on a concurrent write.
+ async function change(key,fn){
+  for(let i=0;i<4;i++){
+   const doc=await store.load(key);const muts=await fn(doc);if(!muts||!muts.length)return doc;
+   try{await store.apply(key,doc.revision,muts);return doc;}catch(e){if(e.message!=='store_conflict'||i===3)throw e;}
+  }
+ }
+ const settings=()=>store.load('settings');
+ async function assertOpen(...dates){const s=await settings();for(const d of dates)if(d&&s.closed.includes(qKey(d)))fail('period_closed');}
+ async function findIn(list,id){
+  for(const y of await store.years()){const doc=await store.load('y'+y);const x=doc[list].find(r=>r.id===id);if(x)return {doc,key:'y'+y,item:x};}
+  return null;
+ }
+ const date=x=>{if(!S.date(x))fail('request_invalid');return x;};
+
+ async function saveEntry(b){
+  const r=b.record;if(!r||typeof r!=='object')fail('request_invalid');
+  const cat=T.CATEGORIES[r.category];if(!cat)fail('request_invalid');
+  const s=await settings();
+  const part=r.part,share=part==='app'?100:part==='pt'?0:Number.isInteger(r.share_app)?r.share_app:s.settings.share_app;
+  const record={id:typeof r.id==='string'?r.id:rid('e'),date:date(r.date),dir:cat.dir,amount:r.amount,mode:r.mode||cat.mode,category:r.category,
+   part,share_app:share,text:typeof r.text==='string'?r.text.trim():'',file:r.file||null,source:null,source_key:null,at:now()};
+  const old=typeof r.id==='string'?await findIn('entries',r.id):null;
+  if(old&&old.item.source!==null)fail('request_invalid');
+  await assertOpen(record.date,old?.item.date);
+  S.check(yearKey(record.date),{op:'entry_put',record}); // validate before touching anything
+  if(old&&old.key!==yearKey(record.date))await change(old.key,()=>[{op:'entry_delete',id:record.id}]);
+  await change(yearKey(record.date),()=>[{op:'entry_put',record}]);
+  return {ok:true,id:record.id};
+ }
+ async function deleteFrom(list,op,b){
+  const f=await findIn(list,b.id);if(!f)fail('not_found');
+  if(list==='entries'&&f.item.source!==null)fail('request_invalid');
+  await assertOpen(f.item.date);
+  await change(f.key,()=>[{op,id:b.id}]);return {ok:true};
+ }
+ async function saveTrip(b){
+  const r=b.record;if(!r||typeof r!=='object')fail('request_invalid');
+  const s=await settings();const part=r.part;
+  const record={id:typeof r.id==='string'?r.id:rid('t'),date:date(r.date),from:String(r.from||'').trim(),to:String(r.to||'').trim(),km:r.km,part,
+   share_app:part==='app'?100:part==='pt'?0:Number.isInteger(r.share_app)?r.share_app:s.settings.share_app,at:now()};
+  const old=typeof r.id==='string'?await findIn('trips',r.id):null;
+  await assertOpen(record.date,old?.item.date);
+  S.check(yearKey(record.date),{op:'trip_put',record});
+  if(old&&old.key!==yearKey(record.date))await change(old.key,()=>[{op:'trip_delete',id:record.id}]);
+  await change(yearKey(record.date),()=>[{op:'trip_put',record}]);
+  return {ok:true,id:record.id};
+ }
+ function snapshot(c){return {name:c.name,address:c.address,email:c.email};}
+ async function saveDraft(b){
+  const d=b.draft;if(!d||typeof d!=='object')fail('request_invalid');
+  if(typeof d.id==='string'&&await findIn('invoices',d.id))fail('invoice_sent');
+  const s=await settings();const c=s.clients.find(x=>x.id===d.client);if(!c)fail('not_found');
+  const t=today();
+  const record={id:typeof d.id==='string'?d.id:rid('i'),number:null,client:c.id,client_snapshot:snapshot(c),date:t,due:I.addDays(t,s.settings.payment_days),
+   lines:Array.isArray(d.lines)?d.lines.map(l=>({text:String(l?.text||'').trim(),qty:l?.qty,price:l?.price})):[],
+   vat_rate:[21,9,0].includes(d.vat_rate)?d.vat_rate:s.settings.pt_vat_rate,status:'draft',paid_on:null,credit_of:d.credit_of||null,credited_by:null,sent_at:null};
+  await change('settings',()=>[{op:'draft_put',record}]);
+  return {ok:true,id:record.id};
+ }
+ async function send(id){
+  const s=await settings(),st=s.settings;
+  if(!st.company||!st.iban||!st.kvk)fail('settings_missing');
+  const d=s.drafts.find(x=>x.id===id);
+  if(!d){if(await findIn('invoices',id))fail('invoice_sent');fail('not_found');}
+  const t=today(),year=Number(t.slice(0,4)),key='y'+year;let number=null;
+  await change(key,doc=>{
+   const have=doc.invoices.find(x=>x.id===id);if(have){number=have.number;return [];} // already issued (retry after a crash)
+   number=I.nextNumber(st.prefix,year,st.start_number,doc.invoices.map(x=>x.number));
+   return [{op:'invoice_issue',record:{...d,number,date:t,due:I.addDays(t,st.payment_days),status:'sent',sent_at:t}}];
+  });
+  const total=I.totals(d.lines,d.vat_rate).gross;
+  await change('settings',doc=>[...(doc.drafts.some(x=>x.id===id)?[{op:'draft_delete',id}]:[]),
+   {op:'outbox_put',record:{id:rid('m'),to:d.client_snapshot.email||d.client_snapshot.name,subject:`Factuur ${number} van ${st.company}`.slice(0,200),
+    body:`Hoi ${d.client_snapshot.name},\n\nIn de bijlage staat factuur ${number} van ${CSV.money(total).replace('-','−')} euro. Graag betalen voor ${I.addDays(t,st.payment_days)} op ${st.iban} t.n.v. ${st.company}, onder vermelding van ${number}.\n\nGroet,\n${st.company}`,at:now()}}]);
+  return {ok:true,id,number};
+ }
+ async function paid(b){
+  const f=await findIn('invoices',b.id);if(!f)fail('not_found');
+  const inv=f.item,on=date(b.paid_on);
+  if(inv.status==='paid')return {ok:true};
+  await assertOpen(on);
+  const gross=I.totals(inv.lines,inv.vat_rate).gross;
+  const entry={id:rid('e'),date:on,dir:'in',amount:gross,mode:inv.vat_rate===21?'nl21':inv.vat_rate===9?'nl9':'none',category:'pt',part:'pt',share_app:0,
+   text:`Factuur ${inv.number} (${inv.client_snapshot.name})`.slice(0,120),file:null,source:'invoice',source_key:'inv-'+inv.id,at:now()};
+  const put=async key=>{try{await change(key,doc=>doc.entries.some(e=>e.source_key===entry.source_key)?[]:[{op:'entry_put',record:entry}]);}catch(e){if(e.message!=='duplicate')throw e;}};
+  await put(yearKey(on));
+  await change(f.key,doc=>doc.invoices.find(x=>x.id===inv.id).status==='sent'?[{op:'invoice_paid',id:inv.id,paid_on:on}]:[]);
+  return {ok:true};
+ }
+ async function credit(b){
+  const f=await findIn('invoices',b.id);if(!f)fail('not_found');
+  if(f.item.credited_by||f.item.credit_of)fail('request_invalid');
+  const c=I.creditOf(f.item,rid('i'),today());
+  await change('settings',()=>[{op:'draft_put',record:{...c,due:c.date}}]);
+  const sent=await send(c.id);
+  await change(f.key,doc=>doc.invoices.find(x=>x.id===f.item.id).credited_by?[]:[{op:'invoice_credited',id:f.item.id,by:c.id}]);
+  return {ok:true,id:c.id,number:sent.number};
+ }
+ async function saveClient(b){
+  const r=b.record;if(!r||typeof r!=='object')fail('request_invalid');
+  const actor=typeof r.actor==='string'&&r.actor?r.actor:null;
+  const email=String(r.email||(actor&&nameFor(actor))||'').trim(),name=String(r.name||email||'').trim();
+  let pkg=null;
+  if(r.package){const p=r.package;date(p.next);pkg={text:String(p.text||'').trim(),price:p.price,cycle:p.cycle,anchor:Number(p.next.slice(8,10)),next:p.next};}
+  const record={id:typeof r.id==='string'?r.id:rid('c'),actor,name,address:String(r.address||'').trim(),email,package:pkg};
+  await change('settings',()=>[{op:'client_put',record}]);
+  return {ok:true,id:record.id};
+ }
+ async function rowsFor(period,side){
+  const doc=await store.load('y'+period.year);
+  const out=[];
+  for(const e of doc.entries){if(!T.inPeriod(e.date,period))continue;
+   const p=T.parts(e),x=side==='all'?{gross:p.app.gross+p.pt.gross,vat:p.app.vat+p.pt.vat}:p[side];
+   if(x.gross===0)continue;const v=T.vatOf(e.amount,e.mode);
+   const sign=e.dir==='in'?1:-1;
+   out.push({kind:'entry',id:e.id,date:e.date,text:e.text,category:e.category,part:e.part,share_app:e.share_app,mode:e.mode,file:e.file,source:e.source,
+    amount:sign*x.gross,gross:sign*x.gross,vat:v.reverse?0:sign*x.vat});
+  }
+  return {doc,rows:out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)};
+ }
+ async function read(b){
+  const period=b.period,side=b.side;
+  if(!periodOk(period)||!['app','pt','all'].includes(side))fail('request_invalid');
+  const s=await settings(),{doc,rows}=await rowsFor(period,side);
+  const t=today(),trips=doc.trips.filter(x=>T.inPeriod(x.date,period)).map(x=>{const p=T.parts({amount:x.km,mode:'none',part:x.part,share_app:x.share_app});
+   return {...x,km_side:side==='all'?x.km:p[side].gross};}).filter(x=>x.km_side>0);
+  const km=trips.reduce((a,x)=>a+x.km_side,0);
+  const due=shiftPeriod(T.periodOf(t,s.settings.vat_period),-1),deadline=T.deadline(due);
+  return {ok:true,period,side,summary:T.summary(doc.entries,side,period),
+   vat:period.kind==='quarter'?{...T.vatReturn(doc.entries,period),deadline:T.deadline(period)}:null,
+   trips:{km,amount:km*s.settings.km_rate,list:trips.sort((a,b)=>a.date<b.date?1:-1)},rows,
+   invoices:doc.invoices.filter(i=>T.inPeriod(i.date,period)).map(i=>({...i,state:I.status(i,t),total:I.totals(i.lines,i.vat_rate)})).reverse(),
+   drafts:s.drafts.map(d=>({...d,state:'concept',total:I.totals(d.lines,d.vat_rate)})),clients:s.clients,settings:s.settings,
+   ptMembers:await ptClients(),closed:period.kind!=='year'&&s.closed.includes(qKey(T.periodRange(period).from))&&s.closed.includes(qKey(T.periodRange(period).to)),
+   closedKeys:s.closed,notice:s.notices.includes(noticeKey(due))&&t<=deadline?{period:due,deadline}:null,
+   aiEstimate:await aiEstimate(period),outbox:s.outbox.slice(-20).reverse()};
+ }
+ async function tick(){
+  const t=today();
+  // (a) recurring PT packages -> one draft per due date
+  await change('settings',doc=>{
+   const muts=[];
+   for(const c of doc.clients){if(!c.package)continue;let next=c.package.next,n=0;
+    while(next<=t&&n<12){n++;
+     muts.push({op:'draft_put',record:{id:'r-'+c.id.slice(-20)+'-'+next.replace(/-/g,''),number:null,client:c.id,client_snapshot:snapshot(c),date:t,
+      due:I.addDays(t,doc.settings.payment_days),lines:[{text:c.package.text,qty:1,price:c.package.price}],vat_rate:doc.settings.pt_vat_rate,
+      status:'draft',paid_on:null,credit_of:null,credited_by:null,sent_at:null}});
+     next=I.nextDate(next,c.package.cycle,c.package.anchor);}
+    if(n)muts.push({op:'client_put',record:{...c,package:{...c.package,next}}});}
+   return muts;
+  });
+  // (b) btw reminder from 7 days before the deadline
+  await change('settings',doc=>{
+   const due=shiftPeriod(T.periodOf(t,doc.settings.vat_period),-1),deadline=T.deadline(due),k=noticeKey(due),name=label(due).toUpperCase();
+   if(doc.notices.includes(k)||t<I.addDays(deadline,-7)||t>deadline)return [];
+   return [{op:'notice_put',key:k},{op:'outbox_put',record:{id:rid('m'),to:doc.settings.email||'eigenaar',subject:`Btw-aangifte ${name} uiterlijk ${deadline}`,
+    body:`Je btw-aangifte over ${name} moet uiterlijk ${deadline} binnen zijn. In de app staat onder Geld → Btw-hulp welk bedrag in welk vakje hoort.`,at:now()}}];
+  });
+ }
+ const H={
+  geld_read:read,geld_entry_save:saveEntry,geld_entry_delete:b=>deleteFrom('entries','entry_delete',b),
+  geld_trip_save:saveTrip,geld_trip_delete:b=>deleteFrom('trips','trip_delete',b),geld_client_save:saveClient,
+  geld_invoice_save:saveDraft,
+  async geld_invoice_delete(b){const s=await settings();
+   if(!s.drafts.some(d=>d.id===b.id)){if(await findIn('invoices',b.id))fail('invoice_sent');fail('not_found');}
+   await change('settings',()=>[{op:'draft_delete',id:b.id}]);return {ok:true};},
+  geld_invoice_send:b=>send(b.id),geld_invoice_paid:paid,geld_invoice_credit:credit,
+  async geld_settings_save(b){if(!b.record||typeof b.record!=='object')fail('request_invalid');
+   await change('settings',doc=>{const record={...doc.settings};for(const k of Object.keys(S.SETTINGS))if(b.record[k]!==undefined)record[k]=typeof b.record[k]==='string'?b.record[k].trim():b.record[k];
+    return [{op:'settings_put',record}];});return {ok:true};},
+  async geld_close(b){await change('settings',()=>[{op:'closed_put',key:b.key}]);return {ok:true};},
+  async geld_reopen(b){await change('settings',()=>[{op:'closed_delete',key:b.key}]);return {ok:true};},
+  async geld_file_put(b){return {ok:true,id:(await store.filePut({name:b.name,mime:b.mime,data:b.data})).id};},
+  async geld_file_get(b){if(typeof b.id!=='string')fail('request_invalid');return {ok:true,...await store.fileGet(b.id)};},
+  async geld_export(b){
+   if(!periodOk(b.period)||!['app','pt','all'].includes(b.side))fail('request_invalid');
+   const {rows}=await rowsFor(b.period,b.side);
+   return {ok:true,filename:`fitmetzorge-${SIDE_FILE[b.side]}-${label(b.period)}.csv`,text:CSV.toCsv([...rows].reverse())};
+  }
+ };
+ async function handle(actor,body){
+  const op=body?.operation;
+  if(!OPS.includes(op))return {ok:false,code:'request_invalid'};
+  if(actor!==ownerActor)return {ok:false,code:'owner_only'};
+  try{return await H[op](body);}
+  catch(e){const c=e.message==='mutation_invalid'||e.message==='duplicate'?'request_invalid':e.message;return {ok:false,code:KNOWN.has(c)?c:'store_unavailable'};}
+ }
+ return Object.freeze({OPS,handle,tick,change,shiftPeriod});
+}
+module.exports=Object.freeze({create,OPS,shiftPeriod,periodOk});
