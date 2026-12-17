@@ -13,7 +13,8 @@ const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
 const GrowthFront=require('./growth_v1/front.cjs');
-const AchieveFront=require('./achieve_v1/front.cjs'); // achieve_v1: week streak, achievements, notifications
+const AchieveFront=require('./achieve_v1/front.cjs');
+const CoachFront=require('./coach_v1/front.cjs'); // coach_v1: owner console (PT clients, consent, notes, dashboard) // achieve_v1: week streak, achievements, notifications
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
 
 function assets(){
@@ -116,6 +117,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  billing.afterAge(async ms=>{await achieve.simShift(ms);await achieve.tick();});
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
+ // coach_v1: relations follow billing's Personal Coaching; member data only through the
+ // consent-checked Python member_view (pipe). Without the pipe: memory store, no member data.
+ const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
+ billing.afterAge(async ms=>{await coach.simShift(ms);await coach.tick();});
+ const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
+ setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
   const h={Host:'127.0.0.1:'+backendPort,...headers};
   if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
@@ -218,7 +225,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(Buffer.byteLength(raw)>131072&&body?.operation!=='geld_file_put')return reply(400,{code:'request_size'});
     if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
     await billing.refresh(actor); // sync entitlement cache for this request
-    if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation))return reply(200,await billing.handle(actor,body)); // billing_v1
+    if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
+     const r=await billing.handle(actor,body);
+     if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
+     return reply(200,r);}
+    if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return reply(200,await coach.handle(actor,body)); // coach_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return reply(200,await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return reply(200,await achieve.handle(actor,body)); // achieve_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
@@ -257,7 +268,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
- server.fmz=Object.freeze({growth,achieve}); // for tests
+ server.fmz=Object.freeze({growth,achieve,coach}); // for tests
  return server;
 }
 

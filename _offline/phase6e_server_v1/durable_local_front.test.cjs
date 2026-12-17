@@ -98,3 +98,13 @@ test('achieve: a finished workout touches achieve (first run silent)',async t=>{
  const d=await front.fmz.achieve.store.load(ACTOR);
  assert.equal(d.started,true);assert.deepEqual(d.achievements.map(a=>[a.id,a.silent]),[['train-1',true]]);
 });
+test('coach: owner ops dispatched; a member gets owner_only',async t=>{
+ const o=fakeBackend(require('./billing_v1/front.cjs').OWNER_ACTOR),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ const d=JSON.parse((await post(ofp,'/api/extensions',{operation:'coach_dashboard',workspace:'w1'})).raw);
+ assert.equal(d.ok,true);assert.equal(d.today.text,'Geen agenda in deze versie — komt in 9C');
+ const m=fakeBackend(),mport=await listen(m.server);t.after(()=>m.server.close());
+ const mf=createServer({backendPort:mport}),mfp=await listen(mf);t.after(()=>mf.close());
+ assert.equal(JSON.parse((await post(mfp,'/api/extensions',{operation:'coach_dashboard',workspace:'w1'})).raw).code,'owner_only');
+ assert.deepEqual(JSON.parse((await post(mfp,'/api/extensions',{operation:'coach_consent_read',workspace:'w1'})).raw),{ok:true,trainer:'Youri',active:false,consent:false});
+});

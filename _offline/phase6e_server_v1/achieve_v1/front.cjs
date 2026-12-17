@@ -12,6 +12,6 @@ function create({achieveStore=null,store:givenStore=null,billing,growth,healthFo
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
   return svc.handle(actor,{...flat,...input,operation:raw?.operation});
  }
- return Object.freeze({OPS:svc.OPS,handle,touch:svc.touch,tick:svc.tick,simShift:svc.simShift,countFor:svc.countFor,store});
+ return Object.freeze({OPS:svc.OPS,handle,touch:svc.touch,tick:svc.tick,simShift:svc.simShift,countFor:svc.countFor,notice:svc.notice,store});
 }
 module.exports=Object.freeze({create});

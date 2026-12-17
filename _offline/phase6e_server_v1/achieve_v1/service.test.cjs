@@ -126,3 +126,13 @@ test('review I3: the last known health switch still pauses a week the member doe
  await t.days(7);await t.achieve.tick();
  const d=await t.achieve.store.load(A);assert.equal(d.health.length,2);
 });
+test('coach hook: notice is placed as abonnement, once, within the shared cap',async()=>{
+ const t=setup();await t.to(3,'12:00');await t.call(A,'achieve_read');
+ const n={key:'coach-consent-1',title:'Youri is je trainer',body:'Wil je je gegevens met hem delen? Dat kan bij Instellingen.'};
+ await t.achieve.notice(A,n);await t.achieve.notice(A,n);
+ const r=await t.call(A,'achieve_read');
+ assert.deepEqual(r.notifications.map(x=>[x.category,x.title]),[['abonnement','Youri is je trainer']]);
+ const full=setup({youri:3});await full.to(3,'12:00');await full.call(A,'achieve_read');
+ await full.achieve.notice(A,{...n,key:'coach-consent-2'});
+ assert.deepEqual((await full.call(A,'achieve_read')).notifications,[]);
+});

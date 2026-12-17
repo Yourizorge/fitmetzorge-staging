@@ -91,6 +91,7 @@ test('helpers: payingFor, isNewAccount, spansFor',async()=>{
  await subscribe(b,M,'pro','month');
  assert.deepEqual(await b.payingFor(M),{plan:'pro',interval:'month'});
  assert.equal(await b.isNewAccount(M),false);
+ await b.stripe.sim.advance(DAY); // the sim clock runs on real ms: a span paid this very ms has length 0
  const {firstPaid,spans}=await b.spansFor(M);
  assert.equal(spans.length,1);assert.equal(spans[0].start,firstPaid);
 });
@@ -116,4 +117,14 @@ test('review I1: a trial member who paid gets no trial-ending date',async()=>{
  await b.handle(M2,{operation:'billing_trial_start'});
  await subscribe(b,M2);
  assert.equal((await b.endingFor(M2)).trialEnd,null);
+});
+test('coach hook: ptActors lists active personal coaching',async()=>{
+ const {b}=make();
+ assert.deepEqual(await b.ptActors(),[]);
+ await b.handle(F.OWNER_ACTOR,{operation:'owner_pt_add',actor:M,end:null});
+ const list=await b.ptActors();
+ assert.deepEqual(list.map(x=>[x.actor,x.end]),[[M,null]]);assert.equal(typeof list[0].since,'number');
+ const g=(await b.store.load(M)).grants[0];
+ await b.handle(F.OWNER_ACTOR,{operation:'owner_revoke',actor:M,grantId:g.id});
+ assert.deepEqual(await b.ptActors(),[]);
 });

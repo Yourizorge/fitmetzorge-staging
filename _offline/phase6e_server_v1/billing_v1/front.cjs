@@ -159,6 +159,12 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  async function spansFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now();
   const firsts=st.subscriptions.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
   return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
+ // coach_v1: members with live Personal Coaching (trainer = the owner in this app).
+ async function ptActors(){await ready;const now=stripe.sim.now(),out=[];
+  for(const {actor,state} of await store.list()){if(actor===S.OWNER_DOC)continue;
+   const g=state.grants.filter(x=>x.kind==='personal_coaching'&&!x.revoked&&(x.end===null||x.end>now)).sort((a,b)=>a.start-b.start)[0];
+   if(g)out.push({actor,since:g.start,end:g.end});}
+  return out;}
  // achieve_v1: when a trial ends (still ahead) and when a planned cancellation takes effect.
  async function endingFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
   // A trial member who already pays gets no trial-ending warning (review I1).
@@ -198,6 +204,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor});
+ return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});
