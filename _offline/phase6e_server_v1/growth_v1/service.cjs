@@ -162,6 +162,11 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
    return {ok:false,code:'request_invalid'};
   }catch(e){return {ok:false,code:['code_not_new'].includes(e.message)?e.message:'store_unavailable'};}
  }
- return Object.freeze({OPS,handle,record,tick,simShift,checkReferral});
+ // achieve_v1: training days, counted training months and rewards given (no side effects).
+ async function summary(actor){
+  const doc=await store.load(actor),l=await loyaltyOf(actor,doc);
+  return {days:[...doc.days],monthsCounted:l.counted,rewardsUsed:doc.rewards.filter(r=>r.status==='used').map(r=>({id:r.id,form:r.form,percent:r.percent,cents:r.cents,days:r.days,used_at:r.used_at}))};
+ }
+ return Object.freeze({OPS,handle,record,tick,simShift,checkReferral,summary});
 }
 module.exports=Object.freeze({create,OPS,REFERRAL_DAYS});

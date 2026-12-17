@@ -159,6 +159,11 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  async function spansFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now();
   const firsts=st.subscriptions.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
   return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
+ // achieve_v1: when a trial ends (still ahead) and when a planned cancellation takes effect.
+ async function endingFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
+  const trialEnd=st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
+  const cancelAt=sub?(sub.cancel_at??(sub.cancel_at_period_end?sub.period_end:null)):null;
+  return {trialEnd,cancelAt};}
  async function reward(actor,{id,form,cents=null,days=null}){
   await ready;
   if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id)||!['credit','extend','grant'].includes(form))return {ok:false,code:'request_invalid'};
@@ -192,6 +197,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge});
+ return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

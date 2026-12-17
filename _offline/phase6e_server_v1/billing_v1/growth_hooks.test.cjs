@@ -99,3 +99,15 @@ test('unknown form or a member without subscription for credit is refused',async
  assert.equal((await b.reward(M,{id:'x',form:'credit',cents:500,days:null})).code,'no_subscription');
  assert.equal((await b.reward(M,{id:'y',form:'magic',cents:1,days:null})).code,'request_invalid');
 });
+test('achieve hook: endingFor gives trial end and a planned cancellation',async()=>{
+ const {b}=make();
+ assert.deepEqual(await b.endingFor(M2),{trialEnd:null,cancelAt:null});
+ await b.handle(M2,{operation:'billing_trial_start'});
+ const st=await b.store.load(M2);
+ assert.deepEqual(await b.endingFor(M2),{trialEnd:st.trial.start+R.TRIAL_MS,cancelAt:null});
+ await subscribe(b,M);
+ assert.deepEqual(await b.endingFor(M),{trialEnd:null,cancelAt:null});
+ assert.equal((await b.handle(M,{operation:'billing_cancel'})).ok,true);
+ const sub=(await b.store.load(M)).subscriptions[0];
+ assert.deepEqual(await b.endingFor(M),{trialEnd:null,cancelAt:sub.cancel_at??sub.period_end});
+});

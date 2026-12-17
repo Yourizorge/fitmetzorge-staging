@@ -19,7 +19,7 @@ const AVATAR='/youri-ai-avatar.webp';
 // The member's app day: the same server/domain clock (view.state.clock) that
 // /api/today and Youri day coaching use. The schedule itself uses `clock`.
 const appDay=(v,zone)=>Number.isSafeInteger(v?.state?.clock)?N.local(v.state.clock,zone).date:null;
-function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()=>Date.now(),memberDay=appDay,push={mode:'local_simulation',vapidPublicKey:null}}){
+function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()=>Date.now(),memberDay=appDay,push={mode:'local_simulation',vapidPublicKey:null},extraCount=()=>0}){
  if(typeof entitlementFor!=='function')fail('entitlement_source');
  function context(account,body){
   if(!model.accounts.includes(account))fail('login_required');
@@ -109,7 +109,9 @@ function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()
   const settings=()=>settingsOf(work);
   step(N.reconcile({now:ctx.now,zone:ctx.zone,gate:ctx.gate,settings:settings(),facts:ctx.facts,ledger:work.notifications}));
   if(ctx.gate.status==='available'&&ctx.zone){
-   step(N.plan({scope:ctx.scope,now:ctx.now,zone:ctx.zone,language:ctx.language,gate:ctx.gate,settings:settings(),facts:ctx.facts,ledger:work.notifications}).mutations);
+   // Shared cap with achieve_v1 (sync: the achieve side answers from its cache).
+   let extra=0;try{extra=extraCount(ctx.actor,N.local(ctx.now,ctx.zone).date)||0;}catch{extra=0;}
+   step(N.plan({scope:ctx.scope,now:ctx.now,zone:ctx.zone,language:ctx.language,gate:ctx.gate,settings:settings(),facts:ctx.facts,ledger:work.notifications,extra}).mutations);
    step(N.deliver({now:ctx.now,zone:ctx.zone,settings:settings(),pushReady:pushReady(work),ledger:work.notifications}));
   }
   // Queued push rows whose basis disappeared are cancelled, never sent later.
@@ -169,7 +171,10 @@ function create({model,entitlementFor,badgesFor=()=>[],store=S.memory(),clock=()
   if(mutations.length)store.apply(ctx.actor,loaded.revision,mutations);
   return response(ctx,after,extra);
  }
- return Object.freeze({handle,OPS,store});
+ // achieve_v1: how many Youri AI notifications this member has on a local day.
+ async function countFor(actor,day){const st=await store.load(actor);
+  return (st?.notifications||[]).filter(r=>r.local_date===day&&['planned','delivered','seen'].includes(r.status)).length;}
+ return Object.freeze({handle,OPS,store,countFor});
 }
 // Preview: lazily one memory-backed service per candidate model (like sidecar.cjs).
 const instances=new WeakMap();

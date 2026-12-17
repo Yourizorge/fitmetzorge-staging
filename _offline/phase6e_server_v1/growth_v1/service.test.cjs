@@ -139,3 +139,10 @@ test('test time-shift moves the training log with billing',async()=>{
  const d1=(await t.growth.store.load(A)).days[0];
  assert.equal(Date.parse(d0)-Date.parse(d1),2*DAY);
 });
+test('achieve hook: summary has days, counted months and used rewards (no code made)',async()=>{
+ const t=setup();await subscribe(t.billing,A);await trainWeekly(t,A,8);await t.growth.tick();
+ const s=await t.growth.summary(A);
+ assert.equal(s.days.length,8);assert.equal(s.monthsCounted,2);
+ assert.deepEqual(s.rewardsUsed.map(r=>[r.id,r.form,r.percent,r.cents]),[['loy-2','credit',25,500]]);
+ assert.equal((await t.growth.store.load(A)).code,null);
+});

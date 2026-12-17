@@ -12,12 +12,12 @@ const WED_0700=at('2026-12-16T07:00:00+01:00');
 function view(){return M.createModel('cohesion').view('member2');}
 function facts(now,{v=view(),badges=[],workouts=[],zone=ZONE}={}){return N.facts({view:v,workouts,badges,zone,now});}
 // Run reconcile -> plan -> deliver like the service and return the new ledger.
-function run(state,{now,settings=on(),zone=ZONE,gate=AVAILABLE,f,quiet,pushReady=false,language='nl'}){
+function run(state,{now,settings=on(),zone=ZONE,gate=AVAILABLE,f,quiet,pushReady=false,language='nl',extra}){
  let s=state;const step=ms=>{if(ms.length)s=S.apply(s,ms);};
  const ff=f===undefined?(zone?facts(now,{zone}):null):f;
  step(N.reconcile({now,zone,gate,settings,facts:ff,ledger:s.notifications}));
  if(gate.status==='available'&&zone){
-  step(N.plan({scope,now,zone,language,gate,settings,facts:ff,ledger:s.notifications,...(quiet!==undefined?{quiet}:{})}).mutations);
+  step(N.plan({scope,now,zone,language,gate,settings,facts:ff,ledger:s.notifications,...(quiet!==undefined?{quiet}:{}),...(extra!==undefined?{extra}:{})}).mutations);
   step(N.deliver({now,zone,settings,pushReady,ledger:s.notifications,...(quiet!==undefined?{quiet}:{})}));
  }
  return s;
@@ -205,4 +205,13 @@ test('facts: member day from the app clock; a registered Youri day counts as tra
  assert.equal(N.facts({view:{...v,state:{...v.state,recovery:{...v.state.recovery,rows}}},zone:ZONE,now:WED_0700,day:thu}).checkin,'done');
  // Without an app day the wall-clock day is used (production: both clocks are the same).
  assert.equal(N.facts({view:v,zone:ZONE,now:WED_0700}).day,'2026-12-16');
+});
+
+test('shared cap: notifications of other app parts (achieve_v1) count toward the 3 per day',()=>{
+ const badge={id:'workouts:1',category:'workouts',threshold:1,earned:true,earnedAt:WED_0700-60000};
+ const s=run(S.empty(),{now:WED_0700,f:facts(WED_0700,{badges:[badge]}),extra:2});
+ assert.equal(counted(s,'2026-12-16'),1);assert.equal(by(s,'training').status,'planned');
+ assert.equal(by(s,'checkin').reason,'daily_cap');
+ const full=run(S.empty(),{now:WED_0700,f:facts(WED_0700,{badges:[badge]}),extra:3});
+ assert.equal(counted(full,'2026-12-16'),0);
 });

@@ -147,13 +147,14 @@ function reconcile({now,zone,gate:g,settings,facts:f,ledger}){
  return mutations;
 }
 
-function plan({scope,now,zone,language,gate:g,settings,facts:f,ledger,quiet=QUIET}){
+// extra: notifications other app parts (achieve_v1) already placed today; they share the cap.
+function plan({scope,now,zone,language,gate:g,settings,facts:f,ledger,quiet=QUIET,extra=0}){
  const s=validateSettings(settings);
  if(g?.status!=='available')return {status:'blocked',reason:g?.reason||'entitlement_unknown',mutations:[],decisions:[]};
  if(zone===null)return {status:'blocked',reason:'zone_missing',mutations:[],decisions:[]};
  const nowLocal=local(now,zone);if(!f||f.date!==nowLocal.date)fail('facts_stale');
  const date=nowLocal.date,byKey=new Map(ledger.map(r=>[r.key,r])),mutations=[],decisions=[];
- let counted=ledger.filter(r=>r.local_date===date&&COUNTED.has(r.status)).length;
+ let counted=ledger.filter(r=>r.local_date===date&&COUNTED.has(r.status)).length+(Number.isSafeInteger(extra)&&extra>0?extra:0);
  for(const category of CATEGORIES){
   if(!s.enabled[category]){decisions.push({category,outcome:'off'});continue;}
   const k=key(scope,date,category),old=byKey.get(k);

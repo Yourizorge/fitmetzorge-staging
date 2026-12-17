@@ -7,13 +7,13 @@ const at=iso=>Date.parse(iso);
 // wallDay: the member's app day equals the wall-clock day (production, where the
 // domain clock IS the server clock). The synthetic fixture clock stays on 2026-10-01.
 const wallDay=(v,zone,now)=>require('./notify_planner.cjs').local(now,zone).date;
-function setup(now=at('2026-12-16T07:00:00+01:00'),zone='Europe/Amsterdam',{memberDay}={}){
+function setup(now=at('2026-12-16T07:00:00+01:00'),zone='Europe/Amsterdam',{memberDay,extraCount}={}){
  const m=M.createModel('cohesion');let clock=now;
  // The time zone is the EXISTING reminder preference; set it through the domain.
  for(const name of ['member','member2','routea']){const v=m.view(name);
   m.execute(name,{workspace:v.workspace,version:v.version,request_id:require('node:crypto').randomUUID(),request:{action:'reminder_preferences',data:{zone,enabled:{training:false,nutrition:false,checkin:false}}}});}
  const store=S.memory();
- const svc=Svc.create({model:m,entitlementFor:F.entitlementFor,store,clock:()=>clock,...(memberDay?{memberDay}:{})});
+ const svc=Svc.create({model:m,entitlementFor:F.entitlementFor,store,clock:()=>clock,...(memberDay?{memberDay}:{}),...(extraCount?{extraCount}:{})});
  const call=(name,operation,input={})=>{const v=m.view(name);return svc.handle(name,{workspace:v.workspace,version:v.version,operation,input});};
  return {m,svc,store,call,set:t=>{clock=t;}};
 }
@@ -224,4 +224,14 @@ test('preview HTTP: notify ops through /api/extensions, service worker served on
   const r=await fetch(origin+'/api/extensions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-CSRF':state.csrf,cookie},body:JSON.stringify({workspace:v.workspace,version:v.version,operation:'youri_notify_read',input:{}})});
   const data=await r.json();assert.equal(r.status,200);assert.equal(data.gate.reason,'entitlement_unknown');assert.equal(data.tip.visible,true);assert.equal(data.storage,'process_memory');
  }finally{server.closeAllConnections();server.close();}
+});
+
+test('shared cap with achieve_v1: extraCount lowers the room, countFor reports today',async()=>{
+ const asked=[];
+ const {call,svc,m}=setup(undefined,undefined,{memberDay:wallDay,extraCount:(actor,day)=>{asked.push([actor,day]);return 2;}});
+ const r=call('member2','youri_notify_settings',{enabled:ALL,push:false,expectedVersion:0});
+ assert.equal(r.today.items.filter(i=>['planned','delivered','seen'].includes(i.status)).length,1);
+ const actor=m.view('member2').actor;
+ assert.deepEqual(asked.at(-1),[actor,'2026-12-16']);
+ assert.equal(await svc.countFor(actor,'2026-12-16'),1);assert.equal(await svc.countFor(actor,'2026-12-17'),0);
 });

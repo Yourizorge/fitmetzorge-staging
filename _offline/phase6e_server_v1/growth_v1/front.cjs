@@ -12,7 +12,7 @@ function create({growthStore=null,store:givenStore=null,billing,phaseFor=()=>nul
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
   return svc.handle(actor,{...flat,...input,operation:raw?.operation});
  }
- return Object.freeze({OPS:svc.OPS,handle,record:svc.record,tick:svc.tick,simShift:svc.simShift,store});
+ return Object.freeze({OPS:svc.OPS,handle,record:svc.record,tick:svc.tick,simShift:svc.simShift,summary:svc.summary,store});
 }
 // Sets completed in the workout this action just closed (0 when nothing new closed).
 function setsDone(action,before,after){
