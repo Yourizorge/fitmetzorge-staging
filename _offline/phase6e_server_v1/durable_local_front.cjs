@@ -11,6 +11,8 @@ const extensions=require('./product_extensions.cjs');
 const root=path.resolve(__dirname,'../..');
 const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
+const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
+const GrowthFront=require('./growth_v1/front.cjs');
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
 
 function assets(){
@@ -84,6 +86,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  geld.useBilling(billing);
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
  setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();
+ // growth_v1: training log, loyalty discount, invite a friend (rewards through billing).
+ const Onboarding=require('./youri_ai_v1/onboarding.cjs');
+ const phaseFor=actor=>{const views=model.cache.get(actor)||[],v=views.find(x=>x?.role==='member')||views[0];try{return v?Onboarding.phase(v):null;}catch{return null;}};
+ const growth=GrowthFront.create({growthStore,billing,phaseFor,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
+ billing.afterAge(async ms=>{await growth.simShift(ms);await growth.tick();});
+ const growthTimer=setInterval(()=>{growth.tick().catch(()=>{});},3600000);growthTimer.unref();
+ setTimeout(()=>{growth.tick().catch(()=>{});},8000).unref();
  const entitlementFor=billing.entitlementFor;
  const youri=require('./youri_ai_v1/sidecar.cjs').create(model,{entitlementFor});
  // Youri AI day coaching (OB-5..OB-10). Same synthetic entitlement mapping. The
@@ -158,8 +167,15 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(req.method==='POST'){headers['Content-Type']=req.headers['content-type']||'';if(req.headers['x-csrf'])headers['X-CSRF']=String(req.headers['x-csrf']);}
     let body=null;if(req.url==='/api/action'){try{body=JSON.parse(raw);}catch{}}
     const action=body?.request?.action,track=req.method==='POST'&&typeof action==='string'&&REWARD_ACTIONS.has(action);
-    const before=track?await today(cookie):null;
+    const growthTrack=req.method==='POST'&&GROWTH_ACTIONS.has(action);
+    const before=track||growthTrack?await today(cookie):null;
     const result=await backend(req.method,req.url,headers,req.method==='POST'?raw:undefined);
+    // growth_v1: a finished workout goes into the server-timestamped training log.
+    if(growthTrack&&result.status===200&&before?.status===200){
+     try{const after=await today(cookie),actor=before.json.views[0]?.actor;
+      if(actor&&after.status===200){const sets=GrowthFront.setsDone(action,before.json.views.find(v=>v.workspace===body.workspace),after.json.views.find(v=>v.workspace===body.workspace));
+       if(sets)await growth.record(actor,{sets});}}catch{}
+    }
     if(track&&result.status===200&&before?.status===200&&result.json){
      const actor=before.json.views[0]?.actor,beforeView=before.json.views.find(v=>v.workspace===body.workspace);
      const after=await today(cookie);
@@ -189,6 +205,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
     await billing.refresh(actor); // sync entitlement cache for this request
     if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation))return reply(200,await billing.handle(actor,body)); // billing_v1
+    if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return reply(200,await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
@@ -200,7 +217,10 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
       const after=await today(cookie);
       const saved=after.status===200&&after.json.views.find(v=>v.workspace===payload.workspace)?.state?.youri_days?.some(d=>d.id===payload.request.data.entry.id);
       if(!saved)throw Error('request');
-      model.cache.set(actor,after.json.views);return done.json;
+      model.cache.set(actor,after.json.views);
+      // growth_v1: a registered Youri AI day with >=3 completed sets counts as a training.
+      try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets)await growth.record(actor,{sets});}catch{}
+      return done.json;
      };
      return reply(200,await youriDay.read(actor,body,{execute:youriExecute}));
     }
@@ -222,6 +242,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
+ server.fmz=Object.freeze({growth}); // for tests
  return server;
 }
 

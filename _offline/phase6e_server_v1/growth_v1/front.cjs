@@ -14,4 +14,15 @@ function create({growthStore=null,store:givenStore=null,billing,phaseFor=()=>nul
  }
  return Object.freeze({OPS:svc.OPS,handle,record:svc.record,tick:svc.tick,simShift:svc.simShift,store});
 }
-module.exports=Object.freeze({create});
+// Sets completed in the workout this action just closed (0 when nothing new closed).
+function setsDone(action,before,after){
+ const list=(v,k)=>Array.isArray(k==='finish12'?v?.state?.session12?.closures:v?.state?.workoutClosures)?(k==='finish12'?v.state.session12.closures:v.state.workoutClosures):[];
+ if(action!=='finish12'&&action!=='finish_workout')return 0;
+ const a=list(after,action),b=list(before,action);
+ if(a.length<=b.length)return 0;
+ const last=a.at(-1),n=action==='finish12'?last?.completed:last?.summary?.recorded;
+ return Number.isSafeInteger(n)&&n>0?n:0;
+}
+// Completed sets in a Youri AI day registration entry.
+const daySets=entry=>(Array.isArray(entry?.exercises)?entry.exercises:[]).reduce((n,x)=>n+(Array.isArray(x?.sets)?x.sets.filter(s=>s?.completed===true).length:0),0);
+module.exports=Object.freeze({create,setsDone,daySets});

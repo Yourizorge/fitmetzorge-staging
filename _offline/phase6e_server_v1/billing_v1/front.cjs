@@ -37,7 +37,10 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
     try{await store.apply(actor,st.revision,[{op:'sim_shift',ms}]);break;}catch(e){if(e.message!=='store_conflict')throw e;}}
   }
   stripe.sim.shift(ms);await stripe.sim.advance(0);await svc.tick();
+  for(const f of ageHooks)await f(ms).catch(()=>{});
  }
+ // growth_v1 ages its own data along with billing (owner 'Testen').
+ const ageHooks=[];const afterAge=f=>{ageHooks.push(f);};
  async function handle(actor,raw){
   await ready;
   // The app sends {workspace,version,operation,input}; operations read flat fields.
@@ -182,6 +185,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor});
+ return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

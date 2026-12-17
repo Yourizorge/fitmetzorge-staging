@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),http=requir
 const {createServer}=require('./durable_local_front.cjs');
 
 const ACTOR='16000000-0000-4000-8000-000000000002';
-function fakeBackend(actor=ACTOR){
+function fakeBackend(actor=ACTOR,state=()=>({})){
  const hits={today:0,action:0};
  const server=http.createServer((req,res)=>{
   let raw='';req.on('data',c=>raw+=c);req.on('end',()=>{
@@ -13,7 +13,7 @@ function fakeBackend(actor=ACTOR){
    if(req.url==='/api/today'){
     hits.today++;
     if(req.headers.cookie!=='fmz_local=ok')return send(403,{code:'login_required'});
-    return setTimeout(()=>send(200,{csrf:'c'.repeat(16),views:[{actor,workspace:'w1',role:'member',state:{},capabilities:{}}]}),40);
+    return setTimeout(()=>send(200,{csrf:'c'.repeat(16),views:[{actor,workspace:'w1',role:'member',state:state(hits),capabilities:{}}]}),40);
    }
    if(req.url==='/api/action'){hits.action++;return send(200,{ok:true});}
    if(req.url==='/api/logout')return send(200,{});
@@ -68,4 +68,21 @@ test('minor: a body over 128 KB is only read on for the logged-in owner (receipt
  const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
  assert.equal((await post(ofp,'/api/extensions',big)).status,200);              // owner
  assert.equal((await post(ofp,'/api/extensions',big,undefined,'x'.repeat(16))).status,400); // owner, wrong csrf
+});test('growth: a finished workout (>=3 sets) is logged for today; a failed action is not',async t=>{
+ const b=fakeBackend(ACTOR,h=>({session12:{closures:h.action?[{completed:4}]:[]}})),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ assert.equal((await post(fport,'/api/action',{workspace:'w1',request:{action:'finish12',data:{}}})).status,200);
+ const days=(await front.fmz.growth.store.load(ACTOR)).days;
+ assert.equal(days.length,1);
+ const r=await post(fport,'/api/extensions',{operation:'growth_read',workspace:'w1'});
+ assert.match(JSON.parse(r.raw).code,/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+});
+test('growth: a refused action logs nothing',async t=>{
+ const b=fakeBackend(ACTOR,()=>({session12:{closures:[{completed:4}]}}));
+ const orig=b.server.listeners('request')[0];b.server.removeAllListeners('request');
+ b.server.on('request',(req,res)=>{if(req.url==='/api/action'){res.writeHead(409,{'Content-Type':'application/json'});return res.end('{"code":"missing"}');}orig(req,res);});
+ const bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ assert.equal((await post(fport,'/api/action',{workspace:'w1',request:{action:'finish12',data:{}}})).status,409);
+ assert.deepEqual((await front.fmz.growth.store.load(ACTOR)).days,[]);
 });
