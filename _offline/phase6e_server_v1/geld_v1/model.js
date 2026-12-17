@@ -1,1 +1,36 @@
-/* geld_v1: filled in Task 7 */
+'use strict';
+// geld_v1 screen helpers (pure): amounts as people type them, labels, periods.
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZGeldModel=api;})(globalThis,()=>{
+ const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+ const MAX=999999999;
+ // '12,50' '12.50' '1.234,56' '€ 5' -> cents. Refuses 0, negatives and '1,234' (ambiguous).
+ function parseEuro(text){
+  const s=String(text??'').replace(/€/g,'').replace(/\s+/g,'');
+  let euros,cents='';
+  let m=/^(\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(s);
+  if(m){euros=m[1].replace(/\./g,'');cents=m[2]||'';}
+  else if((m=/^(\d+)(?:,(\d{1,2}))?$/.exec(s))||(m=/^(\d+)\.(\d{1,2})$/.exec(s))){euros=m[1];cents=m[2]||'';}
+  else return {ok:false};
+  const value=Number(euros)*100+Number(cents.padEnd(2,'0')||0);
+  if(!Number.isSafeInteger(value)||value<1||value>MAX)return {ok:false};
+  return {ok:true,cents:value};
+ }
+ function euro(c){
+  const a=Math.abs(c),whole=String(Math.floor(a/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (c<0?'−':'')+'€ '+whole+','+String(a%100).padStart(2,'0');
+ }
+ const periodLabel=p=>p.kind==='year'?String(p.year):p.kind==='quarter'?`${p.n}e kwartaal ${p.year}`:`${MONTHS[p.n-1]} ${p.year}`;
+ function shiftPeriod(p,d){
+  if(p.kind==='year')return {kind:'year',year:p.year+d};
+  const per=p.kind==='quarter'?4:12;let n=p.n+d,y=p.year;while(n<1){n+=per;y--;}while(n>per){n-=per;y++;}
+  return {kind:p.kind,year:y,n};
+ }
+ function periodFor(date,kind){
+  const y=Number(date.slice(0,4)),m=Number(date.slice(5,7));
+  return kind==='year'?{kind,year:y}:kind==='quarter'?{kind,year:y,n:Math.ceil(m/3)}:{kind,year:y,n:m};
+ }
+ const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;
+ const shortDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1].slice(0,3)}`;
+ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
+ return {parseEuro,euro,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS};
+});

@@ -114,6 +114,8 @@
     if(tab==='settings'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
      if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
      controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+     // geld_v1: the owner's money screen, right under Beheer (durable app only).
+     if(typeof FMZGeld==='object')controllers.push(FMZGeld.create({document,host:mountHost('geld-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     }).catch(()=>{});
    }
   }

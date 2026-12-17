@@ -140,7 +140,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
    const p=T.parts(e),x=side==='all'?{gross:p.app.gross+p.pt.gross,vat:p.app.vat+p.pt.vat}:p[side];
    if(x.gross===0)continue;const v=T.vatOf(e.amount,e.mode);
    const sign=e.dir==='in'?1:-1;
-   out.push({kind:'entry',id:e.id,date:e.date,text:e.text,category:e.category,part:e.part,share_app:e.share_app,mode:e.mode,file:e.file,source:e.source,
+   out.push({kind:'entry',id:e.id,date:e.date,text:e.text,category:e.category,part:e.part,share_app:e.share_app,mode:e.mode,file:e.file,source:e.source,dir:e.dir,full:e.amount,
     amount:sign*x.gross,gross:sign*x.gross,vat:v.reverse?0:sign*x.vat});
   }
   return {doc,rows:out.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)};
@@ -160,7 +160,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
    drafts:s.drafts.map(d=>({...d,state:'concept',total:I.totals(d.lines,d.vat_rate)})),clients:s.clients,settings:s.settings,
    ptMembers:await ptClients(),closed:period.kind!=='year'&&s.closed.includes(qKey(T.periodRange(period).from))&&s.closed.includes(qKey(T.periodRange(period).to)),
    closedKeys:s.closed,notice:s.notices.includes(noticeKey(due))&&t<=deadline?{period:due,deadline}:null,
-   aiEstimate:await aiEstimate(period),outbox:s.outbox.slice(-20).reverse()};
+   aiEstimate:await aiEstimate(period),outbox:s.outbox.slice(-20).reverse(),categories:T.CATEGORIES,today:t};
  }
  // App money from billing_v1 (payments, refunds, Stripe fees): booked once by key.
  // A failed write waits in a small queue and is retried on the next tick().

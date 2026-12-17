@@ -1,1 +1,41 @@
-/* geld_v1: filled in Task 7 */
+/* Beheer -> Geld (geld_v1). Builds on .fmz-billing (billing_v1/ui.css). Fjord palette. */
+.fmz-geld .fg-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.fmz-geld .fg-bar .fb-toggle{margin:0}
+.fmz-geld .fg-period{display:flex;align-items:center;gap:6px}
+.fmz-geld .fg-period-label{min-width:9.5em;text-align:center}
+.fmz-geld .fg-kind{min-height:40px;border:1px solid #9FB6C0;border-radius:8px;padding:6px;font:inherit;background:#fff;color:inherit}
+/* The four numbers are the heart of the screen. */
+.fmz-geld .fg-numbers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 10px}
+@media (min-width:640px){.fmz-geld .fg-numbers{grid-template-columns:repeat(4,1fr)}}
+.fmz-geld .fg-number{background:var(--fb-snow);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.fmz-geld .fg-label{font-size:.9rem;color:#4A6470}
+.fmz-geld .fg-value{font-size:1.45rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--fb-deep)}
+.fmz-geld .fg-left{background:var(--fb-main);color:#fff}
+.fmz-geld .fg-left .fg-label,.fmz-geld .fg-left .fg-value{color:#fff}
+.fmz-geld .fg-notice{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.fmz-geld .fg-notice p{margin:0}
+.fmz-geld .fg-form{border:1px solid var(--fb-mist);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:#fff}
+.fmz-geld .fg-sub{border:0;padding:0;margin:4px 0}
+.fmz-geld .fg-line{border:1px solid var(--fb-mist);border-radius:10px;padding:6px 10px;margin:8px 0}
+.fmz-geld .fg-link{border:0;padding:4px 0;min-height:32px;text-decoration:underline;background:none}
+.fmz-geld .fg-rows{list-style:none;padding:0;margin:0}
+.fmz-geld .fg-row{border-top:1px solid var(--fb-mist);padding:10px 0}
+.fmz-geld .fg-rowmain{display:grid;grid-template-columns:4.2em 1fr auto;gap:10px;align-items:baseline}
+.fmz-geld .fg-date{color:#4A6470;font-size:.9rem;font-variant-numeric:tabular-nums}
+.fmz-geld .fg-text{display:flex;flex-direction:column;min-width:0}
+.fmz-geld .fg-text strong{overflow-wrap:anywhere}
+.fmz-geld .fg-text small{color:#4A6470}
+.fmz-geld .fg-amount{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fmz-geld .fg-pos{color:#1F5130}
+.fmz-geld .fg-neg{color:var(--fb-deep)}
+.fmz-geld .fg-rowact{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 4.2em;padding-left:10px}
+.fmz-geld .fg-rowact:empty{display:none}
+.fmz-geld .fg-rowbtn{width:100%;text-align:left;border:0;padding:6px 0;min-height:40px;background:none}
+.fmz-geld .fg-paidon{min-height:36px;border:1px solid #9FB6C0;border-radius:8px;padding:4px 6px;font:inherit}
+.fmz-geld .fg-state-te_laat{color:var(--fb-bad);font-weight:600}
+.fmz-geld .fg-boxes{list-style:none;padding:0;margin:8px 0}
+.fmz-geld .fg-boxes li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--fb-mist);padding:8px 0}
+.fmz-geld .fg-total{display:flex;justify-content:space-between;background:var(--fb-snow);border-radius:10px;padding:10px 12px;font-size:1.1rem}
+.fmz-geld details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.fmz-geld .fb-mail pre{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--fb-snow);padding:8px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){.fmz-geld *{transition:none!important}}
