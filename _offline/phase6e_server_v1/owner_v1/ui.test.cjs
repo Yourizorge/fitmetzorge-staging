@@ -1,0 +1,33 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const U=require('./ui.js');
+const M='16000000-0000-4000-8000-000000000003';
+
+test('route from hash',()=>{
+ assert.deepEqual(U.route('#eigenaar/dashboard'),{page:'dashboard',member:null,tab:null});
+ assert.deepEqual(U.route('#eigenaar/pt'),{page:'pt',member:null,tab:null});
+ assert.deepEqual(U.route('#eigenaar/pt/'+M+'/notities'),{page:'pt',member:M,tab:'notities'});
+ assert.deepEqual(U.route('#eigenaar/pt/'+M),{page:'pt',member:M,tab:'overzicht'});
+ assert.deepEqual(U.route('#eigenaar/pt/'+M+'/hack'),{page:'pt',member:M,tab:'overzicht'});
+ assert.deepEqual(U.route('#eigenaar/leden'),{page:'leden',member:null,tab:null});
+ assert.equal(U.route('#iets'),null);assert.equal(U.route(''),null);
+ assert.deepEqual(U.route('#eigenaar/onbekend'),{page:'dashboard',member:null,tab:null});
+});
+test('task and attention links',()=>{
+ assert.equal(U.taskHref({target:{page:'abonnementen'}}),'#eigenaar/abonnementen');
+ assert.equal(U.taskHref({target:{page:'pt',member:M}}),'#eigenaar/pt/'+M+'/overzicht');
+ assert.equal(U.taskHref({target:{page:'geld'}}),'#eigenaar/geld');
+});
+test('euro and texts',()=>{
+ assert.equal(U.euro(124050),'€ 1.240,50');assert.equal(U.euro(0),'€ 0,00');assert.equal(U.euro(-500),'−€ 5,00');
+ assert.equal(U.dayText('2026-12-17'),'17 dec 2026');assert.equal(U.dayText(null),'—');
+ assert.equal(U.weeksText(1),'1 week');assert.equal(U.weeksText(3),'3 weken');
+ assert.equal(U.eventText('consent_on'),'Gaf toestemming om gegevens te delen');
+ assert.equal(U.eventText('pt_start'),'Personal Coaching gestart');
+ assert.equal(U.headline({tasks:5,attention:2}),'5 dingen te doen, 2 klanten vragen aandacht.');
+ assert.equal(U.headline({tasks:1,attention:0}),'1 ding te doen, niemand vraagt extra aandacht.');
+ assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
+});
+test('menu has the owner items in order',()=>{
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
+});

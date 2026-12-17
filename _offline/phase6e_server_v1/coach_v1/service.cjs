@@ -44,8 +44,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
  }
  const load=async()=>ownerActor===billing.OWNER_ACTOR?sync():{doc:await store.load(ownerActor),pts:[]};
  async function facts(member){
-  let g={days:[],monthsCounted:0,rewardsUsed:[]};try{g=await growth.summary(member);}catch{}
-  let a=null;try{a=await achieve.store.load(member);}catch{}
+  const [g,a]=await Promise.all([growth.summary(member).catch(()=>({days:[],monthsCounted:0,rewardsUsed:[]})),achieve.store.load(member).catch(()=>null)]);
   const today=day(now());
   const streak=A.streak({days:g.days,pauses:a?.pauses||[],health:a?.health||[],today});
   return {g,a,today,streak:{current:streak.current,best:streak.best},lastDay:g.days.at(-1)??null};
@@ -69,8 +68,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   const read=async period=>{const r=await geld.handle(ownerActor,{operation:'geld_read',input:{period,side:'all'}});if(!r||r.ok===false)fail('geld');return r;};
   try{
    const cur=await read({kind:'month',year:y,n}),prev=await read(n===1?{kind:'month',year:y-1,n:12}:{kind:'month',year:y,n:n-1});
-   const sum=s=>cur.invoices.filter(i=>i.state===s).reduce((a,i)=>a+(i.total?.gross||0),0);
-   return {month:cur.summary.in,prev:prev.summary.in,open:sum('open'),late:sum('te_laat'),vat:cur.notice||null,drafts:cur.drafts.length};
+   return {month:cur.summary.in,prev:prev.summary.in,...R.moneyDue(cur.invoices),vat:cur.notice||null,drafts:cur.drafts.length};
   }catch{return null;}
  }
  async function dashboard(){
@@ -86,9 +84,9 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    if(R.daysBetween(day(last),day(t))>=R.CHECKIN_DAYS)tasks.push({key:'checkin-'+member,kind:'checkin',text:'Check-in met '+name(member),target:{page:'pt',member}});}
   for(const [member,r] of Object.entries(doc.relations))if(r.active&&!r.consent)
    tasks.push({key:'consent_wait-'+member,kind:'consent_wait',text:'Wacht op toestemming: '+name(member),target:{page:'pt',member}});
-  const attention=[];
-  for(const [member,r] of Object.entries(doc.relations))if(consented(r))
-   for(const it of (await attentionOf(member,r,pts)).items)attention.push({member,name:name(member),reason:it.reason,text:it.text});
+  // Per-member reads run side by side (each is a store round trip).
+  const attention=(await Promise.all(Object.entries(doc.relations).filter(([,r])=>consented(r))
+   .map(async ([member,r])=>(await attentionOf(member,r,pts)).items.map(it=>({member,name:name(member),reason:it.reason,text:it.text}))))).flat();
   const rows=ov.members||[],inMonth=ms=>Number.isSafeInteger(ms)&&day(ms).slice(0,7)===month;
   const ptSince=new Map(pts.map(p=>[p.actor,p.since]));
   const counts={total:rows.length,free:rows.filter(x=>x.tier==='free').length,pro:rows.filter(x=>x.tier==='pro').length,ai:rows.filter(x=>x.tier==='ai').length,
@@ -99,11 +97,11 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    money:m?{month:m.month,prev:m.prev,open:m.open,late:m.late,vat:m.vat}:null,today:{text:TODAY_TEXT}};
  }
  async function ptList(){
-  const {doc,pts}=await load(),clients=[];
-  for(const [member,r] of Object.entries(doc.relations)){if(!r.active)continue;
+  const {doc,pts}=await load();
+  const clients=await Promise.all(Object.entries(doc.relations).filter(([,r])=>r.active).map(async ([member,r])=>{
    const {f,items}=await attentionOf(member,r,pts),month=f.today.slice(0,7);
-   clients.push({member,name:name(member),status:!r.consent?'wait':items.length?'attention':'active',attention:items.map(i=>i.text),
-    last_training:f.lastDay,streak:f.streak.current,month_trainings:f.g.days.filter(d=>d.slice(0,7)===month).length,since:r.since});}
+   return {member,name:name(member),status:!r.consent?'wait':items.length?'attention':'active',attention:items.map(i=>i.text),
+    last_training:f.lastDay,streak:f.streak.current,month_trainings:f.g.days.filter(d=>d.slice(0,7)===month).length,since:r.since};}));
   const rank={attention:0,wait:1,active:2};
   return {ok:true,clients:clients.sort((a,b)=>rank[a.status]-rank[b.status]||a.name.localeCompare(b.name))};
  }
@@ -124,13 +122,13 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    progress:{health:v.health,recovery:v.recovery,achievements:(f.a?.achievements||[]).map(x=>({id:x.id,title:A.TITLES[x.id],at:x.at}))}};
  }
  async function members(){
-  const ov=await overview(),{pts}=await load(),out=[];
+  const [ov,{pts}]=await Promise.all([overview(),load()]);
   const ptSince=new Map(pts.map(p=>[p.actor,p.since]));
-  for(const row of ov.members||[]){const f=await facts(row.actor);
-   out.push({member:row.actor,name:name(row.actor),plan:planLabel(row),
+  const out=await Promise.all((ov.members||[]).map(async row=>{const f=await facts(row.actor);
+   return {member:row.actor,name:name(row.actor),plan:planLabel(row),
     since:ptSince.get(row.actor)??row.subscription?.firstPaidAt??null,trial_end:row.trial?.end??null,
     cancel_at:row.subscription?.cancelAtPeriodEnd?row.subscription.accessUntil:null,last_active:f.lastDay,
-    streak:f.streak.current,achievements:f.a?.achievements?.length||0,rewards:f.g.rewardsUsed.length});}
+    streak:f.streak.current,achievements:f.a?.achievements?.length||0,rewards:f.g.rewardsUsed.length};}));
   return {ok:true,members:out.sort((a,b)=>a.name.localeCompare(b.name))};
  }
  async function note(kind,b){
@@ -179,7 +177,8 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    if(actor===ownerActor||actor===billing.OWNER_ACTOR||!S.KEY.test(actor||''))return {ok:false,code:'members_only'};
    if(op==='coach_consent_read')return await consentRead(actor);
    return await consentSet(actor,body.on);
-  }catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
+  }catch(e){if(!KNOWN.has(e.message)&&e.message!=='store_unavailable'&&typeof process==='object'&&process.env.FMZ_QUIET!=='1')console.error('coach_v1',op,e.message); // local diagnostics: never member data
+   return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
  return Object.freeze({OPS,handle,tick,simShift,store});
 }

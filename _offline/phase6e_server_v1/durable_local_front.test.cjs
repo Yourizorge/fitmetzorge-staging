@@ -108,3 +108,8 @@ test('coach: owner ops dispatched; a member gets owner_only',async t=>{
  assert.equal(JSON.parse((await post(mfp,'/api/extensions',{operation:'coach_dashboard',workspace:'w1'})).raw).code,'owner_only');
  assert.deepEqual(JSON.parse((await post(mfp,'/api/extensions',{operation:'coach_consent_read',workspace:'w1'})).raw),{ok:true,trainer:'Youri',active:false,consent:false});
 });
+test('pipe: every store tag routes its reply (coach included)',()=>{
+ const {replyTag}=require('./durable_local_front.cjs');
+ for(const t of ['youri','billing','geld','growth','achieve','coach'])assert.equal(replyTag({[t]:1,id:1}),t);
+ assert.equal(replyTag({other:1}),null);assert.equal(replyTag(null),null);
+});

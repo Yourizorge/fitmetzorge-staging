@@ -17,4 +17,9 @@ function attention(f){
  if(f.endsDay){const n=daysBetween(f.today,f.endsDay);if(n>=0&&n<=ENDING_DAYS)out.push({reason:'ending',text:`PT stopt ${dateText(f.endsDay)}`});}
  return out;
 }
-module.exports=Object.freeze({MAX_NOTE,CHECKIN_DAYS,IDLE_DAYS,ENDING_DAYS,SNOOZE_MS,noteOk,attention,dateText,daysBetween});
+// Money still to come in: invoices only; a credit note (credit_of set) is not owed to the owner.
+function moneyDue(invoices){
+ const sum=s=>invoices.filter(i=>i.state===s&&!i.credit_of&&!i.creditOf&&(i.total?.gross||0)>0).reduce((a,i)=>a+i.total.gross,0);
+ return {open:sum('open'),late:sum('te_laat')};
+}
+module.exports=Object.freeze({MAX_NOTE,CHECKIN_DAYS,IDLE_DAYS,ENDING_DAYS,SNOOZE_MS,noteOk,attention,dateText,daysBetween,moneyDue});

@@ -1618,6 +1618,8 @@ Scope: migrate/preserve trainer dashboard, clients, dossier tabs, training, nutr
 
 Gate: current trainer functionality is preserved or replaced with accepted equivalent, cross-trainer isolation holds, rollback/safety notes exist for any migrated trainer/client data, tests/review complete.
 
+> **Owner decision 17-12-2026:** everything for Youri goes into one **Eigenaar-menu**; appfmz keeps running until the new app is complete. Split: **9A** owner menu + business dashboard + PT clients (consent-gated dossier, notes) + app members (built locally, guide `docs/EIGENAAR_LOCAL_20261217.md`), **9B** schema/nutrition builder, **9C** agenda, **9D** admin parity with appfmz + data migration. Privacy: no health data for non-PT members or without the member's consent.
+
 ### Phase 10 - Private Trainer Copilot
 
 Scope: internal-only trainer Copilot, AI Coach Inbox, proposal/review/approval workflows, owner/trainer generous usage under cost control.

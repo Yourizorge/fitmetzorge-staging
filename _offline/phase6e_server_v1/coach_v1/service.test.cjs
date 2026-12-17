@@ -118,3 +118,8 @@ test('members list has no health fields',async()=>{
  assert.deepEqual(Object.keys(r.members[0]).sort(),['achievements','cancel_at','last_active','member','name','plan','rewards','since','streak','trial_end']);
  assert.deepEqual(r.members.map(m=>[m.name,m.plan]).sort(),[['anna@example.invalid','Pro'],['bas@example.invalid','Free'],['piet@example.invalid','Personal Coaching'],['quinn@example.invalid','Free']]);
 });
+test('money: credit notes are not counted as open or late',()=>{
+ const R=require('./rules.cjs');
+ const inv=[{state:'open',total:{gross:6050}},{state:'open',creditOf:'i1',total:{gross:-24200}},{state:'te_laat',total:{gross:1000}},{state:'te_laat',credit_of:'i2',total:{gross:-500}},{state:'betaald',total:{gross:9}}];
+ assert.deepEqual(R.moneyDue(inv),{open:6050,late:1000});
+});

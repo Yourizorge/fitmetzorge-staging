@@ -30,7 +30,8 @@ function assets(){
  return map;
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
- 'geld_v1/ui.css','geld_v1/model.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js'];
+ 'geld_v1/ui.css','geld_v1/model.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/ui.js','coach_v1/ui.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
 const BANNER=[
@@ -287,11 +288,11 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
    while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
     if(!started){started=true;try{resolve(JSON.parse(line));}catch(e){reject(e);}continue;}
     let reply=null;try{reply=JSON.parse(line);}catch{}
-    const tag=reply?.youri===1?'youri':reply?.billing===1?'billing':reply?.geld===1?'geld':reply?.growth===1?'growth':reply?.achieve===1?'achieve':null;
+    const tag=replyTag(reply);
     const p=tag&&pending.get(tag+':'+reply.id);if(p){pending.delete(tag+':'+reply.id);clearTimeout(p.timer);p.resolve(reply);}}});
   child.once('exit',code=>{reject(Error('backend_exit_'+code));for(const p of pending.values())p.reject(Error('store_unavailable'));pending.clear();});
  });
- // One private pipe, five stores: requests are tagged {youri:1}, {billing:1}, {geld:1}, {growth:1} or {achieve:1}.
+ // One private pipe, six stores: requests are tagged {<tag>:1} with a tag from STORE_TAGS.
  const pipe=tag=>request=>new Promise((resolve,reject)=>{
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
@@ -300,7 +301,10 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
  return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore};
 }
 
-module.exports={createServer,startBackend,html};
+// Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
+const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach']);
+function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
+module.exports={createServer,startBackend,html,replyTag};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');

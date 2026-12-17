@@ -4,11 +4,14 @@
 // is held only by the optional process-memory fixture, never by browser claims.
 (()=>{
  const controllers=[],opened=new Map();let generation=0;
+ // owner_v1: one Eigenaar-menu per signed-in owner session; survives re-renders, gone on logout.
+ let ownerConsole=null,ownerProbe=null;
+ function dropOwner(){ownerProbe=null;if(ownerConsole){ownerConsole.destroy();ownerConsole=null;}}
  const rewards=FMZRewardFeedback.create({document});
  const languageCode=()=>['nl','en','de'][language]||'nl';
  const context=()=>current?{actor:current.actor,workspace:current.workspace,session:'ui-'+uiSessionEpoch(),version:current.version}:null;
  const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
- function clear(){generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
+ function clear(){dropOwner();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
  async function request(view,epoch,operation,input={}){
   if(!same(view,epoch))throw Error('changed');
   const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
@@ -115,8 +118,19 @@
     if(tab==='settings'&&typeof FMZGrowth==='object')controllers.push(FMZGrowth.member({document,host:mountHost('growth-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     // achieve_v1: Mijn prestaties, Pauze, Meldingen (members only; the server refuses others).
     if(tab==='settings'&&typeof FMZAchieve==='object')controllers.push(FMZAchieve.settings({document,host:mountHost('achieve-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+    // coach_v1: "Gegevens delen met je trainer" for members with Personal Coaching (server decides).
+    if(tab==='settings'&&typeof FMZCoach==='object')controllers.push(FMZCoach.consent({document,host:mountHost('coach-consent-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     if(tab==='settings'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
      if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
+     if(typeof FMZOwner==='object'){
+      // owner_v1: Beheer, Geld, Groei and the new screens live in the Eigenaar-menu.
+      const host=mountHost('owner-entry-host');host.className='owner-entry-card';
+      const h=document.createElement('h2');h.textContent='Eigenaar-menu';
+      const p=document.createElement('p');p.textContent='Dashboard, PT-klanten, app-leden, geld, abonnementen en groei op één plek.';
+      const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Open het eigenaar-menu';
+      b.addEventListener('click',()=>{location.hash='#eigenaar/dashboard';});host.append(h,p,b);
+      return;
+     }
      controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
      // geld_v1: the owner's money screen, right under Beheer (durable app only).
      if(typeof FMZGeld==='object')controllers.push(FMZGeld.create({document,host:mountHost('geld-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
@@ -126,6 +140,17 @@
      if(typeof FMZAchieve==='object')controllers.push(FMZAchieve.owner({document,host:mountHost('achieve-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     }).catch(()=>{});
    }
+  }
+  if(view.role==='member'&&typeof FMZOwner==='object'&&typeof FMZBilling==='object'&&!ownerProbe){
+   const live=(operation,input)=>request(current,uiSessionEpoch(),operation,input);
+   ownerProbe=request(view,epoch,'billing_read',{}).then(d=>{
+    if(!d?.isOwner||ownerConsole||!same(view,epoch))return;
+    const R=live,embed=fn=>host=>fn({document,host,request:R});
+    ownerConsole=FMZOwner.create({document,request:R,mounts:{
+     abonnementen:embed(FMZBillingOwner.create),
+     geld:typeof FMZGeld==='object'?embed(FMZGeld.create):[],
+     groei:[typeof FMZGrowth==='object'?embed(FMZGrowth.owner):null,typeof FMZAchieve==='object'?embed(FMZAchieve.owner):null].filter(Boolean)}});
+   }).catch(()=>{ownerProbe=null;});
   }
   const openKey=view.actor+':'+epoch;
   let opening=opened.get(openKey)||Promise.resolve();
