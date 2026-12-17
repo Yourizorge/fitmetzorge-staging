@@ -121,3 +121,28 @@ test('9B review: only the newest Youri AI proposal keeps its plan copy',async()=
  const r=(await s.load(T)).relations[M];
  assert.deepEqual(r.spar.map(m=>m.draft===null),[true,true,false]);
 });
+// ---- 9C agenda ----
+const ROW=(id,x={})=>({id,member:M,date:'2026-12-22',time:'10:00',duration:60,type:'Personal training',location:'',note:'',private_note:'geheim',reminder:1440,series:null,at:AT,...x});
+test('9C appointments: put, list by range and member, get, update with revision',async()=>{
+ const s=S.memory();
+ assert.deepEqual(await s.apptPut({trainer:T,rows:[ROW('a1'),ROW('a2',{date:'2026-12-29'}),ROW('a3',{date:'2027-01-05',member:'16000000-0000-4000-8000-000000000004'})]}),{ok:true});
+ assert.equal((await s.apptPut({trainer:T,rows:[ROW('a4'),ROW('a1')]})).code,'store_conflict','all or nothing');
+ assert.equal((await s.apptList({trainer:T,from:'2026-12-01',to:'2026-12-31'})).rows.length,2);
+ assert.equal((await s.apptGet({trainer:T,id:'a4'})).code,'not_found');
+ const l=await s.apptList({trainer:T,from:'2026-12-01',to:'2027-01-31',member:M});assert.deepEqual(l.rows.map(r=>r.id),['a1','a2']);
+ assert.deepEqual([l.rows[0].status,l.rows[0].attendance,l.rows[0].revision],['planned',null,1]);
+ let u=await s.apptUpdate({trainer:T,id:'a1',revision:1,set:{time:'11:00',attendance:'attended'},at:AT+1});
+ assert.deepEqual([u.ok,u.row.time,u.row.attendance,u.row.revision],[true,'11:00','attended',2]);
+ assert.equal((await s.apptUpdate({trainer:T,id:'a1',revision:1,set:{time:'12:00'},at:AT}).catch(e=>e)).code,'store_conflict');
+ assert.equal((await s.apptGet({trainer:T,id:'a1'})).row.time,'11:00');
+ for(const bad of [{time:'25:00'},{date:'2026-02-30'},{duration:7},{status:'weg'},{attendance:'ja'},{private_note:'x'.repeat(1001)},{member:M},{trainer:T}])
+  assert.equal((await s.apptUpdate({trainer:T,id:'a1',revision:2,set:bad,at:AT})).code,'request_invalid',JSON.stringify(bad));
+ assert.equal((await s.apptPut({trainer:T,rows:[ROW('b1',{time:'9:00'})]})).code,'request_invalid');
+ assert.equal((await s.apptList({trainer:T,from:'2026-01-01',to:'2026-12-31'})).code,'request_invalid','range > 120 days');
+});
+test('9C review: the planned limit counts only today and later',async()=>{
+ const s=S.memory(),T='16000000-0000-4000-8000-0000000000c1',M='16000000-0000-4000-8000-000000000001';
+ const row=(id,date)=>({id,member:M,date,time:'10:00',duration:60,type:'Personal training',location:'',note:'',private_note:'',reminder:0,series:null,at:Date.UTC(2026,11,17)});
+ for(let b=0;b<25;b++)assert.equal((await s.apptPut({trainer:T,today:'2026-12-17',rows:Array.from({length:12},(_,i)=>row(`p${b}-${i}`,'2025-0'+(1+b%9)+'-1'+(i%9))) })).ok,true);
+ assert.equal((await s.apptPut({trainer:T,today:'2026-12-17',rows:[row('new','2026-12-20')]})).ok,true,'300 past rows do not block');
+});

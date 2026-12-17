@@ -29,7 +29,7 @@ test('euro and texts',()=>{
  assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
 });
 test('menu has the owner items in order',()=>{
- assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
 });
 test('tracker texts',()=>{
  assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');
@@ -53,4 +53,32 @@ test('9B review: builder reports unsaved changes until saved',async()=>{
  const form=panel.children.find(c=>c.on&&c.on.input);assert.ok(form,'form listens for input');
  form.on.input({target:{}});assert.equal(w.dirty(),true);
  assert.equal(W.T.leave.length>10,true);
+});
+test('9C agenda helpers: week start, texts, lanes, hours, overlap',()=>{
+ const A=require('./agenda.js');
+ assert.equal(A.weekStart('2026-12-17'),'2026-12-14');assert.equal(A.weekStart('2026-12-14'),'2026-12-14');assert.equal(A.weekStart('2026-12-20'),'2026-12-14');
+ assert.equal(A.addDays('2026-12-30',3),'2027-01-02');
+ assert.equal(A.dayLong('2026-12-22'),'dinsdag 22 december');assert.equal(A.dayShort('2026-12-22'),'di 22 dec');
+ assert.equal(A.rangeText('2026-12-14','2026-12-20'),'14 – 20 december 2026');
+ assert.equal(A.rangeText('2026-12-28','2027-01-03'),'28 december 2026 – 3 januari 2027');
+ const r=(id,time,duration)=>({id,time,duration,date:'2026-12-22',status:'planned'});
+ const l=A.lanes([r('a','10:00',60),r('b','10:30',30),r('c','10:00',15),r('e','11:00',30),r('d','14:00',60)]);
+ assert.deepEqual(['a','b','c','e','d'].map(k=>l.get(k)),[{lane:0,of:2},{lane:1,of:2},{lane:1,of:2},{lane:0,of:1},{lane:0,of:1}],'11:00 starts after 11:00 ends: no overlap');
+ assert.deepEqual(A.hours([r('a','06:30',60),r('b','21:00',90)]),{lo:360,hi:1380});assert.deepEqual(A.hours([]),{lo:420,hi:1260});
+ assert.deepEqual(A.clash({date:'2026-12-22',time:'10:45',duration:30},[r('a','10:00',60),r('b','11:15',30),{...r('c','10:30',30),status:'cancelled'}],null).map(x=>x.id),['a']);
+ assert.deepEqual(A.clash({date:'2026-12-22',time:'10:45',duration:30},[r('a','10:00',60)],'a'),[]);
+ assert.equal(A.T.minutes(90),'1 uur 30 min');assert.equal(A.T.minutes(45),'45 min');assert.equal(A.T.minutes(60),'1 uur');
+});
+test('9C agenda in menu, dossier tab and next-appointment text',()=>{
+ assert.deepEqual(U.MENU.map(m=>m.id).slice(0,3),['dashboard','agenda','pt']);
+ assert.ok(U.TABS.some(t=>t.id==='agenda'));assert.deepEqual(U.route('#eigenaar/agenda'),{page:'agenda',member:null,tab:null});
+ assert.equal(U.nextText({date:'2026-12-22',time:'10:00'}),'di 22 dec, 10:00');
+});
+test('9C redesign: free time between appointments (07:00-21:00, at least 30 min; cancelled ones do not block)',()=>{
+ const A=require('./agenda.js');
+ const r=(time,duration,status='planned')=>({time,duration,status});
+ assert.deepEqual(A.gaps([r('09:00',60),r('10:15',30),r('12:00',60),r('14:00',60,'cancelled')]),[['07:00','09:00'],['10:45','12:00'],['13:00','21:00']]);
+ assert.deepEqual(A.gaps([]),[['07:00','21:00']]);
+ assert.deepEqual(A.gaps([r('06:00',120),r('20:45',60)]),[['08:00','20:45']]);
+ assert.deepEqual(A.gaps([r('09:00',60)],{from:'15:10'}),[['15:10','21:00']],'today: only from now on');
 });

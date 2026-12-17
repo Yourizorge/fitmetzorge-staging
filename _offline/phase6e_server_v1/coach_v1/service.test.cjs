@@ -44,7 +44,7 @@ test('dashboard tasks and counts',async()=>{
  assert.equal(d.ok,true);
  assert.deepEqual(d.tasks.map(x=>[x.kind,x.text]),[['pt_request','PT-aanvraag beoordelen: quinn@example.invalid'],['consent_wait','Wacht op toestemming: piet@example.invalid']]);
  assert.deepEqual(d.counts,{total:4,free:1,pro:0,ai:3,pt:1,trial:1,new_month:3,cancelled_month:0});
- assert.equal(typeof d.money.month,'number');assert.equal(d.today.text,'Geen agenda in deze versie — komt in 9C');
+ assert.equal(typeof d.money.month,'number');assert.equal(d.today.text,'Geen afspraken vandaag');
 });
 test('attention rules order',async()=>{
  const t=setup();await pt(t);await t.call(P,'coach_consent_set',{on:true});
@@ -224,4 +224,83 @@ test('9B review: photos encode as JPEG when the browser cannot make WebP (iPhone
  assert.equal((await U.encode(canvas('image/png'),0.8)).type,'image/jpeg');
  assert.equal((await U.encode(canvas('image/webp'),0.8)).type,'image/webp');
  const none={toBlob(cb,t){cb(t==='image/webp'?null:{type:t,size:1});}};assert.equal((await U.encode(none,0.8)).type,'image/jpeg');
+});
+
+// ---- 9C agenda ----
+const G=require('./agenda.cjs');
+const APPT=(t,x={})=>({member:A,date:G.addDays(G.dayOf(t.now()),2),time:'10:00',duration:60,type:'Personal training',location:'Hoogerheide',
+ note:'Neem water mee',private_note:'knie in de gaten houden',reminder:1440,repeat:'',...x});
+const notices=async(t,m)=>((await t.achieve.store.load(m))?.notifications||[]).map(n=>n.title);
+test('9C create, list, repeat, overlap and member view without the private note',async()=>{
+ const t=setup();await subscribe(t,A,'ai');const today=G.dayOf(t.now());
+ assert.deepEqual((await t.call(OWNER,'agenda_types')).types.map(x=>x.name).slice(0,2),['Intake','Personal training']);
+ assert.ok((await t.call(OWNER,'agenda_people')).people.some(p=>p.member===A&&p.name==='anna@example.invalid'));
+ const c=await t.call(OWNER,'agenda_create',APPT(t,{repeat:'weekly'}));
+ assert.deepEqual([c.ok,c.created,c.overlaps],[true,12,0]);
+ const c2=await t.call(OWNER,'agenda_create',APPT(t,{time:'10:30',type:'Check-in',duration:30,repeat:''}));assert.equal(c2.overlaps,1);
+ const l=await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,20)});
+ assert.deepEqual(l.rows.map(r=>[r.time,r.type,r.name]).slice(0,2),[['10:00','Personal training','anna@example.invalid'],['10:30','Check-in','anna@example.invalid']]);
+ assert.equal(l.rows[0].private_note,'knie in de gaten houden');assert.equal(l.rows[0].pt,false,'anna is an app member, not PT');assert.equal(l.rows[0].end,'11:00');assert.equal(l.rows[0].color,'#30566A');
+ const mine=await t.call(A,'agenda_mine');
+ assert.equal(mine.rows.length,9,'next 8 weeks: 8 weekly + 1 check-in');assert.equal(JSON.stringify(mine).includes('knie'),false);
+ assert.deepEqual(await notices(t,A),['Nieuwe afspraak met Youri','Nieuwe afspraak met Youri']);
+ for(const bad of [{time:'25:00'},{duration:7},{repeat:'daily'},{member:'16000000-0000-4000-8000-0000000000ff'},{date:'2026-02-30'}])
+  assert.equal((await t.call(OWNER,'agenda_create',APPT(t,bad))).ok,false,JSON.stringify(bad));
+ assert.equal((await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,90)})).code,'request_invalid');
+ assert.equal((await t.call(A,'agenda_list',{from:today,to:today})).code,'owner_only');
+});
+test('9C move, stale revision, cancel following, attendance, dashboard, PT list and dossier',async()=>{
+ const t=setup();await subscribe(t,A,'ai');await pt(t);const today=G.dayOf(t.now());
+ await t.call(OWNER,'agenda_create',APPT(t,{repeat:'weekly'}));
+ let rows=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,30)})).rows;
+ const first=rows[0];
+ const mv=await t.call(OWNER,'agenda_update',{id:first.id,revision:first.revision,time:'09:00'});assert.equal(mv.row.time,'09:00');
+ assert.equal((await t.call(OWNER,'agenda_update',{id:first.id,revision:first.revision,time:'08:00'})).code,'store_conflict');
+ assert.equal((await t.call(OWNER,'agenda_update',{id:first.id,revision:mv.row.revision,member:B})).code,'request_invalid');
+ assert.ok((await notices(t,A)).includes('Afspraak verzet'));
+ const third=rows[2],cx=await t.call(OWNER,'agenda_cancel',{id:third.id,revision:third.revision,following:true});
+ assert.equal(cx.cancelled,10);assert.ok((await notices(t,A)).includes('Afspraken geannuleerd'));
+ rows=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,30)})).rows;
+ assert.deepEqual(rows.map(r=>r.status),['planned','planned','cancelled','cancelled','cancelled']);
+ // A PT client with a planned appointment shows it as next; the dossier counts this month.
+ await t.call(OWNER,'agenda_create',APPT(t,{member:P,date:today,time:'00:00',duration:15,reminder:0}));
+ assert.equal((await t.call(OWNER,'coach_pt_list')).clients.find(c=>c.member===P).next,null,'started already: not next');
+ const d=await t.call(OWNER,'coach_dashboard');
+ assert.equal(d.today.rows.length,1);assert.equal(d.today.rows[0].name,'piet@example.invalid');
+ assert.ok(d.tasks.some(x=>x.kind==='attendance'),'past appointment without attendance');
+ const pr=(await t.call(OWNER,'agenda_list',{from:today,to:today,member:P})).rows[0];
+ assert.equal((await t.call(OWNER,'agenda_attendance',{id:pr.id,revision:pr.revision,attendance:'attended'})).row.attendance,'attended');
+ assert.equal((await t.call(OWNER,'coach_dashboard')).tasks.some(x=>x.kind==='attendance'),false);
+ await t.call(OWNER,'agenda_create',APPT(t,{member:P,date:G.addDays(today,3)}));
+ assert.equal((await t.call(OWNER,'coach_pt_list')).clients.find(c=>c.member===P).next.date,G.addDays(today,3));
+ const ag=(await t.call(OWNER,'coach_dossier',{member:P})).agenda;
+ assert.equal(ag.upcoming.length,1);assert.equal(ag.month.attended,1);
+});
+test('9C reminders: once, inside the window, never for cancelled',async()=>{
+ const t=setup();await subscribe(t,A,'ai');const today=G.dayOf(t.now());
+ await t.call(OWNER,'agenda_create',APPT(t,{date:G.addDays(today,1),time:'23:00',reminder:1440}));
+ await t.call(OWNER,'agenda_create',APPT(t,{date:G.addDays(today,1),time:'22:00',reminder:1440}));
+ const c=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,2)})).rows.find(r=>r.time==='22:00');
+ await t.call(OWNER,'agenda_cancel',{id:c.id,revision:c.revision,following:false});
+ await t.coach.agendaTick();await t.coach.agendaTick();
+ const r=(await notices(t,A)).filter(x=>x.startsWith('Herinnering'));
+ const start=G.startMs(G.addDays(today,1),'23:00');
+ assert.equal(r.length,t.now()>=start-1440*60000?1:0);
+ t.days(1);await t.coach.agendaTick();await t.coach.agendaTick();
+ assert.deepEqual((await notices(t,A)).filter(x=>x.startsWith('Herinnering')),['Herinnering: Personal training']);
+});
+test('9C review: attendance only for planned appointments that started; no instant reminder when created inside its window; partial series cancel still notifies',async()=>{
+ const t=setup();await subscribe(t,A,'ai');const today=G.dayOf(t.now());
+ await t.call(OWNER,'agenda_create',APPT(t,{date:G.addDays(today,3),repeat:'weekly'}));
+ const rows=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,30)})).rows;
+ assert.equal((await t.call(OWNER,'agenda_attendance',{id:rows[0].id,revision:rows[0].revision,attendance:'attended'})).code,'request_invalid','future');
+ await t.call(OWNER,'agenda_cancel',{id:rows[1].id,revision:rows[1].revision,following:false});
+ const c=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,30)})).rows[1];
+ t.days(12);
+ assert.equal((await t.call(OWNER,'agenda_attendance',{id:c.id,revision:c.revision,attendance:'attended'})).code,'request_invalid','cancelled');
+ // Created 3 hours ahead with a 1-day reminder: only "Nieuwe afspraak", no reminder.
+ const later=t.now()+3*3600000;
+ await t.call(OWNER,'agenda_create',APPT(t,{date:G.dayOf(later),time:G.clockOf(later).slice(0,4)+'0',reminder:1440}));
+ await t.coach.agendaTick();
+ assert.equal((await notices(t,A)).filter(x=>x.startsWith('Herinnering')).length,0);
 });

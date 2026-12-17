@@ -107,8 +107,27 @@ function photoGate(doc,member,who){
 }
 const photoMeta=p=>({id:p.id,at:p.at,mime:p.mime,note:p.note,status:p.status,comment:p.comment,reviewed_at:p.reviewed_at});
 
+// 9C appointments: rows in their own table (not in the trainer document), checked again in Python.
+const G=require('./agenda.cjs');
+const APPT_SET=['date','time','duration','type','location','note','private_note','reminder','status','attendance'];
+const fieldOk={date:G.validDate,time:G.validTime,duration:v=>Number.isInteger(v)&&v>=15&&v<=240&&v%5===0,
+ type:v=>typeof v==='string'&&v.trim().length>0&&v.length<=40,location:v=>typeof v==='string'&&v.length<=80,note:v=>typeof v==='string'&&v.length<=500,
+ private_note:v=>typeof v==='string'&&v.length<=1000,reminder:v=>G.REMINDERS.includes(v),status:v=>v==='planned'||v==='cancelled',attendance:v=>G.ATTENDANCE.includes(v)};
+const ROW_KEYS=['id','member','date','time','duration','type','location','note','private_note','reminder','series','at'];
+function apptRowOk(r){if(!r||typeof r!=='object')return false;const k=Object.keys(r);
+ return k.length===ROW_KEYS.length&&ROW_KEYS.every(x=>k.includes(x))&&id(r.id)&&KEY.test(r.member)&&(r.series===null||id(r.series))&&ms(r.at)
+  &&['date','time','duration','type','location','note','private_note','reminder'].every(f=>fieldOk[f](r[f]));}
+function apptSetOk(set){if(!set||typeof set!=='object'||Array.isArray(set))return false;const k=Object.keys(set);
+ return k.length>0&&k.every(f=>APPT_SET.includes(f)&&fieldOk[f](set[f]));}
+const APPT_RANGE_DAYS=120;
+function rangeOk(x){if(!G.validDate(x.from)||!G.validDate(x.to)||x.from>x.to)return false;
+ return (Date.parse(x.to)-Date.parse(x.from))/DAY<=APPT_RANGE_DAYS&&(x.member===undefined||KEY.test(x.member));}
+const apptRow=(trainer,r)=>({id:r.id,trainer,member:r.member,date:r.date,time:r.time,duration:r.duration,type:r.type,location:r.location,note:r.note,
+ private_note:r.private_note,reminder:r.reminder,status:'planned',attendance:null,series:r.series,revision:1,created_at:r.at,updated_at:r.at});
+const bad={ok:false,code:'request_invalid'};
+
 function memory(){
- const docs=new Map(),photos=[];
+ const docs=new Map(),photos=[],appts=[];
  const gate=(x,who)=>photoGate(docs.get(x.trainer)||empty(),x.member,who);
  const mine=x=>photos.filter(p=>p.trainer===x.trainer&&p.member===x.member);
  return Object.freeze({kind:'process_memory',
@@ -123,7 +142,19 @@ function memory(){
   async photoList(x){const g=gate(x,x.who);if(g)return {ok:false,code:g};return {ok:true,photos:mine(x).sort((a,b)=>b.at-a.at).map(photoMeta)};},
   async photoGet(x){const g=gate(x,x.who);if(g)return {ok:false,code:g};const p=mine(x).find(q=>q.id===x.id);return p?{ok:true,mime:p.mime,data:p.data}:{ok:false,code:'not_found'};},
   async photoReview(x){const g=gate(x,'trainer');if(g)return {ok:false,code:g};if(typeof x.comment!=='string'||x.comment.length>1000||!ms(x.at))return {ok:false,code:'request_invalid'};
-   const p=mine(x).find(q=>q.id===x.id);if(!p)return {ok:false,code:'not_found'};p.status='bekeken';p.comment=x.comment;p.reviewed_at=x.at;return {ok:true};}
+   const p=mine(x).find(q=>q.id===x.id);if(!p)return {ok:false,code:'not_found'};p.status='bekeken';p.comment=x.comment;p.reviewed_at=x.at;return {ok:true};},
+  async apptPut(x){if(!KEY.test(x?.trainer||'')||!Array.isArray(x.rows)||!x.rows.length||x.rows.length>12||!x.rows.every(apptRowOk)||(x.today!==undefined&&!G.validDate(x.today)))return bad;
+   if(x.rows.some(r=>appts.some(a=>a.id===r.id))||new Set(x.rows.map(r=>r.id)).size!==x.rows.length)return {ok:false,code:'store_conflict'};
+   for(const m of new Set(x.rows.map(r=>r.member)))
+    if(appts.filter(a=>a.trainer===x.trainer&&a.member===m&&a.status==='planned'&&(!x.today||a.date>=x.today)).length+x.rows.filter(r=>r.member===m).length>G.LIMITS.planned_per_member)return {ok:false,code:'store_capacity'};
+   for(const r of x.rows)appts.push(apptRow(x.trainer,r));return {ok:true};},
+  async apptList(x){if(!KEY.test(x?.trainer||'')||!rangeOk(x))return bad;
+   return {ok:true,rows:appts.filter(a=>a.trainer===x.trainer&&a.date>=x.from&&a.date<=x.to&&(!x.member||a.member===x.member))
+    .sort((a,b)=>(a.date+a.time+a.id).localeCompare(b.date+b.time+b.id)).map(a=>structuredClone(a))};},
+  async apptGet(x){const a=appts.find(q=>q.trainer===x?.trainer&&q.id===x.id);return a?{ok:true,row:structuredClone(a)}:{ok:false,code:'not_found'};},
+  async apptUpdate(x){if(!KEY.test(x?.trainer||'')||!Number.isInteger(x.revision)||!ms(x.at)||!apptSetOk(x.set))return bad;
+   const a=appts.find(q=>q.trainer===x.trainer&&q.id===x.id);if(!a)return {ok:false,code:'not_found'};if(a.revision!==x.revision)return {ok:false,code:'store_conflict'};
+   Object.assign(a,x.set,{revision:a.revision+1,updated_at:x.at});return {ok:true,row:structuredClone(a)};}
  });
 }
 // call(request) -> Promise<reply>; requests as in coach_v1/coach_store.py.
@@ -145,7 +176,14 @@ function remote(call){
   async photoPut(x){if(!photoCheck(x))return {ok:false,code:'photo_invalid'};const {id,...rest}=x;return ans(await call({op:'photo_put',...rest,photo:id}));},
   async photoList(x){return ans(await call({op:'photo_list',trainer:x.trainer,member:x.member,who:x.who}));},
   async photoGet(x){return ans(await call({op:'photo_get',trainer:x.trainer,member:x.member,photo:x.id,who:x.who}));},
-  async photoReview(x){return ans(await call({op:'photo_review',trainer:x.trainer,member:x.member,photo:x.id,comment:x.comment,at:x.at}));}
+  async photoReview(x){return ans(await call({op:'photo_review',trainer:x.trainer,member:x.member,photo:x.id,comment:x.comment,at:x.at}));},
+  // Appointments: checked here, stored and checked again in Python (appt_* pipe ops; the row id travels as 'appt').
+  async apptPut(x){if(!KEY.test(x?.trainer||'')||!Array.isArray(x.rows)||!x.rows.length||x.rows.length>12||!x.rows.every(apptRowOk)||(x.today!==undefined&&!G.validDate(x.today)))return bad;
+   return ans(await call({op:'appt_put',trainer:x.trainer,rows:x.rows,today:x.today??null}));},
+  async apptList(x){if(!KEY.test(x?.trainer||'')||!rangeOk(x))return bad;return ans(await call({op:'appt_list',trainer:x.trainer,from:x.from,to:x.to,member:x.member??null}));},
+  async apptGet(x){return ans(await call({op:'appt_get',trainer:x.trainer,appt:x.id}));},
+  async apptUpdate(x){if(!KEY.test(x?.trainer||'')||!Number.isInteger(x.revision)||!ms(x.at)||!apptSetOk(x.set))return bad;
+   return ans(await call({op:'appt_update',trainer:x.trainer,appt:x.id,revision:x.revision,set:x.set,at:x.at}));}
  });
 }
 module.exports=Object.freeze({PHOTO_MAX,PHOTOS_PER_MEMBER,photoCheck,KEY,DAY,LIMITS,EVENTS,empty,check,apply,memory,remote});

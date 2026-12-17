@@ -7,7 +7,7 @@ const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=R.DAY;
 const LIMITS=Object.freeze({notifications:500,achievements:50,weeks:400,done:2000});
-const CATEGORIES=Object.freeze(['abonnement','streak','beloning','prestatie']); // also the priority order
+const CATEGORIES=Object.freeze(['afspraak','abonnement','streak','beloning','prestatie']); // also the priority order; 'afspraak' (9C) has no setting
 const SETTINGS=Object.freeze(['prestatie','streak','beloning','abonnement','push']);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');

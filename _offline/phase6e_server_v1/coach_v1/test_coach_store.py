@@ -37,7 +37,7 @@ class CoachStore(unittest.TestCase):
         self.assertFalse(s.ensure())
         with s.connect(autocommit=True) as db:
             tables={r['table_name'] for r in db.execute("select table_name from information_schema.tables where table_schema='fmz_coach_local'")}
-        self.assertEqual(tables,{'migrations','docs','photos'})
+        self.assertEqual(tables,{'migrations','docs','photos','appointments'})
 
     def test_b_put_load_list_and_conflict(self):
         s=store()
@@ -128,3 +128,34 @@ class Photos(unittest.TestCase):
         mine=call(s,op='photo_list',trainer=T,member=M,who='member')['photos']
         self.assertEqual((mine[0]['status'],mine[0]['comment']),('bekeken','Netjes'))
         self.assertEqual(call(s,op='photo_get',trainer=T,member=N,photo='ph1',who='member')['code'],'not_found')
+
+
+class Appointments(unittest.TestCase):
+    def test_put_list_get_update(self):
+        s=store();T='16000000-0000-4000-8000-0000000000b4'
+        row=lambda i,**x:{'id':i,'member':M,'date':'2026-12-22','time':'10:00','duration':60,'type':'Personal training','location':'',
+                          'note':'','private_note':'geheim','reminder':1440,'series':None,'at':5,**x}
+        self.assertEqual(call(s,op='appt_put',trainer=T,rows=[row('c1'),row('c2',date='2026-12-29',series='s1')]),{'coach':1,'id':7,'ok':True})
+        self.assertEqual(call(s,op='appt_put',trainer=T,rows=[row('c3'),row('c1')])['code'],'store_conflict')
+        self.assertEqual(call(s,op='appt_get',trainer=T,appt='c3')['code'],'not_found')
+        for bad in ({'time':'9:00'},{'date':'2026-02-30'},{'duration':7},{'reminder':30},{'type':''},{'member':'x'}):
+            self.assertEqual(call(s,op='appt_put',trainer=T,rows=[row('c9',**bad)])['code'],'request_invalid',bad)
+        l=call(s,op='appt_list',trainer=T,**{'from':'2026-12-01','to':'2026-12-31'},member=None)['rows']
+        self.assertEqual([r['id'] for r in l],['c1','c2']);self.assertEqual((l[0]['status'],l[0]['attendance'],l[0]['revision'],l[0]['private_note']),('planned',None,1,'geheim'))
+        self.assertEqual(call(s,op='appt_list',trainer=T,**{'from':'2026-01-01','to':'2026-12-31'},member=None)['code'],'request_invalid')
+        u=call(s,op='appt_update',trainer=T,appt='c1',revision=1,set={'time':'11:00','attendance':'attended'},at=9)
+        self.assertEqual((u['ok'],u['row']['time'],u['row']['attendance'],u['row']['revision']),(True,'11:00','attended',2))
+        self.assertEqual(call(s,op='appt_update',trainer=T,appt='c1',revision=1,set={'time':'12:00'},at=9)['code'],'store_conflict')
+        for bad in ({'status':'weg'},{'member':M},{'time':'24:00'},{}):
+            self.assertEqual(call(s,op='appt_update',trainer=T,appt='c1',revision=2,set=bad,at=9)['code'],'request_invalid',bad)
+        self.assertEqual(call(s,op='appt_get',trainer=T,appt='c1')['row']['time'],'11:00')
+
+    def test_planned_limit_counts_today_and_later(self):
+        s=store();T='16000000-0000-4000-8000-0000000000b5'
+        row=lambda i,d:{'id':i,'member':M,'date':d,'time':'10:00','duration':60,'type':'Personal training','location':'','note':'',
+                        'private_note':'','reminder':0,'series':None,'at':5}
+        for b in range(25):
+            self.assertTrue(call(s,op='appt_put',trainer=T,today='2026-12-17',rows=[row(f'q{b}-{i}',f'2025-0{1+b%9}-1{i%9}') for i in range(12)])['ok'])
+        self.assertEqual(call(s,op='appt_put',trainer=T,today=None,rows=[row('old','2026-12-20')])['code'],'store_capacity')
+        self.assertTrue(call(s,op='appt_put',trainer=T,today='2026-12-17',rows=[row('new','2026-12-20')])['ok'])
+        self.assertEqual(call(s,op='appt_put',trainer=T,today='2026-02-30',rows=[row('bad','2026-12-20')])['code'],'request_invalid')

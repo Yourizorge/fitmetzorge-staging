@@ -95,5 +95,31 @@
   draw().catch(()=>{});
   return {destroy(){alive=false;urls.forEach(u=>URL.revokeObjectURL(u));host.replaceChildren();}};
  }
- return Object.freeze({consent,member,encode,T,M});
+ // 9C: "Je afspraken met Youri" on the member's Vandaag tab (no private note ever reaches this view).
+ const A={title:'Je afspraken met Youri',cancelled:'Gaat niet door',today:'Vandaag',tomorrow:'Morgen',
+  days:['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],
+  months:['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'],
+  when(r,today){const ms=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),diff=Math.round((ms(r.date)-ms(today))/86400000);
+   const day=diff===0?A.today:diff===1?A.tomorrow:`${A.days[new Date(ms(r.date)).getUTCDay()]} ${+r.date.slice(8,10)} ${A.months[+r.date.slice(5,7)-1]}`;return day+', '+r.time;}};
+ const agendaUpcoming=(rows,today,time)=>rows.filter(r=>r.date>today||(r.date===today&&r.end>time))
+  .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+ function agenda({document:doc,host,request}){
+  let alive=true;host.hidden=true;
+  const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
+  (async()=>{
+   const r=await request('agenda_mine',{}).catch(()=>null);if(!alive)return;
+   const rows=r?.ok?agendaUpcoming(r.rows,r.today,r.time):[];
+   if(!rows.length){host.hidden=true;return;}
+   host.replaceChildren();host.hidden=false;host.className='coach-agenda';
+   el('h2',A.title,null,host);
+   const ul=el('ul',null,'coach-agenda-list',host);
+   for(const x of rows){const li=el('li',null,'coach-appt'+(x.status==='cancelled'?' is-cancelled':''),ul);li.style.setProperty('--ag-c',x.color||'#30566A');
+    el('strong',A.when(x,r.today),'coach-appt-when',li);
+    el('span',x.type+(x.duration?' · '+x.duration+' min':'')+(x.location?' · '+x.location:''),'coach-appt-what',li);
+    if(x.note)el('span',x.note,'coach-appt-note',li);
+    if(x.status==='cancelled')el('span',A.cancelled,'coach-appt-state',li);}
+  })().catch(()=>{});
+  return {destroy(){alive=false;host.replaceChildren();}};
+ }
+ return Object.freeze({consent,member,agenda,agendaUpcoming,encode,T,M,A});
 });

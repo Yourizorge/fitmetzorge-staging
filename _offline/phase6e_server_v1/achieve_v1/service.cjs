@@ -54,7 +54,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    for(const id of fresh)muts.push({op:'achievement_put',record:{id,at:t,silent}});
    const cand=[]; // {category,key,title,body}
    const once=(key,c)=>{if(done.has(key))return;done.add(key);muts.push({op:'done_add',key});if(c)cand.push({...c,key});};
-   for(const x of extra)once(x.key,{category:'abonnement',title:x.title,body:x.body});
+   for(const x of extra)once(x.key,{category:x.category==='afspraak'?'afspraak':'abonnement',title:x.title,body:x.body});
    for(const r of g.rewardsUsed)once('rw-'+r.id,silent?null:{category:'beloning',title:r.id.startsWith('loy-')?'Je hebt loyaliteitskorting verdiend':'Je hebt een beloning gekregen',body:rewardText(r)});
    if(!silent&&fresh.length){const last=fresh.at(-1);cand.push({category:'prestatie',key:'ach-'+last,title:'Nieuwe prestatie: '+R.TITLES[last],body:'Mooi werk. Dit heb je zelf neergezet.'});}
    if(e.trialEnd!==null&&e.trialEnd>t&&e.trialEnd-t<=WARN_DAYS*DAY)once('trial-'+e.trialEnd,{category:'abonnement',title:'Je proefperiode loopt over 3 dagen af',body:'Wil je Youri AI houden? Kies een abonnement bij Instellingen.'});
@@ -66,10 +66,14 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    const show=R.showAt(t),day=R.amsDay(show),placed=[...doc.notifications];
    cand.sort((a,b)=>S.CATEGORIES.indexOf(a.category)-S.CATEGORIES.indexOf(b.category));
    for(const c of cand){
-    if(!doc.settings[c.category])continue;
-    if(placed.some(n=>n.day===day&&n.category===c.category))continue;
-    if(placed.filter(n=>n.day===day).length+youri>=CAP)continue;
-    const record={key:(c.category+'-'+day+'-'+c.key).slice(0,128),category:c.category,day,show_at:show,title:c.title,body:c.body,status:'new',push:doc.settings.push};
+    // Appointment messages (9C) are service messages: no setting, no one-per-day, outside the cap.
+    if(c.category!=='afspraak'){
+     if(!doc.settings[c.category])continue;
+     if(placed.some(n=>n.day===day&&n.category===c.category))continue;
+     if(placed.filter(n=>n.day===day&&n.category!=='afspraak').length+youri>=CAP)continue;}
+    // Appointment notices (9C) show at once, also in quiet hours: a reminder at 07:00 can be after the session.
+    const now=c.category==='afspraak',d0=now?R.amsDay(t):day;
+    const record={key:(c.category+'-'+d0+'-'+c.key).slice(0,128),category:c.category,day:d0,show_at:now?t:show,title:c.title,body:c.body,status:'new',push:doc.settings.push};
     if(placed.some(n=>n.key===record.key))continue;
     placed.push(record);muts.push({op:'notification_put',record});
    }
@@ -139,7 +143,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
  async function tick(){for(const a of await actors()){try{await touch(a);}catch{}}}
  async function simShift(ms){for(const {key} of await store.list())await change(key,()=>[{op:'sim_shift',ms}]);}
  // Youri AI's shared cap asks synchronously: answer from the last document seen.
- function countFor(actor,day){return (cache.get(actor)?.notifications||[]).filter(n=>n.day===day).length;}
+ function countFor(actor,day){return (cache.get(actor)?.notifications||[]).filter(n=>n.day===day&&n.category!=='afspraak').length;}
 
  async function handle(actor,body){
   const op=body?.operation;
@@ -154,7 +158,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    return await seen(actor,body.key);
   }catch{return refused('store_unavailable');}
  }
- const notice=(actor,{key,title,body})=>touch(actor,[{key,title,body}]);
+ const notice=(actor,{key,title,body,category})=>touch(actor,[{key,title,body,category}]);
  return Object.freeze({OPS,handle,touch,tick,simShift,countFor,notice,store});
 }
 module.exports=Object.freeze({create,OPS});

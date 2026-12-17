@@ -42,6 +42,9 @@
    controllers.push(FMZRecoveryHistory.create({document,host,getView:()=>current,isCurrent:v=>same(v,epoch),epoch:uiSessionEpoch,language:()=>language,isBusy:()=>busy||authInFlight}));
   }
   // coach_v1 (fase 9B): "Van je coach" — Youri's schema + progress photos, top of Training (server decides who sees it).
+  // coach_v1 9C: the member's appointments with Youri, on Vandaag.
+  if(view.role==='member'&&tab==='today'&&typeof FMZCoach==='object'&&FMZCoach.agenda){const host=mountHost('coach-agenda-host');$('#content').prepend(host);
+   controllers.push(FMZCoach.agenda({document,host,request:(operation,input)=>request(view,epoch,operation,input)}));}
   if(view.role==='member'&&tab==='training'&&typeof FMZCoach==='object'&&FMZCoach.member){const host=mountHost('coach-member-host');$('#content').prepend(host);
    controllers.push(FMZCoach.member({document,host,request:(operation,input)=>request(view,epoch,operation,input)}));}
   if(view.role==='member'&&(tab==='today'||(tab==='training'&&view.capabilities?.journey12))){

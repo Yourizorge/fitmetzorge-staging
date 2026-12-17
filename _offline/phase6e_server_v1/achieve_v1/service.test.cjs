@@ -136,3 +136,17 @@ test('coach hook: notice is placed as abonnement, once, within the shared cap',a
  await full.achieve.notice(A,{...n,key:'coach-consent-2'});
  assert.deepEqual((await full.call(A,'achieve_read')).notifications,[]);
 });
+test('9C appointment notices (category afspraak) always arrive: no daily cap, no one-per-day, no setting',async()=>{
+ const t=setup();await t.to(3,'12:00');await t.call(A,'achieve_read');
+ for(let i=0;i<5;i++)await t.achieve.notice(A,{key:'agenda-x-'+i,title:'Afspraak '+i,body:'b',category:'afspraak'});
+ await t.achieve.notice(A,{key:'agenda-x-0',title:'Afspraak 0',body:'b',category:'afspraak'});
+ const r=await t.call(A,'achieve_read');
+ assert.deepEqual(r.notifications.filter(x=>x.category==='afspraak').map(x=>x.title).sort(),['Afspraak 0','Afspraak 1','Afspraak 2','Afspraak 3','Afspraak 4']);
+ assert.equal(t.achieve.countFor(A,r.notifications[0].day),0,'appointments do not use up the shared cap');
+});
+test('9C review: appointment notices are not held back by quiet hours (22:00-07:00)',async()=>{
+ const t=setup();await t.to(3,'23:30');await t.call(A,'achieve_read');
+ await t.achieve.notice(A,{key:'agenda-remind-x',title:'Herinnering: Personal training',body:'b',category:'afspraak'});
+ const r=await t.call(A,'achieve_read');
+ assert.deepEqual(r.notifications.filter(x=>x.category==='afspraak').map(x=>x.title),['Herinnering: Personal training'],'visible right away, not at 07:00');
+});

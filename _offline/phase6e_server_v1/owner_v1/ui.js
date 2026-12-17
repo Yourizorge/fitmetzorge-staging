@@ -6,13 +6,14 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwner=api;})(globalThis,()=>{
  const MENU=Object.freeze([
   {id:'dashboard',label:'Dashboard',icon:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'},
+  {id:'agenda',label:'Agenda',icon:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h3'},
   {id:'pt',label:'PT-klanten',icon:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 12-4.9M15 17l2.5 2.5L22 15'},
   {id:'leden',label:'App-leden',icon:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M23 21v-1a7 7 0 0 0-5-6.7'},
   {id:'geld',label:'Geld',icon:'M18 6.5A7 7 0 1 0 18 17.5M3 10h10M3 14h10'},
   {id:'abonnementen',label:'Abonnementen',icon:'M2 5h20v14H2zM2 10h20M6 15h4'},
   {id:'groei',label:'Groei',icon:'M3 17l6-6 4 4 8-8M15 7h6v6'},
   {id:'instellingen',label:'Instellingen',icon:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'}]);
- const TABS=Object.freeze([{id:'overzicht',label:'Overzicht'},{id:'schema',label:'Schema maken'},{id:'youri',label:'Youri AI'},{id:'fotos',label:'Foto’s'},
+ const TABS=Object.freeze([{id:'overzicht',label:'Overzicht'},{id:'schema',label:'Schema maken'},{id:'youri',label:'Youri AI'},{id:'fotos',label:'Foto’s'},{id:'agenda',label:'Agenda'},
   {id:'training',label:'Training'},{id:'voeding',label:'Voeding'},
   {id:'voortgang',label:'Voortgang & herstel'},{id:'notities',label:'Notities'},{id:'historie',label:'Historie'}]);
  const WORK=Object.freeze(['schema','youri','fotos']); // full-width dossier tabs (fase 9B)
@@ -28,7 +29,8 @@
   ptTitle:'PT-klanten',ptLead:'Je Personal Coaching-klanten. Gegevens zie je alleen als de klant dat toestaat.',
   ptAdd:'PT-klant toevoegen',ptMember:'Lid',ptStart:'Personal Coaching starten',ptAdded:'Personal Coaching gestart.',ptPick:'Kies een lid',
   ptNone:'Nog geen PT-klanten. Start Personal Coaching voor een lid hierboven.',
-  ptCols:['Naam','Status','Laatste training','Streak','Deze maand'],
+  ptCols:['Naam','Status','Volgende afspraak','Laatste training','Streak','Deze maand'],
+  toAgenda:'Naar de agenda',with:(t,n)=>`${t} met ${n}`,
   status:{attention:'Aandacht',wait:'Wacht op toestemming',active:'Op koers'},
   allClients:'← Alle PT-klanten',since:'PT sinds ',ended:'Personal Coaching is gestopt. Je ziet alleen nog je notities en de historie.',
   noConsent:n=>`${n} heeft nog geen toestemming gegeven om gegevens te delen.`,
@@ -52,7 +54,8 @@
   groeiLead:'Loyaliteit, uitnodigingen, streaks en prestaties.',
   settingsLead:'Bedrijfsgegevens, btw-periode en factuurnummers stel je in bij Geld. Prijzen, codes en testen staan bij Abonnementen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',loading:'Laden…'};
- const ERR={owner_only:'Alleen voor de eigenaar.',not_found:'Niet gevonden.',request_invalid:'Controleer wat je invulde.',store_capacity:'De lijst is vol.'};
+ const ERR={owner_only:'Alleen voor de eigenaar.',not_found:'Niet gevonden.',request_invalid:'Controleer wat je invulde.',store_capacity:'De lijst is vol.',
+  store_conflict:'Dit is intussen gewijzigd. Probeer het opnieuw.'};
  const SHORT=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const LONG=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
  const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
@@ -76,6 +79,8 @@
  const EVENTS={pt_start:'Personal Coaching gestart',pt_end:'Personal Coaching gestopt',consent_on:'Gaf toestemming om gegevens te delen',
   consent_off:'Stopte met het delen van gegevens',note:'Notitie',payment:'Betaling',achievement:'Prestatie behaald'};
  const eventText=k=>EVENTS[k]||k;
+ const WD=['zo','ma','di','wo','do','vr','za'];
+ const FMZOwnerAgendaText=n=>{const d=n.date,w=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))).getUTCDay();return `${WD[w]} ${+d.slice(8,10)} ${SHORT[+d.slice(5,7)-1]}, ${n.time}`;};
  function headline({tasks,attention}){
   const t=tasks===0?'Niets te doen':tasks===1?'1 ding te doen':tasks+' dingen te doen';
   const a=attention===0?'niemand vraagt extra aandacht':attention===1?'1 klant vraagt aandacht':attention+' klanten vragen aandacht';
@@ -95,7 +100,7 @@
   const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code});return r;};
   const errText=e=>ERR[e?.code]||T.failed;
   const win=doc.defaultView;
-  let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null; // lists: PT page lists, kept while only the dossier/tab changes
+  let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null;const agendaState={view:'dag',anchor:null}; // lists: PT page lists, kept while only the dossier/tab changes
 
   // Shell
   const shell=el('div',null,'ow-shell');shell.hidden=true;shell.setAttribute('role','region');shell.setAttribute('aria-label',T.menu);
@@ -118,7 +123,7 @@
   select.addEventListener('change',()=>{win.location.hash=href(select.value);});
   const leave=e=>{e.preventDefault();win.history.pushState('', doc.title,win.location.pathname+win.location.search);sync();};
   out.addEventListener('click',leave);barOut.addEventListener('click',leave);
-  shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.target.closest('textarea,input,select'))leave(e);});
+  shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.target.closest('textarea,input,select,dialog'))leave(e);});
 
   function drop(){work=null;child.splice(0).forEach(c=>{try{c.destroy();}catch{}});}
   function sync(){
@@ -142,6 +147,7 @@
     if(r.page==='dashboard')await dashboard(page,my);
     else if(r.page==='pt')await pt(page,r,my,!pageChanged);
     else if(r.page==='leden')await leden(page,my);
+    else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);}
     else{const m=MENU.find(x=>x.id===r.page);head(page,m.label,{geld:T.geldLead,abonnementen:T.abboLead,groei:T.groeiLead}[r.page]);
      for(const fn of [].concat(mounts[r.page]||[])){const host=el('section',null,'ow-embed',page);child.push(fn(host));}}
@@ -155,6 +161,7 @@
    const band=el('header',null,'ow-head',parent),h=el('h1',title,null,band);h.tabIndex=-1;if(lead)el('p',lead,'ow-lead',band);return h;}
   const rerender=said=>{lists=null;flash=typeof said==='string'?said:null;if(alive&&current)void show(current,false);};
   const go=(tab,said)=>{flash=said||null;win.location.hash=href('pt',current.member,tab);};
+  const agenda=()=>{if(typeof FMZOwnerAgenda!=='object')return null;const a=FMZOwnerAgenda.create({doc,call,errText,href,head,state:agendaState,rerender});child.push(a);return a;};
   const card=(parent,title,cls)=>{const s=el('section',null,'ow-card '+(cls||''),parent);const h=el('h2',title,null,s);s.setAttribute('aria-label',title);return {s,h};};
 
   // Small SVG line chart: fjord line, dashed average; values also in text for screen readers.
@@ -211,7 +218,11 @@
     const vat=el('p',m.vat?vatText(m.vat):T.vatNone,'ow-vat',g.s);if(m.vat){vat.classList.add('ow-due');}
     const go=el('a','Naar Geld','ow-more',g.s);go.href=href('geld');}
    // Vandaag
-   const v=card(grid,T.cards.today,'ow-today');el('p',d.today.text,'ow-empty',v.s);
+   const v=card(grid,T.cards.today,'ow-today');
+   if(!d.today.rows?.length)el('p',d.today.text,'ow-empty',v.s);
+   else{const ul=el('ul',null,'ow-todaylist',v.s);
+    for(const x of d.today.rows){const li=el('li',null,null,ul),a=el('a',null,'ow-todayrow',li);a.href=href('agenda');a.style.setProperty('--ag-c',x.color);
+     el('span',x.time+'–'+x.end,'ow-todaytime',a);el('span',T.with(x.type,x.name),null,a);if(x.location)el('span',x.location,'ow-sub',a);}}
   }
 
   async function pt(page,r,my,reuse){
@@ -237,7 +248,8 @@
      if(c.member===r.member)a.setAttribute('aria-current','true');
      const st=el('td',null,null,tr);st.dataset.label=T.ptCols[1];const pill=el('span',T.status[c.status],'ow-pill ow-pill-'+c.status,st);
      if(c.status==='attention'&&c.attention.length)pill.title=c.attention.join(', ');
-     [dayText(c.last_training),weeksText(c.streak),String(c.month_trainings)].forEach((v,i)=>{el('td',v,null,tr).dataset.label=T.ptCols[i+2];});}}
+     const nx=c.next?FMZOwnerAgendaText(c.next):'—';
+     [nx,dayText(c.last_training),weeksText(c.streak),String(c.month_trainings)].forEach((v,i)=>{el('td',v,null,tr).dataset.label=T.ptCols[i+2];});}}
    const right=el('div',null,'ow-split-detail',wrap);
    if(!r.member){el('p',T.pickClient,'ow-empty ow-hint',right);return;}
    await dossier(right,r,my);
@@ -253,7 +265,7 @@
    for(const t of TABS){const a=el('a',t.label,'ow-tab',tabs);a.setAttribute('role','listitem');a.href=href('pt',r.member,t.id);if(t.id===r.tab)a.setAttribute('aria-current','page');}
    const panel=el('section',null,'ow-panel',box);panel.setAttribute('aria-label',TABS.find(t=>t.id===r.tab).label);
    if(flash){const f=el('p',flash,'ow-flash',panel);f.setAttribute('role','status');flash=null;}
-   const own=r.tab==='notities'||r.tab==='historie'||r.tab==='schema'||r.tab==='youri';
+   const own=r.tab==='notities'||r.tab==='historie'||r.tab==='schema'||r.tab==='youri'||r.tab==='agenda';
    if(!own){
     if(!d.active)return;
     if(!d.consent){el('p',T.noConsent(d.name),'ow-consent',panel);return;}
@@ -312,6 +324,7 @@
     if(typeof FMZOwnerWork!=='object'){el('p',T.failed,'ow-error',panel);return;}
     work=FMZOwnerWork.create({doc,call,errText,longDay,member:r.member,name:d.name,rerender,go});child.push(work);
     await work[r.tab](panel);
+   }else if(r.tab==='agenda'){const a=agenda();if(!a){el('p',T.failed,'ow-error',panel);return;}await a.dossier(panel,{...d,member:r.member});
    }else if(r.tab==='notities')notes(panel,d,r);
    else{
     if(!d.events.length)el('p',T.noHistory,'ow-empty',panel);
@@ -374,5 +387,5 @@
   return {open(page='dashboard'){win.location.hash=href(page);},refresh(){if(current)rerender();},
    destroy(){alive=false;token++;drop();win.removeEventListener('hashchange',sync);shell.remove();entry.remove();doc.body.classList.remove('ow-open');}};
  }
- return Object.freeze({create,route,taskHref,euro,dayText,weeksText,eventText,headline,hoursText,average,recoveryText,MENU,TABS,T});
+ return Object.freeze({create,route,taskHref,euro,dayText,weeksText,eventText,nextText:FMZOwnerAgendaText,headline,hoursText,average,recoveryText,MENU,TABS,T});
 });

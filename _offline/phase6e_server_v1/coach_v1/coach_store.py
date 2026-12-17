@@ -14,13 +14,13 @@ checked HERE, against this database: the trainer's own document must hold an
 active relation with consent for that member. Only project() fields leave.
 Replies:   {"coach":1,"id":n,"ok":true,...} / {"ok":false,"code":...}
 """
-import base64,hashlib,json,pathlib,re
+import base64,datetime,hashlib,json,pathlib,re
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 HERE=pathlib.Path(__file__).resolve().parent
-MIGRATIONS=[HERE/'migrations'/'20261217_coach.sql',HERE/'migrations'/'20261218_coach_photos.sql']
+MIGRATIONS=[HERE/'migrations'/'20261217_coach.sql',HERE/'migrations'/'20261218_coach_photos.sql',HERE/'migrations'/'20261219_coach_appointments.sql']
 MIGRATION=MIGRATIONS[0]
 KEY=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 MAX_DOC=2*1024*1024
@@ -31,6 +31,32 @@ ID=re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$')
 MAGIC={'image/jpeg':lambda b:b[:3]==b'\xff\xd8\xff','image/png':lambda b:b[:8]==b'\x89PNG\r\n\x1a\n',
        'image/webp':lambda b:b[:4]==b'RIFF' and b[8:12]==b'WEBP'}
 WORKSPACES='fmz6e_integration_private.workspaces'
+# 9C appointments (same rules as coach_v1/agenda.cjs + store.cjs).
+APPT_COLS='id,member,date,time,duration,type,location,note,private_note,reminder,status,attendance,series,revision,created_at,updated_at'
+PLANNED_PER_MEMBER=300
+RANGE_DAYS=120
+
+
+def _date_ok(v):
+    if not isinstance(v,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',v):return False
+    try:datetime.date.fromisoformat(v);return True
+    except ValueError:return False
+
+
+def _text(v,mx,req=False):return isinstance(v,str) and len(v)<=mx and (not req or v.strip()!='')
+
+
+APPT_FIELD={'date':_date_ok,'time':lambda v:isinstance(v,str) and re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d',v) is not None,
+    'duration':lambda v:type(v) is int and 15<=v<=240 and v%5==0,'type':lambda v:_text(v,40,True),'location':lambda v:_text(v,80),
+    'note':lambda v:_text(v,500),'private_note':lambda v:_text(v,1000),'reminder':lambda v:type(v) is int and v in (0,60,1440),
+    'status':lambda v:v in ('planned','cancelled'),'attendance':lambda v:v in (None,'attended','no_show','excused')}
+APPT_ROW=('id','member','date','time','duration','type','location','note','private_note','reminder','series','at')
+
+
+def _appt_row_ok(r):
+    return isinstance(r,dict) and set(r)==set(APPT_ROW) and isinstance(r['id'],str) and ID.match(r['id']) is not None \
+        and isinstance(r['member'],str) and KEY.match(r['member']) is not None and (r['series'] is None or (isinstance(r['series'],str) and ID.match(r['series']) is not None)) \
+        and type(r['at']) is int and all(APPT_FIELD[f](r[f]) for f in ('date','time','duration','type','location','note','private_note','reminder'))
 
 
 def project(state):
@@ -202,6 +228,54 @@ class CoachStore:
                            [comment,at,r.get('photo'),r['trainer'],r['member']]).fetchone()
         return {'ok':True} if row else {'ok':False,'code':'not_found'}
 
+    def appt_put(self,r):
+        trainer=r.get('trainer');rows=r.get('rows')
+        if not (isinstance(trainer,str) and KEY.match(trainer)) or not isinstance(rows,list) or not 1<=len(rows)<=12 or not all(_appt_row_ok(x) for x in rows) \
+                or len({x['id'] for x in rows})!=len(rows) or not (r.get('today') is None or _date_ok(r.get('today'))):return {'ok':False,'code':'request_invalid'}
+        today=r.get('today')  # the planned limit counts today and later only (past sessions stay 'planned' with attendance)
+        with self.connect() as db:
+            with db.transaction():
+                for m in {x['member'] for x in rows}:
+                    n=db.execute("select count(*) n from fmz_coach_local.appointments where trainer=%s and member=%s and status='planned' and (%s::text is null or date>=%s)",[trainer,m,today,today]).fetchone()['n']
+                    if n+sum(1 for x in rows if x['member']==m)>PLANNED_PER_MEMBER:return {'ok':False,'code':'store_capacity'}
+                for x in rows:
+                    if not db.execute('insert into fmz_coach_local.appointments(id,trainer,member,date,time,duration,type,location,note,private_note,reminder,series,created_at,updated_at) '
+                                      'values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict(id) do nothing returning id',
+                                      [x['id'],trainer,x['member'],x['date'],x['time'],x['duration'],x['type'],x['location'],x['note'],x['private_note'],x['reminder'],x['series'],x['at'],x['at']]).fetchone():
+                        raise Conflict('store_conflict')
+        return {'ok':True}
+
+    def appt_list(self,r):
+        trainer=r.get('trainer');a=r.get('from');b=r.get('to');member=r.get('member')
+        if not (isinstance(trainer,str) and KEY.match(trainer)) or not _date_ok(a) or not _date_ok(b) or a>b \
+                or (datetime.date.fromisoformat(b)-datetime.date.fromisoformat(a)).days>RANGE_DAYS or not (member is None or (isinstance(member,str) and KEY.match(member))):
+            return {'ok':False,'code':'request_invalid'}
+        with self.connect(autocommit=True) as db:
+            rows=db.execute('select '+APPT_COLS+' from fmz_coach_local.appointments where trainer=%s and date between %s and %s and (%s::text is null or member=%s) order by date,time,id limit 1000',
+                            [trainer,a,b,member,member]).fetchall()
+        return {'ok':True,'rows':[{**dict(x),'trainer':trainer} for x in rows]}
+
+    def appt_get(self,r):
+        trainer=r.get('trainer')
+        if not (isinstance(trainer,str) and KEY.match(trainer)) or not isinstance(r.get('appt'),str):return {'ok':False,'code':'request_invalid'}
+        with self.connect(autocommit=True) as db:
+            row=db.execute('select '+APPT_COLS+' from fmz_coach_local.appointments where trainer=%s and id=%s',[trainer,r['appt']]).fetchone()
+        return {'ok':True,'row':{**dict(row),'trainer':trainer}} if row else {'ok':False,'code':'not_found'}
+
+    def appt_update(self,r):
+        trainer=r.get('trainer');rev=r.get('revision');at=r.get('at');s=r.get('set')
+        if not (isinstance(trainer,str) and KEY.match(trainer)) or type(rev) is not int or type(at) is not int or not isinstance(s,dict) or not s \
+                or not all(k in APPT_FIELD and APPT_FIELD[k](v) for k,v in s.items()):return {'ok':False,'code':'request_invalid'}
+        cols=sorted(s)
+        with self.connect() as db:
+            with db.transaction():
+                row=db.execute('select revision from fmz_coach_local.appointments where trainer=%s and id=%s for update',[trainer,r.get('appt')]).fetchone()
+                if not row:return {'ok':False,'code':'not_found'}
+                if row['revision']!=rev:return {'ok':False,'code':'store_conflict'}
+                out=db.execute('update fmz_coach_local.appointments set '+','.join(c+'=%s' for c in cols)+',revision=revision+1,updated_at=%s where trainer=%s and id=%s returning '+APPT_COLS,
+                               [*(s[c] for c in cols),at,trainer,r.get('appt')]).fetchone()
+        return {'ok':True,'row':{**dict(out),'trainer':trainer}}
+
     def handle_line(self,line):
         """Reply line for a coach request, or None for any other input."""
         try:request=json.loads(line)
@@ -214,7 +288,7 @@ class CoachStore:
             if op=='load':return reply(ok=True,doc=self.load(request.get('key')))
             if op=='put':return reply(ok=True,revision=self.put(request.get('key'),request.get('revision'),request.get('doc')))
             if op=='list':return reply(ok=True,docs=self.list())
-            if op in ('photo_put','photo_list','photo_get','photo_review'):return reply(**getattr(self,op)(request))
+            if op in ('photo_put','photo_list','photo_get','photo_review','appt_put','appt_list','appt_get','appt_update'):return reply(**getattr(self,op)(request))
             if op=='member_view':return reply(**self.member_view(request.get('trainer'),request.get('member')))
             return reply(ok=False,code='request_invalid')
         except Conflict:return reply(ok=False,code='store_conflict')
