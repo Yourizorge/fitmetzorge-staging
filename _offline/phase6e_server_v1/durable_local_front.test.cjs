@@ -85,4 +85,16 @@ test('growth: a refused action logs nothing',async t=>{
  const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
  assert.equal((await post(fport,'/api/action',{workspace:'w1',request:{action:'finish12',data:{}}})).status,409);
  assert.deepEqual((await front.fmz.growth.store.load(ACTOR)).days,[]);
+});test('achieve: op dispatched; the member health switch is seen as a health week',async t=>{
+ const b=fakeBackend(ACTOR,()=>({healthLatch:true})),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ const r=JSON.parse((await post(fport,'/api/extensions',{operation:'achieve_read',workspace:'w1'})).raw);
+ assert.equal(r.ok,true);assert.equal(r.streak.health,true);assert.equal(r.pausesLeft,4);
+});
+test('achieve: a finished workout touches achieve (first run silent)',async t=>{
+ const b=fakeBackend(ACTOR,h=>({session12:{closures:h.action?[{completed:4}]:[]}})),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ assert.equal((await post(fport,'/api/action',{workspace:'w1',request:{action:'finish12',data:{}}})).status,200);
+ const d=await front.fmz.achieve.store.load(ACTOR);
+ assert.equal(d.started,true);assert.deepEqual(d.achievements.map(a=>[a.id,a.silent]),[['train-1',true]]);
 });

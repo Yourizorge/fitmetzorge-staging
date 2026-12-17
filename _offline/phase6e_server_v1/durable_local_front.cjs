@@ -13,6 +13,7 @@ const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
 const GrowthFront=require('./growth_v1/front.cjs');
+const AchieveFront=require('./achieve_v1/front.cjs'); // achieve_v1: week streak, achievements, notifications
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
 
 function assets(){
@@ -91,6 +92,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const phaseFor=actor=>{const views=model.cache.get(actor)||[],v=views.find(x=>x?.role==='member')||views[0];try{return v?Onboarding.phase(v):null;}catch{return null;}};
  const growth=GrowthFront.create({growthStore,billing,phaseFor,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
  billing.afterAge(async ms=>{await growth.simShift(ms);await growth.tick();});
+ let achieve=null; // created after the Youri AI notifications (they share the daily cap)
  const growthTimer=setInterval(()=>{growth.tick().catch(()=>{});},3600000);growthTimer.unref();
  setTimeout(()=>{growth.tick().catch(()=>{});},8000).unref();
  const entitlementFor=billing.entitlementFor;
@@ -103,8 +105,17 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // (youri_ai_v1/notify_store.py) through the backend pipe. Without it: unavailable.
  const YN=require('./youri_ai_v1/notify_service.cjs');
  const youriNotify=youriStore?YN.create({model,store:require('./youri_ai_v1/notify_store.cjs').remote(youriStore),push:YN.pushConfig(),
-  badgesFor:extensions.youriBadges(model),
+  badgesFor:extensions.youriBadges(model),extraCount:(a,d)=>achieve?achieve.countFor(a,d):0,
   entitlementFor}):null;
+ // achieve_v1: members only (owner/trainer views are skipped); health switch from the member view.
+ const memberView=actor=>(model.cache.get(actor)||[]).find(x=>x?.role==='member')||null;
+ achieve=AchieveFront.create({achieveStore,billing,growth,ownerActor:BillingFront.OWNER_ACTOR,nameFor,
+  healthFor:actor=>memberView(actor)?.state?.healthLatch===true,
+  isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
+  youriCount:async(a,d)=>youriNotify?youriNotify.countFor(a,d):0});
+ billing.afterAge(async ms=>{await achieve.simShift(ms);await achieve.tick();});
+ const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
+ setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
   const h={Host:'127.0.0.1:'+backendPort,...headers};
   if(body!==undefined){h.Origin='http://127.0.0.1:'+backendPort;h['Content-Length']=Buffer.byteLength(body);}
@@ -174,7 +185,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(growthTrack&&result.status===200&&before?.status===200){
      try{const after=await today(cookie),actor=before.json.views[0]?.actor;
       if(actor&&after.status===200){const sets=GrowthFront.setsDone(action,before.json.views.find(v=>v.workspace===body.workspace),after.json.views.find(v=>v.workspace===body.workspace));
-       if(sets)await growth.record(actor,{sets});}}catch{}
+       if(sets){await growth.record(actor,{sets});model.cache.set(actor,after.json.views);await achieve.touch(actor);}}}catch{}
     }
     if(track&&result.status===200&&before?.status===200&&result.json){
      const actor=before.json.views[0]?.actor,beforeView=before.json.views.find(v=>v.workspace===body.workspace);
@@ -188,6 +199,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     // the absent flag explicit (same shape as the preview); nothing else is changed.
     if(req.url==='/api/today'&&result.status===200&&Array.isArray(result.json?.views)){
      for(const v of result.json.views)if(v?.capabilities&&!Object.hasOwn(v.capabilities,'registration12'))v.capabilities.registration12=false;
+     // achieve_v1: every app open records a health week and places due notifications (never blocks).
+     const member=result.json.views.find(v=>v?.role==='member');
+     if(member?.actor){model.cache.set(member.actor,result.json.views);achieve.touch(member.actor).catch(()=>{});}
      return reply(result.status,result.json,out);
     }
     return reply(result.status,result.raw,out);
@@ -206,6 +220,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     await billing.refresh(actor); // sync entitlement cache for this request
     if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation))return reply(200,await billing.handle(actor,body)); // billing_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return reply(200,await growth.handle(actor,body)); // growth_v1
+    if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return reply(200,await achieve.handle(actor,body)); // achieve_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return reply(200,youri.read(actor,body));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
@@ -219,7 +234,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
       if(!saved)throw Error('request');
       model.cache.set(actor,after.json.views);
       // growth_v1: a registered Youri AI day with >=3 completed sets counts as a training.
-      try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets)await growth.record(actor,{sets});}catch{}
+      try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets){await growth.record(actor,{sets});await achieve.touch(actor);}}catch{}
       return done.json;
      };
      return reply(200,await youriDay.read(actor,body,{execute:youriExecute}));
@@ -242,7 +257,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
   }catch(error){if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
- server.fmz=Object.freeze({growth}); // for tests
+ server.fmz=Object.freeze({growth,achieve}); // for tests
  return server;
 }
 
