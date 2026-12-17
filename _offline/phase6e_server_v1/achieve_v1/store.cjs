@@ -19,7 +19,8 @@ const text=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max;
 const NOTE=['key','category','day','show_at','title','body','status','push'];
 
 const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false});
-function empty(){return {revision:0,started:false,achievements:[],pauses:[],health:[],settings:defaults(),notifications:[],done:[]};}
+// latch: last known member health switch, used when the member view is not known (after a restart).
+function empty(){return {revision:0,started:false,achievements:[],pauses:[],health:[],latch:false,settings:defaults(),notifications:[],done:[]};}
 
 function check(m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
@@ -33,6 +34,7 @@ function check(m){
    &&text(r.title,120)&&text(r.body,400)&&r.status==='new'&&typeof r.push==='boolean';
   case 'notification_seen':return exact(m,['op','key'])&&id(m.key);
   case 'done_add':return exact(m,['op','key'])&&id(m.key);
+  case 'latch':return exact(m,['op','on'])&&typeof m.on==='boolean';
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
   default:return false;
  }})();
@@ -50,6 +52,7 @@ function apply(doc,key,mutations){
   check(m);const r=m.record?structuredClone(m.record):null;
   switch(m.op){
    case 'start':s.started=true;break;
+   case 'latch':s.latch=m.on;break;
    case 'achievement_put':if(s.achievements.some(x=>x.id===r.id))fail('store_conflict');if(s.achievements.length>=LIMITS.achievements)fail('store_capacity');s.achievements.push(r);break;
    case 'pause_add':addSorted(s.pauses,m.week,LIMITS.weeks);break;
    case 'pause_remove':s.pauses=s.pauses.filter(w=>w!==m.week);break;
@@ -62,7 +65,8 @@ function apply(doc,key,mutations){
    case 'notification_seen':{const x=s.notifications.find(y=>y.key===m.key);if(!x)fail('not_found');x.status='seen';break;}
    case 'done_add':if(!s.done.includes(m.key)){if(s.done.length>=LIMITS.done)s.done.shift();s.done.push(m.key);}break;
    case 'sim_shift':{
-    const n=Math.round(m.ms/DAY),wk=w=>R.weekOf(shiftDay(w,n));
+    // Map a week by its Thursday, so an 8-day shift follows where most of its days went (review I2).
+    const n=Math.round(m.ms/DAY),wk=w=>R.weekOf(shiftDay(shiftDay(w,-3),n));
     s.pauses=[...new Set(s.pauses.map(wk))].sort();s.health=[...new Set(s.health.map(wk))].sort();
     for(const a of s.achievements)a.at-=m.ms;
     for(const x of s.notifications){x.show_at-=m.ms;x.day=shiftDay(x.day,n);}

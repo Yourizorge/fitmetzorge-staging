@@ -110,7 +110,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // achieve_v1: members only (owner/trainer views are skipped); health switch from the member view.
  const memberView=actor=>(model.cache.get(actor)||[]).find(x=>x?.role==='member')||null;
  achieve=AchieveFront.create({achieveStore,billing,growth,ownerActor:BillingFront.OWNER_ACTOR,nameFor,
-  healthFor:actor=>memberView(actor)?.state?.healthLatch===true,
+  healthFor:actor=>{const v=memberView(actor);return v?v.state?.healthLatch===true:null;}, // null: not known, use the stored one
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
   youriCount:async(a,d)=>youriNotify?youriNotify.countFor(a,d):0});
  billing.afterAge(async ms=>{await achieve.simShift(ms);await achieve.tick();});

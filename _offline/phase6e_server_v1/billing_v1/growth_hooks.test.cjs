@@ -111,3 +111,9 @@ test('achieve hook: endingFor gives trial end and a planned cancellation',async(
  const sub=(await b.store.load(M)).subscriptions[0];
  assert.deepEqual(await b.endingFor(M),{trialEnd:null,cancelAt:sub.cancel_at??sub.period_end});
 });
+test('review I1: a trial member who paid gets no trial-ending date',async()=>{
+ const {b}=make();
+ await b.handle(M2,{operation:'billing_trial_start'});
+ await subscribe(b,M2);
+ assert.equal((await b.endingFor(M2)).trialEnd,null);
+});

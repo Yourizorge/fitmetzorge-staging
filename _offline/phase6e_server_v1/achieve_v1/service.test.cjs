@@ -11,7 +11,7 @@ function setup({youri=0}={}){
  const billing=BF.create({nameFor:a=>names[a]||null,knownActors:()=>Object.keys(names)});
  const growth=GF.create({billing,ownerActor:OWNER,phaseFor:()=>null,nameFor:a=>names[a]||null});
  const health={},yc={n:youri};
- const achieve=AF.create({billing,growth,ownerActor:OWNER,nameFor:a=>names[a]||null,healthFor:a=>health[a]===true,
+ const achieve=AF.create({billing,growth,ownerActor:OWNER,nameFor:a=>names[a]||null,healthFor:a=>a in health?health[a]===true:null, // null = not known (e.g. after a restart)
   isMember:a=>a!==OWNER,youriCount:async()=>yc.n});
  const now=()=>billing.stripe.sim.now();
  // Move the simulated clock to the next moment with this Amsterdam weekday (1=Mon..7=Sun) and HH:MM.
@@ -119,4 +119,10 @@ test('sim shift moves weeks',async()=>{
 test('non-member skipped',async()=>{
  const t=setup();await t.achieve.touch(OWNER);await t.achieve.tick();
  assert.equal((await t.achieve.store.load(OWNER)).started,false);
+});
+test('review I3: the last known health switch still pauses a week the member does not open the app',async()=>{
+ const t=setup();await t.to(1,'12:00');await t.call(A,'achieve_read');
+ t.health[A]=true;await t.achieve.tick();delete t.health[A]; // restart: view cache empty
+ await t.days(7);await t.achieve.tick();
+ const d=await t.achieve.store.load(A);assert.equal(d.health.length,2);
 });

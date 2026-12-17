@@ -40,3 +40,9 @@ test('revision conflict',async()=>{
  const s=S.memory();await s.apply(A,0,[{op:'start'}]);
  await assert.rejects(s.apply(A,0,[{op:'start'}]),/store_conflict/);
 });
+test('review I2: an 8-day shift keeps a pause week on the week its days moved to',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'pause_add',week:'2026-12-21'},{op:'health_add',week:'2026-12-21'}]);
+ await s.apply(A,1,[{op:'sim_shift',ms:8*S.DAY}]);
+ const d=await s.load(A);assert.deepEqual([d.pauses,d.health],[['2026-12-14'],['2026-12-14']]);
+});

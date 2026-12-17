@@ -38,11 +38,13 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
  // One member, now: health week, achievements, notification candidates, placement.
  async function touch(actor){
   if(skip(actor))return null;
-  const t=now(),today=R.amsDay(t),week=R.weekOf(today),health=healthFor(actor)===true;
+  const t=now(),today=R.amsDay(t),week=R.weekOf(today),known=healthFor(actor); // true/false, or null when unknown
   const {g,e}=await sources(actor);
   let youri=0;try{youri=Number(await youriCount(actor,R.amsDay(R.showAt(t))))||0;}catch{youri=0;}
   return change(actor,doc=>{
    const muts=[],done=new Set(doc.done),healthWeeks=[...doc.health];
+   const health=typeof known==='boolean'?known:doc.latch===true;
+   if(typeof known==='boolean'&&known!==(doc.latch===true))muts.push({op:'latch',on:known});
    if(health&&!healthWeeks.includes(week)){muts.push({op:'health_add',week});healthWeeks.push(week);}
    const st=R.streak({days:g.days,pauses:doc.pauses,health:healthWeeks,today});
    const fresh=R.earned({trainings:g.days.length,best:st.best,monthsCounted:g.monthsCounted}).filter(id=>!doc.achievements.some(a=>a.id===id));

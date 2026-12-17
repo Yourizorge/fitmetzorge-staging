@@ -161,7 +161,8 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
  // achieve_v1: when a trial ends (still ahead) and when a planned cancellation takes effect.
  async function endingFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
-  const trialEnd=st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
+  // A trial member who already pays gets no trial-ending warning (review I1).
+  const trialEnd=!sub&&st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
   const cancelAt=sub?(sub.cancel_at??(sub.cancel_at_period_end?sub.period_end:null)):null;
   return {trialEnd,cancelAt};}
  async function reward(actor,{id,form,cents=null,days=null}){
