@@ -28,3 +28,6 @@ test('recurring dates',()=>{
  assert.equal(I.nextDate('2026-12-15','month',15),'2027-01-15');
  assert.deepEqual(I.dueRecurring([{id:'c1',package:{next:'2026-12-17'}},{id:'c2',package:{next:'2026-12-18'}},{id:'c3',package:null}],'2026-12-17'),[{clientId:'c1',date:'2026-12-17'}]);
 });
+test('minor: a credit note is never late',()=>{
+ assert.equal(I.status({status:'sent',due:'2026-12-10',credited_by:null,credit_of:'i1'},'2026-12-20'),'open');
+});

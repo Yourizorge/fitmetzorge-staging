@@ -52,8 +52,8 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   if(old&&old.item.source!==null)fail('request_invalid');
   await assertOpen(record.date,old?.item.date);
   S.check(yearKey(record.date),{op:'entry_put',record}); // validate before touching anything
-  if(old&&old.key!==yearKey(record.date))await change(old.key,()=>[{op:'entry_delete',id:record.id}]);
-  await change(yearKey(record.date),()=>[{op:'entry_put',record}]);
+  await change(yearKey(record.date),()=>[{op:'entry_put',record}]); // write the new copy first:
+  if(old&&old.key!==yearKey(record.date))await change(old.key,doc=>doc.entries.some(x=>x.id===record.id)?[{op:'entry_delete',id:record.id}]:[]); // a failure never loses it
   return {ok:true,id:record.id};
  }
  async function deleteFrom(list,op,b){
@@ -70,8 +70,8 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const old=typeof r.id==='string'?await findIn('trips',r.id):null;
   await assertOpen(record.date,old?.item.date);
   S.check(yearKey(record.date),{op:'trip_put',record});
-  if(old&&old.key!==yearKey(record.date))await change(old.key,()=>[{op:'trip_delete',id:record.id}]);
   await change(yearKey(record.date),()=>[{op:'trip_put',record}]);
+  if(old&&old.key!==yearKey(record.date))await change(old.key,doc=>doc.trips.some(x=>x.id===record.id)?[{op:'trip_delete',id:record.id}]:[]);
   return {ok:true,id:record.id};
  }
  function snapshot(c){return {name:c.name,address:c.address,email:c.email};}
@@ -83,6 +83,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const record={id:typeof d.id==='string'?d.id:rid('i'),number:null,client:c.id,client_snapshot:snapshot(c),date:t,due:I.addDays(t,s.settings.payment_days),
    lines:Array.isArray(d.lines)?d.lines.map(l=>({text:String(l?.text||'').trim(),qty:l?.qty,price:l?.price})):[],
    vat_rate:[21,9,0].includes(d.vat_rate)?d.vat_rate:s.settings.pt_vat_rate,status:'draft',paid_on:null,credit_of:d.credit_of||null,credited_by:null,sent_at:null};
+  if(!record.credit_of&&!(I.totals(record.lines.filter(l=>Number.isSafeInteger(l.qty)&&Number.isSafeInteger(l.price)),0).gross>0))fail('request_invalid'); // nothing to pay
   await change('settings',()=>[{op:'draft_put',record}]);
   return {ok:true,id:record.id};
  }
@@ -91,13 +92,19 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   if(!st.company||!st.iban||!st.kvk)fail('settings_missing');
   const d=s.drafts.find(x=>x.id===id);
   if(!d){if(await findIn('invoices',id))fail('invoice_sent');fail('not_found');}
-  const t=today(),year=Number(t.slice(0,4)),key='y'+year;let number=null;
-  await assertOpen(t); // factuurstelsel: the invoice is booked in today's quarter
-  await change(key,doc=>{
-   const have=doc.invoices.find(x=>x.id===id);if(have){number=have.number;return [];} // already issued (retry after a crash)
-   number=I.nextNumber(st.prefix,year,st.start_number,doc.invoices.map(x=>x.number));
-   return [{op:'invoice_issue',record:{...d,number,date:t,due:I.addDays(t,st.payment_days),status:'sent',sent_at:t}}];
-  });
+  // Already issued (a retry after a crash, possibly in a new year): keep its number, date and year.
+  const issued=await findIn('invoices',id);
+  let t=today(),key=yearKey(t),number=null;
+  if(issued){t=issued.item.date;key=issued.key;number=issued.item.number;}
+  else{
+   await assertOpen(t); // factuurstelsel: the invoice is booked in today's quarter
+   const year=Number(t.slice(0,4));
+   await change(key,doc=>{
+    const have=doc.invoices.find(x=>x.id===id);if(have){number=have.number;return [];} // a concurrent send won
+    number=I.nextNumber(st.prefix,year,st.start_number,doc.invoices.map(x=>x.number));
+    return [{op:'invoice_issue',record:{...d,number,date:t,due:I.addDays(t,st.payment_days),status:'sent',sent_at:t}}];
+   });
+  }
   const total=I.totals(d.lines,d.vat_rate).gross;
   // Factuurstelsel (Youri, 17-12-2026): omzet and btw count on the invoice date, not when the money
   // arrives. A credit note books the same amount negative on its own date. Booked once by key.
@@ -109,7 +116,8 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const text=orig?`In de bijlage staat creditfactuur ${number}. Deze maakt factuur ${orig.number} ongedaan. `+
     (orig.status==='paid'?`Je krijgt ${CSV.money(-total)} euro terug op je rekening.`:'Je hoeft niets te betalen.')
    :`In de bijlage staat factuur ${number} van ${CSV.money(total)} euro. Graag betalen voor ${longDate(I.addDays(t,st.payment_days))} op ${st.iban} t.n.v. ${st.company}, onder vermelding van ${number}.`;
-  await change('settings',doc=>[...(doc.drafts.some(x=>x.id===id)?[{op:'draft_delete',id}]:[]),
+  // The mail goes out together with removing the draft, so it is written exactly once.
+  await change('settings',doc=>!doc.drafts.some(x=>x.id===id)?[]:[{op:'draft_delete',id},
    {op:'outbox_put',record:{id:rid('m'),to:d.client_snapshot.email||d.client_snapshot.name,subject:`${orig?'Creditfactuur':'Factuur'} ${number} van ${st.company}`.slice(0,200),
     body:`Hoi ${d.client_snapshot.name},\n\n${text}\n\nGroet,\n${st.company}`,at:now()}}]);
   return {ok:true,id,number};
@@ -126,11 +134,14 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  async function credit(b){
   const f=await findIn('invoices',b.id);if(!f)fail('not_found');
   if(f.item.credited_by||f.item.credit_of)fail('request_invalid');
-  const c=I.creditOf(f.item,rid('i'),today());
-  await change('settings',()=>[{op:'draft_put',record:{...c,due:c.date}}]);
+  // One credit note per invoice: reuse one that already exists (retry, double click, two tabs).
+  let c=null;
+  for(const y of await store.years()){const x=(await store.load('y'+y)).invoices.find(i=>i.credit_of===f.item.id);if(x){c=x;break;}}
+  if(!c){const fresh=I.creditOf(f.item,rid('i'),today());
+   await change('settings',doc=>{const have=doc.drafts.find(x=>x.credit_of===f.item.id);c=have||fresh;return have?[]:[{op:'draft_put',record:{...fresh,due:fresh.date}}];});}
   const sent=await send(c.id);
   await change(f.key,doc=>doc.invoices.find(x=>x.id===f.item.id).credited_by?[]:[{op:'invoice_credited',id:f.item.id,by:c.id}]);
-  // Never paid: the credit note only cancels it, so it is settled at once (no refund, no entry).
+  // Never paid: the credit note only cancels it, so it is settled at once (no refund to make).
   if(f.item.status!=='paid'){const g=await findIn('invoices',c.id);
    await change(g.key,doc=>doc.invoices.find(x=>x.id===c.id).credited_by?[]:[{op:'invoice_credited',id:c.id,by:f.item.id}]);}
   return {ok:true,id:c.id,number:sent.number};

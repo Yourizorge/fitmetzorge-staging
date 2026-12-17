@@ -161,4 +161,42 @@ test('review I2: a wrong paid mark can be undone; the books do not change',async
  const t=setup();
  for(const mode of ['eu_reverse','noneu_reverse'])
   assert.equal((await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'in',amount:12100,category:'overig_in',mode,part:'pt',text:'x'}})).code,'request_invalid');
+});const flaky=(store,when)=>{let armed=true;return Object.freeze({...store,async apply(key,rev,m){if(armed&&when(key,m)){armed=false;throw Error('store_unavailable');}return store.apply(key,rev,m);}});};
+function setupWith(wrap,day='2026-12-17'){
+ const store=S.memory();let today=day;const st=wrap(store);
+ const svc=Svc.create({store:st,now:()=>Date.UTC(2026,11,17),today:()=>today,ownerActor:OWNER,nameFor:()=>null,ptClients:()=>[]});
+ return {store,svc,call:(op,input={})=>svc.handle(OWNER,{operation:op,...input}),setDay:x=>{today=x;}};
+}
+test('minor: moving an entry to another year never loses it when the new write fails',async()=>{
+ let fail=false;const t=setupWith(s=>Object.freeze({...s,async apply(k,r,m){if(fail&&k==='y2027')throw Error('store_unavailable');return s.apply(k,r,m);}}));
+ const e=await t.call('geld_entry_save',{record:{date:'2026-12-31',dir:'out',amount:500,category:'materiaal',part:'pt',text:'Band'}});
+ fail=true;
+ assert.equal((await t.call('geld_entry_save',{record:{id:e.id,date:'2027-01-01',dir:'out',amount:500,category:'materiaal',part:'pt',text:'Band'}})).code,'store_unavailable');
+ assert.equal((await t.store.load('y2026')).entries.length,1);
+});
+test('minor: a send retried across new year keeps its number and books once',async()=>{
+ const t=setupWith(s=>flaky(s,(k,m)=>k==='settings'&&m.some(x=>x.op==='outbox_put')),'2026-12-31');
+ const c=await withClient(t);const a=await draft(t,c,12100);
+ assert.equal((await t.call('geld_invoice_send',{id:a})).code,'store_unavailable');
+ t.setDay('2027-01-01');
+ const r=await t.call('geld_invoice_send',{id:a});
+ assert.equal(r.number,'FMZ-2026-41');
+ assert.equal((await t.store.years()).includes(2027),false);
+ const s=await t.store.load('settings');assert.equal(s.drafts.length,0);assert.equal(s.outbox.length,1);
+});
+test('minor: sending the same draft twice gives one mail; crediting twice gives one credit note',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);
+ const [x,y]=await Promise.all([t.call('geld_invoice_send',{id:a}),t.call('geld_invoice_send',{id:a})]);
+ assert.ok(x.ok||y.ok);
+ assert.equal((await t.store.load('settings')).outbox.length,1);
+ const [p,q]=await Promise.all([t.call('geld_invoice_credit',{id:a}),t.call('geld_invoice_credit',{id:a})]);
+ assert.ok(p.ok||q.ok);
+ const y26=await t.store.load('y2026');
+ assert.equal(y26.invoices.filter(i=>i.credit_of===a).length,1);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'all'})).summary.in,0);
+});
+test('minor: an invoice totalling 0 (or less) is refused when saved',async()=>{
+ const t=setup();const c=await withClient(t);
+ const r=await t.call('geld_invoice_save',{draft:{client:c,lines:[{text:'Les',qty:1,price:5000},{text:'Korting',qty:1,price:-5000}]}});
+ assert.equal(r.code,'request_invalid');
 });

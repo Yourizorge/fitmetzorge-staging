@@ -35,6 +35,7 @@ function periodOf(date,kind){
  return kind==='year'?{kind,year:y}:kind==='quarter'?{kind,year:y,n:Math.ceil(m/3)}:{kind,year:y,n:m};
 }
 function deadline(p){
+ if(p.kind==='year')return `${p.year+1}-03-31`; // jaaraangifte
  const end=months(p)[1];let y=p.year,m=end+1;if(m>12){m=1;y++;}
  return `${y}-${pad(m)}-${pad(lastDay(y,m))}`;
 }
@@ -58,6 +59,12 @@ function vatReturn(entries,period){
    r.r5b+=v.vat;}
  }
  r.total=r.r1a.vat+r.r1b.vat+r.r4a.vat+r.r4b.vat-r.r5b;
+ // What goes in the form: whole euros, in the owner's favour (owed amounts down, 5b up);
+ // the amount to pay follows from those rounded vakjes, as in the Belastingdienst portal.
+ const down=c=>Math.floor(c/100)*100,up=c=>Math.ceil(c/100)*100,b=x=>({base:down(x.base),vat:down(x.vat)});
+ const f={r1a:b(r.r1a),r1b:b(r.r1b),r1e:{base:down(r.r1e.base)},r4a:b(r.r4a),r4b:b(r.r4b),r5b:up(r.r5b)};
+ f.total=f.r1a.vat+f.r1b.vat+f.r4a.vat+f.r4b.vat-f.r5b;
+ r.filed=f;
  return r;
 }
 function trips(list,period,rate){const km=list.filter(t=>inPeriod(t.date,period)).reduce((s,t)=>s+t.km,0);return {km,amount:km*rate};}

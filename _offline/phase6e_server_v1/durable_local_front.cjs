@@ -122,15 +122,35 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   for(const [key,value] of sharedToday)if(now-value.at>=SHARED_TODAY_MS)sharedToday.delete(key);
   return promise;
  };
+ async function ownerUpload(req){
+  const c=await sharedTodayFor(req.headers.cookie);if(c.status!==200)return false;
+  const csrf=String(req.headers['x-csrf']||''),expected=String(c.json.csrf||'');
+  if(!expected||csrf.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(csrf),Buffer.from(expected)))return false;
+  return c.json.views?.[0]?.actor===BillingFront.OWNER_ACTOR;
+ }
+ // Body as text, or null when too big. A refused body is drained (not cut off) so the
+ // browser receives the 400 instead of a connection reset.
+ function readBody(req){
+  return new Promise(resolve=>{
+   const parts=[];let size=0,limit=131072,checked=false,refused=false;
+   const refuse=()=>{refused=true;parts.length=0;resolve(null);};
+   req.on('data',chunk=>{if(refused)return;parts.push(chunk);size+=chunk.length;if(size<=limit)return;
+    if(req.url!=='/api/extensions'||checked)return refuse();
+    checked=true;req.pause();
+    ownerUpload(req).then(ok=>{if(ok){limit=7000000;if(size>limit)refuse();}else refuse();req.resume();},()=>{refuse();req.resume();});});
+   req.on('end',()=>{if(!refused)resolve(Buffer.concat(parts).toString());});
+   req.on('error',()=>{if(!refused)refuse();});
+  });
+ }
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(typeof value==='string'?value:JSON.stringify(value));};
   try{
    const host='127.0.0.1:'+server.address().port;
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!=='http://'+host)return reply(403,{code:'origin'});
    let raw;
-   // Receipts (geld_file_put, max 5 MB as base64) may use up to 7 MB; everything else 128 KB.
-   const LIMIT=req.url==='/api/extensions'?7000000:131072;
-   if(req.method==='POST'){raw='';let size=0;for await(const chunk of req){raw+=chunk;size+=chunk.length;if(size>LIMIT)return reply(400,{code:'request_size'});}}
+   // Every body is at most 128 KB, except receipts (geld_file_put, max 5 MB as base64 = 7 MB):
+   // past 128 KB we only read on after checking that this is the logged-in owner with a valid csrf.
+   if(req.method==='POST'){raw=await readBody(req);if(raw===null)return reply(400,{code:'request_size'},{Connection:'close'});}
    const cookie=req.headers.cookie;
    if(PROXIED.has(req.url)){
     if(req.method==='POST')sharedToday.clear();

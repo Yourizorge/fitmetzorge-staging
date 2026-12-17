@@ -17,7 +17,7 @@ function status(inv,today){
  if(inv.status==='draft')return 'concept';
  if(inv.credited_by)return 'gecrediteerd';
  if(inv.status==='paid')return 'betaald';
- return inv.due<today?'te_laat':'open';
+ return inv.due<today&&!inv.credit_of?'te_laat':'open'; // a credit note is never late
 }
 function creditOf(inv,id,today){
  return {id,number:null,client:inv.client,client_snapshot:{...inv.client_snapshot},date:today,due:today,

@@ -33,7 +33,7 @@
   settings:'Instellingen',company:'Bedrijfsnaam',kvk:'KvK-nummer',vatNumber:'Btw-nummer',iban:'IBAN',startNumber:'Eerste factuurnummer',
   kmRate:'Kilometervergoeding (cent per km)',ptVat:'Btw op PT',payDays:'Betaaltermijn (dagen)',shareDefault:'Standaard deel app bij gedeeld (%)',
   outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',
-  done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',badAmount:'Vul een bedrag in, bijvoorbeeld 12,50.',badKm:'Vul het aantal km in (1 tot 2000).',
+  done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',badAmount:'Vul een bedrag in, bijvoorbeeld 12,50.',badKm:'Vul het aantal km in (1 tot 2000).',badShare:'Vul bij Gedeeld in welk deel bij de app hoort (0 tot 100%).',
   errors:{period_closed:'Dit kwartaal is afgesloten. Open het eerst weer.',settings_missing:'Vul eerst je bedrijfsgegevens in bij Instellingen (naam, KvK en IBAN).',
    invoice_sent:'Een verstuurde factuur kun je niet wijzigen. Gebruik Corrigeren.',file_invalid:'Alleen foto of PDF tot 5 MB.',owner_only:'Alleen voor de eigenaar.',
    request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.'}
@@ -105,7 +105,10 @@
    const sh=field(f,T.shareApp,'number',share??d.settings.share_app);sh.min='0';sh.max='100';
    const sync=()=>{sh.closest('label').hidden=fs.querySelector('input:checked')?.value!=='shared';};
    fs.onchange=sync;sync();
-   return ()=>({part:fs.querySelector('input:checked')?.value,share_app:Number(sh.value)});
+   // Shared needs a whole percentage 0-100; an empty field must not silently mean 0% app.
+   return ()=>{const part=fs.querySelector('input:checked')?.value,v=sh.value.trim(),n=Number(v);
+    if(part==='shared'&&(v===''||!Number.isInteger(n)||n<0||n>100)){say(T.badShare,'error');sh.focus();return null;}
+    return {part,share_app:part==='shared'?n:part==='app'?100:0};};
   }
   function entryForm(dir){
    const e=editing&&editing.kind==='entry'?editing:null;
@@ -131,11 +134,11 @@
    if(e)btn(T.remove,'fb-danger-outline',row,()=>{if(win.confirm(T.sure))call('geld_entry_delete',{id:e.id});}).dataset.fgDelete='';
    f.onsubmit=async ev=>{ev.preventDefault();
     const a=M.parseEuro(amount.value);if(!a.ok){say(T.badAmount,'error');amount.focus();return;}
+    const p=getPart();if(!p)return;
     let fileId=e?e.file:null;
     if(file.files&&file.files[0]){const fl=file.files[0];
      if(fl.size>5*1024*1024){say(T.errors.file_invalid,'error');return;}
      const up=await call('geld_file_put',{name:fl.name.slice(0,120)||'bon',mime:fl.type,data:await readFile(document,fl)},{keepPanel:true});if(!up)return;fileId=up.id;}
-    const p=getPart();
     call('geld_entry_save',{record:{id:e?e.id:undefined,date:date.value,dir,amount:a.cents,category:what.value,mode:vat.value,part:p.part,share_app:p.share_app,text:text.value,file:fileId}});
    };
   }
@@ -151,7 +154,7 @@
    btn(T.cancel,null,row,()=>{panel=null;editing=null;render();});
    if(t)btn(T.remove,'fb-danger-outline',row,()=>{if(win.confirm(T.sure))call('geld_trip_delete',{id:t.id});});
    f.onsubmit=ev=>{ev.preventDefault();const k=Number(km.value);if(!Number.isInteger(k)||k<1||k>2000){say(T.badKm,'error');return;}
-    const p=getPart();call('geld_trip_save',{record:{id:t?t.id:undefined,date:date.value,from:from.value,to:to.value,km:k,part:p.part,share_app:p.share_app}});};
+    const p=getPart();if(!p)return;call('geld_trip_save',{record:{id:t?t.id:undefined,date:date.value,from:from.value,to:to.value,km:k,part:p.part,share_app:p.share_app}});};
    const list=el('ul',null,'fg-rows',f);
    if(!d.trips.list.length)el('p',T.noTrips,'fb-note',f);
    for(const x of d.trips.list){const li=el('li',null,'fg-row',list);
@@ -270,13 +273,13 @@ ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').rep
    const sec=el('details',null,'fb-block fg-vat',box);sec.dataset.fgVat='';if(panel==='vat')sec.open=true;
    el('summary',T.vatHelp+' · '+M.periodLabel(period),null,sec);
    el('p',T.vatIntro,'fb-note',sec);
-   const v=d.vat,ul=el('ul',null,'fg-boxes',sec);
+   const v=d.vat.filed,ul=el('ul',null,'fg-boxes',sec); // whole euros, as typed in the form
    const line=(key,base,vat)=>{const li=el('li',null,null,ul);li.dataset.fgBox=key;el('span',T.box[key],null,li);
     el('strong',(base!==null?T.omzet+' '+whole(base):'')+(vat!==null?(base!==null?' · ':'')+T.btw+' '+whole(vat):''),null,li);};
    line('r1a',v.r1a.base,v.r1a.vat);if(v.r1b.base||v.r1b.vat)line('r1b',v.r1b.base,v.r1b.vat);if(v.r1e.base)line('r1e',v.r1e.base,null);
    if(v.r4a.base)line('r4a',v.r4a.base,v.r4a.vat);if(v.r4b.base)line('r4b',v.r4b.base,v.r4b.vat);line('r5b',null,v.r5b);
    const tot=el('p',null,'fg-total',sec);tot.dataset.fgVatTotal='';el('span',v.total<0?T.toGet:T.toPay,null,tot);el('strong',M.euro(Math.abs(v.total)),null,tot);
-   el('p',fill(T.before,{date:M.longDate(v.deadline)}),'fb-strong',sec);
+   el('p',fill(T.before,{date:M.longDate(d.vat.deadline)}),'fb-strong',sec);
    const key=`${period.year}-Q${period.n}`;
    const row=el('div',null,'fb-actions',sec);
    btn(d.closedKeys.includes(key)?T.reopen:T.close,'fb-small',row,()=>call(d.closedKeys.includes(key)?'geld_reopen':'geld_close',{key},{keepPanel:true})).dataset.fgClose='';
@@ -292,7 +295,7 @@ ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').rep
   function overviewHtml(){
    const s=d.summary,sideLabel=T.sides.find(x=>x[0]===side)[1];
    const tr=d.rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.text)}</td><td>${esc(d.categories[r.category]?.label||'')}</td><td>${esc(T.parts[r.part])}</td><td class="n">${esc(M.euro(r.amount))}</td><td class="n">${esc(M.euro(r.vat))}</td></tr>`).join('');
-   const v=d.vat;
+   const v=d.vat&&d.vat.filed;
    return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Overzicht ${esc(M.periodLabel(period))}</title><style>
 body{font:14px/1.45 system-ui,sans-serif;color:#23414F;margin:32px}h1{color:#30566A;margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}
 th,td{text-align:left;padding:6px;border-bottom:1px solid #C9DAE1}.n{text-align:right;white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}

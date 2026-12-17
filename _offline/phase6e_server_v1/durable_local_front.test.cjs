@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),http=requir
 const {createServer}=require('./durable_local_front.cjs');
 
 const ACTOR='16000000-0000-4000-8000-000000000002';
-function fakeBackend(){
+function fakeBackend(actor=ACTOR){
  const hits={today:0,action:0};
  const server=http.createServer((req,res)=>{
   let raw='';req.on('data',c=>raw+=c);req.on('end',()=>{
@@ -13,7 +13,7 @@ function fakeBackend(){
    if(req.url==='/api/today'){
     hits.today++;
     if(req.headers.cookie!=='fmz_local=ok')return send(403,{code:'login_required'});
-    return setTimeout(()=>send(200,{csrf:'c'.repeat(16),views:[{actor:ACTOR,workspace:'w1',role:'member',state:{},capabilities:{}}]}),40);
+    return setTimeout(()=>send(200,{csrf:'c'.repeat(16),views:[{actor,workspace:'w1',role:'member',state:{},capabilities:{}}]}),40);
    }
    if(req.url==='/api/action'){hits.action++;return send(200,{ok:true});}
    if(req.url==='/api/logout')return send(200,{});
@@ -57,4 +57,15 @@ test('sessions never share: another cookie gets its own backend check',async t=>
   post(fport,'/api/extensions',{operation:'rewards_read',workspace:'w1'},'fmz_local=other')]);
  assert.notEqual(ok.status,403);assert.equal(denied.status,403);
  assert.equal(b.hits.today,2);
+});
+test('minor: a body over 128 KB is only read on for the logged-in owner (receipt upload)',async t=>{
+ const big={operation:'geld_file_put',input:{name:'bon.jpg',mime:'image/jpeg',data:'A'.repeat(300000)}};
+ const m=fakeBackend(),mport=await listen(m.server);t.after(()=>m.server.close());
+ const mf=createServer({backendPort:mport}),mfp=await listen(mf);t.after(()=>mf.close());
+ assert.equal((await post(mfp,'/api/extensions',big)).status,400);              // member
+ assert.equal((await post(mfp,'/api/extensions',big,'nope')).status,400);      // not logged in
+ const o=fakeBackend(require('./billing_v1/front.cjs').OWNER_ACTOR),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ assert.equal((await post(ofp,'/api/extensions',big)).status,200);              // owner
+ assert.equal((await post(ofp,'/api/extensions',big,undefined,'x'.repeat(16))).status,400); // owner, wrong csrf
 });

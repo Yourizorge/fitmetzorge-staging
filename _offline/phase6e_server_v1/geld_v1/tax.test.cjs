@@ -39,3 +39,13 @@ test('vat return boxes',()=>{
  assert.equal(r.r5b,420+1050);assert.equal(r.total,2100+420-1470);
 });
 test('trips',()=>assert.deepEqual(T.trips([{date:'2026-10-03',km:12},{date:'2026-09-30',km:99}],{kind:'quarter',year:2026,n:4},23),{km:12,amount:276}));
+test('minor: vakjes in whole euros in the owner favour; total from the rounded vakjes',()=>{
+ const E=(o)=>({id:'e',date:'2026-11-01',part:'pt',share_app:0,...o});
+ const r=T.vatReturn([E({dir:'in',amount:24200,mode:'nl21'}),E({dir:'out',amount:15000,mode:'nl21'}),E({dir:'out',amount:3001,mode:'nl21'}),E({dir:'out',amount:2000,mode:'noneu_reverse'})],{kind:'quarter',year:2026,n:4});
+ // exact: 1a 200,00/42,00 · 4a 20,00/4,20 · 5b 26,03+5,21+4,20=35,44
+ assert.deepEqual(r.filed,{r1a:{base:20000,vat:4200},r1b:{base:0,vat:0},r1e:{base:0},r4a:{base:2000,vat:400},r4b:{base:0,vat:0},r5b:3600,total:1000});
+});
+test('minor: yearly btw return is due 31 March',()=>{
+ assert.equal(T.deadline({kind:'year',year:2026}),'2027-03-31');
+ assert.equal(T.deadline({kind:'month',year:2026,n:12}),'2027-01-31');
+});
