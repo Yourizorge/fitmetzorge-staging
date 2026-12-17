@@ -19,7 +19,8 @@ function record(sub){
  const price=sub.items.data[0].price,first=Number(sub.metadata?.first_paid_at);
  return {stripe_id:sub.id,customer:sub.customer,plan:price.metadata.plan,interval:price.recurring.interval,status:sub.status,
   period_start:sub.current_period_start,period_end:sub.current_period_end,cancel_at_period_end:sub.cancel_at_period_end===true,
-  cancel_at:sub.cancel_at??null,first_paid_at:Number.isSafeInteger(first)&&first>0?first:null};
+  cancel_at:sub.cancel_at??null,first_paid_at:Number.isSafeInteger(first)&&first>0?first:null,
+  promo:sub.metadata?.promo||null,amount_paid:sub.metadata?.amount_paid===''||sub.metadata?.amount_paid===undefined?null:Number(sub.metadata.amount_paid)};
 }
 
 async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()},event){
@@ -44,7 +45,12 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
    const m=C.mail('payment_failed',{});
    muts.push({op:'mail_put',record:{id:'m-fail-'+o.id,kind:'payment_failed',to:'member',subject:m.subject,body:m.body,at}});
   }
-  try{await store.apply(actor,state.revision,muts);return {applied:true,actor};}
+  // Never two paid subscriptions: one that becomes active while another already
+  // gives access is refunded and cancelled at once (the existing one stays).
+  const duplicate=rec&&GRANTING.has(rec.status)&&state.subscriptions.some(x=>x.stripe_id!==rec.stripe_id&&GRANTING.has(x.status));
+  try{await store.apply(actor,state.revision,muts);
+   if(duplicate){try{await stripe.refundLatest(rec.stripe_id);}catch{}await stripe.cancelNow(rec.stripe_id);}
+   return {applied:true,actor};}
   catch(error){if(error.message!=='store_conflict')throw error;}
  }
  return {applied:false,actor};

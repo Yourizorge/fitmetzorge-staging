@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('./store.cjs');
 const NOW=Date.UTC(2026,11,17,12);
-const sub=(o={})=>({stripe_id:'sub_1',customer:'cus_1',plan:'ai',interval:'month',status:'active',period_start:NOW,period_end:NOW+1,cancel_at_period_end:false,cancel_at:null,first_paid_at:NOW,...o});
+const sub=(o={})=>({stripe_id:'sub_1',customer:'cus_1',plan:'ai',interval:'month',status:'active',period_start:NOW,period_end:NOW+1,cancel_at_period_end:false,cancel_at:null,first_paid_at:NOW,promo:null,amount_paid:1999,...o});
 
 test('check rejects unknown op',()=>{assert.throws(()=>S.check({op:'drop_all'}),/mutation_invalid/);});
 test('check rejects bad grant tier and kind',()=>{

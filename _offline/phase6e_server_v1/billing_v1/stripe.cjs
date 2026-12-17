@@ -30,7 +30,7 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
  }
  const subView=s=>structuredClone({id:s.id,object:'subscription',customer:s.customer,status:s.status,current_period_start:s.period_start,current_period_end:s.period_end,
   cancel_at_period_end:s.cancel_at_period_end,cancel_at:s.cancel_at,items:{data:[{price:{id:'price_'+s.plan+'_'+s.interval,recurring:{interval:s.interval},metadata:{plan:s.plan}}}]},
-  metadata:{first_paid_at:s.first_paid_at===null?'':String(s.first_paid_at)}});
+  metadata:{first_paid_at:s.first_paid_at===null?'':String(s.first_paid_at),promo:s.promo||'',amount_paid:s.last_paid===null||s.last_paid===undefined?'':String(s.last_paid)}});
  function discountFor(promoCode,plan){
   if(promoCode===null||promoCode===undefined||promoCode==='')return null;
   const p=promos.get(promoCode);
@@ -44,6 +44,7 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
   const c=s.discount&&s.discountLeft>0?s.discount:null;
   const amount=apply(price(s.plan,s.interval),c);
   if(c&&status==='paid'){s.discountLeft--;}
+  if(status==='paid')s.last_paid=amount;
   const inv={id:rid('in'),object:'invoice',customer:s.customer,subscription:s.id,amount_paid:status==='paid'?amount:0,amount_due:amount,status,created:Math.floor(clock()/1000)};
   invoices.push(inv);return inv;
  }
@@ -81,14 +82,33 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
    // customers, subscriptions and promotion codes the durable store remembers.
    restore({customers:cs=[],subscriptions:ss=[],coupons:co=[]}){
     for(const {id,actor} of cs)if(!customers.has(id))customers.set(id,{id,object:'customer',metadata:{actor}});
-    for(const r of ss)if(!subs.has(r.stripe_id))subs.set(r.stripe_id,{id:r.stripe_id,customer:r.customer,plan:r.plan,interval:r.interval,status:r.status,period_start:r.period_start,period_end:r.period_end,
-     cancel_at_period_end:r.cancel_at_period_end,cancel_at:r.cancel_at,first_paid_at:r.first_paid_at,failed_at:r.status==='past_due'?r.period_start:null,method:'restored',discount:null,discountLeft:0});
     for(const c of co)if(!promos.has(c.code)){
      coupons.set(c.stripe_coupon,{id:c.stripe_coupon,percentOff:c.percent_off,amountOff:c.amount_off,duration:c.duration,durationInMonths:c.months});
-     promos.set(c.code,{id:c.stripe_promo,coupon:c.stripe_coupon,code:c.code,maxRedemptions:c.max_redemptions,expiresAt:c.expires_at,active:c.active,plans:[...c.plans],redeemed:0});
+     promos.set(c.code,{id:c.stripe_promo,coupon:c.stripe_coupon,code:c.code,maxRedemptions:c.max_redemptions,expiresAt:c.expires_at,active:c.active,plans:[...c.plans],
+      redeemed:ss.filter(r=>r.promo===c.code).length});
     }
-    // Paid invoices are not restored: a withdrawal refund after a restart uses the plan price.
-    for(const r of ss)if(r.first_paid_at!==null&&!invoices.some(i=>i.subscription===r.stripe_id))invoices.push({id:rid('in'),object:'invoice',customer:r.customer,subscription:r.stripe_id,amount_paid:price(r.plan,r.interval),amount_due:price(r.plan,r.interval),status:'paid',created:0});
+    for(const r of ss)if(!subs.has(r.stripe_id)){
+     const p=r.promo?promos.get(r.promo):null,coupon=p?coupons.get(p.coupon):null;
+     // Paid periods so far (first included) decide how many discounted invoices are left.
+     const paid=r.first_paid_at===null?0:Math.max(1,Math.round((r.period_start-r.first_paid_at)/PERIOD[r.interval])+1);
+     const total=!coupon?0:coupon.duration==='forever'?Infinity:coupon.duration==='once'?1:(r.interval==='year'?1:coupon.durationInMonths);
+     subs.set(r.stripe_id,{id:r.stripe_id,customer:r.customer,plan:r.plan,interval:r.interval,status:r.status,period_start:r.period_start,period_end:r.period_end,
+      cancel_at_period_end:r.cancel_at_period_end,cancel_at:r.cancel_at,first_paid_at:r.first_paid_at,failed_at:r.status==='past_due'?r.period_start:null,method:'restored',
+      promo:r.promo??null,created:r.period_start,last_paid:r.amount_paid??null,discount:coupon,discountLeft:Math.max(0,total-paid)});
+     const amount=r.amount_paid??price(r.plan,r.interval);
+     if(r.first_paid_at!==null&&!invoices.some(i=>i.subscription===r.stripe_id))invoices.push({id:rid('in'),object:'invoice',customer:r.customer,subscription:r.stripe_id,amount_paid:amount,amount_due:amount,status:'paid',created:0});
+    }
+   },
+   // LOCAL test only: age everything by ms (the store does the same), see store 'sim_shift'.
+   shift(ms){
+    for(const s of subs.values())for(const k of ['period_start','period_end','cancel_at','first_paid_at','failed_at','created'])if(Number.isSafeInteger(s[k]))s[k]-=ms;
+    for(const cs of sessions.values())cs.created-=ms;
+    for(const p of promos.values())if(p.expiresAt!==null)p.expiresAt-=ms;
+   },
+   // Settle the pending (iDEAL -> SEPA) payment of a subscription.
+   async settleSubscription(subId,result){
+    const cs=[...sessions.values()].find(x=>x.subscription===subId);if(!cs)fail('session_unknown');
+    return api.sim.settleAsync(cs.id,result);
    },
    async completeCheckout(id,{method='ideal',outcome='paid'}={}){
     const cs=sessions.get(id);if(!cs||cs.status!=='open')fail('session_unknown');
@@ -96,7 +116,7 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
     if(d)d.redeemed++;
     const t=clock();
     const s={id:rid('sub'),customer:cs.customer,plan:cs.plan,interval:cs.interval,status:outcome==='paid'?'active':'incomplete',period_start:t,period_end:t+PERIOD[cs.interval],
-     cancel_at_period_end:false,cancel_at:null,first_paid_at:outcome==='paid'?t:null,failed_at:null,method,
+     cancel_at_period_end:false,cancel_at:null,first_paid_at:outcome==='paid'?t:null,failed_at:null,method,promo:cs.promotion_code||null,created:t,last_paid:null,
      discount:coupon,discountLeft:!coupon?0:coupon.duration==='forever'?Infinity:coupon.duration==='once'?1:coupon.durationInMonths*(cs.interval==='year'?0:1)||1};
     subs.set(s.id,s);
     cs.status='complete';cs.subscription=s.id;cs.payment_status=outcome==='paid'?'paid':'unpaid';
@@ -123,19 +143,22 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
     for(;;){
      let next=null;
      for(const s of subs.values()){
-      if(s.status==='past_due'){const at=s.failed_at+GRACE_MS;if(at<=target&&(next===null||at<next.at))next={at,s,kind:'grace'};}
+      // A pending (iDEAL -> SEPA) payment that never settles expires after 23 hours.
+      if(s.status==='incomplete'){const at=s.created+23*3600000;if(at<=target&&(next===null||at<next.at))next={at,s,kind:'expire'};}
+      else if(s.status==='past_due'){const at=s.failed_at+GRACE_MS;if(at<=target&&(next===null||at<next.at))next={at,s,kind:'grace'};}
       else if(s.status==='active'||s.status==='trialing'){
        const end=s.cancel_at!==null?Math.min(s.cancel_at,s.period_end):s.period_end;
        if(end<=target&&(next===null||end<next.at))next={at:end,s,kind:s.cancel_at!==null&&s.cancel_at<=s.period_end||s.cancel_at_period_end?'end':'renew'};
       }
      }
      if(!next)break;
-     offset+=next.at-clock();
+     offset+=Math.max(0,next.at-clock()); // due in the past (after a shift): no time travel back
      const s=next.s;
      if(next.kind==='renew'){s.period_start=s.period_end;s.period_end=s.period_start+PERIOD[s.interval];const inv=await invoice(s,'paid');await emit('invoice.paid',inv);await emit('customer.subscription.updated',subView(s));}
+     else if(next.kind==='expire'){s.status='incomplete_expired';await emit('customer.subscription.updated',subView(s));}
      else{s.status='canceled';await emit('customer.subscription.deleted',subView(s));}
     }
-    offset+=target-clock();
+    offset+=Math.max(0,target-clock());
    }
   }
  };

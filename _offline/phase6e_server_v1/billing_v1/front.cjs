@@ -24,7 +24,17 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   if(state&&state.revision>0)return R.envelopeFor(actor,view,state);
   return fixtureEntitlement(actor,view);
  };
- const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal'];
+ const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal','owner_sim_settle'];
+ // LOCAL test "time travel": the app keeps the real clock (the Youri AI gate uses
+ // it), so instead every stored time and the simulator's data age by ms, then
+ // whatever is now due (renewals, grace, expiry, reminders) runs.
+ async function age(ms){
+  for(const actor of [...(await store.list()).map(m=>m.actor),S.OWNER_DOC]){
+   for(let i=0;i<3;i++){const st=await store.load(actor);if(!st.revision)break;
+    try{await store.apply(actor,st.revision,[{op:'sim_shift',ms}]);break;}catch(e){if(e.message!=='store_conflict')throw e;}}
+  }
+  stripe.sim.shift(ms);await stripe.sim.advance(0);await svc.tick();
+ }
  async function handle(actor,raw){
   await ready;
   // The app sends {workspace,version,operation,input}; operations read flat fields.
@@ -36,8 +46,19 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   if(SIM_OPS.includes(op)){
    if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
    try{
-    if(op==='owner_sim_advance'){const d=Number(body.days);if(!Number.isInteger(d)||d<1||d>400)return {ok:false,code:'request_invalid'};await stripe.sim.advance(d*R.DAY);await svc.tick();}
-    else{const st=await store.load(body.actor);const sub=st.subscriptions.find(s=>s.status==='active');if(!sub)return {ok:false,code:'no_subscription'};await stripe.sim.failRenewal(sub.stripe_id);}
+    if(op==='owner_sim_advance'){const d=Number(body.days);if(!Number.isInteger(d)||d<1||d>400)return {ok:false,code:'request_invalid'};await age(d*R.DAY);}
+    else if(op==='owner_sim_settle'){
+     if(typeof body.actor!=='string')return {ok:false,code:'request_invalid'};
+     const sub=(await store.load(body.actor)).subscriptions.find(s=>s.status==='incomplete');if(!sub)return {ok:false,code:'no_subscription'};
+     await stripe.sim.settleSubscription(sub.stripe_id,body.result==='succeeded'?'succeeded':'failed');
+    }else{
+     if(typeof body.actor!=='string')return {ok:false,code:'request_invalid'};
+     const sub=(await store.load(body.actor)).subscriptions.find(s=>s.status==='active');if(!sub)return {ok:false,code:'no_subscription'};
+     // Age data up to the renewal moment, then let that renewal fail.
+     const due=sub.period_end-stripe.sim.now();if(due>0)await age(due);
+     const fresh=(await store.load(body.actor)).subscriptions.find(s=>s.stripe_id===sub.stripe_id);
+     if(fresh?.status==='active')await stripe.sim.failRenewal(sub.stripe_id);
+    }
     return {ok:true,simNow:stripe.sim.now()};
    }catch{return {ok:false,code:'request_invalid'};}
   }
@@ -68,7 +89,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  if(b.dataset.o==='declined'){document.getElementById('msg').textContent='Betaling geweigerd. Kies een andere betaalmethode.';return;}
  document.querySelectorAll('button').forEach(x=>x.disabled=true);
  const r=await fetch('/billing/sim/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session:${JSON.stringify(cs.id)},method:b.dataset.m,outcome:b.dataset.o})});
- const j=await r.json();if(j.ok)location.href=j.redirect;else document.getElementById('msg').textContent='Er ging iets mis. Probeer het opnieuw.';});</script></body></html>`;
+ const j=await r.json();if(j.ok)location.href=j.redirect;else document.getElementById('msg').textContent=j.code==='session_expired'?'Deze betaalsessie is verlopen of je hebt al een abonnement. Ga terug naar de app.':'Er ging iets mis. Probeer het opnieuw.';});</script></body></html>`;
   });
  }
  async function route(req,raw){
@@ -82,6 +103,11 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
    let b;try{b=JSON.parse(raw);}catch{return {status:400,json:{ok:false}};}
    try{
     const cs=await stripe.getCheckoutSession(String(b.session));
+    // Only the member's newest open session can be paid, and never on top of an
+    // existing (or still pending) subscription.
+    const owner=await store.actorForCustomer(cs.customer),st=owner?await store.load(owner):null;
+    if(cs.status==='open'&&(!st||st.sessions.find(x=>x.id===cs.id)?.status!=='open'||st.subscriptions.some(x=>['active','trialing','past_due','incomplete'].includes(x.status))))
+     return {status:409,json:{ok:false,code:'session_expired'}};
     if(cs.status==='open')await stripe.sim.completeCheckout(cs.id,{method:['apple_pay','google_pay','ideal','card'].includes(b.method)?b.method:'card',outcome:b.outcome==='async_pending'?'async_pending':'paid'});
     return {status:200,json:{ok:true,redirect:cs.success_url+'?status='+(b.outcome==='async_pending'?'pending':'paid')}};
    }catch{return {status:409,json:{ok:false}};}

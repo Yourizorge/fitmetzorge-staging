@@ -6,7 +6,7 @@ const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
-const KNOWN=new Set(['store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
+const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
  'no_subscription','withdraw_expired','pt_request_open','contact_required','request_invalid','not_found']);
 const GRANTING=new Set(['active','trialing','past_due']);
 const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request'];
@@ -60,14 +60,21 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const promo=typeof b.promo==='string'&&b.promo.trim()?b.promo.trim().toUpperCase():null;
    const s0=await store.load(actor),t=now();
    if(current(s0))fail('already_subscribed');
-   const reuse=s0.sessions.find(x=>x.status==='open'&&x.plan===plan&&x.interval===interval&&t-x.at<SESSION_REUSE_MS&&x.promo===undefined);
-   if(reuse){const cs=await stripe.getCheckoutSession(reuse.id);if(cs.status==='open'&&(cs.promotion_code||null)===promo)return {ok:true,url:cs.url,amount:cs.amount_total};}
+   // A payment still being confirmed (iDEAL -> SEPA) blocks a second one.
+   if(s0.subscriptions.some(x=>x.status==='incomplete'))fail('payment_pending');
+   const reuse=s0.sessions.find(x=>x.status==='open'&&x.plan===plan&&x.interval===interval&&t-x.at<SESSION_REUSE_MS);
+   if(reuse){
+    // Unknown to the simulator after a restart: fall through to a new session.
+    let cs=null;try{cs=await stripe.getCheckoutSession(reuse.id);}catch{}
+    if(cs&&cs.status==='open'&&(cs.promotion_code||null)===promo)return {ok:true,url:cs.url,amount:cs.amount_total};
+   }
    const customer=await ensureCustomer(actor);
-   const s=await store.load(actor);
-   const cs=await stripe.createCheckoutSession({customer,plan,interval,promotionCode:promo,idempotencyKey:'co-'+actor+'-'+s.revision+'-'+plan+'-'+interval+'-'+(promo||''),
+   const cs=await stripe.createCheckoutSession({customer,plan,interval,promotionCode:promo,idempotencyKey:'co-'+actor+'-'+s0.revision+'-'+plan+'-'+interval+'-'+(promo||''),
     successUrl:origin+'/billing/return',cancelUrl:origin+'/'});
-   await change(actor,st=>({mutations:[{op:'session_put',record:{id:cs.id,plan,interval,status:'open',url:cs.url,at:t}},
-    {op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.CONSENT_VERSION,at:t,session:cs.id}}]}));
+   // Only the newest session can be paid: every other open one expires.
+   await change(actor,st=>({mutations:[...st.sessions.filter(x=>x.status==='open'&&x.id!==cs.id).map(x=>({op:'session_status',id:x.id,status:'expired'})),
+    ...(st.sessions.some(x=>x.id===cs.id)?[]:[{op:'session_put',record:{id:cs.id,plan,interval,status:'open',url:cs.url,at:t}},
+    {op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.CONSENT_VERSION,at:t,session:cs.id}}])]}));
    return {ok:true,url:cs.url,amount:cs.amount_total};
   },
   async billing_cancel(actor,b){
@@ -114,7 +121,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   const sum=R.summary(state,t);
   return {actor,name:nameFor(actor),...sum,
    grants:state.grants.filter(g=>!g.revoked&&(g.end===null||g.end>t)).map(g=>({id:g.id,kind:g.kind,tier:g.tier,end:g.end,reason:g.reason})),
-   openRequests:state.requests.filter(r=>r.status==='open').length,aiCost:await aiCostFor(actor)};
+   openRequests:state.requests.filter(r=>r.status==='open').length,
+   pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor)};
  };
  const target=b=>{if(typeof b.actor!=='string'||!b.actor||b.actor===S.OWNER_DOC)fail('request_invalid');return b.actor;};
  const owner={

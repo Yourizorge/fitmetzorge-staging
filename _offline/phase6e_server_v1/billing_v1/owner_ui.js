@@ -19,7 +19,7 @@
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
   outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',noMail:'Nog geen e-mails.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
-  adv:'+{n} dagen',fail:'Volgende betaling laten mislukken',
+  adv:'+{n} dagen',pending:'iDEAL-betaling wacht op bevestiging',settleOk:'iDEAL bevestigen (test)',settleFail:'iDEAL laten mislukken (test)',fail:'Volgende betaling laten mislukken',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',loading:'Beheer laden…',
   errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.'}
  };
@@ -56,6 +56,9 @@
      btn(T.revoke,'fb-small',s,()=>call('owner_revoke',{actor:m.actor,grantId:g.id})).dataset.fbRevoke=g.id;}
     if(m.flags.includes('paying_and_free'))btn(T.stopPaid,'fb-small fb-danger-outline',row,()=>call('owner_stop_paid',{actor:m.actor})).dataset.fbStopPaid='';
     if(!m.grants.some(g=>g.kind==='personal_coaching'))btn(T.ptAdd,'fb-small',row,()=>call('owner_pt_add',{actor:m.actor,end:null})).dataset.fbPtAdd='';
+    if(m.pendingPayment){el('span',T.pending,'fb-flag',head).dataset.fbFlag='pending';
+     btn(T.settleOk,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'succeeded'})).dataset.fbSettle='succeeded';
+     btn(T.settleFail,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'failed'})).dataset.fbSettle='failed';}
     if(m.subscription&&m.subscription.status==='active')btn(T.fail,'fb-small fb-sim',row,()=>call('owner_sim_fail_renewal',{actor:m.actor})).dataset.fbSimFail='';
    }
   }
