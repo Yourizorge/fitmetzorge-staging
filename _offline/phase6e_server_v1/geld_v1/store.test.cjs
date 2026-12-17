@@ -42,3 +42,8 @@ test('stale revision is a conflict; files round trip',async()=>{
  await assert.rejects(m.filePut({name:'x.exe',mime:'application/x-msdownload',data:'AA=='}),/file_invalid/);
  assert.deepEqual(await m.years(),[]);
 });
+test('remote store: file ids come back as "file", the pipe keeps "id" for itself',async()=>{
+ const sent=[];const s=S.remote(async r=>{sent.push(r);return r.op==='file_put'?{geld:1,id:7,ok:true,file:'fabc'}:{geld:1,id:8,ok:true,name:'bon.jpg',mime:'image/jpeg',data:'AA=='};});
+ assert.deepEqual(await s.filePut({name:'bon.jpg',mime:'image/jpeg',data:'AA=='}),{id:'fabc'});
+ assert.equal((await s.fileGet('fabc')).name,'bon.jpg');assert.equal(sent[1].file,'fabc');
+});

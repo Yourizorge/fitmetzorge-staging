@@ -9,6 +9,8 @@ const OPS=['geld_read','geld_entry_save','geld_entry_delete','geld_trip_save','g
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(9).toString('hex');
 const yearKey=d=>'y'+d.slice(0,4);
+const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;
 const qKey=d=>{const p=T.periodOf(d,'quarter');return p.year+'-Q'+p.n;};
 const SIDE_FILE={app:'app',pt:'pt',all:'alles'};
 function periodOk(p){
@@ -96,15 +98,21 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
    return [{op:'invoice_issue',record:{...d,number,date:t,due:I.addDays(t,st.payment_days),status:'sent',sent_at:t}}];
   });
   const total=I.totals(d.lines,d.vat_rate).gross;
+  // A credit note never asks the client to pay: it cancels the original, and says whether money comes back.
+  const orig=d.credit_of?(await findIn('invoices',d.credit_of))?.item:null;
+  const text=orig?`In de bijlage staat creditfactuur ${number}. Deze maakt factuur ${orig.number} ongedaan. `+
+    (orig.status==='paid'?`Je krijgt ${CSV.money(-total)} euro terug op je rekening.`:'Je hoeft niets te betalen.')
+   :`In de bijlage staat factuur ${number} van ${CSV.money(total)} euro. Graag betalen voor ${longDate(I.addDays(t,st.payment_days))} op ${st.iban} t.n.v. ${st.company}, onder vermelding van ${number}.`;
   await change('settings',doc=>[...(doc.drafts.some(x=>x.id===id)?[{op:'draft_delete',id}]:[]),
-   {op:'outbox_put',record:{id:rid('m'),to:d.client_snapshot.email||d.client_snapshot.name,subject:`Factuur ${number} van ${st.company}`.slice(0,200),
-    body:`Hoi ${d.client_snapshot.name},\n\nIn de bijlage staat factuur ${number} van ${CSV.money(total).replace('-','−')} euro. Graag betalen voor ${I.addDays(t,st.payment_days)} op ${st.iban} t.n.v. ${st.company}, onder vermelding van ${number}.\n\nGroet,\n${st.company}`,at:now()}}]);
+   {op:'outbox_put',record:{id:rid('m'),to:d.client_snapshot.email||d.client_snapshot.name,subject:`${orig?'Creditfactuur':'Factuur'} ${number} van ${st.company}`.slice(0,200),
+    body:`Hoi ${d.client_snapshot.name},\n\n${text}\n\nGroet,\n${st.company}`,at:now()}}]);
   return {ok:true,id,number};
  }
  async function paid(b){
   const f=await findIn('invoices',b.id);if(!f)fail('not_found');
   const inv=f.item,on=date(b.paid_on);
   if(inv.status==='paid')return {ok:true};
+  if(inv.credited_by)fail('request_invalid'); // cancelled before it was paid
   await assertOpen(on);
   const gross=I.totals(inv.lines,inv.vat_rate).gross;
   const entry={id:rid('e'),date:on,dir:'in',amount:gross,mode:inv.vat_rate===21?'nl21':inv.vat_rate===9?'nl9':'none',category:'pt',part:'pt',share_app:0,
@@ -121,6 +129,9 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   await change('settings',()=>[{op:'draft_put',record:{...c,due:c.date}}]);
   const sent=await send(c.id);
   await change(f.key,doc=>doc.invoices.find(x=>x.id===f.item.id).credited_by?[]:[{op:'invoice_credited',id:f.item.id,by:c.id}]);
+  // Never paid: the credit note only cancels it, so it is settled at once (no refund, no entry).
+  if(f.item.status!=='paid'){const g=await findIn('invoices',c.id);
+   await change(g.key,doc=>doc.invoices.find(x=>x.id===c.id).credited_by?[]:[{op:'invoice_credited',id:c.id,by:f.item.id}]);}
   return {ok:true,id:c.id,number:sent.number};
  }
  async function saveClient(b){

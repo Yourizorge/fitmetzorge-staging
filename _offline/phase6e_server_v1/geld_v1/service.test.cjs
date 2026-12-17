@@ -68,6 +68,28 @@ test('paid once books one PT entry; credit brings it back to 0',async()=>{
  await t.call('geld_invoice_paid',{id:cr.id,paid_on:'2026-12-19'});
  assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,0);
 });
+test('crediting an UNPAID invoice cancels both; nothing to pay, nothing booked',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);
+ await t.call('geld_invoice_send',{id:a});
+ const cr=await t.call('geld_invoice_credit',{id:a});
+ const read=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(read.invoices.find(i=>i.id===a).state,'gecrediteerd');
+ assert.equal(read.invoices.find(i=>i.id===cr.id).state,'gecrediteerd');
+ assert.equal((await t.call('geld_invoice_paid',{id:cr.id,paid_on:'2026-12-19'})).code,'request_invalid');
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-19'})).code,'request_invalid');
+ assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,0);
+});
+test('mails: Dutch dates; a credit note never asks the client to pay',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100),b=await draft(t,c,6050);
+ await t.call('geld_invoice_send',{id:a});await t.call('geld_invoice_send',{id:b});
+ await t.call('geld_invoice_paid',{id:b,paid_on:'2026-12-18'});
+ await t.call('geld_invoice_credit',{id:a});await t.call('geld_invoice_credit',{id:b});
+ const [cb,ca,mb,ma]=(await t.call('geld_read',{period:Q4,side:'all'})).outbox;
+ assert.match(ma.body,/Graag betalen voor 31 december 2026 op/);
+ for(const m of [ca,cb]){assert.match(m.subject,/^Creditfactuur FMZ-2026-4[34] van /);assert.doesNotMatch(m.body,/Graag betalen|−/);}
+ assert.match(ca.body,/maakt factuur FMZ-2026-41 ongedaan\. Je hoeft niets te betalen\./);
+ assert.match(cb.body,/maakt factuur FMZ-2026-42 ongedaan\. Je krijgt 60,50 euro terug op je rekening\./);
+});
 test('closed quarter refuses changes until reopened',async()=>{
  const t=setup();
  assert.equal((await t.call('geld_close',{key:'2026-Q4'})).ok,true);

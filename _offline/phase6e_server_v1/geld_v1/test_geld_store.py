@@ -44,7 +44,8 @@ class GeldStore(unittest.TestCase):
         s=store();data=base64.b64encode(b'%PDF-1.4 test').decode()
         r=call(s,op='file_put',name='bon.pdf',mime='application/pdf',data=data)
         self.assertTrue(r['ok'])
-        got=call(s,op='file_get',file=r['id'])
+        self.assertEqual(r['id'],1)  # the pipe matches replies on the request id: the file id may not overwrite it
+        got=call(s,op='file_get',file=r['file'])
         self.assertEqual((got['name'],got['mime'],got['data']),('bon.pdf','application/pdf',data))
         big=base64.b64encode(b'x'*(6*1024*1024)).decode()
         self.assertEqual(call(s,op='file_put',name='big.jpg',mime='image/jpeg',data=big)['code'],'file_invalid')

@@ -7,7 +7,7 @@ and receipt files. It is reached only over the backend's private stdin pipe.
 Requests:  {"geld":1,"id":n,"op":"load","key":k}
            {"geld":1,"id":n,"op":"put","key":k,"revision":r,"doc":{...}}
            {"geld":1,"id":n,"op":"years"}
-           {"geld":1,"id":n,"op":"file_put","name":..,"mime":..,"data":base64}
+           {"geld":1,"id":n,"op":"file_put","name":..,"mime":..,"data":base64}  -> {"ok":true,"file":fid}
            {"geld":1,"id":n,"op":"file_get","file":fid}
 Replies:   {"geld":1,"id":n,"ok":true,...} / {"ok":false,"code":...}
 """
@@ -106,7 +106,8 @@ class GeldStore:
             if op=='load':return reply(ok=True,doc=self.load(request.get('key')))
             if op=='put':return reply(ok=True,revision=self.put(request.get('key'),request.get('revision'),request.get('doc')))
             if op=='years':return reply(ok=True,years=self.years())
-            if op=='file_put':return reply(ok=True,id=self.file_put(request.get('name'),request.get('mime'),request.get('data')))
+            # "id" is the pipe's request id: the new file id travels as "file".
+            if op=='file_put':return reply(ok=True,file=self.file_put(request.get('name'),request.get('mime'),request.get('data')))
             if op=='file_get':return reply(ok=True,**self.file_get(request.get('file')))
             return reply(ok=False,code='request_invalid')
         except Conflict:return reply(ok=False,code='store_conflict')

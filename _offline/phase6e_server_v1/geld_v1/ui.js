@@ -17,7 +17,7 @@
   showReceipt:'Bon bekijken',
   invoices:'Facturen',tabs:[['open','Open'],['paid','Betaald'],['draft','Concepten']],noInvoices:'Geen facturen hier.',
   state:{concept:'Concept',open:'Open',te_laat:'Te laat',betaald:'Betaald',gecrediteerd:'Gecrediteerd'},
-  send:'Versturen',paid:'Betaald',paidOn:'Betaald op',view:'Bekijken / PDF',credit:'Corrigeren',creditSure:'Er wordt een creditfactuur gemaakt en verstuurd die deze factuur ongedaan maakt. Doorgaan?',
+  send:'Versturen',paid:'Betaald',refunded:'Terugbetaald',paidOn:'Betaald op',view:'Bekijken / PDF',credit:'Corrigeren',creditSure:'Er wordt een creditfactuur gemaakt en verstuurd die deze factuur ongedaan maakt. Doorgaan?',
   client:'Klant',newClient:'Nieuwe klant…',member:'lid',name:'Naam',address:'Adres',email:'E-mail',
   pkg:'Vast pakket (er staat dan vanzelf een nieuwe factuur klaar)',pkgText:'Omschrijving pakket',pkgPrice:'Bedrag per keer (incl. btw)',pkgCycle:'Hoe vaak',
   cycles:[['4w','Elke 4 weken'],['month','Elke maand']],pkgNext:'Eerste factuur op',
@@ -259,7 +259,7 @@ ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').rep
      btn(T.remove,'fb-small fb-danger-outline',act,()=>{if(win.confirm(T.sure))call('geld_invoice_delete',{id:inv.id});});}
     if(inv.state==='open'||inv.state==='te_laat'){
      const on=el('input',null,'fg-paidon',act);on.type='date';on.value=M.today();on.setAttribute('aria-label',T.paidOn);
-     btn(T.paid,'fb-small fb-primary',act,()=>call('geld_invoice_paid',{id:inv.id,paid_on:on.value})).dataset.fgPaid='';}
+     btn(inv.credit_of?T.refunded:T.paid,'fb-small fb-primary',act,()=>call('geld_invoice_paid',{id:inv.id,paid_on:on.value})).dataset.fgPaid='';}
     if(['open','te_laat','betaald'].includes(inv.state)&&!inv.credit_of)
      btn(T.credit,'fb-small',act,()=>{if(win.confirm(T.creditSure))call('geld_invoice_credit',{id:inv.id});}).dataset.fgCredit='';
    }

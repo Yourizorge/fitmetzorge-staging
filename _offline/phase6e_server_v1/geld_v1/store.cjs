@@ -136,7 +136,7 @@ function remote(call){
    const current=await load(key);if(current.revision!==revision)fail('store_conflict');
    const next=apply(current,key,mutations);need(await call({op:'put',key,revision,doc:next}));return next.revision;},
   async years(){return need(await call({op:'years'})).years;},
-  async filePut(f){fileCheck(f);return {id:need(await call({op:'file_put',...f})).id};},
+  async filePut(f){fileCheck(f);return {id:need(await call({op:'file_put',...f})).file};},
   async fileGet(fid){const r=need(await call({op:'file_get',file:fid}));return {name:r.name,mime:r.mime,data:r.data};}
  });
 }
