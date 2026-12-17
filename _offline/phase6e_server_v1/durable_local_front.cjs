@@ -226,7 +226,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     const actor=current.json.views[0]?.actor;if(!actor)return reply(403,{code:'workspace_denied'});
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
-    if(Buffer.byteLength(raw)>131072&&body?.operation!=='geld_file_put')return reply(400,{code:'request_size'});
+    if(Buffer.byteLength(raw)>require('./geld_v1/front.cjs').bodyLimit(body?.operation))return reply(400,{code:'request_size'});
     if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
     await billing.refresh(actor); // sync entitlement cache for this request
     if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1

@@ -199,4 +199,127 @@ test('minor: an invoice totalling 0 (or less) is refused when saved',async()=>{
  const t=setup();const c=await withClient(t);
  const r=await t.call('geld_invoice_save',{draft:{client:c,lines:[{text:'Les',qty:1,price:5000},{text:'Korting',qty:1,price:-5000}]}});
  assert.equal(r.code,'request_invalid');
+});const ING=rows=>'"Datum";"Naam / Omschrijving";"Rekening";"Tegenrekening";"Code";"Af Bij";"Bedrag (EUR)";"Mutatiesoort";"Mededelingen"\n'+
+ rows.map(([d,n,ab,a,m])=>`"${d}";"${n}";"NL00TEST0000000001";"";"OV";"${ab}";"${a}";"Overschrijving";"${m}"`).join('\n');
+test('9D bank: import once, propose, link to an invoice, undo; private; new entry with remembered rule',async()=>{
+ const t=setup();const c=await withClient(t);const d=await draft(t,c,6050);
+ const sent=await t.call('geld_invoice_send',{id:d});assert.equal(sent.ok,true);
+ const file=ING([['20261218','Test Klant','Bij','60,50',`Factuur ${sent.number}`],['20261218','KPN B.V.','Af','30,01','Abonnement'],['20261218','Thuis','Af','20,00','Boodschappen']]);
+ const imp=await t.call('geld_bank_import',{text:file});
+ assert.deepEqual([imp.ok,imp.format,imp.added,imp.skipped],[true,'ING',3,0]);
+ assert.deepEqual([(await t.call('geld_bank_import',{text:file})).added,(await t.call('geld_bank_import',{text:file})).skipped],[0,3],'same file twice adds nothing');
+ assert.equal((await t.call('geld_bank_import',{text:'x,y\n1,2'})).code,'bank_format');
+ let r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.bank.open,3);assert.ok(r.todo.some(x=>x.kind==='bank'&&x.count===3));
+ const pay=r.bank.rows.find(x=>x.amount===6050),kpn=r.bank.rows.find(x=>x.name==='KPN B.V.'),home=r.bank.rows.find(x=>x.name==='Thuis');
+ assert.deepEqual(pay.suggest[0],{kind:'invoice',id:d,strong:true,label:`Factuur ${sent.number} betaald`});
+ assert.equal(kpn.suggest[0].kind,'new');assert.equal(kpn.suggest[0].category,'telefoon');
+ assert.equal((await t.call('geld_bank_link',{id:pay.id,action:'invoice',target:d})).ok,true);
+ r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.invoices.find(i=>i.id===d).status,'paid');assert.equal(r.invoices.find(i=>i.id===d).paid_on,'2026-12-18');
+ assert.equal((await t.call('geld_bank_link',{id:pay.id,action:'private'})).code,'request_invalid','a line is linked once');
+ assert.equal((await t.call('geld_bank_undo',{id:pay.id})).ok,true);
+ r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.invoices.find(i=>i.id===d).status,'sent','undo makes the invoice unpaid again');
+ assert.equal(r.bank.rows.find(x=>x.id===pay.id).status,'open');
+ assert.equal((await t.call('geld_bank_link',{id:home.id,action:'private'})).ok,true);
+ assert.equal((await t.call('geld_bank_link',{id:kpn.id,action:'new',category:'telefoon',part:'shared',remember:true})).ok,true);
+ r=await t.call('geld_read',{period:Q4,side:'all'});
+ const made=r.rows.find(x=>x.text==='KPN B.V. – Abonnement');
+ assert.ok(made,'a new entry from the bank line');assert.equal(made.amount,-3001);assert.equal(r.bank.open,1);
+ assert.equal((await t.call('geld_bank_link',{id:kpn.id,action:'new',category:'pt',part:'pt'})).code,'request_invalid');
+ // The rule is used next time for the same name.
+ await t.call('geld_bank_import',{text:ING([['20261219','KPN B.V.','Af','12,00','Extra']])});
+ r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.deepEqual(r.bank.rows.find(x=>x.amount===-1200).suggest.at(-1),{kind:'new',category:'telefoon',part:'shared',strong:true,label:'Telefoon en internet'});
+ // Undo of a new entry removes that entry; a credited invoice can no longer be linked.
+ assert.equal((await t.call('geld_bank_undo',{id:kpn.id})).ok,true);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'all'})).rows.some(x=>x.text==='KPN B.V. – Abonnement'),false);
+ assert.equal((await t.call('geld_invoice_credit',{id:d})).ok,true);
+ assert.equal((await t.call('geld_bank_link',{id:pay.id,action:'invoice',target:d})).code,'request_invalid');
+});
+test('9D bank: closed quarter refuses a new entry; an entry is linked by one bank line only',async()=>{
+ const t=setup();
+ const e=await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'out',amount:3001,category:'telefoon',part:'shared',text:'Telefoon'}});
+ await t.call('geld_bank_import',{text:ING([['20261203','KPN','Af','30,01','A'],['20261204','KPN','Af','30,01','B']])});
+ const rows=(await t.call('geld_read',{period:Q4,side:'all'})).bank.rows;
+ assert.equal(rows[0].suggest[0].kind,'entry');
+ assert.equal((await t.call('geld_bank_link',{id:rows[0].id,action:'entry',target:e.id})).ok,true);
+ assert.equal((await t.call('geld_bank_link',{id:rows[1].id,action:'entry',target:e.id})).code,'request_invalid');
+ assert.equal((await t.call('geld_read',{period:Q4,side:'all'})).bank.rows.find(x=>x.id===rows[1].id).suggest[0].kind,'new');
+ await t.call('geld_close',{key:'2026-Q4'});
+ assert.equal((await t.call('geld_bank_link',{id:rows[1].id,action:'new',category:'telefoon',part:'shared'})).code,'period_closed');
+});
+test('9D todo: late invoices, drafts and receipts without a photo',async()=>{
+ const t=setup();const c=await withClient(t);const d=await draft(t,c);await t.call('geld_invoice_send',{id:d});
+ await draft(t,c);
+ await t.call('geld_entry_save',{record:{date:'2026-12-02',dir:'out',amount:3001,category:'telefoon',part:'shared',text:'Telefoon'}});
+ t.setDay('2027-01-20');
+ const todo=(await t.call('geld_read',{period:Q4,side:'all'})).todo;
+ assert.deepEqual(todo.map(x=>[x.kind,x.count??x.deadline]),[['late',1],['vat','2027-01-31'],['receipt',1],['drafts',1]]);
+});
+test('9D bezittingen en jaar: opslaan, rekenen, wat je hebt en nog moet, download',async()=>{
+ const t=setup();const c=await withClient(t);const d=await draft(t,c,12100);await t.call('geld_invoice_send',{id:d});
+ const a=await t.call('geld_asset_save',{record:{name:'Loopband',date:'2026-03-15',price:250000,years:5,rest:0,part:'pt'}});
+ assert.equal(a.ok,true);
+ assert.equal((await t.call('geld_asset_save',{record:{name:'Mat',date:'2026-03-15',price:2000,years:5,rest:0,part:'pt'}})).code,'request_invalid','onder € 450 is gewoon een kostenpost');
+ const y=await t.call('geld_year',{year:2026,side:'all'});
+ assert.equal(y.ok,true);assert.equal(y.report.omzet,10000);assert.equal(y.report.afschrijving,41667);
+ assert.deepEqual(y.assets.map(x=>[x.name,x.depreciation,x.value]),[['Loopband',41667,208333]]);
+ assert.deepEqual(y.balance,{receivable:12100,assets:208333,vat:2100});
+ const ex=await t.call('geld_year_export',{year:2026,side:'all'});
+ assert.equal(ex.filename,'fitmetzorge-alles-jaar-2026.csv');assert.match(ex.text,/Winst/);assert.match(ex.text,/Afschrijving Loopband/);
+ assert.equal((await t.call('geld_asset_delete',{id:a.id})).ok,true);
+ assert.equal((await t.call('geld_year',{year:2026,side:'all'})).report.afschrijving,0);
+ const r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.months.length,6);assert.equal(r.months.at(-1).ym,'2026-12');assert.equal(r.months.at(-1).in,12100);
+});
+test('9D speed: geld_read loads each document at most once',async()=>{
+ const base=S.memory(),count=new Map();
+ const store={...base,load:async k=>{count.set(k,(count.get(k)||0)+1);return base.load(k);},years:async()=>{count.set('years()',(count.get('years()')||0)+1);return base.years();}};
+ const svc=Svc.create({store,now:()=>Date.UTC(2026,11,17),today:()=>'2026-12-17',ownerActor:OWNER,ptClients:()=>[]});
+ await svc.handle(OWNER,{operation:'geld_entry_save',record:{date:'2025-12-01',dir:'out',amount:3001,category:'telefoon',part:'shared',text:'T'}});
+ await svc.handle(OWNER,{operation:'geld_entry_save',record:{date:'2026-12-01',dir:'out',amount:3001,category:'telefoon',part:'shared',text:'T'}});
+ count.clear();
+ assert.equal((await svc.handle(OWNER,{operation:'geld_read',period:Q4,side:'all'})).ok,true);
+ for(const [k,n] of count)assert.ok(n<=1,`${k} loaded ${n} times`);
+});
+test('review: a bank payment of an invoice already marked paid links without changing it; undo keeps it paid',async()=>{
+ const t=setup();const c=await withClient(t);const d=await draft(t,c,6050);const sent=await t.call('geld_invoice_send',{id:d});
+ assert.equal((await t.call('geld_invoice_paid',{id:d,paid_on:'2026-12-01'})).ok,true);
+ await t.call('geld_bank_import',{text:ING([['20261230','Test Klant','Bij','60,50','Betaling']])});
+ let r=await t.call('geld_read',{period:Q4,side:'all'});const line=r.bank.rows[0];
+ assert.deepEqual(line.suggest[0],{kind:'invoice',id:d,strong:true,label:`Factuur ${sent.number} was al betaald`});
+ assert.equal((await t.call('geld_bank_link',{id:line.id,action:'invoice',target:d})).ok,true);
+ r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.summary.in,6050,'no second revenue line');assert.equal(r.invoices.find(i=>i.id===d).paid_on,'2026-12-01');
+ assert.equal((await t.call('geld_bank_undo',{id:line.id})).ok,true);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'all'})).invoices.find(i=>i.id===d).status,'paid');
+});
+test('review: open bank lines of another quarter show in Bank; share and investering from a bank line',async()=>{
+ const t=setup();
+ await t.call('geld_bank_import',{text:ING([['20260715','Oude regel','Af','10,00','Juli'],['20261210','Telefoonwinkel','Af','40,00','Telefoon'],['20261211','Coolblue','Af','968,00','Laptop'],['20261212','Bol','Af','100,00','Kabel']])});
+ let r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.ok(r.bank.rows.some(x=>x.date==='2026-07-15'&&x.status==='open'),'open lines of any period are listed');
+ const tel=r.bank.rows.find(x=>x.name==='Telefoonwinkel');
+ assert.equal((await t.call('geld_bank_link',{id:tel.id,action:'new',category:'telefoon',part:'shared',share_app:30})).ok,true);
+ assert.equal((await t.store.load('y2026')).entries.find(e=>e.amount===4000).share_app,30);
+ assert.equal((await t.call('geld_bank_link',{id:tel.id,action:'new',category:'telefoon',part:'shared',share_app:130})).code,'request_invalid');
+ // A large purchase: entry for the btw, an asset to write off, not counted twice as a cost.
+ const lap=r.bank.rows.find(x=>x.name==='Coolblue'),kabel=r.bank.rows.find(x=>x.name==='Bol');
+ assert.equal((await t.call('geld_bank_link',{id:kabel.id,action:'new',category:'investering',part:'pt'})).code,'asset_small');
+ assert.equal((await t.call('geld_bank_link',{id:lap.id,action:'new',category:'investering',part:'pt'})).ok,true);
+ const s=await t.store.load('settings');assert.equal(s.assets.length,1);
+ assert.deepEqual([s.assets[0].name,s.assets[0].price,s.assets[0].date,s.assets[0].years],['Coolblue – Laptop',80000,'2026-12-11',5]);
+ const y=await t.call('geld_year',{year:2026,side:'all'});
+ assert.equal(y.report.kosten,3306,'only the phone (40,00 incl. 21%) is a cost; the laptop is written off');assert.equal(y.report.afschrijving,1333);
+ assert.equal((await t.call('geld_bank_undo',{id:lap.id})).ok,true);
+ assert.equal((await t.store.load('settings')).assets.length,0,'undo removes the asset too');
+});
+test('review: year balance is the state on 31 December (paid later still to receive; VAT of Q4 owed)',async()=>{
+ const t=setup();const c=await withClient(t);const d=await draft(t,c,12100);await t.call('geld_invoice_send',{id:d});
+ await t.call('geld_close',{key:'2026-Q4'});
+ t.setDay('2027-02-10');await t.call('geld_invoice_paid',{id:d,paid_on:'2027-02-05'});
+ const y=await t.call('geld_year',{year:2026,side:'all'});
+ assert.equal(y.balance.receivable,12100);assert.equal(y.balance.vat,2100,'Q4 is filed but still owed on 31 December');
 });

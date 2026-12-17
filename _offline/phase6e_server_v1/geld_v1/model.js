@@ -30,7 +30,8 @@
   return kind==='year'?{kind,year:y}:kind==='quarter'?{kind,year:y,n:Math.ceil(m/3)}:{kind,year:y,n:m};
  }
  const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;
- const shortDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1].slice(0,3)}`;
+ const SHORT=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ const shortDate=d=>`${Number(d.slice(8,10))} ${SHORT[Number(d.slice(5,7))-1]}`;
  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
- return {parseEuro,euro,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS};
+ return {parseEuro,euro,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS,SHORT};
 });

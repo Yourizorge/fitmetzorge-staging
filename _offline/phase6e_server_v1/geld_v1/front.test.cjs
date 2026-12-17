@@ -31,3 +31,8 @@ test('a 4 MiB receipt is accepted',async()=>{
  const r=await geld.handle(OWNER,{operation:'geld_file_put',input:{name:'bon.jpg',mime:'image/jpeg',data:Buffer.alloc(4*1024*1024,1).toString('base64')}});
  assert.equal(r.ok,true,JSON.stringify(r));
 });
+test('review: a bank file up to 2 MB may be sent; other requests stay small',()=>{
+ assert.equal(GF.bodyLimit('geld_bank_import')>=2*1024*1024+200000,true);
+ assert.equal(GF.bodyLimit('geld_entry_save'),131072);
+ assert.equal(GF.bodyLimit('geld_file_put'),Infinity);
+});

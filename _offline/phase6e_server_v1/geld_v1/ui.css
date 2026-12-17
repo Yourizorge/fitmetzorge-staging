@@ -39,3 +39,86 @@
 .fmz-geld details>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .fmz-geld .fb-mail pre{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--fb-snow);padding:8px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.fmz-geld *{transition:none!important}}
+
+/* ---- 9D: hero, Te doen, tabs, bank, bezittingen, jaar ---- */
+.fmz-geld .fg-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin:4px 0 16px}
+.fmz-geld .fg-heromain{background:var(--fb-main,#30566A);color:#fff;border-radius:20px;padding:20px 22px;display:grid;gap:10px}
+.fmz-geld .fg-herolabel{font-size:.95rem;color:#C9DAE1}
+.fmz-geld .fg-heronum{font-family:var(--ow-kop,inherit);font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fmz-geld .fg-herosmall{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}
+.fmz-geld .fg-herosmall div{display:flex;flex-direction:column}
+.fmz-geld .fg-herosmall dt{font-size:.85rem;color:#C9DAE1}
+.fmz-geld .fg-herosmall dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.fmz-geld .fg-bars{margin:4px 0 0}
+.fmz-geld .fg-bars figcaption{font-size:.85rem;color:#C9DAE1;margin-bottom:6px}
+.fmz-geld .fg-barrow{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
+.fmz-geld .fg-barcol{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem;color:#C9DAE1}
+.fmz-geld .fg-barpair{display:flex;align-items:flex-end;gap:3px;height:64px;width:100%;justify-content:center}
+.fmz-geld .fg-barpair i{display:block;width:40%;max-width:18px;min-height:2px;border-radius:4px 4px 0 0}
+.fmz-geld .fg-bin{background:#fff}
+.fmz-geld .fg-bout{background:#7FA3B3}
+.fmz-geld .fg-barkey{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:.8rem;color:#C9DAE1}
+.fmz-geld .fg-barkey i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.fmz-geld .fg-barkey span{margin-right:10px}
+.fmz-geld .fg-todo{background:#fff;border:1px solid var(--fb-mist,#C9DAE1);border-radius:20px;padding:16px 18px}
+.fmz-geld .fg-todo h3{margin:0 0 8px}
+.fmz-geld .fg-todo ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fmz-geld .fg-todobtn{width:100%;text-align:left;min-height:48px;border:1px solid var(--fb-mist,#C9DAE1);border-radius:12px;padding:10px 12px;background:var(--fb-snow,#F7F8F6);font-weight:600;color:var(--fb-deep,#23414F);border-left:5px solid var(--fb-main,#30566A)}
+.fmz-geld .fg-todo-late .fg-todobtn,.fmz-geld .fg-todo-vat .fg-todobtn{border-left-color:#9B2C2C}
+.fmz-geld .fg-todobtn:hover{background:#fff}
+.fmz-geld .fg-todonone{color:#1F5130;font-weight:600;margin:0}
+.fmz-geld .fg-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--fb-mist,#C9DAE1);margin:0 0 14px;scrollbar-width:thin}
+.fmz-geld .fg-tab{border:0;background:none;border-radius:0;min-height:46px;padding:8px 14px;font-weight:600;color:#4A6470;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}
+.fmz-geld .fg-tab:hover{color:var(--fb-deep,#23414F)}
+.fmz-geld .fg-tabon{color:var(--fb-main,#30566A);border-bottom-color:var(--fb-main,#30566A)}
+.fmz-geld .fg-bankfile{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0 14px;padding:14px;border:1.5px dashed #9FB6C0;border-radius:14px;background:var(--fb-snow,#F7F8F6)}
+.fmz-geld .fg-banklist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.fmz-geld .fg-bankrow{border:1px solid var(--fb-mist,#C9DAE1);border-radius:14px;padding:12px 14px;background:#fff}
+.fmz-geld .fg-bankdone{background:var(--fb-snow,#F7F8F6)}
+.fmz-geld .fg-banktop{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;align-items:baseline}
+.fmz-geld .fg-bankact{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:10px 0 0 4.2em;padding-left:10px}
+.fmz-geld .fg-okbtn{min-height:44px}
+.fmz-geld .fg-okbtn.fg-strong::before{content:"✓ "}
+.fmz-geld .fg-more>summary{min-height:44px;padding:0 12px;border:1px solid #9FB6C0;border-radius:999px;font-size:.92rem}
+.fmz-geld .fg-morebody{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--fb-mist,#C9DAE1);border-radius:12px;min-width:min(420px,80vw)}
+.fmz-geld .fg-remember{display:flex;gap:8px;align-items:center;min-height:44px}
+.fmz-geld .fg-quick{display:flex;gap:8px;flex-wrap:wrap}
+.fmz-geld .fg-bankstate{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0 0 4.2em;padding-left:10px;color:#1F5130;font-weight:600}
+.fmz-geld .fg-assetnums{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:.9rem;font-variant-numeric:tabular-nums}
+.fmz-geld .fg-yearlist{margin:8px 0 16px;max-width:560px}
+.fmz-geld .fg-yearlist div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--fb-mist,#C9DAE1);padding:9px 0}
+.fmz-geld .fg-yearlist dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.fmz-geld .fg-winst{border-top:2px solid var(--fb-main,#30566A)!important;font-size:1.15rem}
+.fmz-geld .fg-winst dd{color:var(--fb-main,#30566A)}
+@media (max-width:860px){.fmz-geld .fg-hero{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+ .fmz-geld .fg-heronum{font-size:2.1rem}
+ .fmz-geld .fg-bankact,.fmz-geld .fg-bankstate{margin-left:0;padding-left:0}
+ .fmz-geld .fg-banktop{grid-template-columns:3.6em minmax(0,1fr) auto}
+ .fmz-geld .fg-assetnums{align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){.fmz-geld .fg-tab{transition:none}}
+.fmz-geld .fg-more{flex:1 1 300px;max-width:460px}
+.fmz-geld .fg-more>summary{display:inline-flex;width:fit-content;list-style:none}
+.fmz-geld .fg-more>summary::-webkit-details-marker{display:none}
+.fmz-geld .fg-more[open]>summary{background:var(--fb-snow,#F7F8F6)}
+.fmz-geld .fg-morebody{min-width:0}
+.fmz-geld label.fg-remember{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px}
+.fmz-geld label.fg-remember input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.fmz-geld .fg-rowmain.fg-assetrow{grid-template-columns:minmax(0,1fr) auto}
+.fmz-geld .fg-assetrow~.fg-rowact{margin-left:0;padding-left:0}
+@media (max-width:600px){.fmz-geld .fg-rowmain.fg-assetrow{grid-template-columns:minmax(0,1fr)}.fmz-geld .fg-assetrow .fg-assetnums{grid-column:1}}
+/* The app's global dl rule is a 2-column grid; these lists are rows of their own. */
+.fmz-geld .fg-yearlist{display:block}
+.fmz-geld .fg-yearlist dt{min-width:0}
+.fmz-geld .fg-yearlist dd{white-space:nowrap}
+.fmz-geld .fg-herosmall{display:flex}
+/* Inside the owner menu the page card is the frame; no second frame around Geld. */
+.ow-embed>.fmz-geld{border:0;padding:0;background:none;box-shadow:none;margin:0}
+@media (max-width:600px){
+ .ow-embed:has(>.fmz-geld){padding:14px}
+ .fmz-geld .fg-heromain,.fmz-geld .fg-todo{padding:16px;border-radius:16px}
+ .fmz-geld .fg-tabs{flex-wrap:wrap;gap:6px;border-bottom:0;margin-bottom:12px}
+ .fmz-geld .fg-tab{min-height:40px;padding:6px 12px;border:1px solid #9FB6C0;border-radius:999px;margin:0;font-size:.92rem}
+ .fmz-geld .fg-tabon{background:var(--fb-main,#30566A);border-color:var(--fb-main,#30566A);color:#fff}
+}

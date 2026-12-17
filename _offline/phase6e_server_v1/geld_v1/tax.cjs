@@ -8,7 +8,9 @@ const CATEGORIES=Object.freeze({
  huur:C('out','nl21','Zaal of huur'),materiaal:C('out','nl21','Materiaal en apparatuur'),telefoon:C('out','nl21','Telefoon en internet'),
  software:C('out','nl21','Software en apps'),ai:C('out','noneu_reverse','AI-kosten'),reclame:C('out','nl21','Reclame'),
  opleiding:C('out','nl21','Opleiding'),reis_ov:C('out','nl9','Openbaar vervoer'),verzekering:C('out','none','Verzekering'),
- bank:C('out','none','Bankkosten'),stripe:C('out','none','Stripe-kosten'),overig_uit:C('out','nl21','Overige kosten')
+ bank:C('out','none','Bankkosten'),stripe:C('out','none','Stripe-kosten'),overig_uit:C('out','nl21','Overige kosten'),
+ // A large purchase: the btw is reclaimed now, the price is written off (bezittingen), so it is no cost in the year report.
+ investering:C('out','nl21','Bezitting (vanaf € 450 zonder btw)')
 });
 // Half away from zero, also for negative amounts (refunds, credit invoices).
 const round=x=>Math.sign(x)*Math.round(Math.abs(x));

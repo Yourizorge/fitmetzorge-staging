@@ -46,4 +46,24 @@ test('remote store: file ids come back as "file", the pipe keeps "id" for itself
  const sent=[];const s=S.remote(async r=>{sent.push(r);return r.op==='file_put'?{geld:1,id:7,ok:true,file:'fabc'}:{geld:1,id:8,ok:true,name:'bon.jpg',mime:'image/jpeg',data:'AA=='};});
  assert.deepEqual(await s.filePut({name:'bon.jpg',mime:'image/jpeg',data:'AA=='}),{id:'fabc'});
  assert.equal((await s.fileGet('fabc')).name,'bon.jpg');assert.equal(sent[1].file,'fabc');
+});test('9D: bank lines, rules and assets are stored and checked',()=>{
+ const line=(o={})=>({id:'b0123456789abcdef0123',date:'2026-12-01',amount:-15000,name:'Zaal',text:'Huur',account:'',status:'open',link:null,at:NOW,...o});
+ const y=S.apply(S.emptyYear(),'y2026',[{op:'bank_add',records:[line(),line({id:'b2'})]}]);
+ assert.equal(y.bank.length,2);
+ assert.equal(S.apply(y,'y2026',[{op:'bank_add',records:[line()]}]).bank.length,2,'a known line is skipped');
+ const l=S.apply(y,'y2026',[{op:'bank_put',record:line({status:'linked',link:{kind:'entry',id:'e1',created:true}})}]);
+ assert.equal(l.bank[0].status,'linked');
+ assert.throws(()=>S.apply(y,'y2026',[{op:'bank_put',record:line({status:'linked',link:null})}]),/mutation_invalid/,'linked needs a link');
+ assert.throws(()=>S.apply(y,'y2026',[{op:'bank_put',record:line({status:'open',link:{kind:'entry',id:'e1',created:false}})}]),/mutation_invalid/);
+ assert.throws(()=>S.apply(y,'y2026',[{op:'bank_put',record:line({amount:0})}]),/mutation_invalid/);
+ assert.throws(()=>S.apply(S.emptySettings(),'settings',[{op:'bank_add',records:[line()]}]),/mutation_invalid/);
+ const s=S.apply(S.emptySettings(),'settings',[{op:'rule_put',record:{match:'zaal',category:'huur',part:'pt'}},{op:'rule_put',record:{match:'zaal',category:'huur',part:'shared'}}]);
+ assert.deepEqual(s.rules,[{match:'zaal',category:'huur',part:'shared'}],'one rule per name');
+ assert.throws(()=>S.apply(S.emptySettings(),'settings',[{op:'rule_put',record:{match:'x',category:'pt',part:'pt'}}]),/mutation_invalid/,'rules only for costs and known categories');
+ const asset={id:'a1',name:'Loopband',date:'2026-03-15',price:250000,years:5,rest:0,part:'pt',share_app:0,gone:null};
+ const a=S.apply(S.emptySettings(),'settings',[{op:'asset_put',record:asset}]);
+ assert.equal(a.assets.length,1);
+ assert.equal(S.apply(a,'settings',[{op:'asset_delete',id:'a1'}]).assets.length,0);
+ for(const bad of [{price:40000},{years:4},{years:11},{rest:300000},{gone:'2026-01-01'}])
+  assert.throws(()=>S.apply(S.emptySettings(),'settings',[{op:'asset_put',record:{...asset,...bad}}]),/mutation_invalid/,JSON.stringify(bad));
 });

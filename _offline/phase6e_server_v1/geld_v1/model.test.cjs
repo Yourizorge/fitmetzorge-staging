@@ -19,3 +19,7 @@ test('period labels and shifting',()=>{
  assert.deepEqual(M.periodFor('2026-11-05','quarter'),{kind:'quarter',year:2026,n:4});
 });
 test('long date in Dutch',()=>assert.equal(M.longDate('2027-01-31'),'31 januari 2027'));
+test('short month names are the usual Dutch abbreviations (mrt, not maa)',()=>{
+ assert.equal(M.shortDate('2026-03-15'),'15 mrt');assert.equal(M.shortDate('2026-12-02'),'2 dec');
+ assert.deepEqual(M.SHORT,['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec']);
+});

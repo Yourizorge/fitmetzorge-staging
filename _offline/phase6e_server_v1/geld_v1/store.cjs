@@ -16,7 +16,7 @@ function date(x){
  const d=new Date(x+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===x&&x>='2000-01-01'&&x<='2099-12-31';
 }
 const KEY=/^(settings|y\d{4})$/;
-const LIMITS=Object.freeze({entries:5000,trips:2000,invoices:1000,clients:500,drafts:200,outbox:500,closed:400,notices:400,pending:500});
+const LIMITS=Object.freeze({entries:5000,trips:2000,invoices:1000,clients:500,drafts:200,outbox:500,closed:400,notices:400,pending:500,bank:8000,rules:300,assets:500});
 const SETTINGS={company:'',address:'',kvk:'',vat_number:'',iban:'',email:'',prefix:'FMZ',start_number:1,vat_period:'quarter',km_rate:23,pt_vat_rate:21,payment_days:14,share_app:50};
 const KEYS={
  entry:['id','date','dir','amount','mode','category','part','share_app','text','file','source','source_key','at'],
@@ -26,10 +26,13 @@ const KEYS={
  invoice:['id','number','client','client_snapshot','date','due','lines','vat_rate','status','paid_on','credit_of','credited_by','sent_at'],
  snapshot:['name','address','email'],line:['text','qty','price'],
  mail:['id','to','subject','body','at'],
- pending:['key','date','kind','amount','actor','plan']
+ pending:['key','date','kind','amount','actor','plan'],
+ bank:['id','date','amount','name','text','account','status','link','at'],link:['kind','id','created'],
+ rule:['match','category','part'],
+ asset:['id','name','date','price','years','rest','part','share_app','gone']
 };
-function emptySettings(){return {revision:0,settings:{...SETTINGS},clients:[],drafts:[],closed:[],outbox:[],notices:[],pending:[]};}
-function emptyYear(){return {revision:0,entries:[],trips:[],invoices:[]};}
+function emptySettings(){return {revision:0,settings:{...SETTINGS},clients:[],drafts:[],closed:[],outbox:[],notices:[],pending:[],rules:[],assets:[]};}
+function emptyYear(){return {revision:0,entries:[],trips:[],invoices:[],bank:[]};}
 const empty=key=>key==='settings'?emptySettings():emptyYear();
 
 const part=r=>['app','pt','shared'].includes(r.part)&&int(r.share_app,0,100);
@@ -57,9 +60,17 @@ function settingsOk(r){
 }
 const pendingOk=r=>exact(r,KEYS.pending)&&id(r.key)&&date(r.date)&&['payment','refund','fee'].includes(r.kind)&&int(r.amount,-1e9,1e9)&&r.amount!==0
   &&(r.actor===null||id(r.actor))&&(r.plan===null||str(r.plan,20));
+// 9D: a bank line is open, linked (to an invoice or an entry), private or a transfer (Stripe payout).
+const linkOk=l=>exact(l,KEYS.link)&&['invoice','entry'].includes(l.kind)&&id(l.id)&&typeof l.created==='boolean'; // created: this link made the entry, or marked the invoice paid (undo reverses only that)
+const bankOk=r=>exact(r,KEYS.bank)&&id(r.id)&&date(r.date)&&int(r.amount,-1e11,1e11)&&r.amount!==0&&str(r.name,140)&&str(r.text,140)&&(r.name||r.text)&&str(r.account,40)
+  &&['open','linked','private','transfer'].includes(r.status)&&(r.status==='linked'?r.link!==null&&linkOk(r.link):r.link===null)&&ms(r.at);
+const ruleOk=r=>exact(r,KEYS.rule)&&str(r.match,60,2)&&r.match===r.match.toLowerCase()&&T.CATEGORIES[r.category]?.dir==='out'&&['app','pt','shared'].includes(r.part);
+// Bedrijfsmiddelen: afschrijven vanaf € 450 zonder btw, 5 tot 10 jaar (max 20% per jaar).
+const assetOk=r=>exact(r,KEYS.asset)&&id(r.id)&&str(r.name,80,1)&&date(r.date)&&int(r.price,45000,1e9)&&int(r.years,5,10)&&int(r.rest,0,r.price-1)
+  &&part(r)&&(r.gone===null||date(r.gone)&&r.gone>=r.date);
 const mailOk=r=>exact(r,KEYS.mail)&&id(r.id)&&str(r.to,120,1)&&str(r.subject,200,1)&&str(r.body,4000)&&ms(r.at);
-const ONLY={settings:['settings_put','client_put','draft_put','draft_delete','closed_put','closed_delete','outbox_put','notice_put','pending_put','pending_delete'],
- year:['entry_put','entry_delete','trip_put','trip_delete','invoice_issue','invoice_paid','invoice_unpaid','invoice_credited']};
+const ONLY={settings:['rule_put','asset_put','asset_delete','settings_put','client_put','draft_put','draft_delete','closed_put','closed_delete','outbox_put','notice_put','pending_put','pending_delete'],
+ year:['bank_add','bank_put','entry_put','entry_delete','trip_put','trip_delete','invoice_issue','invoice_paid','invoice_unpaid','invoice_credited']};
 function check(key,m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
  const allowed=key==='settings'?ONLY.settings:ONLY.year;
@@ -79,6 +90,11 @@ function check(key,m){
   case 'pending_put':return exact(m,['op','record'])&&pendingOk(m.record);
   case 'pending_delete':return exact(m,['op','key'])&&id(m.key);
   case 'invoice_credited':return exact(m,['op','id','by'])&&id(m.id)&&id(m.by);
+  case 'bank_add':return exact(m,['op','records'])&&Array.isArray(m.records)&&m.records.length>=1&&m.records.length<=3000&&m.records.every(r=>bankOk(r)&&r.status==='open');
+  case 'bank_put':return exact(m,['op','record'])&&bankOk(m.record);
+  case 'rule_put':return exact(m,['op','record'])&&ruleOk(m.record);
+  case 'asset_put':return exact(m,['op','record'])&&assetOk(m.record);
+  case 'asset_delete':return exact(m,['op','id'])&&id(m.id);
  }})();
  if(!ok)fail('mutation_invalid');
 }
@@ -111,6 +127,11 @@ function apply(doc,key,mutations){
    case 'invoice_unpaid':{const x=s.invoices.find(i=>i.id===m.id);if(!x||x.status!=='paid'||x.credited_by)fail('mutation_invalid');x.status='sent';x.paid_on=null;break;}
    case 'pending_put':if(!s.pending.some(x=>x.key===r.key))s.pending.push(r);cap(s.pending,'pending');break;
    case 'pending_delete':s.pending=s.pending.filter(x=>x.key!==m.key);break;
+   case 'bank_add':{s.bank=s.bank||[];const have=new Set(s.bank.map(x=>x.id));for(const x of m.records)if(!have.has(x.id)){have.add(x.id);s.bank.push(structuredClone(x));}cap(s.bank,'bank');break;}
+   case 'bank_put':{s.bank=s.bank||[];const i=s.bank.findIndex(x=>x.id===r.id);if(i<0)fail('not_found');s.bank[i]=r;break;}
+   case 'rule_put':{s.rules=s.rules||[];const i=s.rules.findIndex(x=>x.match===r.match);if(i<0)s.rules.push(r);else s.rules[i]=r;cap(s.rules,'rules');break;}
+   case 'asset_put':s.assets=s.assets||[];upsert(s.assets,r);cap(s.assets,'assets');break;
+   case 'asset_delete':s.assets=s.assets||[];remove(s.assets,m.id);break;
    case 'invoice_credited':{const x=s.invoices.find(i=>i.id===m.id);if(!x||x.credited_by)fail('mutation_invalid');x.credited_by=m.by;break;}
   }
  }

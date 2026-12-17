@@ -2,10 +2,11 @@
 // geld_v1 operations for the owner (Youri) only. The server computes every number;
 // the browser only shows them. Errors come back as {ok:false, code}.
 const crypto=require('node:crypto');
-const T=require('./tax.cjs'),I=require('./invoices.cjs'),S=require('./store.cjs'),CSV=require('./csv.cjs');
-const KNOWN=new Set(['owner_only','request_invalid','not_found','period_closed','invoice_sent','store_conflict','store_unavailable','file_invalid','settings_missing','store_capacity']);
+const Y=require('./year.cjs'),B=require('./bank.cjs'),T=require('./tax.cjs'),I=require('./invoices.cjs'),S=require('./store.cjs'),CSV=require('./csv.cjs');
+const KNOWN=new Set(['owner_only','request_invalid','not_found','period_closed','invoice_sent','store_conflict','store_unavailable','file_invalid','settings_missing','store_capacity','bank_format','bank_too_big','asset_small']);
 const OPS=['geld_read','geld_entry_save','geld_entry_delete','geld_trip_save','geld_trip_delete','geld_client_save','geld_invoice_save','geld_invoice_delete',
- 'geld_invoice_send','geld_invoice_paid','geld_invoice_unpaid','geld_invoice_credit','geld_settings_save','geld_close','geld_reopen','geld_file_put','geld_file_get','geld_export'];
+ 'geld_invoice_send','geld_invoice_paid','geld_invoice_unpaid','geld_invoice_credit','geld_settings_save','geld_close','geld_reopen','geld_file_put','geld_file_get','geld_export',
+ 'geld_bank_import','geld_bank_link','geld_bank_undo','geld_asset_save','geld_asset_delete','geld_year','geld_year_export'];
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(9).toString('hex');
 const yearKey=d=>'y'+d.slice(0,4);
@@ -156,8 +157,8 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   await change('settings',()=>[{op:'client_put',record}]);
   return {ok:true,id:record.id};
  }
- async function rowsFor(period,side){
-  const doc=await store.load('y'+period.year);
+ async function rowsFor(period,side,st=store){
+  const doc=await st.load('y'+period.year);
   const out=[];
   for(const e of doc.entries){if(!T.inPeriod(e.date,period))continue;
    const p=T.parts(e),x=side==='all'?{gross:p.app.gross+p.pt.gross,vat:p.app.vat+p.pt.vat}:p[side];
@@ -170,9 +171,9 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  }
  // Invoices sent in this period, plus every invoice still waiting for money (any year),
  // so an unpaid December invoice is not forgotten in January.
- async function invoicesFor(doc,period){
+ async function invoicesFor(doc,period,st=store){
   const out=doc.invoices.filter(i=>T.inPeriod(i.date,period)).reverse(),seen=new Set(out.map(i=>i.id)); // newest first
-  for(const y of (await store.years()).sort((a,b)=>b-a)){const d=y===period.year?doc:await store.load('y'+y);
+  for(const y of (await st.years()).sort((a,b)=>b-a)){const d=y===period.year?doc:await st.load('y'+y);
    for(const i of [...d.invoices].reverse())if(i.status==='sent'&&!i.credited_by&&!seen.has(i.id)){seen.add(i.id);out.push(i);}}
   return out;
  }
@@ -185,15 +186,29 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  async function read(b){
   const period=b.period,side=b.side;
   if(!periodOk(period)||!['app','pt','all'].includes(side))fail('request_invalid');
-  const s=await settings(),{doc,rows}=await rowsFor(period,side);
+  // One read loads each document once (each load is a round trip to the database).
+  const memo=new Map();let yrs=null;
+  const st={load:k=>{if(!memo.has(k))memo.set(k,store.load(k));return memo.get(k);},years:()=>yrs||(yrs=store.years())};
+  const s=await settings(),{doc,rows}=await rowsFor(period,side,st);
   const t=today(),trips=doc.trips.filter(x=>T.inPeriod(x.date,period)).map(x=>{const p=T.parts({amount:x.km,mode:'none',part:x.part,share_app:x.share_app});
    return {...x,km_side:side==='all'?x.km:p[side].gross};}).filter(x=>x.km_side>0);
   const km=trips.reduce((a,x)=>a+x.km_side,0);
   const due=shiftPeriod(T.periodOf(t,s.settings.vat_period),-1),deadline=T.deadline(due);
-  return {ok:true,period,side,summary:T.summary(doc.entries,side,period),
+  const invs=(await invoicesFor(doc,period,st)).map(i=>({...i,state:I.status(i,t),total:I.totals(i.lines,i.vat_rate)}));
+  const allInv=[];for(const y of await st.years())for(const i of (await st.load('y'+y)).invoices)allInv.push({...i,total:I.totals(i.lines,i.vat_rate)});
+  const bank=await bankView(doc,period,s,allInv,st);
+  // Te doen: what needs the owner now, most urgent first.
+  const todo=[];
+  if(bank.open)todo.push({kind:'bank',count:bank.open});
+  const late=invs.filter(i=>i.state==='te_laat').length;if(late)todo.push({kind:'late',count:late});
+  if(t<=deadline&&!s.closed.includes(due.year+'-Q'+(due.n||4))&&s.settings.vat_period==='quarter')todo.push({kind:'vat',period:due,deadline});
+  const noFile=doc.entries.filter(e=>e.dir==='out'&&e.source===null&&!e.file&&T.inPeriod(e.date,period)).length;if(noFile)todo.push({kind:'receipt',count:noFile});
+  if(s.drafts.length)todo.push({kind:'drafts',count:s.drafts.length});
+  const months=Y.months(doc.entries.concat(period.year>2000?(await st.load('y'+(period.year-1))).entries:[]),side,T.periodRange(period).to.slice(0,7),6);
+  return {ok:true,period,side,bank,todo,months,summary:T.summary(doc.entries,side,period),
    vat:period.kind==='quarter'?{...T.vatReturn(doc.entries,period),deadline:T.deadline(period)}:null,
    trips:{km,amount:km*s.settings.km_rate,list:trips.sort((a,b)=>a.date<b.date?1:-1)},rows,
-   invoices:(await invoicesFor(doc,period)).map(i=>({...i,state:I.status(i,t),total:I.totals(i.lines,i.vat_rate)})),
+   invoices:invs,
    drafts:s.drafts.map(d=>({...d,state:'concept',total:I.totals(d.lines,d.vat_rate)})),clients:s.clients,settings:s.settings,
    ptMembers:await ptClients(),closed:period.kind!=='year'&&s.closed.includes(qKey(T.periodRange(period).from))&&s.closed.includes(qKey(T.periodRange(period).to)),
    closedKeys:s.closed,notice:s.notices.includes(noticeKey(due))&&t<=deadline?{period:due,deadline}:null,
@@ -243,10 +258,123 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
     body:`Je btw-aangifte over ${name} moet uiterlijk ${deadline} binnen zijn. In de app staat onder Geld → Btw-hulp welk bedrag in welk vakje hoort.`,at:now()}}];
   });
  }
+
+ // ---- 9D bank: read the bank file, propose, link, undo ----
+ async function bankImport(b){
+  const p=B.parse(b.text);if(!p.ok)fail(p.code);
+  const seen=new Map(),byYear=new Map(),t=now();
+  for(const r of p.rows){const k=JSON.stringify(r),n=seen.get(k)||0;seen.set(k,n+1);
+   const rec={id:B.hashOf(r,n),...r,status:'open',link:null,at:t};
+   if(!byYear.has(yearKey(r.date)))byYear.set(yearKey(r.date),[]);byYear.get(yearKey(r.date)).push(rec);}
+  let added=0;
+  for(const [key,recs] of byYear){
+   let fresh=[];
+   await change(key,doc=>{const have=new Set((doc.bank||[]).map(x=>x.id));fresh=recs.filter(x=>!have.has(x.id));
+    return fresh.length?[{op:'bank_add',records:fresh}]:[];});
+   added+=fresh.length;}
+  return {ok:true,format:p.format,added,skipped:p.rows.length-added};
+ }
+ async function allBank(st=store){const out=[];for(const y of await st.years())for(const x of (await st.load('y'+y)).bank||[])out.push(x);return out;}
+ const linkedIds=lines=>new Set(lines.filter(x=>x.link).map(x=>x.link.id));
+ async function bankLink(b){
+  const f=await findIn('bank',b.id);if(!f||f.item.status!=='open')fail('request_invalid');
+  const line=f.item;let link=null,status=b.action;
+  if(b.action==='invoice'){
+   const g=await findIn('invoices',b.target);
+   // Same amount (a credit note is negative). Already paid: only tie the line, the invoice stays as it is.
+   if(!g||I.totals(g.item.lines,g.item.vat_rate).gross!==line.amount||linkedIds(await allBank()).has(g.item.id))fail('request_invalid');
+   const markPaid=g.item.status==='sent'&&!g.item.credited_by;
+   if(!markPaid&&g.item.status!=='paid')fail('request_invalid');
+   if(markPaid)await change(g.key,doc=>{const x=doc.invoices.find(i=>i.id===g.item.id);if(x.status!=='sent'||x.credited_by)fail('request_invalid');return [{op:'invoice_paid',id:x.id,paid_on:line.date}];});
+   link={kind:'invoice',id:g.item.id,created:markPaid};status='linked';
+  }else if(b.action==='entry'){
+   const g=await findIn('entries',b.target);
+   if(!g||g.item.dir!==(line.amount>0?'in':'out')||linkedIds(await allBank()).has(g.item.id))fail('request_invalid');
+   link={kind:'entry',id:g.item.id,created:false};status='linked';
+  }else if(b.action==='new'){
+   const cat=T.CATEGORIES[b.category];
+   if(!cat||cat.dir!==(line.amount>0?'in':'out')||!['app','pt','shared'].includes(b.part))fail('request_invalid');
+   if(b.share_app!==undefined&&b.share_app!==null&&(!Number.isInteger(b.share_app)||b.share_app<0||b.share_app>100))fail('request_invalid');
+   const s=await settings();
+   await assertOpen(line.date);
+   const net=Math.abs(line.amount)-T.vatOf(Math.abs(line.amount),cat.mode).vat;
+   if(b.category==='investering'&&net<45000)fail('asset_small');
+   const record={id:rid('e'),date:line.date,dir:cat.dir,amount:Math.abs(line.amount),mode:cat.mode,category:b.category,part:b.part,
+    share_app:b.part==='app'?100:b.part==='pt'?0:Number.isInteger(b.share_app)?b.share_app:s.settings.share_app,text:[line.name,line.text].filter(Boolean).join(' – ').slice(0,120),file:null,source:null,source_key:null,at:now()};
+   await change(yearKey(record.date),()=>[{op:'entry_put',record}]);
+   link={kind:'entry',id:record.id,created:true};status='linked';
+   if(b.category==='investering')await change('settings',()=>[{op:'asset_put',record:{id:'a_'+record.id,name:record.text.slice(0,80),date:record.date,price:net,years:5,rest:0,
+    part:record.part,share_app:record.share_app,gone:null}}]);
+   if(b.remember===true&&cat.dir==='out'&&line.name.trim().length>=2)
+    await change('settings',()=>[{op:'rule_put',record:{match:line.name.trim().toLowerCase().slice(0,60),category:b.category,part:b.part}}]);
+  }else if(!['private','transfer'].includes(b.action))fail('request_invalid');
+  await change(f.key,doc=>{const x=(doc.bank||[]).find(y=>y.id===line.id);if(!x||x.status!=='open')fail('request_invalid');
+   return [{op:'bank_put',record:{...x,status,link}}];});
+  return {ok:true};
+ }
+ async function bankUndo(b){
+  const f=await findIn('bank',b.id);if(!f||f.item.status==='open')fail('request_invalid');
+  const l=f.item.link;
+  if(l?.kind==='invoice'&&l.created){const g=await findIn('invoices',l.id);
+   if(g&&g.item.status==='paid'&&!g.item.credited_by)await change(g.key,doc=>doc.invoices.find(i=>i.id===l.id).status==='paid'?[{op:'invoice_unpaid',id:l.id}]:[]);}
+  if(l?.kind==='entry'&&l.created){const g=await findIn('entries',l.id);
+   if(g){await assertOpen(g.item.date);await change(g.key,doc=>doc.entries.some(e=>e.id===l.id)?[{op:'entry_delete',id:l.id}]:[]);}
+   await change('settings',doc=>(doc.assets||[]).some(a=>a.id==='a_'+l.id)?[{op:'asset_delete',id:'a_'+l.id}]:[]);}
+  await change(f.key,doc=>{const x=(doc.bank||[]).find(y=>y.id===b.id);return x&&x.status!=='open'?[{op:'bank_put',record:{...x,status:'open',link:null}}]:[];});
+  return {ok:true};
+ }
+ async function bankView(doc,period,s,invoices,st=store){
+  const lines=await allBank(st),linked=linkedIds(lines);
+  const open=lines.filter(x=>x.status==='open').length;
+  const entries=[];for(const y of await st.years())entries.push(...(await st.load('y'+y)).entries);
+  const byId=new Map(entries.map(e=>[e.id,e])),invById=new Map(invoices.map(i=>[i.id,i]));
+  const label=x=>x.kind==='invoice'?`Factuur ${invById.get(x.id)?.number} ${invById.get(x.id)?.status==='paid'?'was al betaald':invById.get(x.id)?.credit_of?'terugbetaald':'betaald'}`:x.kind==='entry'?`Hoort bij: ${byId.get(x.id)?.text||'regel'}`
+   :x.kind==='transfer'?'Stripe-uitbetaling (al geteld)':x.kind==='private'?'Privé (telt niet mee)':T.CATEGORIES[x.category].label;
+  // Open lines of any period (so Te doen and Bank agree); done lines of this period.
+  const rows=lines.filter(x=>x.status==='open'||T.inPeriod(x.date,period)).sort((a,c)=>a.date<c.date?1:a.date>c.date?-1:0).map(x=>{
+   const linkText=x.link?(x.link.kind==='invoice'?`Factuur ${invById.get(x.link.id)?.number||''} betaald`:`Regel: ${byId.get(x.link.id)?.text||'verwijderd'}`):null;
+   return {...x,linkText,suggest:x.status==='open'?B.suggest(x,{invoices,entries,rules:s.rules||[],linked}).map(y=>({...y,label:label(y)})):[]};});
+  return {open,rows};
+ }
+
+ // ---- 9D bezittingen en jaaroverzicht ----
+ async function assetSave(b){
+  const r=b.record;if(!r||typeof r!=='object')fail('request_invalid');
+  const s=await settings(),part=r.part;
+  const record={id:typeof r.id==='string'?r.id:rid('a'),name:String(r.name||'').trim(),date:date(r.date),price:r.price,years:Number.isInteger(r.years)?r.years:5,
+   rest:Number.isInteger(r.rest)?r.rest:0,part,share_app:part==='app'?100:part==='pt'?0:Number.isInteger(r.share_app)?r.share_app:s.settings.share_app,gone:r.gone||null};
+  await change('settings',()=>[{op:'asset_put',record}]);
+  return {ok:true,id:record.id};
+ }
+ async function yearData(b){
+  const year=b.year,side=b.side;
+  if(!Number.isInteger(year)||year<2000||year>2099||!['app','pt','all'].includes(side))fail('request_invalid');
+  const s=await settings(),docs=[];for(const y of await store.years())if(y<=year)docs.push(await store.load('y'+y));
+  const entries=docs.flatMap(d=>d.entries),trips=docs.flatMap(d=>d.trips),assets=(s.assets||[]).filter(a=>a.date.slice(0,4)<=String(year));
+  const report=Y.report({entries,trips,assets,year,side,kmRate:s.settings.km_rate});
+  // The state on 31 December (or today, during the year): invoices not yet paid then, and btw not yet due then.
+  const t=today(),end=year+'-12-31',ref=t<end?t:end;
+  const open=docs.flatMap(d=>d.invoices).filter(i=>i.date<=end&&!i.credited_by&&!i.credit_of&&(i.status==='sent'||(i.status==='paid'&&i.paid_on>end)));
+  let vat=0;for(let n=1;n<=4;n++){const p={kind:'quarter',year,n};if(T.periodRange(p).from>ref||T.deadline(p)<ref)continue;
+   vat+=T.vatReturn(entries,p).filed.total;}
+  return {report,assets:assets.map(a=>({...a,depreciation:Y.depreciation(a,year),value:Y.value(a,year)})),
+   balance:{receivable:open.reduce((x,i)=>x+I.totals(i.lines,i.vat_rate).gross,0),assets:assets.reduce((x,a)=>x+Y.value(a,year),0),vat},today:t};
+ }
+ async function yearExport(b){
+  const y=await yearData(b),r=y.report,m=CSV.money,line=(a,v)=>`"${a.replace(/"/g,'""')}";${m(v)}`;
+  const rows=['"Onderdeel";"Bedrag (euro)"',line('Omzet zonder btw',r.omzet),line('Kosten zonder btw',r.kosten),
+   ...y.assets.filter(a=>a.depreciation).map(a=>line('Afschrijving '+a.name,a.depreciation)),line('Afschrijving totaal',r.afschrijving),
+   line(`Kilometers (${r.km} km)`,r.kmAftrek),line('Winst',r.winst),line('Nog te ontvangen (open facturen)',y.balance.receivable),
+   line('Waarde bezittingen eind jaar',y.balance.assets),line('Btw nog af te dragen',y.balance.vat)];
+  return {ok:true,filename:`fitmetzorge-${SIDE_FILE[b.side]}-jaar-${b.year}.csv`,text:'\uFEFF'+rows.join('\r\n')+'\r\n'};
+ }
  const H={
   geld_read:read,geld_entry_save:saveEntry,geld_entry_delete:b=>deleteFrom('entries','entry_delete',b),
   geld_trip_save:saveTrip,geld_trip_delete:b=>deleteFrom('trips','trip_delete',b),geld_client_save:saveClient,
-  geld_invoice_save:saveDraft,
+  geld_asset_save:assetSave,
+  async geld_asset_delete(b){if(typeof b.id!=='string')fail('request_invalid');await change('settings',doc=>(doc.assets||[]).some(a=>a.id===b.id)?[{op:'asset_delete',id:b.id}]:[]);return {ok:true};},
+  async geld_year(b){return {ok:true,...await yearData(b)};},geld_year_export:yearExport,
+  geld_invoice_save:saveDraft,geld_bank_import:bankImport,geld_bank_link:bankLink,geld_bank_undo:bankUndo,
   async geld_invoice_delete(b){const s=await settings();
    if(!s.drafts.some(d=>d.id===b.id)){if(await findIn('invoices',b.id))fail('invoice_sent');fail('not_found');}
    await change('settings',()=>[{op:'draft_delete',id:b.id}]);return {ok:true};},
