@@ -23,7 +23,7 @@ function trainingDraft(n,base){
 function nutritionDraft(target,base){
  const kcal=target?.kcal||null,protein=target?.protein||null;
  const share=f=>kcal?Math.round(kcal*f):null,pro=f=>protein?Math.round(protein*f):null;
- const meal=(name,time,f,items)=>({name,time,items:items.map(([food,amount,k,p])=>({food,amount,kcal:k===null?share(f*k):k,protein:p===null?pro(f*p):p}))});
+ const meal=(name,time,f,items)=>({name,time,items:items.map(([food,amount,k,p])=>({food,amount,kcal:share(f*k),protein:pro(f*p)}))});
  return {...base,nutrition:{kcal,protein,meals:[
   meal('Ontbijt','08:00',.25,[['Kwark of skyr met havermout','250 g + 50 g',1,1]]),
   meal('Lunch','12:30',.3,[['Volkoren brood met kip of ei','3 sneetjes',.8,.8],['Groente of fruit','1 portie',.2,.2]]),
@@ -46,14 +46,17 @@ function reply(text,ctx){
   const weeks=d?.overview?.weeks||[],avgWeek=weeks.length?weeks.slice(-4).reduce((a,w)=>a+w.trainings,0)/Math.min(4,weeks.length):null;
   return out([noData,`Voorstel: ${Math.min(4,Math.max(2,n))} dagen full-body, 3 sets per oefening, techniek eerst.`,
    avgWeek!==null?`${first} trainde de laatste weken gemiddeld ${String(Math.round(avgWeek*10)/10).replace('.',',')} keer per week.${avgWeek<n-0.5?' Begin liever met één dag minder en bouw op.':''}`:null,
-   'Ik zet het als concept in de schema-bouwer. Pas aan wat jij anders wilt; de klant ziet niets tot jij publiceert.'],trainingDraft(n,base));
+   'Met de knop hieronder zet je het als concept in de schema-bouwer. Pas aan wat jij anders wilt; de klant ziet niets tot jij publiceert.'],trainingDraft(n,base));
  }
  if(has(t,['voeding','eten','kcal','calorie','eiwit','dieet','maaltijd'])){
-  const target=d?.nutrition?.target||(ctx.plan?.nutrition?.kcal?{kcal:ctx.plan.nutrition.kcal,protein:ctx.plan.nutrition.protein}:null);
+  // Goal: what Youri asks for, else the builder's goal, else the app's current plan.
+  const askK=Number((t.match(/(\d{3,4})\s*kcal/)||[])[1])||null,askP=Number((t.match(/(\d{2,3})\s*g(?:ram)?\s*eiwit/)||[])[1])||null;
+  const planT=ctx.plan?.nutrition?.kcal?{kcal:ctx.plan.nutrition.kcal,protein:ctx.plan.nutrition.protein}:null,appT=d?.nutrition?.target||null;
+  const target=askK?{kcal:Math.min(6000,askK),protein:askP?Math.min(400,askP):(planT?.protein??appT?.protein??null)}:planT||appT;
   const today=d?.nutrition?.today;
   return out([noData,target?`Doel nu: ${target.kcal} kcal en ${target.protein} g eiwit per dag.`:'Er staat nog geen dagdoel. Vul kcal en eiwit in de bouwer in, dan rekent het voorstel mee.',
    today?.total?`Vandaag ${today.eaten} van ${today.total} onderdelen afgevinkt.`:null,
-   'Tip: eiwit verdelen over 3–4 momenten, en elke maaltijd een portie groente.','Ik zet een voedingsvoorstel als concept in de bouwer.'],nutritionDraft(target,base));
+   'Tip: eiwit verdelen over 3–4 momenten, en elke maaltijd een portie groente.','Met de knop hieronder zet je dit voedingsvoorstel als concept in de bouwer.'],nutritionDraft(target,base));
  }
  if(has(t,['slaap','slaapt','herstel','moe','vermoeid'])){
   if(noData)return out([noData,'Vraag hoeveel uur iemand slaapt en hoe fit die zich voelt. Onder 7 uur: zwaarte iets omlaag en een vaste bedtijd afspreken.']);

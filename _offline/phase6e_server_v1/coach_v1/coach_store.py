@@ -156,7 +156,7 @@ class CoachStore:
 
     def photo_put(self,r):
         try:
-            raw=r.get('data');mime=r.get('mime');note=r.get('note');pid=r.get('id');at=r.get('at')
+            raw=r.get('data');mime=r.get('mime');note=r.get('note');pid=r.get('photo');at=r.get('at')
             if not (isinstance(raw,str) and re.fullmatch(r'[A-Za-z0-9+/]+={0,2}',raw) and len(raw)%4==0):raise ValueError
             data=base64.b64decode(raw,validate=True)
             ok=0<len(data)<=PHOTO_MAX and MAGIC.get(mime,lambda b:False)(data) and isinstance(note,str) and len(note)<=200 \
@@ -185,7 +185,7 @@ class CoachStore:
         g=self._gate(r.get('trainer'),r.get('member'),r.get('who'))
         if g:return {'ok':False,'code':g}
         with self.connect(autocommit=True) as db:
-            row=db.execute('select mime,bytes from fmz_coach_local.photos where id=%s and trainer=%s and member=%s',[r.get('id'),r['trainer'],r['member']]).fetchone()
+            row=db.execute('select mime,bytes from fmz_coach_local.photos where id=%s and trainer=%s and member=%s',[r.get('photo'),r['trainer'],r['member']]).fetchone()
         if not row:return {'ok':False,'code':'not_found'}
         return {'ok':True,'mime':row['mime'],'data':base64.b64encode(bytes(row['bytes'])).decode('ascii')}
 
@@ -196,7 +196,7 @@ class CoachStore:
         if not isinstance(comment,str) or len(comment)>1000 or type(at) is not int:return {'ok':False,'code':'request_invalid'}
         with self.connect(autocommit=True) as db:
             row=db.execute("update fmz_coach_local.photos set status='bekeken',comment=%s,reviewed_at=%s where id=%s and trainer=%s and member=%s returning id",
-                           [comment,at,r.get('id'),r['trainer'],r['member']]).fetchone()
+                           [comment,at,r.get('photo'),r['trainer'],r['member']]).fetchone()
         return {'ok':True} if row else {'ok':False,'code':'not_found'}
 
     def handle_line(self,line):

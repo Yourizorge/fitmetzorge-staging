@@ -218,3 +218,116 @@ body.ow-open{overflow:hidden}
 .ow-chart .ow-avgtext,.ow-chart .ow-axis{font:12px system-ui,sans-serif;fill:var(--ow-muted)}
 .ow-compact{font-size:14px;max-width:620px}
 .ow-table td a{min-height:44px}
+
+/* ---- Website style (fase 9B): Zilla Slab headings, Figtree text, fjord band with the sloped piste ---- */
+@font-face{font-family:Figtree;src:url(/owner_v1/fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Zilla Slab";src:url(/owner_v1/fonts/zilla-slab-600-latin.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Zilla Slab";src:url(/owner_v1/fonts/zilla-slab-700-latin.woff2) format("woff2");font-weight:700;font-display:swap}
+.ow-shell{--ow-kop:"Zilla Slab",Rockwell,Georgia,serif;--ow-tekst:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;--ow-zacht:#EEF3F5;font-family:var(--ow-tekst);font-size:16.5px}
+.ow-shell h1,.ow-shell h2,.ow-shell h3,.ow-shell .ow-big strong,.ow-shell .ow-tab-title{font-family:var(--ow-kop);letter-spacing:-.005em}
+.ow-shell h2{font-weight:700}
+.ow-logo{display:block;width:150px;height:auto;margin:0 0 6px}
+.ow-brand span{font-family:var(--ow-tekst)}
+.ow-shell main.ow-main{padding:0 0 64px;position:relative}
+.ow-page{max-width:none}
+.ow-page>:not(.ow-head){margin-left:40px;margin-right:40px;max-width:1180px}
+.ow-head{position:relative;isolation:isolate;overflow:hidden;background:var(--ow-fjord);color:var(--ow-snow);padding:40px 40px 92px;margin:0 0 4px}
+.ow-head::after{content:"";position:absolute;z-index:-1;left:-5%;right:-5%;bottom:-150px;height:210px;background:var(--ow-mist);transform:rotate(-4deg);transform-origin:right bottom}
+.ow-head::before{content:"";position:absolute;z-index:-1;left:-5%;right:-5%;bottom:-165px;height:210px;background:var(--ow-snow);transform:rotate(-2deg);transform-origin:right bottom}
+.ow-page .ow-head h1{color:var(--ow-snow);font-size:clamp(30px,3.2vw,42px);line-height:1.1;margin:0 0 10px;max-width:24ch}
+.ow-page .ow-head .ow-lead{color:var(--ow-mist);margin:0;max-width:62ch}
+.ow-shell button,.ow-shell .ow-btn{font-family:var(--ow-tekst)}
+.ow-shell .ow-primary,.ow-shell button.ow-primary{border-radius:999px;min-height:48px;padding:0 22px;background:var(--ow-fjord);color:var(--ow-snow);border:2px solid var(--ow-fjord);font-weight:600}
+.ow-shell .ow-primary:hover{background:var(--ow-deep);border-color:var(--ow-deep)}
+.ow-shell .ow-ghost{border-radius:999px;min-height:44px;padding:0 18px;background:#fff;color:var(--ow-fjord);border:1.5px solid var(--ow-line);font-weight:600}
+.ow-shell .ow-ghost:hover{border-color:var(--ow-fjord)}
+.ow-shell input,.ow-shell select,.ow-shell textarea{font-family:var(--ow-tekst);border-radius:12px;border:1.5px solid var(--ow-line);min-height:48px;padding:10px 14px;background:#fff;color:var(--ow-ink)}
+.ow-shell textarea{min-height:110px}
+@media (max-width:767px){
+ .ow-page>:not(.ow-head){margin-left:16px;margin-right:16px}
+ .ow-head{padding:28px 16px 72px}
+ .ow-head::after{transform:rotate(-6deg)}
+}
+
+/* ---- Fase 9B: work tabs (schema builder, Youri AI, foto's) ---- */
+.ow-split.ow-has-detail.ow-work{grid-template-columns:minmax(0,1fr)}
+.ow-split.ow-work .ow-split-list{display:none}
+.ow-split.ow-work .ow-split-detail{padding:26px 30px;border-radius:18px}
+.ow-tabs{flex-wrap:wrap}
+.ow-flash{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:var(--ow-zacht);color:var(--ow-deep);font-weight:600}
+.ow-lead-sm{margin:0 0 14px;color:var(--ow-muted);max-width:70ch}
+.ow-statusline{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 18px}
+.ow-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ow-field>span{font-size:13px;font-weight:600;color:var(--ow-muted)}
+.ow-shell .ow-field input,.ow-shell .ow-field textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px}
+.ow-wide-field{margin:18px 0 0}
+.ow-build-part{margin:0 0 30px}
+.ow-build-h{font-size:24px;margin:0 0 12px;color:var(--ow-deep);display:flex;align-items:center;gap:12px}
+.ow-build-h::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,var(--ow-mist),transparent);transform:skewY(-2deg)}
+.ow-days,.ow-meals{display:grid;gap:14px;justify-items:start}
+.ow-daycard{width:100%;margin:0;padding:16px 18px 14px;border:1px solid var(--ow-line);border-left:4px solid var(--ow-fjord);border-radius:14px;background:#fff}
+.ow-daytop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 10px}
+.ow-dayname{flex:1 1 240px}
+.ow-dayname input{font-family:var(--ow-kop);font-weight:700;font-size:19px;color:var(--ow-deep)}
+.ow-c-time{flex:0 0 130px}
+.ow-exlist{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:10px;counter-reset:ex}
+.ow-exrow{display:grid;grid-template-columns:minmax(150px,2.2fr) 74px minmax(90px,1fr) 88px minmax(80px,1fr) minmax(120px,1.6fr) 44px;gap:8px;align-items:end;padding:10px 0 0;border-top:1px dashed var(--ow-line)}
+.ow-exrow:first-child{border-top:0;padding-top:0}
+.ow-itemrow{grid-template-columns:minmax(160px,2.4fr) minmax(110px,1.2fr) 90px 90px 44px}
+.ow-x{width:44px;height:44px;border-radius:999px;border:1.5px solid var(--ow-line);background:#fff;color:var(--ow-muted);font-size:22px;line-height:1;cursor:pointer}
+.ow-x:hover{border-color:var(--ow-alert);color:var(--ow-alert)}
+.ow-shell .ow-small{min-height:40px;font-size:14px;padding:0 16px}
+.ow-goals{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 8px}
+.ow-goals .ow-field{width:180px}
+.ow-sum{margin:6px 0 14px;font-weight:600;color:var(--ow-deep)}
+.ow-build-acts{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--ow-line)}
+/* Youri AI */
+.ow-privacy{margin:0 0 12px;padding:10px 14px 10px 40px;border-radius:12px;background:var(--ow-zacht);color:var(--ow-deep);position:relative;max-width:72ch}
+.ow-privacy::before{content:"";position:absolute;left:14px;top:13px;width:14px;height:16px;border:2px solid var(--ow-fjord);border-radius:3px 3px 4px 4px;box-sizing:border-box;background:linear-gradient(var(--ow-zacht) 0 0) 50% 6px/2px 4px no-repeat}
+.ow-chat{list-style:none;margin:18px 0;padding:0;display:grid;gap:12px;max-height:56vh;overflow-y:auto}
+.ow-chat>li{max-width:min(640px,88%);padding:12px 16px;border-radius:16px}
+.ow-chat p{margin:0 0 4px}
+.ow-msg-trainer{justify-self:end;background:var(--ow-fjord);color:var(--ow-snow);border-bottom-right-radius:4px}
+.ow-msg-youri{justify-self:start;background:#fff;border:1px solid var(--ow-line);border-left:4px solid var(--ow-mist);border-bottom-left-radius:4px}
+.ow-who{display:block;font:700 15px/1.3 var(--ow-kop);margin:0 0 4px}
+.ow-msg-trainer .ow-who{color:var(--ow-mist)}
+.ow-msg-youri .ow-who{color:var(--ow-fjord)}
+.ow-draftbox{margin:10px 0 0;padding:12px;border-radius:12px;background:var(--ow-zacht)}
+.ow-draftsum{font-weight:600}
+.ow-quick{margin:0 0 12px}
+.ow-askform{display:grid;gap:10px;justify-items:start}
+.ow-askform .ow-field{width:100%;margin:0}
+/* Foto's */
+.ow-photos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.ow-photo{background:#fff;border:1px solid var(--ow-line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.ow-photo figure{margin:0}
+.ow-photo img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--ow-zacht)}
+.ow-photo figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 0}
+.ow-photonote{margin:6px 12px 0;color:var(--ow-ink)}
+.ow-react{padding:10px 12px 14px;display:grid;gap:8px;justify-items:start}
+.ow-react .ow-field{width:100%;margin:0}
+@media (max-width:900px){
+ .ow-exrow,.ow-itemrow{grid-template-columns:1fr 1fr;align-items:end}
+ .ow-exrow .ow-c-name,.ow-exrow .ow-c-note,.ow-itemrow .ow-c-name{grid-column:1/-1}
+ .ow-split.ow-work .ow-split-detail{padding:18px 16px}
+}
+
+/* Member card: Van je coach (Training tab) */
+.coach-member{margin:16px 0 20px;padding:20px 22px;border:1px solid #C9DAE1;border-left:4px solid #30566A;border-radius:14px;background:var(--surface,#fff)}
+.coach-member[hidden]{display:none}
+.coach-member h2{margin:0 0 4px}
+.coach-member h3{margin:18px 0 8px;font-size:1.05rem}
+.coach-meta{margin:0 0 8px;color:#4E626C;font-size:.92rem}
+.coach-note{margin:0 0 10px;padding:10px 12px;background:#EEF3F5;border-radius:10px}
+.coach-day{border-top:1px solid #D6E0E4;padding:10px 0}
+.coach-day summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:center}
+.coach-day ol,.coach-day ul{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
+.coach-photo-form{display:grid;gap:10px;justify-items:start;margin:6px 0 4px}
+.coach-photo-form label{display:grid;gap:4px;width:100%;max-width:420px}
+.coach-photos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.coach-photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#EEF3F5}
+.coach-reply{margin:4px 0 0;padding:8px 10px;background:#EEF3F5;border-radius:8px;font-size:.92rem}
+.ow-shell .ow-panel h3.ow-build-h{font-size:24px;margin:0 0 14px;color:var(--ow-deep)}
+@media (min-width:901px){.ow-exrow:not(:first-child) .ow-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.ow-shell header.ow-head{display:block;text-align:left}
+.ow-shell header.ow-head{margin-bottom:18px}

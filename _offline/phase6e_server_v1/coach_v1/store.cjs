@@ -140,10 +140,11 @@ function remote(call){
   async memberView(trainer,member){const r=await call({op:'member_view',trainer,member});
    if(!r)fail('store_unavailable');return r.ok?{ok:true,view:r.view}:{ok:false,code:r.code};},
   // Photos: checked here, stored and gated again in Python (photo_* pipe ops).
-  async photoPut(x){if(!photoCheck(x))return {ok:false,code:'photo_invalid'};return ans(await call({op:'photo_put',...x}));},
+  // 'id' is the pipe's correlation field, so the photo id travels as 'photo'.
+  async photoPut(x){if(!photoCheck(x))return {ok:false,code:'photo_invalid'};const {id,...rest}=x;return ans(await call({op:'photo_put',...rest,photo:id}));},
   async photoList(x){return ans(await call({op:'photo_list',trainer:x.trainer,member:x.member,who:x.who}));},
-  async photoGet(x){return ans(await call({op:'photo_get',trainer:x.trainer,member:x.member,id:x.id,who:x.who}));},
-  async photoReview(x){return ans(await call({op:'photo_review',trainer:x.trainer,member:x.member,id:x.id,comment:x.comment,at:x.at}));}
+  async photoGet(x){return ans(await call({op:'photo_get',trainer:x.trainer,member:x.member,photo:x.id,who:x.who}));},
+  async photoReview(x){return ans(await call({op:'photo_review',trainer:x.trainer,member:x.member,photo:x.id,comment:x.comment,at:x.at}));}
  });
 }
 module.exports=Object.freeze({PHOTO_MAX,PHOTOS_PER_MEMBER,photoCheck,KEY,DAY,LIMITS,EVENTS,empty,check,apply,memory,remote});

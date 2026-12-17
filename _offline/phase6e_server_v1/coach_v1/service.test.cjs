@@ -205,3 +205,16 @@ test('9B every Youri AI draft is a valid plan',()=>{
  for(const n of [2,3,4])assert.equal(R9.planOk(Sp.trainingDraft(n,base)),true);
  for(const tg of [null,{kcal:2400,protein:160}])assert.equal(R9.planOk(Sp.nutritionDraft(tg,base)),true);
 });
+test('9B nutrition draft splits the day goal over the meals',()=>{
+ const Sp=require('./spar.cjs'),base={training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''};
+ const d=Sp.nutritionDraft({kcal:2000,protein:150},base).nutrition;let k=0,p=0;
+ for(const m of d.meals)for(const i of m.items){assert.ok(Number.isInteger(i.kcal)&&Number.isInteger(i.protein));k+=i.kcal;p+=i.protein;}
+ assert.ok(Math.abs(k-2000)<=20,'kcal '+k);assert.ok(Math.abs(p-150)<=10,'protein '+p);
+ for(const m of Sp.nutritionDraft(null,base).nutrition.meals)for(const i of m.items)assert.deepEqual([i.kcal,i.protein],[null,null]);
+ const R9=require('./rules.cjs'),bad=structuredClone(base);bad.nutrition.kcal=12.5;assert.equal(R9.planOk(bad),false);
+});
+test('9B nutrition proposal follows the goal Youri asks for, then the builder goal',()=>{
+ const Sp=require('./spar.cjs'),ctx={name:'piet',consent:false,dossier:null,plan:null};
+ let d=Sp.reply('Maak een voedingsvoorstel voor 2200 kcal en 140 g eiwit',ctx).draft.nutrition;assert.deepEqual([d.kcal,d.protein],[2200,140]);
+ d=Sp.reply('voedingsvoorstel',{...ctx,plan:{training:{days:[]},nutrition:{kcal:1900,protein:120,meals:[]},note:''}}).draft.nutrition;assert.deepEqual([d.kcal,d.protein],[1900,120]);
+});

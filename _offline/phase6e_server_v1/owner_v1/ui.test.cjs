@@ -36,3 +36,9 @@ test('tracker texts',()=>{
  assert.equal(U.average([{minutes:420},{minutes:480}],'minutes'),450);assert.equal(U.average([],'minutes'),null);
  assert.equal(U.recoveryText('low'),'Matig');assert.equal(U.recoveryText('okay'),'Goed');assert.equal(U.recoveryText(null),null);
 });
+test('9B every work tab has a renderer',()=>{
+ const W=require('./work.js'),w=W.create({doc:{},call:async()=>({}),errText:String,longDay:String,member:'x',name:'x',rerender(){},go(){}});
+ for(const t of U.TABS.filter(t=>['schema','youri','fotos'].includes(t.id)))assert.equal(typeof w[t.id],'function',t.id);
+ assert.deepEqual(W.totals({meals:[{items:[{kcal:200,protein:10},{kcal:null,protein:5}]}]}),{kcal:200,protein:15});
+ assert.equal(W.num(''),null);assert.equal(W.num('12,4'),12);
+});

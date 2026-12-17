@@ -21,7 +21,7 @@ function attention(f){
 const keys=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...k].sort().join('|');
 const str=(v,max,need=false)=>typeof v==='string'&&v.length<=max&&(!need||v.trim().length>0);
 const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
-const opt=(v,lo,hi)=>v===null||(typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi);
+const opt=(v,lo,hi)=>v===null||(Number.isInteger(v)&&v>=lo&&v<=hi);
 const list=(v,max,each)=>Array.isArray(v)&&v.length<=max&&v.every(each);
 const PLAN_LIMITS=Object.freeze({days:7,exercises:12,meals:8,items:12});
 function planOk(p){

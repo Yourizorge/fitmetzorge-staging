@@ -22,5 +22,75 @@
   request('coach_consent_read',{}).then(d=>{if(alive)draw(d);}).catch(()=>{});
   return {destroy(){alive=false;host.replaceChildren();}};
  }
- return Object.freeze({consent,T});
+
+ // ---- Fase 9B: "Van je coach" on the Training tab (members with live Personal Coaching) ----
+ const M={title:'Van je coach',plan:(v,d)=>`Je schema van Youri · versie ${v} · ${d}`,noPlan:'Youri maakt je schema. Je ziet het hier zodra het klaar is.',
+  training:'Training',nutrition:'Voeding',goal:(k,p)=>`Dagdoel: ${k??'—'} kcal en ${p??'—'} g eiwit`,
+  exLine:x=>`${x.sets} × ${x.reps||'—'}${x.rest?`, rust ${x.rest} s`:''}${x.load?`, ${x.load}`:''}`,
+  photos:'Foto’s voor Youri',photoLead:'Stuur een voortgangsfoto of een foto van je techniek. Alleen Youri ziet hem.',
+  needConsent:'Om foto’s te sturen deel je eerst je gegevens met Youri (bij Instellingen).',
+  pick:'Kies een foto',note:'Korte notitie (mag leeg)',send:'Foto sturen',sending:'Foto verkleinen en sturen…',sent:'Verstuurd. Youri bekijkt hem.',
+  tooBig:'Deze foto is te groot, ook na verkleinen. Probeer een andere.',notImage:'Kies een foto (jpg, png of webp).',failed:'Dat lukte niet. Probeer het opnieuw.',
+  yours:'Je foto’s',none:'Je hebt nog geen foto’s gestuurd.',status:{nieuw:'Nog niet bekeken',bekeken:'Bekeken door Youri'},reply:'Youri: ',alt:d=>`Je foto van ${d}`};
+ const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ const dayText=ms=>{const d=new Date(ms);return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;};
+ const MAX=90*1024;
+ // Shrink in the browser so the upload stays small (server limit 90 KB).
+ async function shrink(file){
+  const img=await createImageBitmap(file);
+  for(const side of [1280,1080,900,720,560])for(const q of [0.82,0.68,0.55]){
+   const s=Math.min(1,side/Math.max(img.width,img.height)),c=Object.assign(globalThis.document.createElement('canvas'),{width:Math.round(img.width*s),height:Math.round(img.height*s)});
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   const blob=await new Promise(r=>c.toBlob(r,'image/webp',q))||await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+   if(blob&&blob.size<=MAX){const buf=new Uint8Array(await blob.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode(...buf.subarray(i,i+0x8000));
+    return {mime:blob.type,data:btoa(bin)};}
+  }
+  return null;
+ }
+ function member({document:doc,host,request}){
+  let alive=true;const urls=[];host.hidden=true;
+  const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
+  async function draw(said){
+   const [p,c]=await Promise.all([request('coach_plan_mine',{}),request('coach_consent_read',{})]);
+   if(!alive)return;host.replaceChildren();if(!p?.ok||!p.active){host.hidden=true;return;}
+   host.hidden=false;host.className='coach-member';
+   el('h2',M.title,null,host);
+   const plan=p.plan;
+   if(!plan)el('p',M.noPlan,'small',host);
+   else{
+    el('p',M.plan(plan.version,dayText(plan.at)),'coach-meta',host);
+    if(plan.plan.note)el('p',plan.plan.note,'coach-note',host);
+    if(plan.plan.training.days.length){el('h3',M.training,null,host);
+     for(const d of plan.plan.training.days){const det=el('details',null,'coach-day',host);el('summary',d.name,null,det);
+      const ol=el('ol',null,null,det);for(const x of d.exercises){const li=el('li',null,null,ol);el('strong',x.name,null,li);el('span',' — '+M.exLine(x),null,li);if(x.note)el('small',' ('+x.note+')',null,li);}}}
+    const n=plan.plan.nutrition;
+    if(n.meals.length||n.kcal){el('h3',M.nutrition,null,host);el('p',M.goal(n.kcal,n.protein),'small',host);
+     for(const m of [...n.meals].sort((a,b)=>(a.time||'99')<(b.time||'99')?-1:1)){const det=el('details',null,'coach-day',host);el('summary',(m.time?m.time+' · ':'')+m.name,null,det);
+      const ul=el('ul',null,null,det);for(const i of m.items)el('li',`${i.food}${i.amount?' — '+i.amount:''}${i.kcal!==null?`, ${i.kcal} kcal`:''}${i.protein!==null?`, ${i.protein} g eiwit`:''}`,null,ul);}}
+   }
+   el('h3',M.photos,null,host);
+   if(!c?.consent){el('p',M.needConsent,'small',host);return;}
+   el('p',M.photoLead,'small',host);
+   const f=el('form',null,'coach-photo-form',host);
+   const l1=el('label',null,null,f);el('span',M.pick,null,l1);const file=el('input',null,null,l1);file.type='file';file.accept='image/jpeg,image/png,image/webp';
+   const l2=el('label',null,null,f);el('span',M.note,null,l2);const note=el('input',null,null,l2);note.maxLength=200;
+   const b=el('button',M.send,'primary',f);b.type='submit';const msg=el('p',said||'','small',f);msg.setAttribute('aria-live','polite');
+   f.addEventListener('submit',async e=>{e.preventDefault();const x=file.files?.[0];if(!x||!/^image\//.test(x.type)){msg.textContent=M.notImage;return;}
+    b.disabled=true;msg.textContent=M.sending;
+    try{const s=await shrink(x);if(!alive)return;if(!s){msg.textContent=M.tooBig;b.disabled=false;return;}
+     const r=await request('coach_photo_put',{mime:s.mime,data:s.data,note:note.value});if(!alive)return;if(!r?.ok)throw Error();await draw(M.sent);}
+    catch{if(alive){msg.textContent=M.failed;b.disabled=false;}}});
+   const mine=await request('coach_photo_mine',{}).catch(()=>null);if(!alive)return;
+   el('h3',M.yours,null,host);
+   if(!mine?.photos?.length){el('p',M.none,'small',host);return;}
+   const ul=el('ul',null,'coach-photos',host);
+   for(const ph of mine.photos){const li=el('li',null,null,ul);const img=el('img',null,null,li);img.alt=M.alt(dayText(ph.at));
+    el('p',M.status[ph.status],'small',li);if(ph.comment)el('p',M.reply+ph.comment,'coach-reply',li);
+    request('coach_photo_mine_get',{id:ph.id}).then(g=>{if(!alive||!g?.ok)return;const bin=atob(g.data),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+     const u=URL.createObjectURL(new Blob([a],{type:g.mime}));urls.push(u);img.src=u;}).catch(()=>{});}
+  }
+  draw().catch(()=>{});
+  return {destroy(){alive=false;urls.forEach(u=>URL.revokeObjectURL(u));host.replaceChildren();}};
+ }
+ return Object.freeze({consent,member,T,M});
 });

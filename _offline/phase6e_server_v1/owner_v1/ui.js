@@ -12,8 +12,10 @@
   {id:'abonnementen',label:'Abonnementen',icon:'M2 5h20v14H2zM2 10h20M6 15h4'},
   {id:'groei',label:'Groei',icon:'M3 17l6-6 4 4 8-8M15 7h6v6'},
   {id:'instellingen',label:'Instellingen',icon:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'}]);
- const TABS=Object.freeze([{id:'overzicht',label:'Overzicht'},{id:'training',label:'Training'},{id:'voeding',label:'Voeding'},
+ const TABS=Object.freeze([{id:'overzicht',label:'Overzicht'},{id:'schema',label:'Schema maken'},{id:'youri',label:'Youri AI'},{id:'fotos',label:'Foto’s'},
+  {id:'training',label:'Training'},{id:'voeding',label:'Voeding'},
   {id:'voortgang',label:'Voortgang & herstel'},{id:'notities',label:'Notities'},{id:'historie',label:'Historie'}]);
+ const WORK=Object.freeze(['schema','youri','fotos']); // full-width dossier tabs (fase 9B)
  const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  const T={
   back:'← Naar de app',menu:'Eigenaar-menu',open:'Eigenaar',go:'Ga naar',
@@ -65,7 +67,7 @@
   return {page,member:null,tab:null};
  }
  const href=(page,member,tab)=>'#eigenaar/'+page+(member?'/'+member+'/'+(tab||'overzicht'):'');
- const taskHref=t=>href(t.target?.page||'dashboard',t.target?.member||null);
+ const taskHref=t=>href(t.target?.page||'dashboard',t.target?.member||null,t.target?.tab||null);
  function euro(c){const n=Math.abs(Math.round(c||0)),whole=String(Math.floor(n/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
   return (c<0?'−':'')+'€ '+whole+','+String(n%100).padStart(2,'0');}
  const dayText=v=>{if(v===null||v===undefined)return '—';const d=asDay(v);return `${Number(d.slice(8,10))} ${SHORT[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;};
@@ -93,12 +95,12 @@
   const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code});return r;};
   const errText=e=>ERR[e?.code]||T.failed;
   const win=doc.defaultView;
-  let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null; // lists: PT page lists, kept while only the dossier/tab changes
+  let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null; // lists: PT page lists, kept while only the dossier/tab changes
 
   // Shell
   const shell=el('div',null,'ow-shell');shell.hidden=true;shell.setAttribute('role','region');shell.setAttribute('aria-label',T.menu);
   const nav=el('nav',null,'ow-nav',shell);nav.setAttribute('aria-label',T.menu);
-  const brand=el('div',null,'ow-brand',nav);el('strong','FitMetZorge',null,brand);el('span',T.menu,null,brand);
+  const brand=el('div',null,'ow-brand',nav),logo=el('img',null,'ow-logo',brand);logo.src='/owner_v1/logo-sneeuw.png';logo.alt='Fit Met Zorge';el('span',T.menu,null,brand);
   const list=el('ul',null,'ow-menu',nav);
   const links={};
   for(const m of MENU){const li=el('li',null,null,list),a=el('a',null,'ow-link',li);a.href=href(m.id);icon(m.icon,a);el('span',m.label,'ow-label',a);a.title=m.label;links[m.id]=a;}
@@ -141,13 +143,16 @@
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);}
     else{const m=MENU.find(x=>x.id===r.page);head(page,m.label,{geld:T.geldLead,abonnementen:T.abboLead,groei:T.groeiLead}[r.page]);
      for(const fn of [].concat(mounts[r.page]||[])){const host=el('section',null,'ow-embed',page);child.push(fn(host));}}
-   }catch(e){if(my!==token)return;page.replaceChildren();head(page,MENU.find(x=>x.id===r.page)?.label||'',null);el('p',errText(e),'ow-error',page).setAttribute('role','alert');}
+   }catch(e){if(my!==token)return;if(!e?.code)console.error('owner_v1',e?.message); // local diagnostics: unexpected errors only
+    page.replaceChildren();head(page,MENU.find(x=>x.id===r.page)?.label||'',null);el('p',errText(e),'ow-error',page).setAttribute('role','alert');}
    if(my!==token||!alive)return;
    main.replaceChildren(page);
    if(pageChanged&&lastFocusPage!==r.page){lastFocusPage=r.page;page.querySelector('h1')?.focus();}
   }
-  function head(parent,title,lead){const h=el('h1',title,null,parent);h.tabIndex=-1;if(lead)el('p',lead,'ow-lead',parent);return h;}
-  const rerender=()=>{lists=null;if(alive&&current)void show(current,false);};
+  function head(parent,title,lead){ // fjord band with the website's sloped 'piste' underneath
+   const band=el('header',null,'ow-head',parent),h=el('h1',title,null,band);h.tabIndex=-1;if(lead)el('p',lead,'ow-lead',band);return h;}
+  const rerender=said=>{lists=null;flash=typeof said==='string'?said:null;if(alive&&current)void show(current,false);};
+  const go=(tab,said)=>{flash=said||null;win.location.hash=href('pt',current.member,tab);};
   const card=(parent,title,cls)=>{const s=el('section',null,'ow-card '+(cls||''),parent);const h=el('h2',title,null,s);s.setAttribute('aria-label',title);return {s,h};};
 
   // Small SVG line chart: fjord line, dashed average; values also in text for screen readers.
@@ -211,7 +216,7 @@
    if(!reuse||!lists)lists=await Promise.all([call('coach_pt_list'),call('coach_members').catch(()=>({members:[]}))]);if(my!==token)return;
    const [l,mem]=lists;
    head(page,T.ptTitle,T.ptLead);
-   const wrap=el('div',null,'ow-split'+(r.member?' ow-has-detail':''),page);
+   const wrap=el('div',null,'ow-split'+(r.member?' ow-has-detail':'')+(r.member&&WORK.includes(r.tab)?' ow-work':''),page);
    const left=el('div',null,'ow-split-list',wrap);
    // Add form
    const others=mem.members.filter(x=>x.plan!=='Personal Coaching');
@@ -245,7 +250,8 @@
    const tabs=el('div',null,'ow-tabs',box);tabs.setAttribute('role','list');
    for(const t of TABS){const a=el('a',t.label,'ow-tab',tabs);a.setAttribute('role','listitem');a.href=href('pt',r.member,t.id);if(t.id===r.tab)a.setAttribute('aria-current','page');}
    const panel=el('section',null,'ow-panel',box);panel.setAttribute('aria-label',TABS.find(t=>t.id===r.tab).label);
-   const own=r.tab==='notities'||r.tab==='historie';
+   if(flash){const f=el('p',flash,'ow-flash',panel);f.setAttribute('role','status');flash=null;}
+   const own=r.tab==='notities'||r.tab==='historie'||r.tab==='schema'||r.tab==='youri';
    if(!own){
     if(!d.active)return;
     if(!d.consent){el('p',T.noConsent(d.name),'ow-consent',panel);return;}
@@ -299,6 +305,11 @@
     el('h3',T.achievements,null,panel);
     if(!p.achievements.length)el('p',T.noAch,'ow-empty',panel);
     else{const ul=el('ul',null,'ow-list ow-plain',panel);for(const a of p.achievements){const li=el('li',null,'ow-row',ul);el('span',a.title||a.id,null,li);el('span',dayText(a.at),'ow-sub',li);}}
+   }else if(WORK.includes(r.tab)){
+    if(!d.active)return;
+    if(typeof FMZOwnerWork!=='object'){el('p',T.failed,'ow-error',panel);return;}
+    work=FMZOwnerWork.create({doc,call,errText,longDay,member:r.member,name:d.name,rerender,go});child.push(work);
+    await work[r.tab](panel);
    }else if(r.tab==='notities')notes(panel,d,r);
    else{
     if(!d.events.length)el('p',T.noHistory,'ow-empty',panel);

@@ -108,3 +108,10 @@ test('9B photos: consent gate, member own list, review, limits',async()=>{
  assert.equal((await s.photoGet({trainer:T,member:M,id:'p1',who:'member'})).ok,true);
  assert.equal((await s.photoGet({trainer:T,member:'16000000-0000-4000-8000-000000000004',id:'p1',who:'member'})).code,'not_found');
 });
+test('9B remote photo requests never use the pipe correlation field "id"',async()=>{
+ const seen=[];const s=S.remote(async r=>{seen.push(r);return {ok:true,photos:[],mime:'image/png',data:''};});
+ const x={trainer:T,member:M,id:'p1',at:AT,mime:'image/png',data:Buffer.from('89504e470d0a1a0a00','hex').toString('base64'),note:''};
+ await s.photoPut(x);await s.photoList({trainer:T,member:M,who:'trainer'});await s.photoGet({...x,who:'trainer'});await s.photoReview({...x,comment:'',at:AT});
+ assert.equal(seen.length,4);for(const r of seen)assert.equal('id' in r,false,r.op);
+ assert.deepEqual(seen.map(r=>r.photo),['p1',undefined,'p1','p1']);
+});
