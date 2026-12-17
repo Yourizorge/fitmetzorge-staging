@@ -40,21 +40,33 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
  }
  const rec=(id,kind,f,at,extra={})=>({id,kind,step:null,percent:null,form:f.form,cents:f.cents,days:f.days,status:'earned',at,used_at:null,friend:null,...extra});
 
+ // Qualified = intake done and a training on a day inside the 30 days after the code,
+ // so a late check (hourly tick, restart) never turns a qualified friend invalid.
  async function checkReferral(friend){
   const doc=await store.load(friend);
+  if(doc.referral?.status==='valid')return inviterReward(friend,doc);
   if(doc.referral?.status!=='pending')return;
-  const t=now();
-  if(t-doc.invited_at>REFERRAL_MS){await change(friend,d=>d.referral?.status==='pending'?[{op:'referral_status',status:'invalid',at:t}]:null);return;}
-  if(!INTAKE_DONE.has(phaseFor(friend))||!doc.days.length)return;
+  const t=now(),lastDay=R.amsDay(doc.invited_at+REFERRAL_MS);
+  const trained=doc.days.some(d=>d>=R.amsDay(doc.invited_at)&&d<=lastDay);
+  if(!(INTAKE_DONE.has(phaseFor(friend))&&trained)){
+   if(t-doc.invited_at>REFERRAL_MS)await change(friend,d=>d.referral?.status==='pending'?[{op:'referral_status',status:'invalid',at:t}]:null);
+   return;
+  }
   const ff=await referralForm(friend);
   const done=await change(friend,d=>d.referral?.status!=='pending'?null:[{op:'referral_status',status:'valid',at:t},
    ...(d.rewards.some(x=>x.id==='ref-f')?[]:[{op:'reward_put',record:rec('ref-f','referral_friend',ff,t)}])]);
-  if(done.referral?.status!=='valid')return;
-  const inviter=doc.invited_by,month=R.amsDay(t).slice(0,7),fi=await referralForm(inviter);
+  if(done.referral?.status==='valid')await inviterReward(friend,done);
+ }
+ // Separate write, so the hourly tick retries it until it is there (or the month is full).
+ // The month of the friend's qualifying moment decides the 2-per-month limit.
+ async function inviterReward(friend,doc){
+  const inviter=doc.invited_by,at=doc.referral.at,month=R.amsDay(at).slice(0,7),id='ref-i-'+friend;
+  if((await store.load(inviter)).rewards.some(x=>x.id===id))return;
+  const fi=await referralForm(inviter);
   await change(inviter,d=>{
-   const id='ref-i-'+friend;if(d.rewards.some(x=>x.id===id))return null;
+   if(d.rewards.some(x=>x.id===id))return null;
    if(d.rewards.filter(x=>x.kind==='referral_inviter'&&R.amsDay(x.at).slice(0,7)===month).length>=INVITER_PER_MONTH)return null;
-   return [{op:'reward_put',record:rec(id,'referral_inviter',fi,t,{friend})}];
+   return [{op:'reward_put',record:rec(id,'referral_inviter',fi,at,{friend})}];
   });
  }
 
@@ -123,7 +135,7 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
        return {op:'reward_put',record:rec('loy-'+s.step,'loyalty',{form:f.kind,cents:f.cents??null,days:f.days??null},t,{step:s.step,percent:s.percent})};});
       return muts.length?muts:null;});
     }
-    if(doc.referral?.status==='pending')await checkReferral(actor);
+    if(doc.referral?.status==='pending'||doc.referral?.status==='valid')await checkReferral(actor);
     doc=await store.load(actor);
     for(const r of doc.rewards.filter(x=>x.status==='earned')){
      const out=await billing.reward(actor,{id:actor.slice(-12)+'-'+r.id,form:r.form,cents:r.cents,days:r.days});

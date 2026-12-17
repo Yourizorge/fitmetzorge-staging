@@ -1,18 +1,18 @@
 'use strict';
 // growth_v1 service over the real billing_v1 front (memory stores, simulated Stripe clock).
 const test=require('node:test'),assert=require('node:assert/strict');
-const BF=require('../billing_v1/front.cjs'),C=require('../billing_v1/copy.cjs'),GF=require('./front.cjs');
+const BF=require('../billing_v1/front.cjs'),C=require('../billing_v1/copy.cjs'),GF=require('./front.cjs'),GS=require('./store.cjs');
 const OWNER=BF.OWNER_ACTOR;
 const A='16000000-0000-4000-8000-000000000001',B='16000000-0000-4000-8000-000000000002',
  F1='16000000-0000-4000-8000-000000000003',F2='16000000-0000-4000-8000-000000000004',F3='16000000-0000-4000-8000-000000000005';
 const DAY=86400000,consent={immediateStart:true,textVersion:C.CONSENT_VERSION};
 const names={[A]:'a@example.invalid',[B]:'b@example.invalid',[OWNER]:'youri@example.invalid'};
 
-function setup({phases={}}={}){
+function setup({phases={},store=null}={}){
  const paid=[];
  const billing=BF.create({nameFor:a=>names[a]||null,knownActors:()=>Object.keys(names),onMoney:async e=>{if(e.kind==='payment')paid.push([e.actor,e.amount]);}});
  let n=0;const randomBytes=k=>Buffer.from(Array.from({length:k},()=>(n++*13)%256));
- const growth=GF.create({billing,ownerActor:OWNER,phaseFor:a=>phases[a]||null,nameFor:a=>names[a]||null,now:()=>billing.stripe.sim.now(),randomBytes});
+ const growth=GF.create({store,billing,ownerActor:OWNER,phaseFor:a=>phases[a]||null,nameFor:a=>names[a]||null,now:()=>billing.stripe.sim.now(),randomBytes});
  return {billing,growth,paid,phases,days:d=>billing.stripe.sim.advance(d*DAY)};
 }
 const call=(g,actor,operation,input={})=>g.handle(actor,{operation,input});
@@ -115,6 +115,22 @@ test('owner: overview, revoke only earned, revoked step never comes back',async(
  const r=(await call(t.growth,A,'growth_read')).rewards;
  assert.deepEqual(r.map(x=>[x.id,x.status]),[['loy-2','revoked']]);
  assert.deepEqual(t.paid.filter(p=>p[0]===A).map(p=>p[1]),[1999,1999]); // no credit
+});
+test('review I3: the inviter reward is retried when its write failed',async()=>{
+ const mem=GS.memory(),fail=new Set();
+ const store={...mem,apply:async(k,rev,m)=>{if(fail.has(k)&&m.some(x=>x.op==='reward_put')){fail.delete(k);throw Error('store_unavailable');}return mem.apply(k,rev,m);}};
+ const t=setup({store});const code=(await call(t.growth,A,'growth_read')).code;
+ await call(t.growth,F1,'growth_code_enter',{code});t.phases[F1]='intake_saved';
+ fail.add(A);await t.growth.record(F1,{sets:3}).catch(()=>{});
+ assert.equal((await call(t.growth,F1,'growth_read')).referral.status,'valid');
+ await t.growth.tick();
+ assert.equal((await call(t.growth,A,'growth_read')).rewards.filter(x=>x.kind==='referral_inviter').length,1);
+});
+test('review I5: a friend who met both conditions within 30 days is valid when checked later',async()=>{
+ const t=setup();const code=(await call(t.growth,A,'growth_read')).code;
+ await call(t.growth,F1,'growth_code_enter',{code});await t.growth.record(F1,{sets:3});
+ await t.days(29);t.phases[F1]='intake_saved';await t.days(2);await t.growth.tick();
+ assert.equal((await call(t.growth,F1,'growth_read')).referral.status,'valid');
 });
 test('test time-shift moves the training log with billing',async()=>{
  const t=setup();await t.growth.record(A,{sets:3});

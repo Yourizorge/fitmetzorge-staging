@@ -35,6 +35,38 @@ test('an unused credit survives a restart',async()=>{
  await renew(two.b);
  assert.deepEqual(two.paid,[1499]);
 });
+test('review I1: a credit asked again after a restart is not added twice',async()=>{
+ const store=S.memory();const one=make(store);await subscribe(one.b,M);
+ await one.b.reward(M,{id:'loy-2',form:'credit',cents:500,days:null});
+ const two=make(store);await two.b.ready;
+ assert.deepEqual(await two.b.reward(M,{id:'loy-2',form:'credit',cents:500,days:null}),{ok:true}); // growth crashed before 'used'
+ await renew(two.b);
+ assert.deepEqual(two.paid,[1499]);
+});
+test('review I4: two rewards land on two invoices, one per invoice',async()=>{
+ const {b,paid}=make();await subscribe(b,M);
+ await b.reward(M,{id:'a',form:'credit',cents:500,days:null});await b.reward(M,{id:'b',form:'credit',cents:500,days:null});
+ await renew(b);await renew(b);await renew(b);
+ assert.deepEqual(paid,[1999,1499,1499,1999]);
+});
+test('review I4: the queue survives a restart in order',async()=>{
+ const store=S.memory();const one=make(store);await subscribe(one.b,M);
+ await one.b.reward(M,{id:'a',form:'credit',cents:500,days:null});await one.b.reward(M,{id:'b',form:'credit',cents:1000,days:null});
+ await renew(one.b);
+ // the new simulator clock starts at real time again: 65 days reaches the renewal at day 60
+ const two=make(store);await two.b.ready;await two.b.stripe.sim.advance(65*DAY);await renew(two.b);
+ assert.deepEqual([...one.paid,...two.paid],[1999,1499,999,1999]);
+});
+test('review I2: an unpaid renewal is not paid time, and a member behind on payment earns nothing',async()=>{
+ const {b}=make();await subscribe(b,M);
+ const st=await b.store.load(M),first=st.subscriptions[0].first_paid_at;
+ await b.stripe.sim.failRenewal(st.subscriptions[0].stripe_id);
+ assert.equal(await b.payingFor(M),null);
+ assert.deepEqual((await b.spansFor(M)).spans,[{start:first,end:first+30*DAY}]);
+ await b.stripe.sim.advance(40*DAY); // grace over: cancelled
+ assert.equal((await b.store.load(M)).subscriptions[0].status,'canceled');
+ assert.deepEqual((await b.spansFor(M)).spans,[{start:first,end:first+30*DAY}]);
+});
 test('yearly member: the period is extended once per id',async()=>{
  const {b}=make();await subscribe(b,M,'ai','year');
  const before=(await b.store.load(M)).subscriptions[0].period_end;

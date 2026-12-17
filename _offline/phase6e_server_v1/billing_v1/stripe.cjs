@@ -47,7 +47,8 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
   const gross=apply(price(s.plan,s.interval),c);
   if(c&&status==='paid'){s.discountLeft--;}
   let used=0;
-  if(status==='paid'){const bal=balances.get(s.customer)||0;used=Math.min(bal,gross);if(used)balances.set(s.customer,bal-used);}
+  // One reward per invoice (spec): the oldest credit first; what is left of it waits.
+  if(status==='paid'){const q=balances.get(s.customer)||[];if(q.length){used=Math.min(q[0],gross);q[0]-=used;if(q[0]<=0)q.shift();}}
   const amount=gross-used;
   if(status==='paid')s.last_paid=amount;
   const inv={id:rid('in'),object:'invoice',customer:s.customer,subscription:s.id,amount_paid:status==='paid'?amount:0,amount_due:amount,credit_used:used,status,created:Math.floor(clock()/1000)};
@@ -87,8 +88,9 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
   // amount) and a subscription update that pushes the next billing date.
   async addCredit({customer,cents,idempotencyKey}){
    if(!customers.has(customer))fail('customer_unknown');if(!Number.isSafeInteger(cents)||cents<1)fail('amount_invalid');
-   if(creditKeys.has(idempotencyKey))return {balance:balances.get(customer)||0};
-   creditKeys.add(idempotencyKey);balances.set(customer,(balances.get(customer)||0)+cents);return {balance:balances.get(customer)};
+   const sum=()=>(balances.get(customer)||[]).reduce((n,c)=>n+c,0);
+   if(creditKeys.has(idempotencyKey))return {balance:sum()};
+   creditKeys.add(idempotencyKey);if(!balances.has(customer))balances.set(customer,[]);balances.get(customer).push(cents);return {balance:sum()};
   },
   async extendPeriod({subscription,ms,idempotencyKey}){
    const s=subs.get(subscription);if(!s||!['active','trialing','past_due'].includes(s.status))fail('subscription_unknown');
@@ -101,7 +103,7 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
    // customers, subscriptions and promotion codes the durable store remembers.
    restore({customers:cs=[],subscriptions:ss=[],coupons:co=[],balances:bs=[]}){
     for(const {id,actor} of cs)if(!customers.has(id))customers.set(id,{id,object:'customer',metadata:{actor}});
-    for(const {customer,cents} of bs)if(!balances.has(customer)&&cents>0)balances.set(customer,cents);
+    for(const {customer,cents,queue} of bs)if(!balances.has(customer)&&cents>0)balances.set(customer,Array.isArray(queue)?[...queue]:[cents]);
     for(const c of co)if(!promos.has(c.code)){
      coupons.set(c.stripe_coupon,{id:c.stripe_coupon,percentOff:c.percent_off,amountOff:c.amount_off,duration:c.duration,durationInMonths:c.months});
      promos.set(c.code,{id:c.stripe_promo,coupon:c.stripe_coupon,code:c.code,maxRedemptions:c.max_redemptions,expiresAt:c.expires_at,active:c.active,plans:[...c.plans],

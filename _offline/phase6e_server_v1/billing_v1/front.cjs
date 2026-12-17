@@ -10,6 +10,10 @@ const {createStripe}=require('./stripe.cjs');
 const G=require('../growth_v1/rules.cjs');
 // Unused customer credit (growth rewards) = given - used by paid invoices.
 const creditLeft=st=>Math.max(0,(st.credits||[]).reduce((n,c)=>n+c.cents,0)-(st.credit_used||0));
+// What is left of each reward, oldest first (invoices use them one at a time, in order).
+function creditQueue(st){let used=st.credit_used||0;const q=[];
+ for(const c of [...(st.credits||[])].sort((a,b)=>a.at-b.at)){const take=Math.min(used,c.cents);used-=take;if(c.cents-take>0)q.push(c.cents-take);}
+ return q;}
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -139,7 +143,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   const members=await store.list(),own=await store.load(S.OWNER_DOC);
   stripe.sim.restore({customers:members.filter(m=>m.state.customer).map(m=>({id:m.state.customer,actor:m.actor})),
    subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons,
-   balances:members.filter(m=>m.state.customer).map(m=>({customer:m.state.customer,cents:creditLeft(m.state)}))});
+   balances:members.filter(m=>m.state.customer).map(m=>({customer:m.state.customer,cents:creditLeft(m.state),queue:creditQueue(m.state)}))});
  })().catch(()=>{});
  const timer=setInterval(()=>svc.tick().catch(()=>{}),3600000);timer.unref();
 
@@ -147,7 +151,8 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  // records it first (credit_put / extension_put / grant_put), then Stripe is told.
  const DAY=R.DAY,GRANTING=new Set(['active','trialing','past_due']);
  const current=st=>[...st.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status)&&s.first_paid_at!==null)||null;
- async function payingFor(actor){await ready;const s=current(await store.load(actor));return s?{plan:s.plan,interval:s.interval}:null;}
+ // Behind on payment (past_due) is not paying: no loyalty steps until paid again.
+ async function payingFor(actor){await ready;const s=current(await store.load(actor));return s&&s.status!=='past_due'?{plan:s.plan,interval:s.interval}:null;}
  // New for an invite: never paid, never a trial, no gifts (a referral bonus itself is fine).
  async function isNewAccount(actor){await ready;const st=await store.load(actor);
   return !st.trial&&st.subscriptions.every(s=>s.first_paid_at===null)&&st.grants.every(g=>g.kind==='referral');}
@@ -165,8 +170,10 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
      if(!(st.credits||[]).some(c=>c.id===id)){
       if(!sub||!st.customer)return {ok:false,code:'no_subscription'};
       await store.apply(actor,st.revision,[{op:'credit_put',record:{id,cents,at:now}}]);
+      // Only right after the record is written: an existing record is already in
+      // the balance (restore rebuilds it), so a repeat after a restart adds nothing.
+      await stripe.addCredit({customer:st.customer,cents,idempotencyKey:'credit-'+id});
      }
-     await stripe.addCredit({customer:st.customer,cents,idempotencyKey:'credit-'+id});
     }else if(form==='extend'){
      if(!(st.extensions||[]).some(c=>c.id===id)){
       if(!sub)return {ok:false,code:'no_subscription'};

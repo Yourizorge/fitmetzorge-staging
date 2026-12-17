@@ -38,7 +38,12 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
  for(let attempt=0;attempt<3;attempt++){
   const state=await store.load(actor);
   const muts=[{op:'event_seen',event_id:event.id}];
-  if(sub)muts.push({op:'subscription_put',record:record(sub)});
+  // Cancelled after a failed renewal: the last (unpaid) period was never paid, so the
+  // record ends where that period started (growth_v1 counts paid time from it).
+  const paidOnly=r=>{const prev=state.subscriptions.find(x=>x.stripe_id===r.stripe_id);
+   if(r.status!=='canceled'||!prev||!['past_due','canceled'].includes(prev.status))return r;
+   return {...r,period_end:prev.status==='past_due'?r.period_start:Math.min(r.period_end,prev.period_end)};};
+  if(sub)muts.push({op:'subscription_put',record:paidOnly(record(sub))});
   const o=event.data.object;
   // growth_v1: the part of the customer credit this invoice used.
   if(event.type==='invoice.paid'&&Number.isSafeInteger(o.credit_used)&&o.credit_used>0)muts.push({op:'credit_used_add',cents:o.credit_used});

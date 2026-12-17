@@ -16,7 +16,8 @@ function paidSpans(subscriptions,now){
  const spans=[];
  for(const s of subscriptions||[]){
   if(s.first_paid_at===null||s.first_paid_at===undefined)continue;
-  const stop=s.cancel_at??(s.cancel_at_period_end||!GRANTING.has(s.status)?s.period_end:Infinity);
+  // past_due: the running period is the unpaid one, so paid time ends where it starts.
+  const stop=s.status==='past_due'?s.period_start:s.cancel_at??(s.cancel_at_period_end||!GRANTING.has(s.status)?s.period_end:Infinity);
   const end=Math.min(stop,now),start=s.first_paid_at;
   if(end>start)spans.push({start,end});
  }
