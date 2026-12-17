@@ -1,0 +1,131 @@
+'use strict';
+// Stripe adapter for billing_v1. Only driver today: 'sim', a LOCAL simulator that
+// produces Stripe-shaped objects and signed events (no network, no real money).
+// A later 'test' driver (Stripe test mode, keys from an uncommitted local file)
+// must expose exactly the same methods.
+const crypto=require('node:crypto');
+const {PRICES}=require('./rules.cjs');
+const DAY=86400000,PERIOD={month:30*DAY,year:365*DAY},GRACE_MS=7*DAY;
+const fail=code=>{throw Error(code);};
+
+function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent=null}={}){
+ if(driver!=='sim')fail('stripe_driver_unavailable');
+ if(typeof secret!=='string'||secret.length<16)fail('stripe_secret');
+ let offset=0,seq=0;
+ const clock=()=>now()+offset;
+ const rid=p=>p+'_'+crypto.randomBytes(6).toString('hex')+(++seq);
+ const customers=new Map(),sessions=new Map(),subs=new Map(),coupons=new Map(),promos=new Map(),keys=new Map(),invoices=[];
+
+ const sign=raw=>{const t=Math.floor(clock()/1000);return 't='+t+',v1='+crypto.createHmac('sha256',secret).update(t+'.'+raw).digest('hex');};
+ function verify(raw,header,toleranceSec=300){
+  const parts=Object.fromEntries(String(header||'').split(',').map(x=>x.split('=')));
+  const t=Number(parts.t),v=String(parts.v1||'');
+  const good=crypto.createHmac('sha256',secret).update(t+'.'+raw).digest('hex');
+  if(!Number.isSafeInteger(t)||v.length!==good.length||!crypto.timingSafeEqual(Buffer.from(v),Buffer.from(good))||Math.abs(clock()/1000-t)>toleranceSec)fail('signature');
+  return JSON.parse(raw);
+ }
+ async function emit(type,object){
+  const raw=JSON.stringify({id:rid('evt'),object:'event',type,created:Math.floor(clock()/1000),data:{object:structuredClone(object)}});
+  if(onEvent)await onEvent(raw,sign(raw));
+ }
+ const subView=s=>structuredClone({id:s.id,object:'subscription',customer:s.customer,status:s.status,current_period_start:s.period_start,current_period_end:s.period_end,
+  cancel_at_period_end:s.cancel_at_period_end,cancel_at:s.cancel_at,items:{data:[{price:{id:'price_'+s.plan+'_'+s.interval,recurring:{interval:s.interval},metadata:{plan:s.plan}}}]},
+  metadata:{first_paid_at:s.first_paid_at===null?'':String(s.first_paid_at)}});
+ function discountFor(promoCode,plan){
+  if(promoCode===null||promoCode===undefined||promoCode==='')return null;
+  const p=promos.get(promoCode);
+  if(!p||!p.active||p.expiresAt!==null&&clock()>=p.expiresAt||p.maxRedemptions!==null&&p.redeemed>=p.maxRedemptions||!p.plans.includes(plan))fail('promo_invalid');
+  return {promo:p,coupon:coupons.get(p.coupon)};
+ }
+ const price=(plan,interval)=>{const v=PRICES[plan]?.[interval];if(!Number.isInteger(v))fail('price_invalid');return v;};
+ const apply=(amount,c)=>c?Math.max(0,c.percentOff?Math.round(amount*(100-c.percentOff)/100):amount-c.amountOff):amount;
+ const usesLeft=c=>!c?false:c.duration==='forever'?true:c.duration==='once'?false:true;
+ async function invoice(s,status){
+  const c=s.discount&&s.discountLeft>0?s.discount:null;
+  const amount=apply(price(s.plan,s.interval),c);
+  if(c&&status==='paid'){s.discountLeft--;}
+  const inv={id:rid('in'),object:'invoice',customer:s.customer,subscription:s.id,amount_paid:status==='paid'?amount:0,amount_due:amount,status,created:Math.floor(clock()/1000)};
+  invoices.push(inv);return inv;
+ }
+
+ const api={
+  driver,
+  sign,verify,
+  async createCustomer({actor}){const c={id:rid('cus'),object:'customer',metadata:{actor}};customers.set(c.id,c);return structuredClone(c);},
+  async createCheckoutSession({customer,plan,interval,promotionCode=null,idempotencyKey,successUrl,cancelUrl}){
+   if(!customers.has(customer))fail('customer_unknown');
+   if(typeof idempotencyKey!=='string'||!idempotencyKey)fail('idempotency_key');
+   if(keys.has(idempotencyKey))return structuredClone(sessions.get(keys.get(idempotencyKey)));
+   const d=discountFor(promotionCode,plan);const amount=price(plan,interval);
+   const s={id:rid('cs'),object:'checkout.session',customer,plan,interval,status:'open',payment_status:'unpaid',url:'',amount_subtotal:amount,
+    amount_total:apply(amount,d?.coupon),promotion_code:d?promotionCode:null,success_url:successUrl,cancel_url:cancelUrl,subscription:null,created:clock()};
+   s.url=baseUrl+'/billing/checkout/'+s.id;
+   sessions.set(s.id,s);keys.set(idempotencyKey,s.id);return structuredClone(s);
+  },
+  async getCheckoutSession(id){const s=sessions.get(id);if(!s)fail('session_unknown');return structuredClone(s);},
+  async getSubscription(id){const s=subs.get(id);if(!s)fail('subscription_unknown');return subView(s);},
+  async cancelAtPeriodEnd(id,value){const s=subs.get(id);if(!s||s.status==='canceled')fail('subscription_unknown');s.cancel_at_period_end=value===true;if(!value)s.cancel_at=null;await emit('customer.subscription.updated',subView(s));return subView(s);},
+  async setCancelAt(id,at){const s=subs.get(id);if(!s||s.status==='canceled')fail('subscription_unknown');s.cancel_at=at;await emit('customer.subscription.updated',subView(s));return subView(s);},
+  async cancelNow(id){const s=subs.get(id);if(!s)fail('subscription_unknown');s.status='canceled';s.cancel_at=null;await emit('customer.subscription.deleted',subView(s));return subView(s);},
+  async refundLatest(id){const inv=[...invoices].reverse().find(i=>i.subscription===id&&i.status==='paid');if(!inv)fail('invoice_unknown');inv.refunded=true;return {id:rid('re'),amount:inv.amount_paid};},
+  async createPortalSession(customer){if(!customers.has(customer))fail('customer_unknown');return {url:baseUrl+'/billing/portal/'+customer};},
+  async createCoupon({percentOff=null,amountOff=null,duration,durationInMonths=null}){
+   const c={id:rid('co'),percentOff,amountOff,duration,durationInMonths};coupons.set(c.id,c);return structuredClone(c);},
+  async createPromotionCode({coupon,code,maxRedemptions=null,expiresAt=null,active=true,plans}){
+   if(!coupons.has(coupon)||promos.has(code))fail('promo_conflict');
+   const p={id:rid('promo'),coupon,code,maxRedemptions,expiresAt,active,plans:[...plans],redeemed:0};promos.set(code,p);return {id:p.id,code};},
+  async setPromotionCodeActive(code,active){const p=promos.get(code);if(!p)fail('promo_invalid');p.active=active===true;},
+  sim:{
+   now:clock,
+   async completeCheckout(id,{method='ideal',outcome='paid'}={}){
+    const cs=sessions.get(id);if(!cs||cs.status!=='open')fail('session_unknown');
+    const d=cs.promotion_code?promos.get(cs.promotion_code):null,coupon=d?coupons.get(d.coupon):null;
+    if(d)d.redeemed++;
+    const t=clock();
+    const s={id:rid('sub'),customer:cs.customer,plan:cs.plan,interval:cs.interval,status:outcome==='paid'?'active':'incomplete',period_start:t,period_end:t+PERIOD[cs.interval],
+     cancel_at_period_end:false,cancel_at:null,first_paid_at:outcome==='paid'?t:null,failed_at:null,method,
+     discount:coupon,discountLeft:!coupon?0:coupon.duration==='forever'?Infinity:coupon.duration==='once'?1:coupon.durationInMonths*(cs.interval==='year'?0:1)||1};
+    subs.set(s.id,s);
+    cs.status='complete';cs.subscription=s.id;cs.payment_status=outcome==='paid'?'paid':'unpaid';
+    const inv=await invoice(s,outcome==='paid'?'paid':'open');
+    await emit('checkout.session.completed',cs);
+    if(outcome==='paid')await emit('invoice.paid',inv);
+    return {subscription:s.id};
+   },
+   async settleAsync(id,result){
+    const cs=sessions.get(id);const s=cs&&subs.get(cs.subscription);if(!s||s.status!=='incomplete')fail('session_unknown');
+    if(result==='succeeded'){s.status='active';s.first_paid_at=clock();cs.payment_status='paid';
+     const inv=await invoice(s,'paid');await emit('checkout.session.async_payment_succeeded',cs);await emit('invoice.paid',inv);}
+    else{s.status='incomplete_expired';await emit('checkout.session.async_payment_failed',cs);await emit('customer.subscription.updated',subView(s));}
+   },
+   async failRenewal(id){
+    const s=subs.get(id);if(!s||s.status!=='active')fail('subscription_unknown');
+    offset+=Math.max(0,s.period_end-clock());
+    s.period_start=s.period_end;s.period_end=s.period_start+PERIOD[s.interval];s.status='past_due';s.failed_at=clock();
+    const inv=await invoice(s,'open');await emit('invoice.payment_failed',inv);await emit('customer.subscription.updated',subView(s));
+   },
+   // Move the simulated clock forward and run renewals / grace expiry / scheduled cancels.
+   async advance(ms){
+    const target=clock()+ms;
+    for(;;){
+     let next=null;
+     for(const s of subs.values()){
+      if(s.status==='past_due'){const at=s.failed_at+GRACE_MS;if(at<=target&&(next===null||at<next.at))next={at,s,kind:'grace'};}
+      else if(s.status==='active'||s.status==='trialing'){
+       const end=s.cancel_at!==null?Math.min(s.cancel_at,s.period_end):s.period_end;
+       if(end<=target&&(next===null||end<next.at))next={at:end,s,kind:s.cancel_at!==null&&s.cancel_at<=s.period_end||s.cancel_at_period_end?'end':'renew'};
+      }
+     }
+     if(!next)break;
+     offset+=next.at-clock();
+     const s=next.s;
+     if(next.kind==='renew'){s.period_start=s.period_end;s.period_end=s.period_start+PERIOD[s.interval];const inv=await invoice(s,'paid');await emit('invoice.paid',inv);await emit('customer.subscription.updated',subView(s));}
+     else{s.status='canceled';await emit('customer.subscription.deleted',subView(s));}
+    }
+    offset+=target-clock();
+   }
+  }
+ };
+ return Object.freeze(api);
+}
+module.exports=Object.freeze({createStripe,GRACE_MS,PERIOD});
