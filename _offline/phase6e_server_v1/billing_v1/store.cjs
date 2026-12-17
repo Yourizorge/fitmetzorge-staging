@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -26,7 +26,7 @@ const KEYS={
  coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at']
 };
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[]};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[]};}
 
 function check(m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
@@ -38,7 +38,7 @@ function check(m){
    &&STATUSES.includes(r.status)&&ms(r.period_start)&&ms(r.period_end)&&typeof r.cancel_at_period_end==='boolean'&&(r.cancel_at===null||ms(r.cancel_at))&&(r.first_paid_at===null||ms(r.first_paid_at))&&(r.promo===null||/^[A-Z0-9]{3,20}$/.test(r.promo))&&(r.amount_paid===null||Number.isSafeInteger(r.amount_paid)&&r.amount_paid>=0);
   // LOCAL test only (owner 'Testen'): age every stored time by ms, so the real clock moves 'forward'.
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0&&m.ms<=400*86400000;
-  case 'grant_put':return exact(m,['op','record'])&&exact(r,KEYS.grant)&&id(r.id)&&['complimentary','personal_coaching'].includes(r.kind)&&['pro','ai'].includes(r.tier)
+  case 'grant_put':return exact(m,['op','record'])&&exact(r,KEYS.grant)&&id(r.id)&&['complimentary','personal_coaching','referral'].includes(r.kind)&&['pro','ai'].includes(r.tier)
    &&ms(r.start)&&(r.end===null||ms(r.end)&&r.end>r.start)&&r.revoked===false&&str(r.reason,500);
   case 'grant_revoke':return exact(m,['op','id','at'])&&id(m.id)&&ms(m.at);
   case 'consent_put':return exact(m,['op','record'])&&exact(r,KEYS.consent)&&id(r.id)&&['immediate_start'].includes(r.kind)&&id(r.text_version)&&ms(r.at)&&id(r.session);
@@ -55,6 +55,10 @@ function check(m){
    &&(r.max_redemptions===null||Number.isInteger(r.max_redemptions)&&r.max_redemptions>=1)&&(r.expires_at===null||ms(r.expires_at))
    &&Array.isArray(r.plans)&&r.plans.length>0&&r.plans.every(p=>['pro','ai'].includes(p))&&typeof r.active==='boolean'&&id(r.stripe_coupon)&&id(r.stripe_promo)&&ms(r.at);
   case 'coupon_status':return exact(m,['op','code','active'])&&typeof m.code==='string'&&typeof m.active==='boolean';
+  // growth_v1 rewards: credit on the next invoice (used part comes back via invoice.paid), period extension.
+  case 'credit_put':return exact(m,['op','record'])&&exact(r,['id','cents','at'])&&id(r.id)&&Number.isSafeInteger(r.cents)&&r.cents>=1&&r.cents<=1000000&&ms(r.at);
+  case 'credit_used_add':return exact(m,['op','cents'])&&Number.isSafeInteger(m.cents)&&m.cents>=1&&m.cents<=1000000;
+  case 'extension_put':return exact(m,['op','record'])&&exact(r,['id','days','at'])&&id(r.id)&&Number.isSafeInteger(r.days)&&r.days>=1&&r.days<=366&&ms(r.at);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -66,7 +70,7 @@ function shift(s,ms){
  if(s.trial)s.trial.start=back(s.trial.start);
  for(const x of s.subscriptions)for(const k of ['period_start','period_end','cancel_at','first_paid_at'])x[k]=back(x[k]);
  for(const x of s.grants){x.start=back(x.start);x.end=back(x.end);}
- for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
+ for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
 }
 const cap=(list,name)=>{if(list.length>=LIMITS[name])fail('store_capacity');};
 // Pure: returns {state, events, customers}. Throws store_conflict on a broken invariant.
@@ -90,6 +94,9 @@ function apply(state,mutations){
    case 'session_status':{const x=s.sessions.find(y=>y.id===m.id);if(!x)fail('store_conflict');x.status=m.status;break;}
    case 'coupon_put':if(s.coupons.some(c=>c.code===r.code))fail('store_conflict');cap(s.coupons,'coupons');s.coupons.push(r);break;
    case 'coupon_status':{const c=s.coupons.find(x=>x.code===m.code);if(!c)fail('store_conflict');c.active=m.active;break;}
+   case 'credit_put':s.credits=s.credits||[];if(s.credits.some(c=>c.id===r.id))fail('store_conflict');cap(s.credits,'credits');s.credits.push(r);break;
+   case 'credit_used_add':s.credit_used=(s.credit_used||0)+m.cents;break;
+   case 'extension_put':s.extensions=s.extensions||[];if(s.extensions.some(c=>c.id===r.id))fail('store_conflict');cap(s.extensions,'extensions');s.extensions.push(r);break;
    case 'sim_shift':shift(s,m.ms);break;
   }
  }

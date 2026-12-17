@@ -15,6 +15,8 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
  const clock=()=>now()+offset;
  const rid=p=>p+'_'+crypto.randomBytes(6).toString('hex')+(++seq);
  const customers=new Map(),sessions=new Map(),subs=new Map(),coupons=new Map(),promos=new Map(),keys=new Map(),invoices=[];
+ // Customer credit (Stripe "customer balance", in cents) used before charging an invoice.
+ const balances=new Map(),creditKeys=new Set(),extendKeys=new Set();
 
  const sign=raw=>{const t=Math.floor(clock()/1000);return 't='+t+',v1='+crypto.createHmac('sha256',secret).update(t+'.'+raw).digest('hex');};
  function verify(raw,header,toleranceSec=300){
@@ -42,10 +44,13 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
  const usesLeft=c=>!c?false:c.duration==='forever'?true:c.duration==='once'?false:true;
  async function invoice(s,status){
   const c=s.discount&&s.discountLeft>0?s.discount:null;
-  const amount=apply(price(s.plan,s.interval),c);
+  const gross=apply(price(s.plan,s.interval),c);
   if(c&&status==='paid'){s.discountLeft--;}
+  let used=0;
+  if(status==='paid'){const bal=balances.get(s.customer)||0;used=Math.min(bal,gross);if(used)balances.set(s.customer,bal-used);}
+  const amount=gross-used;
   if(status==='paid')s.last_paid=amount;
-  const inv={id:rid('in'),object:'invoice',customer:s.customer,subscription:s.id,amount_paid:status==='paid'?amount:0,amount_due:amount,status,created:Math.floor(clock()/1000)};
+  const inv={id:rid('in'),object:'invoice',customer:s.customer,subscription:s.id,amount_paid:status==='paid'?amount:0,amount_due:amount,credit_used:used,status,created:Math.floor(clock()/1000)};
   invoices.push(inv);return inv;
  }
 
@@ -78,12 +83,25 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
    if(!coupons.has(coupon)||promos.has(code))fail('promo_conflict');
    const p={id:rid('promo'),coupon,code,maxRedemptions,expiresAt,active,plans:[...plans],redeemed:0};promos.set(code,p);return {id:p.id,code};},
   async setPromotionCodeActive(code,active){const p=promos.get(code);if(!p)fail('promo_invalid');p.active=active===true;},
+  // growth_v1 rewards. Real Stripe later: a customer balance transaction (negative
+  // amount) and a subscription update that pushes the next billing date.
+  async addCredit({customer,cents,idempotencyKey}){
+   if(!customers.has(customer))fail('customer_unknown');if(!Number.isSafeInteger(cents)||cents<1)fail('amount_invalid');
+   if(creditKeys.has(idempotencyKey))return {balance:balances.get(customer)||0};
+   creditKeys.add(idempotencyKey);balances.set(customer,(balances.get(customer)||0)+cents);return {balance:balances.get(customer)};
+  },
+  async extendPeriod({subscription,ms,idempotencyKey}){
+   const s=subs.get(subscription);if(!s||!['active','trialing','past_due'].includes(s.status))fail('subscription_unknown');
+   if(!extendKeys.has(idempotencyKey)){extendKeys.add(idempotencyKey);s.period_end+=ms;await emit('customer.subscription.updated',subView(s));}
+   return subView(s);
+  },
   sim:{
    now:clock,
    // LOCAL restart: the simulator keeps no state of its own, so re-create the
    // customers, subscriptions and promotion codes the durable store remembers.
-   restore({customers:cs=[],subscriptions:ss=[],coupons:co=[]}){
+   restore({customers:cs=[],subscriptions:ss=[],coupons:co=[],balances:bs=[]}){
     for(const {id,actor} of cs)if(!customers.has(id))customers.set(id,{id,object:'customer',metadata:{actor}});
+    for(const {customer,cents} of bs)if(!balances.has(customer)&&cents>0)balances.set(customer,cents);
     for(const c of co)if(!promos.has(c.code)){
      coupons.set(c.stripe_coupon,{id:c.stripe_coupon,percentOff:c.percent_off,amountOff:c.amount_off,duration:c.duration,durationInMonths:c.months});
      promos.set(c.code,{id:c.stripe_promo,coupon:c.stripe_coupon,code:c.code,maxRedemptions:c.max_redemptions,expiresAt:c.expires_at,active:c.active,plans:[...c.plans],

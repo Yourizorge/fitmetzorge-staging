@@ -7,6 +7,9 @@
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),Svc=require('./service.cjs');
 const {createStripe}=require('./stripe.cjs');
+const G=require('../growth_v1/rules.cjs');
+// Unused customer credit (growth rewards) = given - used by paid invoices.
+const creditLeft=st=>Math.max(0,(st.credits||[]).reduce((n,c)=>n+c.cents,0)-(st.credit_used||0));
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -132,9 +135,53 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  const ready=(async()=>{
   const members=await store.list(),own=await store.load(S.OWNER_DOC);
   stripe.sim.restore({customers:members.filter(m=>m.state.customer).map(m=>({id:m.state.customer,actor:m.actor})),
-   subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons});
+   subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons,
+   balances:members.filter(m=>m.state.customer).map(m=>({customer:m.state.customer,cents:creditLeft(m.state)}))});
  })().catch(()=>{});
  const timer=setInterval(()=>svc.tick().catch(()=>{}),3600000);timer.unref();
- return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc});
+
+ // ---- growth_v1 hooks. Every reward is idempotent per id: the billing document
+ // records it first (credit_put / extension_put / grant_put), then Stripe is told.
+ const DAY=R.DAY,GRANTING=new Set(['active','trialing','past_due']);
+ const current=st=>[...st.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status)&&s.first_paid_at!==null)||null;
+ async function payingFor(actor){await ready;const s=current(await store.load(actor));return s?{plan:s.plan,interval:s.interval}:null;}
+ // New for an invite: never paid, never a trial, no gifts (a referral bonus itself is fine).
+ async function isNewAccount(actor){await ready;const st=await store.load(actor);
+  return !st.trial&&st.subscriptions.every(s=>s.first_paid_at===null)&&st.grants.every(g=>g.kind==='referral');}
+ async function spansFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now();
+  const firsts=st.subscriptions.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
+  return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
+ async function reward(actor,{id,form,cents=null,days=null}){
+  await ready;
+  if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id)||!['credit','extend','grant'].includes(form))return {ok:false,code:'request_invalid'};
+  if(form==='credit'&&!(Number.isSafeInteger(cents)&&cents>0)||form!=='credit'&&!(Number.isSafeInteger(days)&&days>0))return {ok:false,code:'request_invalid'};
+  for(let attempt=0;attempt<3;attempt++){
+   const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
+   try{
+    if(form==='credit'){
+     if(!(st.credits||[]).some(c=>c.id===id)){
+      if(!sub||!st.customer)return {ok:false,code:'no_subscription'};
+      await store.apply(actor,st.revision,[{op:'credit_put',record:{id,cents,at:now}}]);
+     }
+     await stripe.addCredit({customer:st.customer,cents,idempotencyKey:'credit-'+id});
+    }else if(form==='extend'){
+     if(!(st.extensions||[]).some(c=>c.id===id)){
+      if(!sub)return {ok:false,code:'no_subscription'};
+      await store.apply(actor,st.revision,[{op:'extension_put',record:{id,days,at:now}}]);
+      await stripe.extendPeriod({subscription:sub.stripe_id,ms:days*DAY,idempotencyKey:'extend-'+id});
+     }
+    }else if(!st.grants.some(g=>g.id===id)){
+     // After the running AI trial or earlier bonus, so no day is lost; a paid
+     // subscription never pushes it (AI payers get a credit instead).
+     const ends=R.grantsFor(st).filter(g=>g.tier==='ai'&&g.kind!=='subscription'&&!g.revoked&&g.end>now&&g.end<R.FAR_END).map(g=>g.end);
+     const start=Math.max(now,...ends);
+     await store.apply(actor,st.revision,[{op:'grant_put',record:{id,kind:'referral',tier:'ai',start,end:start+days*DAY,revoked:false,reason:'vriend uitgenodigd'}}]);
+    }
+    await refresh(actor);return {ok:true};
+   }catch(e){if(e.message!=='store_conflict')return {ok:false,code:'store_unavailable'};}
+  }
+  return {ok:false,code:'store_conflict'};
+ }
+ return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

@@ -35,7 +35,8 @@ function summary(state,now){
  const grants=grantsFor(state).filter(g=>live(g,now));
  let tier='free',source=null;
  for(const g of grants)if(RANK[g.tier]>RANK[tier]||RANK[g.tier]===RANK[tier]&&source===null&&tier!=='free'){tier=g.tier;source=g.kind;}
- const winner=grants.filter(g=>g.tier===tier).sort((a,b)=>({subscription:0,personal_coaching:1,complimentary:2,trial:3}[a.kind]-{subscription:0,personal_coaching:1,complimentary:2,trial:3}[b.kind]))[0];
+ const PRIO={subscription:0,personal_coaching:1,complimentary:2,referral:3,trial:4};
+ const winner=grants.filter(g=>g.tier===tier).sort((a,b)=>PRIO[a.kind]-PRIO[b.kind])[0];
  source=winner?winner.kind:null;
  const trial=state.trial&&now<state.trial.start+TRIAL_MS?{end:state.trial.start+TRIAL_MS,daysLeft:Math.ceil((state.trial.start+TRIAL_MS-now)/DAY)}:null;
  const current=[...state.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status))||null;

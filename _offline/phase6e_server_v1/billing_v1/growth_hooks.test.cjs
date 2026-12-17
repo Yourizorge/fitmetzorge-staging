@@ -1,0 +1,69 @@
+'use strict';
+// Hooks billing_v1 offers growth_v1: credit on the next invoice, period extension
+// for yearly members, referral grant. Each is idempotent per reward id.
+const test=require('node:test'),assert=require('node:assert/strict');
+const F=require('./front.cjs'),S=require('./store.cjs'),R=require('./rules.cjs'),C=require('./copy.cjs');
+const M='16000000-0000-4000-8000-000000000001',M2='16000000-0000-4000-8000-000000000002';
+const consent={immediateStart:true,textVersion:C.CONSENT_VERSION};
+const names={[M]:'member@example.invalid',[M2]:'member2@example.invalid'};
+const DAY=86400000;
+function make(store){const paid=[];const b=F.create({store,nameFor:a=>names[a]||null,knownActors:()=>Object.keys(names),onMoney:async e=>{if(e.kind==='payment')paid.push(e.amount);}});return {b,paid};}
+const sid=r=>r.url.split('/').pop();
+async function subscribe(b,actor,plan='ai',interval='month'){
+ const r=await b.handle(actor,{operation:'billing_checkout_start',plan,interval,consent});
+ await b.route({method:'POST',url:'/billing/sim/complete',headers:{}},JSON.stringify({session:sid(r),method:'card',outcome:'paid'}));
+}
+const renew=b=>b.stripe.sim.advance(31*DAY);
+
+test('credit lowers the next invoice once',async()=>{
+ const {b,paid}=make();await subscribe(b,M);
+ assert.deepEqual(await b.reward(M,{id:'loy-2',form:'credit',cents:500,days:null}),{ok:true});
+ assert.deepEqual(await b.reward(M,{id:'loy-2',form:'credit',cents:500,days:null}),{ok:true}); // same id: no second credit
+ await renew(b);await renew(b);
+ assert.deepEqual(paid,[1999,1499,1999]);
+});
+test('a credit larger than one invoice carries over',async()=>{
+ const {b,paid}=make();await subscribe(b,M);
+ await b.reward(M,{id:'a',form:'credit',cents:1999,days:null});await b.reward(M,{id:'b',form:'credit',cents:500,days:null});
+ await renew(b);await renew(b);
+ assert.deepEqual(paid,[1999,1499]); // first renewal fully paid by credit (0 is not booked)
+});
+test('an unused credit survives a restart',async()=>{
+ const store=S.memory();const one=make(store);await subscribe(one.b,M);
+ await one.b.reward(M,{id:'loy-2',form:'credit',cents:500,days:null});
+ const two=make(store);await two.b.ready;
+ await renew(two.b);
+ assert.deepEqual(two.paid,[1499]);
+});
+test('yearly member: the period is extended once per id',async()=>{
+ const {b}=make();await subscribe(b,M,'ai','year');
+ const before=(await b.store.load(M)).subscriptions[0].period_end;
+ await b.reward(M,{id:'loy-2',form:'extend',cents:null,days:7});
+ await b.reward(M,{id:'loy-2',form:'extend',cents:null,days:7});
+ assert.equal((await b.store.load(M)).subscriptions[0].period_end,before+7*DAY);
+});
+test('free member: referral grant gives Youri AI for 14 days, after a running trial',async()=>{
+ const {b}=make();
+ assert.equal((await b.handle(M2,{operation:'billing_trial_start'})).ok,true);
+ await b.reward(M2,{id:'ref-f-x',form:'grant',cents:null,days:14});
+ await b.reward(M2,{id:'ref-f-x',form:'grant',cents:null,days:14});
+ const st=await b.store.load(M2),g=st.grants.filter(x=>x.kind==='referral');
+ assert.equal(g.length,1);
+ assert.equal(g[0].start,st.trial.start+R.TRIAL_MS);assert.equal(g[0].end,g[0].start+14*DAY);
+ const after=R.summary(st,st.trial.start+R.TRIAL_MS+DAY);
+ assert.deepEqual([after.tier,after.source],['ai','referral']);
+});
+test('helpers: payingFor, isNewAccount, spansFor',async()=>{
+ const {b}=make();
+ assert.equal(await b.isNewAccount(M),true);assert.equal(await b.payingFor(M),null);
+ await subscribe(b,M,'pro','month');
+ assert.deepEqual(await b.payingFor(M),{plan:'pro',interval:'month'});
+ assert.equal(await b.isNewAccount(M),false);
+ const {firstPaid,spans}=await b.spansFor(M);
+ assert.equal(spans.length,1);assert.equal(spans[0].start,firstPaid);
+});
+test('unknown form or a member without subscription for credit is refused',async()=>{
+ const {b}=make();
+ assert.equal((await b.reward(M,{id:'x',form:'credit',cents:500,days:null})).code,'no_subscription');
+ assert.equal((await b.reward(M,{id:'y',form:'magic',cents:1,days:null})).code,'request_invalid');
+});

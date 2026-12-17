@@ -40,6 +40,8 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
   const muts=[{op:'event_seen',event_id:event.id}];
   if(sub)muts.push({op:'subscription_put',record:record(sub)});
   const o=event.data.object;
+  // growth_v1: the part of the customer credit this invoice used.
+  if(event.type==='invoice.paid'&&Number.isSafeInteger(o.credit_used)&&o.credit_used>0)muts.push({op:'credit_used_add',cents:o.credit_used});
   if(event.type.startsWith('checkout.session.')&&state.sessions.some(x=>x.id===o.id&&x.status==='open'))muts.push({op:'session_status',id:o.id,status:'complete'});
   const rec=sub?record(sub):null,mailed=new Set(state.mails.map(m=>m.id)),at=now();
   if(event.type==='invoice.paid'&&rec&&rec.first_paid_at&&GRANTING.has(rec.status)&&!mailed.has('m-start-'+rec.stripe_id)){
