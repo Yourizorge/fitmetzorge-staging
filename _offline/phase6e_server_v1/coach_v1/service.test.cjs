@@ -304,3 +304,98 @@ test('9C review: attendance only for planned appointments that started; no insta
  await t.coach.agendaTick();
  assert.equal((await notices(t,A)).filter(x=>x.startsWith('Herinnering')).length,0);
 });
+
+// ---- fase 10: Youri AI-inbox ----
+const inbox=async t=>(await t.call(OWNER,'coach_inbox')).items;
+const notesOf=async(t,m)=>(await t.achieve.store.load(m)).notifications;
+test('fase 10: inbox is trainer-only and needs consent',async()=>{
+ const t=setup();await pt(t);t.views[P]={...VIEW,health:true};
+ assert.equal((await t.call(P,'coach_inbox')).code,'owner_only');
+ assert.equal((await t.call(P,'coach_inbox_act',{key:'x',action:'approve'})).code,'owner_only');
+ assert.deepEqual(await inbox(t),[],'no consent: nothing');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:'health-'+P+'-x',action:'approve'})).code,'not_found');
+ await t.call(P,'coach_consent_set',{on:true});
+ const items=await inbox(t);
+ assert.deepEqual(items.map(x=>x.kind),['health','plan']);
+ assert.equal(items[0].name,'piet@example.invalid');assert.match(items[0].proposal.text,/^Hoi Piet,/);
+ const r=await t.call(OWNER,'coach_inbox');assert.deepEqual(r.clients,[{member:P,name:'piet@example.invalid'}]);
+ // A member operation never carries inbox data.
+ for(const op of ['coach_consent_read','coach_plan_mine'])assert.ok(!JSON.stringify(await t.call(P,op)).includes('inbox'));
+});
+test('fase 10: approve a message sends Youri’s edited text once',async()=>{
+ const t=setup();await pt(t);t.views[P]={...VIEW,health:true};await t.call(P,'coach_consent_set',{on:true});
+ const key=(await inbox(t))[0].key;
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key,action:'approve',text:''})).code,'request_invalid');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key,action:'approve',text:'x'.repeat(401)})).code,'request_invalid');
+ assert.equal((await notesOf(t,P)).filter(n=>n.title==='Bericht van Youri').length,0,'nothing sent on a bad text');
+ const r=await t.call(OWNER,'coach_inbox_act',{key,action:'approve',text:'Hoi Piet, hoe is de knie?'});
+ assert.equal(r.ok,true);assert.equal(r.done,'message');
+ const sent=(await notesOf(t,P)).filter(n=>n.title==='Bericht van Youri');
+ assert.deepEqual(sent.map(n=>n.body),['Hoi Piet, hoe is de knie?']);
+ assert.ok(!(await inbox(t)).some(x=>x.key===key));
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key,action:'approve'})).code,'not_found','twice: refused');
+ assert.equal((await notesOf(t,P)).filter(n=>n.title==='Bericht van Youri').length,1);
+});
+test('fase 10: approve a plan only saves a draft; a note is saved privately',async()=>{
+ const t=setup();await pt(t);t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const plan=(await inbox(t)).find(x=>x.kind==='plan');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:plan.key,action:'approve',plan:{bad:1}})).code,'plan_invalid');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:plan.key,action:'approve'})).done,'plan');
+ const p=await t.call(OWNER,'coach_plan_read',{member:P});
+ assert.equal(p.published,null);assert.ok(p.draft.plan.training.days.length>=2);
+ assert.equal((await t.call(P,'coach_plan_mine')).plan,null,'client sees nothing');
+ await t.days(15);
+ const c=(await inbox(t)).find(x=>x.kind==='checkin');assert.ok(c,'check-in after 14 days');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:c.key,action:'approve',text:'Check-in: knie beter.'})).done,'note');
+ assert.deepEqual((await t.call(OWNER,'coach_dossier',{member:P})).notes.map(n=>n.text),['Check-in: knie beter.']);
+ assert.ok(!(await inbox(t)).some(x=>x.kind==='checkin'),'a new note ends the check-in');
+});
+test('fase 10: later hides 24 hours, not needed hides for good; dashboard counts the inbox',async()=>{
+ const t=setup();await pt(t);t.views[P]={...VIEW,health:true};await t.call(P,'coach_consent_set',{on:true});
+ const [h,p]=await inbox(t);
+ const task=(await t.call(OWNER,'coach_dashboard')).tasks.find(x=>x.kind==='inbox');
+ assert.deepEqual([task.text,task.target],['Youri AI heeft 2 meldingen voor je',{page:'inbox'}]);
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:h.key,action:'later'})).ok,true);
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:p.key,action:'dismiss'})).ok,true);
+ assert.deepEqual(await inbox(t),[]);
+ assert.equal((await t.call(OWNER,'coach_dashboard')).tasks.some(x=>x.kind==='inbox'),false);
+ await t.days(1.1);
+ assert.deepEqual((await inbox(t)).map(x=>x.kind),['health'],'back after 24 hours');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:h.key,action:'nope'})).code,'request_invalid');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:'bad key',action:'later'})).code,'request_invalid');
+});
+test('fase 10: an appointment proposal returns the form values; no-shows count',async()=>{
+ const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const e=(await inbox(t)).find(x=>x.kind==='ending');
+ assert.equal(e.proposal.type,'agenda');assert.equal(e.proposal.agenda.type,'Evaluatiegesprek');
+ const r=await t.call(OWNER,'coach_inbox_act',{key:e.key,action:'approve'});
+ assert.deepEqual([r.done,r.agenda],['agenda',e.proposal.agenda]);
+});
+test('fase 10: the dashboard reads each member once, also with the inbox count',async()=>{
+ const t=setup();await pt(t);t.views[P]={...VIEW,health:true};await t.call(P,'coach_consent_set',{on:true});
+ t.asked.length=0;const d=await t.call(OWNER,'coach_dashboard');
+ assert.ok(d.tasks.some(x=>x.kind==='inbox'));assert.equal(t.asked.length,1,'one member view for P');
+});
+test('fase 10 review: a plan proposal never overwrites Youri\'s own newer draft',async()=>{
+ const t=setup();await pt(t);t.views[P]={...VIEW,sleep:[1,2,3].map(i=>({day:'2026-12-1'+i,minutes:360}))};await t.call(P,'coach_consent_set',{on:true});
+ await t.call(OWNER,'coach_plan_save',{member:P,plan:PLAN9()});await t.call(OWNER,'coach_plan_publish',{member:P});
+ const mine=PLAN9();mine.note='mijn eigen werk';await t.call(OWNER,'coach_plan_save',{member:P,plan:mine});
+ const r=(await inbox(t)).find(x=>x.kind==='recovery');assert.equal(r.proposal.type,'plan');
+ assert.equal((await t.call(OWNER,'coach_inbox_act',{key:r.key,action:'approve'})).code,'draft_exists');
+ assert.equal((await t.coach.store.load(OWNER)).relations[P].plan.draft.plan.note,'mijn eigen werk');
+});
+test('fase 10 review: opening the agenda does not close the item; a planned evaluation does',async()=>{
+ const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const e=(await inbox(t)).find(x=>x.kind==='ending');
+ await t.call(OWNER,'coach_inbox_act',{key:e.key,action:'approve'});
+ assert.ok((await inbox(t)).some(x=>x.kind==='ending'),'still there until the appointment exists');
+ assert.equal((await t.call(OWNER,'agenda_create',{...APPT(t,{member:P,type:'Evaluatiegesprek'}),date:e.proposal.agenda.date})).ok,true);
+ assert.ok(!(await inbox(t)).some(x=>x.kind==='ending'),'gone once the evaluation is planned');
+});
+test('fase 10 review: two approves at once save one note',async()=>{
+ const t=setup();await pt(t);t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});await t.days(15);
+ const c=(await inbox(t)).find(x=>x.kind==='checkin');
+ const rs=await Promise.all([1,2].map(()=>t.call(OWNER,'coach_inbox_act',{key:c.key,action:'approve',text:'Check-in: goed.'})));
+ assert.equal(rs.filter(r=>r.ok).length,1);
+ assert.equal((await t.coach.store.load(OWNER)).relations[P].notes.length,1);
+});

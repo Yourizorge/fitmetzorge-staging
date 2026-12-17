@@ -146,3 +146,20 @@ test('9C review: the planned limit counts only today and later',async()=>{
  for(let b=0;b<25;b++)assert.equal((await s.apptPut({trainer:T,today:'2026-12-17',rows:Array.from({length:12},(_,i)=>row(`p${b}-${i}`,'2025-0'+(1+b%9)+'-1'+(i%9))) })).ok,true);
  assert.equal((await s.apptPut({trainer:T,today:'2026-12-17',rows:[row('new','2026-12-20')]})).ok,true,'300 past rows do not block');
 });
+test('fase 10: inbox_done marks handled items; old marks expire; sim shift moves them',async()=>{
+ const s=S.memory(),k='idle-'+M+'-2026-12-01';
+ await s.apply(T,0,[{op:'inbox_done',key:k,at:AT}]);
+ assert.deepEqual((await s.load(T)).inbox_done,{[k]:AT});
+ await s.apply(T,1,[{op:'sim_shift',ms:DAY}]);assert.equal((await s.load(T)).inbox_done[k],AT-DAY);
+ await s.apply(T,2,[{op:'inbox_done',key:'other',at:AT+120*DAY}]);
+ assert.deepEqual(Object.keys((await s.load(T)).inbox_done),['other'],'older than 120 days dropped');
+ await assert.rejects(s.apply(T,3,[{op:'inbox_done',key:'bad key',at:AT}]),/mutation_invalid/);
+ await assert.rejects(s.apply(T,3,[{op:'inbox_done',key:'x',at:AT,extra:1}]),/mutation_invalid/);
+});
+test('fase 10: inbox_done has a limit',async()=>{
+ const s=S.memory();let rev=0;
+ for(let i=0;i<S.LIMITS.inbox;i+=50){await s.apply(T,rev++,Array.from({length:50},(_,j)=>({op:'inbox_done',key:'k'+(i+j),at:AT})));}
+ await s.apply(T,rev++,[{op:'inbox_done',key:'one-more',at:AT+5}]);const d=(await s.load(T)).inbox_done;
+ assert.equal(Object.keys(d).length,S.LIMITS.inbox,'full: the oldest mark makes room');assert.ok('one-more' in d);
+ await s.apply(T,rev,[{op:'inbox_done',key:'k1',at:AT+1}]);
+});

@@ -29,7 +29,7 @@ test('euro and texts',()=>{
  assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
 });
 test('menu has the owner items in order',()=>{
- assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
 });
 test('tracker texts',()=>{
  assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');
@@ -70,7 +70,7 @@ test('9C agenda helpers: week start, texts, lanes, hours, overlap',()=>{
  assert.equal(A.T.minutes(90),'1 uur 30 min');assert.equal(A.T.minutes(45),'45 min');assert.equal(A.T.minutes(60),'1 uur');
 });
 test('9C agenda in menu, dossier tab and next-appointment text',()=>{
- assert.deepEqual(U.MENU.map(m=>m.id).slice(0,3),['dashboard','agenda','pt']);
+ assert.deepEqual(U.MENU.map(m=>m.id).slice(0,4),['dashboard','inbox','agenda','pt']);
  assert.ok(U.TABS.some(t=>t.id==='agenda'));assert.deepEqual(U.route('#eigenaar/agenda'),{page:'agenda',member:null,tab:null});
  assert.equal(U.nextText({date:'2026-12-22',time:'10:00'}),'di 22 dec, 10:00');
 });
@@ -81,4 +81,16 @@ test('9C redesign: free time between appointments (07:00-21:00, at least 30 min;
  assert.deepEqual(A.gaps([]),[['07:00','21:00']]);
  assert.deepEqual(A.gaps([r('06:00',120),r('20:45',60)]),[['08:00','20:45']]);
  assert.deepEqual(A.gaps([r('09:00',60)],{from:'15:10'}),[['15:10','21:00']],'today: only from now on');
+});
+test('fase 10: Youri AI-inbox route and helpers',()=>{
+ assert.deepEqual(U.route('#eigenaar/inbox'),{page:'inbox',member:null,tab:null});
+ const I=require('./inbox.js');
+ const it=(type,extra={})=>({name:'piet@example.invalid',proposal:{type,label:'x',...extra}});
+ assert.equal(I.approveLabel(it('message')),'Versturen naar Piet');
+ assert.equal(I.approveLabel(it('plan')),'Zet als concept');
+ assert.equal(I.approveLabel(it('open',{label:'Foto’s bekijken'})),'Foto’s bekijken');
+ assert.deepEqual(I.planLines({training:{days:[{name:'Dag A',exercises:[{name:'Squat',sets:3,reps:'8-10'}]}]}}),['Dag A: Squat 3×8-10']);
+ assert.deepEqual(I.planLines({training:{days:[]}}),['Nog geen trainingsdagen.']);
+ assert.equal(I.shortTitle({name:'Piet',title:'Piet: 9 dagen niet getraind'}),'9 dagen niet getraind');
+ for(const k of ['health','ending','idle','noshow','recovery','fewer','food','plan','checkin','photos','praise'])assert.notEqual(I.kindText(k),'Melding');
 });

@@ -7,7 +7,7 @@
 const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=86400000;
-const LIMITS=Object.freeze({relations:200,notes:200,events:500,snoozes:200,spar:100,history:10});
+const LIMITS=Object.freeze({relations:200,notes:200,events:500,snoozes:200,spar:100,history:10,inbox:500});
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
@@ -35,6 +35,7 @@ function check(m){
    &&['trainer','youri'].includes(m.msg.role)&&typeof m.msg.text==='string'&&m.msg.text.trim().length>0&&m.msg.text.length<=2000&&(m.msg.draft===null||R.planOk(m.msg.draft));
   case 'snooze':return exact(m,['op','key','until'])&&id(m.key)&&ms(m.until);
   case 'unsnooze':return exact(m,['op','key'])&&id(m.key);
+  case 'inbox_done':return exact(m,['op','key','at'])&&id(m.key)&&ms(m.at);
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
   default:return false;
  }})();
@@ -74,8 +75,15 @@ function apply(doc,key,mutations){
     for(const [k,u] of Object.entries(s.snoozed))if(u<=now)delete s.snoozed[k];
     if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;}
    case 'unsnooze':delete s.snoozed[m.key];break;
+   // Fase 10: handled inbox items (approved or not needed); a mark older than 120 days is dropped first.
+   case 'inbox_done':{const done=s.inbox_done||(s.inbox_done={});
+    for(const [k,at] of Object.entries(done))if(at<=m.at-120*DAY)delete done[k];
+    // Full: the oldest mark makes room (an old mark at worst brings an old item back; failing would lock the inbox).
+    if(!(m.key in done)&&Object.keys(done).length>=LIMITS.inbox){const old=Object.entries(done).sort((a,b)=>a[1]-b[1])[0][0];delete done[old];}
+    done[m.key]=m.at;break;}
    case 'sim_shift':
     for(const k of Object.keys(s.snoozed))s.snoozed[k]-=m.ms;
+    for(const k of Object.keys(s.inbox_done||{}))s.inbox_done[k]-=m.ms;
     for(const r of Object.values(s.relations)){
      if(r.since!==null)r.since-=m.ms;if(r.consent_at!==null)r.consent_at-=m.ms;
      for(const e of r.events)e.at-=m.ms;

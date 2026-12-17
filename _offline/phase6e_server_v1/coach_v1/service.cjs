@@ -5,14 +5,14 @@
 // Isolation: a trainer only loads its own document; member data comes through
 // memberView, which the Python store checks again (relation + consent).
 const crypto=require('node:crypto');
-const R=require('./rules.cjs'),Spar=require('./spar.cjs'),S=require('./store.cjs'),A=require('../achieve_v1/rules.cjs'),G=require('./agenda.cjs');
+const R=require('./rules.cjs'),Spar=require('./spar.cjs'),S=require('./store.cjs'),A=require('../achieve_v1/rules.cjs'),G=require('./agenda.cjs'),I=require('./inbox.cjs');
 const OWNER_OPS=['coach_dashboard','coach_pt_list','coach_dossier','coach_note_add','coach_note_edit','coach_note_delete','coach_snooze','coach_members',
  'coach_plan_read','coach_plan_save','coach_plan_publish','coach_spar_read','coach_spar_send','coach_photo_list','coach_photo_get','coach_photo_review',
- 'agenda_types','agenda_people','agenda_list','agenda_create','agenda_update','agenda_cancel','agenda_attendance'];
+ 'agenda_types','agenda_people','agenda_list','agenda_create','agenda_update','agenda_cancel','agenda_attendance','coach_inbox','coach_inbox_act'];
 // Member operations never return drafts, sparring or private notes (tested).
 const MEMBER_OPS=['coach_consent_read','coach_consent_set','coach_plan_mine','coach_photo_put','coach_photo_mine','coach_photo_mine_get','agenda_mine'];
 const OPS=Object.freeze([...OWNER_OPS,...MEMBER_OPS]);
-const KNOWN=new Set(['not_found','request_invalid','no_relation','no_consent','store_capacity','store_conflict','plan_invalid','photo_invalid']);
+const KNOWN=new Set(['not_found','request_invalid','no_relation','no_consent','store_capacity','store_conflict','plan_invalid','photo_invalid','draft_exists']);
 const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(8).toString('hex');
@@ -59,7 +59,14 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   if(!consented(r))return null; // checked here first; Python checks again
   try{const v=await memberView(ownerActor,member);return v&&v.ok?v.view:null;}catch{return null;}
  }
- async function attentionOf(member,r,pts){
+ // memo (optional, one request): the dashboard and its inbox count read each member once.
+ function attentionOf(member,r,pts,memo){
+  if(memo){const k='a:'+member;if(!memo.has(k))memo.set(k,attentionOf(member,r,pts));return memo.get(k);}
+  return attentionRead(member,r,pts);
+ }
+ const photosOf=(member,memo)=>{const k='p:'+member,go=()=>store.photoList({trainer:ownerActor,member,who:'trainer'}).catch(()=>null);
+  if(!memo)return go();if(!memo.has(k))memo.set(k,go());return memo.get(k);};
+ async function attentionRead(member,r,pts){
   const f=await facts(member),v=await viewOf(member,r),end=pts.find(p=>p.actor===member)?.end??null;
   return {f,v,items:R.attention({health:v?.health===true,lastDay:f.lastDay,today:f.today,streak:f.streak,endsDay:end?day(end):null})};
  }
@@ -79,7 +86,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   }catch{return null;}
  }
  async function dashboard(){
-  const {doc,pts}=await load(),t=now(),month=day(t).slice(0,7),ov=await overview(),m=await money();
+  const loaded=await load(),{doc,pts}=loaded,t=now(),month=day(t).slice(0,7),ov=await overview(),m=await money(),memo=new Map();
   const tasks=[];
   for(const r of ov.ptRequests||[])tasks.push({key:'pt_request-'+r.id,kind:'pt_request',text:'PT-aanvraag beoordelen: '+name(r.actor),target:{page:'abonnementen'}});
   for(const row of ov.members||[])if(row.flags?.includes('past_due'))tasks.push({key:'past_due-'+row.actor,kind:'past_due',text:'Betaling mislukt: '+name(row.actor),target:{page:'abonnementen'}});
@@ -91,14 +98,14 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    if(R.daysBetween(day(last),day(t))>=R.CHECKIN_DAYS)tasks.push({key:'checkin-'+member,kind:'checkin',text:'Check-in met '+name(member),target:{page:'pt',member}});}
   // New progress photos waiting for Youri's review (consented clients only).
   const photoTasks=await Promise.all(Object.entries(doc.relations).filter(([,r])=>consented(r)).map(async ([member])=>{
-   const l=await store.photoList({trainer:ownerActor,member,who:'trainer'}).catch(()=>null),n=l?.ok?l.photos.filter(p=>p.status==='nieuw').length:0;
+   const l=await photosOf(member,memo),n=l?.ok?l.photos.filter(p=>p.status==='nieuw').length:0;
    return n?[{key:'photo-'+member+'-'+l.photos[0].id,kind:'photo',text:(n===1?'Nieuwe foto van ':`${n} nieuwe foto's van `)+name(member),target:{page:'pt',member,tab:'fotos'}}]:[];}));
   tasks.push(...photoTasks.flat());
   for(const [member,r] of Object.entries(doc.relations))if(r.active&&!r.consent)
    tasks.push({key:'consent_wait-'+member,kind:'consent_wait',text:'Wacht op toestemming: '+name(member),target:{page:'pt',member}});
   // Per-member reads run side by side (each is a store round trip).
   const attention=(await Promise.all(Object.entries(doc.relations).filter(([,r])=>consented(r))
-   .map(async ([member,r])=>(await attentionOf(member,r,pts)).items.map(it=>({member,name:name(member),reason:it.reason,text:it.text}))))).flat();
+   .map(async ([member,r])=>(await attentionOf(member,r,pts,memo)).items.map(it=>({member,name:name(member),reason:it.reason,text:it.text}))))).flat();
   const rows=ov.members||[],inMonth=ms=>Number.isSafeInteger(ms)&&day(ms).slice(0,7)===month;
   const ptSince=new Map(pts.map(p=>[p.actor,p.since]));
   const counts={total:rows.length,free:rows.filter(x=>x.tier==='free').length,pro:rows.filter(x=>x.tier==='pro').length,ai:rows.filter(x=>x.tier==='ai').length,
@@ -112,6 +119,9 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    text:open.length===1?`Aanwezigheid invullen: ${open[0].type} met ${name(open[0].member)}`:`Aanwezigheid invullen voor ${open.length} afspraken`,target:{page:'agenda'}});
   const todays=recent.filter(a=>a.date===today&&(a.status==='planned')).map(a=>({id:a.id,member:a.member,name:name(a.member),time:a.time,end:G.endTime(a),type:a.type,
    location:a.location,attendance:a.attendance,color:G.colorOf(a.type)}));
+  // Fase 10: one task for the Youri AI-inbox (the key holds the count, so 'Later' lasts until something new arrives).
+  const inboxN=(await inboxItems({memo,loaded}).catch(()=>({items:[]}))).items.length;
+  if(inboxN)tasks.push({key:'inbox-'+inboxN,kind:'inbox',text:inboxN===1?'Youri AI heeft 1 melding voor je':`Youri AI heeft ${inboxN} meldingen voor je`,target:{page:'inbox'}});
   return {ok:true,tasks:tasks.filter(x=>!(doc.snoozed[x.key]>t)),attention,counts,
    money:m?{month:m.month,prev:m.prev,open:m.open,late:m.late,vat:m.vat}:null,today:{rows:todays,text:todays.length?null:TODAY_TEXT}};
  }
@@ -305,6 +315,64 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    await notify(a.member,`agenda-remind-${a.id}-${a.date}-${a.time}`,'Herinnering: '+a.type,`${dayLabel(a.date)} om ${a.time}${a.location?' · '+a.location:''}.`);
  }
 
+ // ---- fase 10: Youri AI-inbox (fixed rules; trainer-only; consented clients only) ----
+ const firstName=n=>{const w=String(n).split('@')[0].trim().split(/[\s._-]/)[0]||'daar';return w.charAt(0).toUpperCase()+w.slice(1);};
+ async function inboxItems({memo=null,loaded=null}={}){
+  const {doc,pts}=loaded||await load(),t=now(),today=day(t),week=A.weekOf(today),month=today.slice(0,7);
+  const per=await Promise.all(Object.entries(doc.relations).filter(([,r])=>consented(r)).map(async ([member,r])=>{
+   const {f,v}=await attentionOf(member,r,pts,memo);if(!v)return [];
+   const end=pts.find(p=>p.actor===member)?.end??null,p=planOf(r);
+   const endDay=end?day(end):null;
+   const [appts,ahead,ph]=await Promise.all([apptRows(month+'-01',today,member).catch(()=>[]),
+    endDay&&endDay>=today?apptRows(today,endDay,member).catch(()=>[]):[],photosOf(member,memo)]);
+   const fresh=ph?.ok?ph.photos.filter(x=>x.status==='nieuw'):[];
+   const weeks=[];for(let i=4;i>=0;i--){const wk=A.addWeeks(week,-i),next=A.addWeeks(wk,1);weeks.push({week:wk,trainings:f.g.days.filter(d=>d>=wk&&d<next).length});}
+   const noteAt=Math.max(0,...r.notes.map(n=>n.edited_at||n.at)),nm=name(member);
+   return I.signals({member,name:nm,first:firstName(nm),today,week,lastDay:f.lastDay,streak:f.streak,streakStart:A.addWeeks(week,-f.streak.current),
+    evalPlanned:ahead.some(a=>a.type==='Evaluatiegesprek'&&a.status==='planned'),health:v.health===true,endsDay:end?day(end):null,
+    sleep:v.sleep||[],scores:v.scores||[],nutrition:v.nutrition||null,weeks,
+    published:p.published?{version:p.published.version,at:day(p.published.at),plan:p.published.plan}:null,draftAt:p.draft?day(p.draft.at):null,
+    lastNoteDay:noteAt?day(noteAt):null,sinceDay:r.since?day(r.since):null,noShows:appts.filter(a=>a.attendance==='no_show').length,
+    photos:fresh.length?{count:fresh.length,latest:fresh[0].id}:null});}));
+  const done=doc.inbox_done||{};
+  const items=per.flat().filter(x=>!(x.key in done)&&!(doc.snoozed[x.key]>t)).sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name));
+  return {doc,items};
+ }
+ async function inboxRead(){
+  const {items}=await inboxItems(),seen=new Map();
+  for(const x of items)if(!seen.has(x.member))seen.set(x.member,{member:x.member,name:x.name});
+  return {ok:true,items,clients:[...seen.values()].sort((a,b)=>a.name.localeCompare(b.name))};
+ }
+ const ACTIONS=['approve','later','dismiss'];
+ async function inboxAct(b){
+  if(typeof b.key!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(b.key)||!ACTIONS.includes(b.action))fail('request_invalid');
+  // The item must still be there (consent, relation and cause are checked again).
+  const it=(await inboxItems()).items.find(x=>x.key===b.key)||fail('not_found');
+  if(b.action==='later')return snooze(b.key);
+  const t=now(),pr=it.proposal;
+  // Marks the item handled together with its own mutations; a second approve (another tab) finds the mark and stops.
+  const finish=more=>change(d=>{if(d.inbox_done&&b.key in d.inbox_done)fail('not_found');return [...more(d),{op:'inbox_done',key:b.key,at:t}];});
+  if(b.action==='dismiss'){await finish(()=>[]);return {ok:true,done:'dismiss'};}
+  if(pr.type==='message'){
+   const text=b.text===undefined?pr.text:b.text;
+   if(typeof text!=='string'||!text.trim()||text.length>400)fail('request_invalid');
+   // Mark first (no double send), then deliver; the notice key is unique per approval so it is never deduped away.
+   await finish(()=>[]);
+   await achieve.notice(it.member,{key:('coach-msg-'+b.key).slice(0,100)+'-'+t.toString(36),title:'Bericht van Youri',body:text.trim(),category:'afspraak'});
+   return {ok:true,done:'message'};}
+  if(pr.type==='plan'){
+   const plan=b.plan===undefined?pr.plan:b.plan;if(!R.planOk(plan))fail('plan_invalid');
+   // Never overwrite Youri's own work: a draft newer than the published plan stays.
+   await finish(d=>{const pl=planOf(d.relations[it.member]||{});if(pl.draft&&(!pl.published||pl.draft.at>pl.published.at))fail('draft_exists');
+    return [{op:'plan_draft',member:it.member,plan,at:t}];});
+   return {ok:true,done:'plan',member:it.member};}
+  if(pr.type==='note'){
+   const text=b.text===undefined?pr.text:b.text;if(!R.noteOk(text))fail('request_invalid');
+   await finish(()=>[{op:'note_put',member:it.member,note:{id:rid('n'),at:t,edited_at:null,text}}]);return {ok:true,done:'note',member:it.member};}
+  // agenda/open: only opens a screen; the item ends by itself (evaluation planned, photos reviewed) or with 'Niet nodig'.
+  return pr.type==='agenda'?{ok:true,done:'agenda',agenda:pr.agenda}:{ok:true,done:'open',member:it.member,tab:pr.tab};
+ }
+
  async function tick(){if(ownerActor===billing.OWNER_ACTOR){await sync({notify:true});await agendaTick().catch(()=>{});}}
  async function simShift(ms){
   for(const {key} of await store.list())for(let i=0;;i++){ // retry like change(): a tick may write meanwhile
@@ -339,6 +407,8 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
     if(op==='agenda_update')return await agendaUpdate(body);
     if(op==='agenda_cancel')return await agendaCancel(body);
     if(op==='agenda_attendance')return await agendaAttendance(body);
+    if(op==='coach_inbox')return await inboxRead();
+    if(op==='coach_inbox_act')return await inboxAct(body);
     return await members();
    }
    if(actor===ownerActor||actor===billing.OWNER_ACTOR||!S.KEY.test(actor||''))return {ok:false,code:'members_only'};

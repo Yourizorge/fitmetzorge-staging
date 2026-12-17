@@ -155,7 +155,10 @@
     sidePanel(aside,rows,open.filter(r=>r.status==='planned'&&!r.attendance&&started(r)&&endOf(r)+0<=(r.date<meta.today?1e9:mins(meta.time))));
    }
    pageDraw=draw;
+   // Fase 10: an appointment proposal from the Youri AI-inbox opens the form already filled in (taken once, also if drawing fails).
+   const pf=state.prefill;state.prefill=null;
    await draw();
+   if(pf&&alive)void form(pf);
   }
   // Day timeline: cards in time order, free time in between (click to plan there), a 'now' marker today.
   function day(board,rows,d){

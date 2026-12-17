@@ -70,3 +70,13 @@ De lokale app is traag (1 tot 3 seconden per scherm), omdat elke opvraging achte
 - Hij werkt met vaste regels in je browser, zonder AI-dienst: je vragen en je geld gaan nergens heen. Spraak zet je browser om in tekst (Chrome via Google, iPhone via Apple).
 - Bonnetjes: bij Geld uit of via Bewerken (ook bij regels uit de bank) voeg je een foto of PDF toe. De app leest de bon nog niet zelf uit.
 - Schermen: `docs/screens/geld-7-youri-ai.jpg`, `geld-8-youri-ai-telefoon.jpg`.
+
+## Fase 10 — Youri AI-inbox (18 december 2026)
+- Nieuw menu-item **Youri AI** (tweede in het eigenaar-menu). Vaste regels, geen echte AI of internet: alles draait lokaal.
+- Youri AI kijkt alleen naar PT-klanten die toestemming gaven en meldt: blessure of klacht, abonnement stopt binnen 14 dagen, 7 dagen niet getraind, 2× niet gekomen deze maand, slecht slapen of herstel, minder trainen dan het schema, voedingsdagboek of eiwit te laag, geen schema of schema ouder dan 6 weken, check-in na 14 dagen zonder notitie, nieuwe foto's, en een compliment bij elke 4 weken streak.
+- Elke melding toont **waarom** (de cijfers) en een **voorstel**: een bericht (aan te passen, max. 400 tekens), een schema-concept, een notitie voor het dossier, een afspraak in de agenda of een tabblad openen.
+- Knoppen: goedkeuren (bijv. "Versturen naar Piet"), **Later** (24 uur weg), **Niet nodig** (weg tot de oorzaak verandert). Filter per klant bovenaan.
+- Niets gaat naar een klant zonder jouw klik. Een schema wordt een concept: je klant ziet het pas als jij publiceert. Een afspraak opent het agendaformulier, al ingevuld; jij kiest de tijd.
+- Het dashboard toont "Youri AI heeft N meldingen voor je" met een link.
+- Gewicht en oefengewichten gebruikt Youri AI niet (die deelt de klant-app niet met de trainer).
+- Foto's: `docs/screens/inbox-1-overzicht.jpg`, `inbox-2-schema-voorstel.jpg`, `inbox-3-verstuurd.jpg`, `inbox-4-telefoon.jpg`, `inbox-5-tablet-schema.jpg`.
