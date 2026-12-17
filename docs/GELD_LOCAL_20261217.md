@@ -24,11 +24,15 @@ factuur versturen.
   komen automatisch binnen. PT-betalingen boek je via een factuur.
 - **Factuur maken**: kies een lid met Personal Coaching of een nieuwe klant. Kies "Opslaan
   en versturen". De factuur krijgt een nummer zonder gaten (FMZ-2026-41, -42, …). Krijg je
-  het geld, klik dan op **Betaald**. Klopt een factuur niet, gebruik dan **Corrigeren**. De
+  het geld, klik dan op **Betaald**. De app werkt met het **factuurstelsel**: een factuur
+  telt voor omzet en btw mee op de dag dat je hem verstuurt, ook als de klant pas in het
+  volgende kwartaal betaalt. "Betaald" is alleen een vinkje dat het geld binnen is. Klopt een factuur niet, gebruik dan **Corrigeren**. De
   app maakt dan een creditfactuur:
   - Was de factuur nog niet betaald? Dan heffen ze elkaar op en hoeft niemand iets te doen.
   - Was hij al betaald? Dan staat de creditfactuur open tot je het geld teruggeboekt hebt.
     Klik daarna op **Terugbetaald**.
+  - In beide gevallen telt de creditfactuur als min-omzet op de dag dat hij verstuurd wordt.
+  - Per ongeluk op Betaald geklikt? Gebruik **Toch niet betaald**.
 - **Vast pakket**: bij een nieuwe klant kun je een vast bedrag per 4 weken of per maand
   instellen. Op de dag dat de volgende factuur moet komen, staat er vanzelf een concept klaar.
 - **Kilometers**: per rit vul je van, naar en het aantal km in. De aftrek (standaard 23 cent

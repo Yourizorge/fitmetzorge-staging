@@ -92,12 +92,18 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const d=s.drafts.find(x=>x.id===id);
   if(!d){if(await findIn('invoices',id))fail('invoice_sent');fail('not_found');}
   const t=today(),year=Number(t.slice(0,4)),key='y'+year;let number=null;
+  await assertOpen(t); // factuurstelsel: the invoice is booked in today's quarter
   await change(key,doc=>{
    const have=doc.invoices.find(x=>x.id===id);if(have){number=have.number;return [];} // already issued (retry after a crash)
    number=I.nextNumber(st.prefix,year,st.start_number,doc.invoices.map(x=>x.number));
    return [{op:'invoice_issue',record:{...d,number,date:t,due:I.addDays(t,st.payment_days),status:'sent',sent_at:t}}];
   });
   const total=I.totals(d.lines,d.vat_rate).gross;
+  // Factuurstelsel (Youri, 17-12-2026): omzet and btw count on the invoice date, not when the money
+  // arrives. A credit note books the same amount negative on its own date. Booked once by key.
+  const entry={id:rid('e'),date:t,dir:'in',amount:total,mode:d.vat_rate===21?'nl21':d.vat_rate===9?'nl9':'none',category:'pt',part:'pt',share_app:0,
+   text:`${d.credit_of?'Creditfactuur':'Factuur'} ${number} (${d.client_snapshot.name})`.slice(0,120),file:null,source:'invoice',source_key:'inv-'+id,at:now()};
+  try{await change(key,doc=>doc.entries.some(e=>e.source_key===entry.source_key)?[]:[{op:'entry_put',record:entry}]);}catch(e){if(e.message!=='duplicate')throw e;}
   // A credit note never asks the client to pay: it cancels the original, and says whether money comes back.
   const orig=d.credit_of?(await findIn('invoices',d.credit_of))?.item:null;
   const text=orig?`In de bijlage staat creditfactuur ${number}. Deze maakt factuur ${orig.number} ongedaan. `+
@@ -113,12 +119,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const inv=f.item,on=date(b.paid_on);
   if(inv.status==='paid')return {ok:true};
   if(inv.credited_by)fail('request_invalid'); // cancelled before it was paid
-  await assertOpen(on);
-  const gross=I.totals(inv.lines,inv.vat_rate).gross;
-  const entry={id:rid('e'),date:on,dir:'in',amount:gross,mode:inv.vat_rate===21?'nl21':inv.vat_rate===9?'nl9':'none',category:'pt',part:'pt',share_app:0,
-   text:`Factuur ${inv.number} (${inv.client_snapshot.name})`.slice(0,120),file:null,source:'invoice',source_key:'inv-'+inv.id,at:now()};
-  const put=async key=>{try{await change(key,doc=>doc.entries.some(e=>e.source_key===entry.source_key)?[]:[{op:'entry_put',record:entry}]);}catch(e){if(e.message!=='duplicate')throw e;}};
-  await put(yearKey(on));
+  // Factuurstelsel: the money was booked when the invoice was sent; this only records that it arrived.
   await change(f.key,doc=>doc.invoices.find(x=>x.id===inv.id).status==='sent'?[{op:'invoice_paid',id:inv.id,paid_on:on}]:[]);
   return {ok:true};
  }
@@ -167,10 +168,6 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  async function unpaid(b){
   const f=await findIn('invoices',b.id);if(!f)fail('not_found');
   if(f.item.status!=='paid'||f.item.credited_by)fail('request_invalid');
-  const key='inv-'+f.item.id;let e=null;
-  for(const y of await store.years()){const d=await store.load('y'+y);const x=d.entries.find(r=>r.source_key===key);if(x){e={key:'y'+y,item:x};break;}}
-  await assertOpen(e?.item.date);
-  if(e)await change(e.key,doc=>doc.entries.some(r=>r.id===e.item.id)?[{op:'entry_delete',id:e.item.id}]:[]);
   await change(f.key,doc=>doc.invoices.find(x=>x.id===f.item.id).status==='paid'?[{op:'invoice_unpaid',id:f.item.id}]:[]);
   return {ok:true};
  }

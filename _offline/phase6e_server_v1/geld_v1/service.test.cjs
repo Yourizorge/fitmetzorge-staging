@@ -54,21 +54,34 @@ test('two sends at the same time get two consecutive numbers',async()=>{
  const [ra,rb]=await Promise.all([t.call('geld_invoice_send',{id:a}),t.call('geld_invoice_send',{id:b})]);
  assert.deepEqual([ra.number,rb.number].sort(),['FMZ-2026-41','FMZ-2026-42']);
 });
-test('paid once books one PT entry; credit brings it back to 0',async()=>{
+test('factuurstelsel: an invoice counts on its invoice date, paid only changes its status',async()=>{
  const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,0); // a draft counts for nothing
  await t.call('geld_invoice_send',{id:a});
- assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'})).ok,true);
- assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'})).ok,true);
- let y=await t.store.load('y2026');assert.equal(y.entries.filter(e=>e.source_key==='inv-'+a).length,1);
+ let y=await t.store.load('y2026');
+ assert.deepEqual(y.entries.filter(e=>e.source_key==='inv-'+a).map(e=>[e.date,e.amount]),[['2026-12-17',12100]]);
  assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,12100);
+ // paid next year: the income stays in Q4 2026, nothing new is booked
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2027-01-05'})).ok,true);
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2027-01-05'})).ok,true);
+ assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,12100);
+ assert.equal((await t.store.years()).includes(2027),false);
  const cr=await t.call('geld_invoice_credit',{id:a});
  assert.equal(cr.number,'FMZ-2026-42');
  const read=await t.call('geld_read',{period:Q4,side:'all'});
  assert.equal(read.invoices.find(i=>i.id===a).state,'gecrediteerd');
- await t.call('geld_invoice_paid',{id:cr.id,paid_on:'2026-12-19'});
+ assert.equal(read.summary.in,0); // the credit note books -121 on its own date
+ await t.call('geld_invoice_paid',{id:cr.id,paid_on:'2026-12-19'}); // refunded: status only
  assert.equal((await t.call('geld_read',{period:Q4,side:'pt'})).summary.in,0);
 });
-test('crediting an UNPAID invoice cancels both; nothing to pay, nothing booked',async()=>{
+test('factuurstelsel: sending into a closed quarter is refused; paid in a closed quarter is fine',async()=>{
+ const t=setup();const c=await withClient(t);const a=await draft(t,c,12100),b=await draft(t,c,6050);
+ await t.call('geld_invoice_send',{id:a});
+ await t.call('geld_close',{key:'2026-Q4'});
+ assert.equal((await t.call('geld_invoice_send',{id:b})).code,'period_closed');
+ assert.equal((await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-20'})).ok,true);
+ assert.equal((await t.call('geld_invoice_unpaid',{id:a})).ok,true);
+});test('crediting an UNPAID invoice cancels both; nothing to pay, nothing booked',async()=>{
  const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);
  await t.call('geld_invoice_send',{id:a});
  const cr=await t.call('geld_invoice_credit',{id:a});
@@ -136,20 +149,15 @@ test('review I1: an unpaid invoice from last year stays visible in every period'
  await t.call('geld_invoice_paid',{id:a,paid_on:'2027-01-05'});
  assert.equal((await t.call('geld_read',{period:{kind:'quarter',year:2027,n:1},side:'all'})).invoices.length,0);
 });
-test('review I2: a wrong paid date can be undone (not in a closed quarter)',async()=>{
+test('review I2: a wrong paid mark can be undone; the books do not change',async()=>{
  const t=setup();const c=await withClient(t);const a=await draft(t,c,12100);await t.call('geld_invoice_send',{id:a});
  await t.call('geld_invoice_paid',{id:a,paid_on:'2026-10-01'});
- await t.call('geld_close',{key:'2026-Q4'});
- assert.equal((await t.call('geld_invoice_unpaid',{id:a})).code,'period_closed');
- await t.call('geld_reopen',{key:'2026-Q4'});
  assert.equal((await t.call('geld_invoice_unpaid',{id:a})).ok,true);
- let r=await t.call('geld_read',{period:Q4,side:'all'});
- assert.equal(r.summary.in,0);assert.equal(r.invoices.find(i=>i.id===a).state,'open');
- await t.call('geld_invoice_paid',{id:a,paid_on:'2026-12-18'});
- r=await t.call('geld_read',{period:Q4,side:'all'});assert.equal(r.summary.in,12100);assert.equal(r.rows.length,1);
+ const r=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(r.summary.in,12100);assert.equal(r.invoices.find(i=>i.id===a).state,'open');assert.equal(r.rows.length,1);
+ assert.equal((await t.call('geld_invoice_unpaid',{id:a})).code,'request_invalid');
  assert.equal((await t.call('geld_invoice_unpaid',{id:'nope'})).code,'not_found');
-});
-test('review I3: income can not get a reverse-charge btw mode',async()=>{
+});test('review I3: income can not get a reverse-charge btw mode',async()=>{
  const t=setup();
  for(const mode of ['eu_reverse','noneu_reverse'])
   assert.equal((await t.call('geld_entry_save',{record:{date:'2026-12-01',dir:'in',amount:12100,category:'overig_in',mode,part:'pt',text:'x'}})).code,'request_invalid');

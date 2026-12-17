@@ -22,7 +22,9 @@ voor de aangifte.
   Gedeeld wordt verdeeld (standaard 50/50, per regel aan te passen).
 - **PT-facturen** (Youri: "Ja"): factuur maken voor een PT-klant, als PDF, versturen,
   markeren als betaald; terugkerend per pakket (elke 4 weken of per maand) als concept
-  dat Youri met één tik verstuurt. Betaalde PT-facturen tellen als PT-geld binnen.
+  dat Youri met één tik verstuurt. Verstuurde PT-facturen tellen als PT-geld binnen op de factuurdatum
+  (factuurstelsel, Youri 17-12-2026); "Betaald" is alleen een status. Een creditfactuur telt
+  negatief op zijn eigen datum.
 - **Btw-hulp per kwartaal** in gewone taal: welk bedrag in welk vakje van de aangifte
   (omzet 21%, btw daarover, voorbelasting, te betalen). Melding vóór de deadline.
 - **Download** per kwartaal/jaar: Excel (CSV) met alle regels en een PDF-overzicht.
