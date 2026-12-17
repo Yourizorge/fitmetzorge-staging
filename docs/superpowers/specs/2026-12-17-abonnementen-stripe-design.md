@@ -220,9 +220,16 @@ voor grants zonder einddatum.
 
 ## Open punten voor Youri (bouwen kan al)
 
-0. **Wat krijgt Pro extra ten opzichte van Gratis?** Nu staat er nog niets achter Pro.
-   Tot Youri beslist: Pro wordt als niveau gebouwd (aan/uit-schakelbaar), zonder eigen
-   functies. (Het lid/ondernemer-panellid adviseerde Pro voor de eerste test weg te laten.)
+0. ~~Wat krijgt Pro extra?~~ **Besloten** (stond al in MASTER_BUILD_PLAN "Locked commercial
+   direction" en DECISIONS Nutrition; Youri bevestigde 17-12): Pro = alles van Youri AI
+   behalve de AI. Onbeperkt trainingsschema's en voedingsschema's, alle voedingslog-functies
+   (volledige geschiedenis, favorieten, maaltijden/recepten, kopiëren), eigen plan maken,
+   eigen trackers. Doelen uit de onboarding: de app adviseert een doel, het lid past het zelf
+   aan ("je eigen coach, zelf de regie"). Gratis blijft zoals vastgelegd: max. 4 actieve
+   trainingsdagen, voeding met 7 dagen geschiedenis en max. 10 eigen voedingsmiddelen,
+   basis herstel, beperkte geschiedenis, geen AI.
+   Let op: die grenzen worden nu afgedwongen in de staging-database, nog niet in de lokale
+   kandidaat-app; daar zie je lokaal alleen het verschil in AI.
 
 1. Prijsbesluit btw (zie Btw). Standaard: huidige bedragen inclusief btw.
 2. Krijgt een lid met een **proef** die tijdens de proef betaalt, de resterende proefdagen
