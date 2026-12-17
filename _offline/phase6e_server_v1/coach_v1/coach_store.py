@@ -24,6 +24,7 @@ MIGRATIONS=[HERE/'migrations'/'20261217_coach.sql',HERE/'migrations'/'20261218_c
 MIGRATION=MIGRATIONS[0]
 KEY=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 MAX_DOC=2*1024*1024
+SMALL_CHANGE,SMALL_RESERVE=512,64*1024
 PHOTO_MAX=90*1024
 PHOTOS_PER_MEMBER=60
 ID=re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$')
@@ -118,11 +119,13 @@ class CoachStore:
     def put(self,key,revision,doc):
         _key(key)
         if type(revision) is not int or revision<0 or not isinstance(doc,dict) or doc.get('revision')!=revision+1:raise Invalid('mutation_invalid')
-        if len(json.dumps(doc))>MAX_DOC:raise Invalid('store_capacity')
+        size=len(json.dumps(doc))
         with self.connect() as db:
             with db.transaction():
-                row=db.execute('select revision from fmz_coach_local.docs where key=%s for update',[key]).fetchone()
+                row=db.execute('select revision,doc from fmz_coach_local.docs where key=%s for update',[key]).fetchone()
                 if (row['revision'] if row else 0)!=revision:raise Conflict('store_conflict')
+                # A full document still takes small changes (a member withdrawing consent), within a small reserve.
+                if size>MAX_DOC and (not row or size>MAX_DOC+SMALL_RESERVE or size-len(json.dumps(row['doc']))>SMALL_CHANGE):raise Invalid('store_capacity')
                 if row:db.execute('update fmz_coach_local.docs set revision=%s,doc=%s,updated_at=now() where key=%s',[revision+1,Jsonb(doc),key])
                 elif not db.execute('insert into fmz_coach_local.docs(key,revision,doc) values(%s,%s,%s) on conflict(key) do nothing returning key',[key,revision+1,Jsonb(doc)]).fetchone():
                     raise Conflict('store_conflict')  # two first writes raced: retry, not an outage

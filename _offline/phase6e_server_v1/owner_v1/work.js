@@ -18,7 +18,7 @@
   sparNoConsent:n=>`${n} deelt geen gegevens. Youri AI geeft dan alleen algemene tips.`,
   youri:'Youri AI',you:'Jij',ask:'Vraag Youri AI',askLabel:'Je vraag',asking:'Youri AI denkt mee…',empty:'Stel een vraag over deze klant, of kies hieronder.',
   quick:['Maak een schema van 3 dagen','Maak een voedingsvoorstel','Hoe slaapt deze klant?','Tips voor motivatie'],
-  useDraft:'Gebruik als concept',useDraftHint:'Vervangt je huidige concept. Je klant ziet het pas als je publiceert.',draftSummary:(d,m)=>`Voorstel: ${d} trainingsdagen, ${m} maaltijden`,
+  useDraft:'Gebruik als concept',leave:'Je schema heeft wijzigingen die nog niet zijn opgeslagen. Weggaan zonder op te slaan?',replace:'Dit vervangt je huidige concept in de schema-bouwer. Doorgaan?',useDraftHint:'Vervangt je huidige concept. Je klant ziet het pas als je publiceert.',draftSummary:(d,m)=>`Voorstel: ${d} trainingsdagen, ${m} maaltijden`,
   draftUsed:'Staat als concept in de schema-bouwer.',
   photosLead:'Foto’s die je klant stuurde. Je reactie ziet je klant in de app.',noPhotos:'Nog geen foto’s ontvangen.',
   status:{nieuw:'Nieuw',bekeken:'Bekeken'},react:'Je reactie',saveReact:'Reactie opslaan',reacted:'Opgeslagen. Je klant ziet je reactie.',
@@ -43,7 +43,8 @@
    const i=el('input',null,null,l);i.type=type;i.value=value??'';if(max)i.maxLength=max;if(list)i.setAttribute('list',list);
    if(min!==undefined)i.min=String(min);if(maxv!==undefined)i.max=String(maxv);if(step)i.step=String(step);return i;};
   const btn=(parent,text,cls,onClick,label)=>{const b=el('button',text,cls,parent);b.type='button';if(label)b.setAttribute('aria-label',label);b.addEventListener('click',onClick);return b;};
-  const blobs=[];
+  const blobs=[];let dirty=false;
+  const ask=text=>{const w=doc.defaultView;return !w||typeof w.confirm!=='function'||w.confirm(text);};
   function destroy(){for(const u of blobs)URL.revokeObjectURL(u);blobs.length=0;}
 
   // ---------- Schema builder ----------
@@ -122,10 +123,12 @@
    async function send(publish){
     save.disabled=pub.disabled=true;msg.textContent='';
     try{await call('coach_plan_save',{member,plan});if(publish)await call('coach_plan_publish',{member});
-     rerender(publish?T.publishedNow(name):T.saved);}
+     dirty=false;rerender(publish?T.publishedNow(name):T.saved);}
     catch(e){msg.textContent=e.code==='plan_invalid'?T.invalid:errText(e);save.disabled=pub.disabled=false;}
    }
    form.addEventListener('submit',e=>{e.preventDefault();});
+   form.addEventListener('input',()=>{dirty=true;});
+   form.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(b&&b!==save&&b!==pub)dirty=true;});
   }
 
   // ---------- Sparring with Youri AI ----------
@@ -143,7 +146,7 @@
      for(const line of m.text.split('\n'))el('p',line,null,li);
      if(m.draft){const box=el('div',null,'ow-draftbox',li);
       el('p',T.draftSummary(m.draft.training.days.length,m.draft.nutrition.meals.length),'ow-draftsum',box);
-      const b=btn(box,T.useDraft,'ow-primary ow-small',async()=>{b.disabled=true;try{await call('coach_plan_save',{member,plan:m.draft});go('schema',T.draftUsed);}catch(e){b.disabled=false;note.textContent=errText(e);}});
+      const b=btn(box,T.useDraft,'ow-primary ow-small',async()=>{if(!ask(T.replace))return;b.disabled=true;try{await call('coach_plan_save',{member,plan:m.draft});go('schema',T.draftUsed);}catch(e){b.disabled=false;note.textContent=errText(e);}});
       const note=el('p',T.useDraftHint,'ow-sub',box);}
     }
     log.lastElementChild?.scrollIntoView?.({block:'nearest'});
@@ -179,7 +182,7 @@
      cap.firstChild.textContent=T.status.bekeken;cap.firstChild.className='ow-pill ow-pill-active';}catch(err){msg.textContent=errText(err);}b.disabled=false;});
    }
   }
-  return {schema,youri:spar,fotos,destroy};
+  return {schema,youri:spar,fotos,destroy,dirty:()=>dirty};
  }
  return Object.freeze({create,emptyPlan,totals,num,EXERCISES,T});
 });

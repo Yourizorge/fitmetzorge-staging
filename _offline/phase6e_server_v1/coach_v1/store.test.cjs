@@ -115,3 +115,9 @@ test('9B remote photo requests never use the pipe correlation field "id"',async(
  assert.equal(seen.length,4);for(const r of seen)assert.equal('id' in r,false,r.op);
  assert.deepEqual(seen.map(r=>r.photo),['p1',undefined,'p1','p1']);
 });
+test('9B review: only the newest Youri AI proposal keeps its plan copy',async()=>{
+ const s=S.memory();let rev=await s.apply(T,0,[{op:'relation_sync',member:M,active:true,at:AT}]);
+ for(let i=0;i<3;i++)rev=await s.apply(T,rev,[{op:'spar_add',member:M,msg:{id:'y'+i,at:AT+i,role:'youri',text:'v'+i,draft:PLAN()}}]);
+ const r=(await s.load(T)).relations[M];
+ assert.deepEqual(r.spar.map(m=>m.draft===null),[true,true,false]);
+});

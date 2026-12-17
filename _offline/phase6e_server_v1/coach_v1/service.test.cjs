@@ -218,3 +218,10 @@ test('9B nutrition proposal follows the goal Youri asks for, then the builder go
  let d=Sp.reply('Maak een voedingsvoorstel voor 2200 kcal en 140 g eiwit',ctx).draft.nutrition;assert.deepEqual([d.kcal,d.protein],[2200,140]);
  d=Sp.reply('voedingsvoorstel',{...ctx,plan:{training:{days:[]},nutrition:{kcal:1900,protein:120,meals:[]},note:''}}).draft.nutrition;assert.deepEqual([d.kcal,d.protein],[1900,120]);
 });
+test('9B review: photos encode as JPEG when the browser cannot make WebP (iPhone)',async()=>{
+ const U=require('./ui.js');const asked=[];
+ const canvas=type=>({toBlob(cb,t){asked.push(t);cb({type:t==='image/webp'?type:t,size:10});}});
+ assert.equal((await U.encode(canvas('image/png'),0.8)).type,'image/jpeg');
+ assert.equal((await U.encode(canvas('image/webp'),0.8)).type,'image/webp');
+ const none={toBlob(cb,t){cb(t==='image/webp'?null:{type:t,size:1});}};assert.equal((await U.encode(none,0.8)).type,'image/jpeg');
+});

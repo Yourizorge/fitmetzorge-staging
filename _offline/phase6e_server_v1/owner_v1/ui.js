@@ -120,7 +120,7 @@
   out.addEventListener('click',leave);barOut.addEventListener('click',leave);
   shell.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.target.closest('textarea,input,select'))leave(e);});
 
-  function drop(){child.splice(0).forEach(c=>{try{c.destroy();}catch{}});}
+  function drop(){work=null;child.splice(0).forEach(c=>{try{c.destroy();}catch{}});}
   function sync(){
    if(!alive)return;
    const r=route(win.location.hash);
@@ -130,6 +130,8 @@
    select.value=r.page;
    const same=current&&current.page===r.page&&current.member===r.member&&current.tab===r.tab;
    if(same)return;
+   // Unsaved schema work: ask before leaving; on 'no' put the old address back (that hashchange is then 'same').
+   if(work?.dirty?.()&&typeof win.confirm==='function'&&!win.confirm(FMZOwnerWork.T.leave)){win.location.hash=href(current.page,current.member,current.tab);return;}
    const pageChanged=!current||current.page!==r.page;
    current=r;void show(r,pageChanged);
   }

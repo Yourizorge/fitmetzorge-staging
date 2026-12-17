@@ -331,3 +331,7 @@ body.ow-open{overflow:hidden}
 @media (min-width:901px){.ow-exrow:not(:first-child) .ow-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .ow-shell header.ow-head{display:block;text-align:left}
 .ow-shell header.ow-head{margin-bottom:18px}
+.coach-day summary{list-style:none;justify-content:space-between;gap:12px}
+.coach-day summary::-webkit-details-marker{display:none}
+.coach-day summary::after{content:"";width:9px;height:9px;border-right:2px solid #30566A;border-bottom:2px solid #30566A;transform:rotate(45deg);margin-right:6px;flex:none}
+.coach-day[open] summary::after{transform:rotate(-135deg)}

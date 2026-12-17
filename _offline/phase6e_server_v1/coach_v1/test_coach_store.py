@@ -47,6 +47,19 @@ class CoachStore(unittest.TestCase):
         self.assertEqual(call(s,op='load',key='owner')['code'],'request_invalid')
         self.assertIn(B,[d['key'] for d in call(s,op='list')['docs']])
 
+    def test_b2_full_document_still_accepts_small_changes(self):
+        # Withdrawing consent must work even when the trainer's document is full.
+        s=store();K='16000000-0000-4000-8000-0000000000b3'
+        big=doc(1,**{M:(True,True)});big['relations'][M]['notes']=[{'id':'n','at':1,'text':''}]
+        big['relations'][M]['notes'][0]['text']='x'*(C.MAX_DOC-3-len(json.dumps(big)))
+        self.assertEqual(len(json.dumps(big)),C.MAX_DOC-3)
+        self.assertEqual(call(s,op='put',key=K,revision=0,doc=big)['revision'],1)
+        grow=json.loads(json.dumps(big));grow['revision']=2;grow['relations'][M]['notes'].append({'id':'m','at':2,'text':'y'*2000})
+        self.assertEqual(call(s,op='put',key=K,revision=1,doc=grow)['code'],'store_capacity')
+        off=json.loads(json.dumps(big));off['revision']=2;off['relations'][M]['consent']=False;off['relations'][M]['consent_at']=1797000000000
+        self.assertGreater(len(json.dumps(off)),C.MAX_DOC)
+        self.assertEqual(call(s,op='put',key=K,revision=1,doc=off)['revision'],2)
+
     def test_c_member_view_rules(self):
         s=store()
         self.assertEqual(call(s,op='member_view',trainer=T,member=M)['code'],'no_relation')

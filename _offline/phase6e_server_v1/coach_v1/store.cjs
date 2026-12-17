@@ -68,7 +68,8 @@ function apply(doc,key,mutations){
    case 'plan_publish':{const p=rel(m.member).plan;if(!p.draft)fail('not_found');
     if(p.published)push(p.history,p.published,LIMITS.history);
     p.published={version:(p.published?.version||0)+1,at:m.at,plan:p.draft.plan};p.draft=null;break;}
-   case 'spar_add':push(rel(m.member).spar,structuredClone(m.msg),LIMITS.spar);break;
+   // Only the newest proposal keeps its plan copy: older ones were built on an older plan, and copies fill the document.
+   case 'spar_add':{const r=rel(m.member);if(m.msg.draft)for(const x of r.spar)x.draft=null;push(r.spar,structuredClone(m.msg),LIMITS.spar);break;}
    case 'snooze':{const now=m.until-R.SNOOZE_MS; // expired snoozes are dropped first
     for(const [k,u] of Object.entries(s.snoozed))if(u<=now)delete s.snoozed[k];
     if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;}

@@ -36,12 +36,15 @@
  const dayText=ms=>{const d=new Date(ms);return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;};
  const MAX=90*1024;
  // Shrink in the browser so the upload stays small (server limit 90 KB).
+ // iPhone/iPad (WebKit) cannot make WebP and silently returns PNG: then use JPEG.
+ async function encode(c,q){const w=await new Promise(r=>c.toBlob(r,'image/webp',q));
+  return w&&w.type==='image/webp'?w:await new Promise(r=>c.toBlob(r,'image/jpeg',q));}
  async function shrink(file){
   const img=await createImageBitmap(file);
   for(const side of [1280,1080,900,720,560])for(const q of [0.82,0.68,0.55]){
    const s=Math.min(1,side/Math.max(img.width,img.height)),c=Object.assign(globalThis.document.createElement('canvas'),{width:Math.round(img.width*s),height:Math.round(img.height*s)});
    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-   const blob=await new Promise(r=>c.toBlob(r,'image/webp',q))||await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+   const blob=await encode(c,q);
    if(blob&&blob.size<=MAX){const buf=new Uint8Array(await blob.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode(...buf.subarray(i,i+0x8000));
     return {mime:blob.type,data:btoa(bin)};}
   }
@@ -92,5 +95,5 @@
   draw().catch(()=>{});
   return {destroy(){alive=false;urls.forEach(u=>URL.revokeObjectURL(u));host.replaceChildren();}};
  }
- return Object.freeze({consent,member,T,M});
+ return Object.freeze({consent,member,encode,T,M});
 });

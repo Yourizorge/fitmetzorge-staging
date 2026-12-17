@@ -42,3 +42,15 @@ test('9B every work tab has a renderer',()=>{
  assert.deepEqual(W.totals({meals:[{items:[{kcal:200,protein:10},{kcal:null,protein:5}]}]}),{kcal:200,protein:15});
  assert.equal(W.num(''),null);assert.equal(W.num('12,4'),12);
 });
+test('9B review: builder reports unsaved changes until saved',async()=>{
+ const W=require('./work.js');const ev={};
+ const node=()=>{const n={children:[],style:{},dataset:{},classList:{add(){},remove(){}},setAttribute(){},append(...c){n.children.push(...c);},replaceChildren(){n.children=[];},
+  addEventListener(t,f){(n.on||(n.on={}))[t]=f;},focus(){},closest(){return null;}};return n;};
+ const doc={createElement:node,getElementById:()=>null,body:node()};let saved=0;
+ const w=W.create({doc,call:async op=>{if(op==='coach_plan_save')saved++;return {draft:null,published:null};},errText:String,longDay:String,member:'x',name:'x',rerender(){},go(){}});
+ const panel=node();await w.schema(panel);
+ assert.equal(w.dirty(),false);
+ const form=panel.children.find(c=>c.on&&c.on.input);assert.ok(form,'form listens for input');
+ form.on.input({target:{}});assert.equal(w.dirty(),true);
+ assert.equal(W.T.leave.length>10,true);
+});
