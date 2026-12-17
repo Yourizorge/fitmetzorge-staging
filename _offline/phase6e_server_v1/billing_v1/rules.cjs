@@ -1,0 +1,69 @@
+'use strict';
+// Pure subscription/access rules for the LOCAL durable app (billing_v1).
+// The server alone derives access from the stored billing state; a browser
+// return from the payment page never grants anything by itself.
+// Output feeds the EXISTING read-only access projection unchanged
+// (parallel_access_v1/adapter.cjs -> account_center -> access_policy).
+const A=require('../parallel_access_v1/adapter.cjs');
+const DAY=86400000,TRIAL_MS=30*DAY,FAR_END=Date.UTC(2099,11,31);
+const PRICES=Object.freeze({pro:Object.freeze({month:999,year:9990}),ai:Object.freeze({month:1999,year:19990})});
+const VAT_PERCENT=21;
+const RANK={free:0,pro:1,ai:2};
+const GRANTING=new Set(['active','trialing','past_due']);
+
+function emptyState(){return {revision:0,customer:null,trial:null,subscriptions:[],grants:[],consents:[],requests:[],mails:[]};}
+
+// Subscription -> grant. Stripe status is the truth (grace = past_due).
+function subscriptionGrant(s){
+ if(!GRANTING.has(s.status))return null;
+ const end=s.cancel_at?s.cancel_at:s.cancel_at_period_end?s.period_end:FAR_END;
+ const start=Math.min(s.period_start,end-1);
+ return {id:'sub-'+s.stripe_id,kind:'subscription',tier:s.plan,start,end,revoked:false};
+}
+
+function grantsFor(state){
+ const out=[];
+ if(state.trial)out.push({id:'trial',kind:'trial',tier:'ai',start:state.trial.start,end:state.trial.start+TRIAL_MS,revoked:false});
+ for(const s of state.subscriptions){const g=subscriptionGrant(s);if(g)out.push(g);}
+ for(const g of state.grants)out.push({id:'grant-'+g.id,kind:g.kind,tier:g.tier,start:g.start,end:g.end===null?FAR_END:g.end,revoked:g.revoked===true});
+ return out;
+}
+
+const live=(g,now)=>!g.revoked&&g.start<=now&&now<g.end;
+
+function summary(state,now){
+ const grants=grantsFor(state).filter(g=>live(g,now));
+ let tier='free',source=null;
+ for(const g of grants)if(RANK[g.tier]>RANK[tier]||RANK[g.tier]===RANK[tier]&&source===null&&tier!=='free'){tier=g.tier;source=g.kind;}
+ const winner=grants.filter(g=>g.tier===tier).sort((a,b)=>({subscription:0,personal_coaching:1,complimentary:2,trial:3}[a.kind]-{subscription:0,personal_coaching:1,complimentary:2,trial:3}[b.kind]))[0];
+ source=winner?winner.kind:null;
+ const trial=state.trial&&now<state.trial.start+TRIAL_MS?{end:state.trial.start+TRIAL_MS,daysLeft:Math.ceil((state.trial.start+TRIAL_MS-now)/DAY)}:null;
+ const current=[...state.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status))||null;
+ const subscription=current?{id:current.stripe_id,plan:current.plan,interval:current.interval,status:current.status,periodEnd:current.period_end,
+  cancelAtPeriodEnd:current.cancel_at_period_end===true||!!current.cancel_at,accessUntil:current.cancel_at||current.period_end,firstPaidAt:current.first_paid_at}:null;
+ const flags=[];
+ const paid=grants.some(g=>g.kind==='subscription');
+ if(paid&&grants.some(g=>g.kind==='complimentary'||g.kind==='personal_coaching'))flags.push('paying_and_free');
+ if(current&&current.status==='past_due')flags.push('past_due');
+ if(state.trial&&now>=state.trial.start+TRIAL_MS&&tier!=='ai')flags.push('trial_ended');
+ return {tier,source,trial,subscription,flags};
+}
+
+function startTrial(state,now){
+ if(state.trial)return {ok:false,code:'trial_used'};
+ if(summary(state,now).tier==='ai')return {ok:false,code:'already_ai'};
+ return {ok:true,mutations:[{op:'trial_put',start:now}]};
+}
+
+// Same shape as youri_ai_v1/fixtures.cjs::entitlementFor. A member without a
+// billing record (revision 0) has no source: locked, never treated as Free.
+function envelopeFor(actor,view,state){
+ if(!state||!(state.revision>0)||!view||view.role!=='member'||view.actor!==actor||!Number.isSafeInteger(view.state?.clock))return null;
+ const now=view.state.clock;
+ const envelope={scope:{synthetic_only:true,actor:view.actor,workspace:view.workspace},issuedAt:now-DAY,expiresAt:now+DAY,
+  source:{id:'fmz-billing-local-'+actor,version:state.revision,synthetic_only:true,verified:true,grants:grantsFor(state)}};
+ const expected={actor:view.actor,workspace:view.workspace,sourceId:envelope.source.id,version:state.revision,sha256:A.digest(envelope)};
+ return {envelope,expected,now};
+}
+
+module.exports=Object.freeze({PRICES,VAT_PERCENT,TRIAL_MS,FAR_END,DAY,RANK,emptyState,grantsFor,summary,startTrial,envelopeFor});
