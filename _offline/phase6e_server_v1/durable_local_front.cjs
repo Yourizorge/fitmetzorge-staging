@@ -28,7 +28,7 @@ function assets(){
  return map;
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
- 'geld_v1/ui.css','geld_v1/model.js','geld_v1/ui.js'];
+ 'geld_v1/ui.css','geld_v1/model.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
 const BANNER=[

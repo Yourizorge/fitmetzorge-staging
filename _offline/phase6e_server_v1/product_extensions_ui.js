@@ -111,11 +111,15 @@
      request:(operation,input)=>request(view,epoch,operation,input),
      onPaid:()=>{if(typeof FMZInstall==='object')FMZInstall.offer({document,language:()=>language,reason:'paid'});},
      onChanged:d=>{if(same(view,epoch)&&!busy&&!pendingRequest)void refresh().catch(()=>{});}}));
+    // growth_v1: Loyaliteitskorting + Nodig een vriend uit, under Abonnement.
+    if(tab==='settings'&&typeof FMZGrowth==='object')controllers.push(FMZGrowth.member({document,host:mountHost('growth-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     if(tab==='settings'&&typeof FMZBillingOwner==='object')request(view,epoch,'billing_read',{}).then(d=>{
      if(!d?.isOwner||ownerMounted||!same(view,epoch))return;ownerMounted=true;
      controllers.push(FMZBillingOwner.create({document,host:mountHost('billing-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
      // geld_v1: the owner's money screen, right under Beheer (durable app only).
      if(typeof FMZGeld==='object')controllers.push(FMZGeld.create({document,host:mountHost('geld-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
+     // growth_v1: Beloningen (loyalty + invite rewards), owner only.
+     if(typeof FMZGrowth==='object')controllers.push(FMZGrowth.owner({document,host:mountHost('growth-owner-host'),request:(operation,input)=>request(view,epoch,operation,input)}));
     }).catch(()=>{});
    }
   }
@@ -198,7 +202,9 @@
     adjust:input=>request(view,epoch,'youri_onboarding_adjust',input),
     save:async data=>{const first=await act('intake',data);if(first!=='confirmed')return first||'busy';return (await act('build'))||'busy';},
     build:async()=>(await act('build'))||'busy',
-    openReview:()=>requestNavigation(()=>{tab='review';render();$('#tab-review')?.focus();})}));
+    openReview:()=>requestNavigation(()=>{tab='review';render();$('#tab-review')?.focus();}),
+    // growth_v1: "Heb je een code van een vriend?" on the welcome step (durable app only).
+    welcomeExtra:typeof FMZGrowth==='object'?parent=>{const c=FMZGrowth.codeField({document,host:parent,request:(operation,input)=>request(view,epoch,operation,input)});controllers.push(c);}:null}));
   }
  }
  const previousRender=render;

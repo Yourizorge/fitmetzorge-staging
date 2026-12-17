@@ -1,0 +1,22 @@
+/* growth_v1 (Loyaliteitskorting, vriend uitnodigen, Beloningen). Fjord palette. */
+.fmz-growth{--fj:#30566A;--fj-deep:#23414F;--fj-mist:#C9DAE1;--fj-snow:#F7F8F6;color:var(--fj-deep);margin:16px 0;display:grid;gap:12px}
+.fmz-growth .fgr-card{background:#fff;border:1px solid var(--fj-mist);border-radius:14px;padding:16px}
+.fmz-growth .fgr-h{margin:0 0 8px;font-size:1.05rem;color:var(--fj-deep)}
+.fmz-growth .fgr-progress{font-weight:600;margin:4px 0}
+.fmz-growth .fgr-note{color:#4a6472;font-size:.92rem;margin:4px 0}
+.fmz-growth .fgr-news{background:var(--fj-mist);border-radius:10px;padding:8px 12px;margin:0 0 8px;font-weight:600}
+.fmz-growth .fgr-bar{height:10px;border-radius:5px;background:var(--fj-snow);border:1px solid var(--fj-mist);overflow:hidden;margin:8px 0}
+.fmz-growth .fgr-bar span{display:block;height:100%;background:var(--fj)}
+.fmz-growth .fgr-code strong{font-size:1.3rem;letter-spacing:.12em;color:var(--fj)}
+.fmz-growth .fgr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fmz-growth button{min-height:44px;padding:0 16px;border-radius:10px;font:inherit;cursor:pointer}
+.fmz-growth .fgr-primary{background:var(--fj);color:#fff;border:1px solid var(--fj)}
+.fmz-growth .fgr-secondary{background:#fff;color:var(--fj);border:1px solid var(--fj)}
+.fmz-growth button:focus-visible,.fmz-growth .fgr-input:focus-visible{outline:3px solid var(--fj-mist);outline-offset:2px}
+.fmz-growth .fgr-input{min-height:44px;width:9em;padding:0 10px;border:1px solid var(--fj-mist);border-radius:10px;font:inherit;letter-spacing:.12em;text-transform:uppercase}
+.fmz-growth.fgr-codefield{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.fmz-growth.fgr-codefield label{flex-basis:100%;font-weight:600}
+.fmz-growth .fgr-status[data-kind=error]{color:#9b2c2c}
+.fmz-growth .fgr-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.fmz-growth .fgr-table th,.fmz-growth .fgr-table td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--fj-mist)}
+@media (max-width:520px){.fmz-growth .fgr-table thead{display:none}.fmz-growth .fgr-table tr{display:grid;grid-template-columns:1fr 1fr;padding:6px 0;border-bottom:1px solid var(--fj-mist)}.fmz-growth .fgr-table td{border:0}}

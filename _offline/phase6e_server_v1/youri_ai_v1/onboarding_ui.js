@@ -131,7 +131,7 @@
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]));
  const clone=x=>JSON.parse(JSON.stringify(x));
 
- function create({document,host,key,language,read,propose,adjust,save,build,openReview}){
+ function create({document,host,key,language,read,propose,adjust,save,build,openReview,welcomeExtra=null}){
   let alive=true,data=null;
   const lang=L(language()),code=LANGS[lang],t=x=>x[lang];
   if(!sessions.has(key)){for(const k of [...sessions.keys()])if(k.split('|')[0]===key.split('|')[0])sessions.delete(k);sessions.set(key,{step:'welcome',answers:null,proposal:null,chips:[],change:null,history:[],dismissed:false,savedHash:null,lang:code,offer:false,error:null});}
@@ -363,6 +363,7 @@
     el('p',t(ai()?w.welcomeAi:w.welcomeStd));
     if(!ai()&&data.access?.offer){const box=el('div',null,'yo-together');el('p',t(w.offerText),null,box);btn(t(w.offerButton),'yo-offer',box,()=>{S.offer=true;paint();});if(S.offer)el('p',t(w.offerLocal),'yo-note',box,{role:'status'});}
     else if(!ai())el('p',t(w.lockedUnknown),'yo-note');
+    if(typeof welcomeExtra==='function')try{welcomeExtra(root);}catch{}
     const row=el('div',null,'yo-actions');btn(t(w.start),'yo-primary',row,()=>go('goal'));btn(t(w.later),'yo-later',row,()=>{S.dismissed=true;paint();});
     return status();
    }
