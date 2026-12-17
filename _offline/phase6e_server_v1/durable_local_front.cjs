@@ -60,7 +60,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -285,19 +285,19 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
  });
- const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve');
- return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore};
+ const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach');
+ return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore};
 }
 
 module.exports={createServer,startBackend,html};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore}=startBackend();
+ const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));

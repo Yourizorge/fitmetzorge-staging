@@ -1,0 +1,74 @@
+"""coach_v1 persistence + consent-checked member_view against the REAL loopback PostgreSQL 17.
+
+Own disposable database fmz_staging_lokaal_test_coach (dropped/recreated).
+Synthetic data only. Run from _offline/phase6e_server_v1:
+    py -3.13 -m unittest coach_v1.test_coach_store -v
+"""
+import json,pathlib,sys,unittest
+HERE=pathlib.Path(__file__).resolve().parent
+sys.path[:0]=[str(HERE),str(HERE.parent)]
+import durable_local as L
+import coach_store as C
+
+DB='fmz_staging_lokaal_test_coach'
+T='16000000-0000-4000-8000-000000000009'   # Youri (trainer A)
+B='16000000-0000-4000-8000-0000000000b2'   # synthetic trainer B
+M='16000000-0000-4000-8000-000000000003'   # member3
+N='16000000-0000-4000-8000-000000000004'   # member4
+
+
+def setUpModule():
+    L.bootstrap(L.read_env(),DB,recreate=True)
+
+
+def store():return C.CoachStore(L.dsn_for(L.read_env(),DB),L.primary_workspaces())
+
+
+def call(s,**x):return json.loads(s.handle_line(json.dumps({'coach':1,'id':7,**x})))
+
+
+def doc(revision,**relations):
+    return {'revision':revision,'snoozed':{},'relations':{m:{'active':a,'since':1,'consent':c,'consent_at':None,'notes':[],'events':[]} for m,(a,c) in relations.items()}}
+
+
+class CoachStore(unittest.TestCase):
+    def test_a_migration_own_schema_once(self):
+        s=store()
+        self.assertFalse(s.ensure())
+        with s.connect(autocommit=True) as db:
+            tables={r['table_name'] for r in db.execute("select table_name from information_schema.tables where table_schema='fmz_coach_local'")}
+        self.assertEqual(tables,{'migrations','docs'})
+
+    def test_b_put_load_list_and_conflict(self):
+        s=store()
+        self.assertEqual(call(s,op='put',key=B,revision=0,doc=doc(1))['revision'],1)
+        self.assertEqual(call(s,op='put',key=B,revision=0,doc=doc(1))['code'],'store_conflict')
+        self.assertEqual(call(s,op='load',key=B)['doc']['revision'],1)
+        self.assertEqual(call(s,op='load',key='owner')['code'],'request_invalid')
+        self.assertIn(B,[d['key'] for d in call(s,op='list')['docs']])
+
+    def test_c_member_view_rules(self):
+        s=store()
+        self.assertEqual(call(s,op='member_view',trainer=T,member=M)['code'],'no_relation')
+        call(s,op='put',key=T,revision=0,doc=doc(1,**{M:(True,False),N:(False,True)}))
+        self.assertEqual(call(s,op='member_view',trainer=T,member=M)['code'],'no_consent')       # no consent
+        self.assertEqual(call(s,op='member_view',trainer=T,member=N)['code'],'no_relation')      # inactive relation refused
+        call(s,op='put',key=T,revision=1,doc=doc(2,**{M:(True,True),N:(False,True)}))
+        r=call(s,op='member_view',trainer=T,member=M)
+        self.assertTrue(r['ok'])
+        self.assertEqual(set(r['view']),{'health','recovery','workouts','intakes','plan_version','review'})
+        self.assertEqual(r['view']['health'],False)
+        # trainer b cannot read a: B has its own (empty) document
+        self.assertEqual(call(s,op='member_view',trainer=B,member=M)['code'],'no_relation')
+        # unknown member (relation but no workspace) -> not_found
+        X='16000000-0000-4000-8000-0000000000ff'
+        call(s,op='put',key=T,revision=2,doc=doc(3,**{M:(True,True),X:(True,True)}))
+        self.assertEqual(call(s,op='member_view',trainer=T,member=X)['code'],'not_found')
+        self.assertEqual(call(s,op='member_view',trainer='x',member=M)['code'],'request_invalid')
+
+    def test_d_projection_is_minimal(self):
+        state={'healthLatch':True,'recovery':{'reportedRecovery':'low','health':'injury','rows':[1]},'intakeHistory':[{},{}],
+               'workoutClosures':[{'at':5,'summary':{'recorded':4,'lines':['secret']}}],'active':{'version':3},'status':'ready',
+               'facts':['private'],'records':[1]}
+        self.assertEqual(C.project(state),{'health':True,'recovery':{'reported':'low','health':'injury'},
+            'workouts':[{'at':5,'sets':4}],'intakes':2,'plan_version':3,'review':'ready'})

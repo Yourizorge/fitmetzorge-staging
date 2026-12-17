@@ -270,6 +270,11 @@ def seed(db):
     return created
 
 
+def primary_workspaces():
+    """{member user id: primary workspace id} for the seeded synthetic accounts."""
+    return {a['user']:a['primary'] for a in {**ACCOUNTS,**ONBOARDING_ACCOUNTS}.values()}
+
+
 def bootstrap(env,database,recreate=False):
     created_db=ensure_database(env,database,recreate)
     with admin_connect(dsn_for(env,database)) as db:
@@ -317,13 +322,17 @@ def serve_main(env,database,port):
     sys.path.append(str(HERE/'achieve_v1'))
     import achieve_store
     achieve=achieve_store.AchieveStore(dsn_for(env,database))
+    # Trainer relations, consent, notes + consent-checked member view (coach_v1/coach_store.py): "coach":1.
+    sys.path.append(str(HERE/'coach_v1'))
+    import coach_store
+    coach=coach_store.CoachStore(dsn_for(env,database),primary_workspaces())
     out_lock=threading.Lock()
     def watch_parent():
         # The front process owns us through stdin: EOF means it is gone. Lines on
         # stdin are Youri, billing or geld store requests; any other input is ignored.
         try:
             for line in sys.stdin:
-                reply=youri.handle_line(line) or billing.handle_line(line) or geld.handle_line(line) or growth.handle_line(line) or achieve.handle_line(line)
+                reply=youri.handle_line(line) or billing.handle_line(line) or geld.handle_line(line) or growth.handle_line(line) or achieve.handle_line(line) or coach.handle_line(line)
                 if reply:
                     with out_lock:sys.stdout.write(reply+'\n');sys.stdout.flush()
         finally:threading.Thread(target=server.shutdown,daemon=True).start()
