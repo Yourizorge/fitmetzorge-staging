@@ -342,5 +342,5 @@
   return {h,icon,svg};
  }
  return Object.freeze({SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });
