@@ -1,9 +1,9 @@
 /* Beheer -> Geld (geld_v1). Builds on .fmz-billing (billing_v1/ui.css). Fjord palette. */
 .fmz-geld .fg-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 12px}
 .fmz-geld .fg-bar .fb-toggle{margin:0}
-.fmz-geld .fg-period{display:flex;align-items:center;gap:6px}
+.fmz-geld .fg-period{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .fmz-geld .fg-period-label{min-width:9.5em;text-align:center}
-.fmz-geld .fg-kind{min-height:40px;border:1px solid #9FB6C0;border-radius:8px;padding:6px;font:inherit;background:#fff;color:inherit}
+.fmz-geld .fg-kind{flex:none;min-height:40px;border:1px solid #9FB6C0;border-radius:8px;padding:6px;font:inherit;background:#fff;color:inherit}
 /* The four numbers are the heart of the screen. */
 .fmz-geld .fg-numbers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 10px}
 @media (min-width:640px){.fmz-geld .fg-numbers{grid-template-columns:repeat(4,1fr)}}

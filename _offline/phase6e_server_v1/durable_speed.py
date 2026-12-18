@@ -108,7 +108,12 @@ class ConnectionPool:
             while self._idle and conn is None:
                 c=self._idle.pop()
                 if not c.closed and not getattr(c,'broken',False):conn=c
-        return conn if conn is not None else self._connect()
+        if conn is None:
+            conn=self._connect()
+            # DISCARD ALL (on release) drops server-side prepared statements that psycopg
+            # would still try to use, so pooled connections never auto-prepare.
+            conn.prepare_threshold=None
+        return conn
     def connect(self):
         return _Pooled(self,self._take())
     def _release(self,conn):

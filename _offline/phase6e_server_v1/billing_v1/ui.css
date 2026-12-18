@@ -39,7 +39,8 @@
 .fmz-billing-owner .fb-members,.fmz-billing-owner .fb-list{list-style:none;padding:0;margin:0}
 .fmz-billing-owner .fb-members li,.fmz-billing-owner .fb-list li{border-top:1px solid var(--fb-mist);padding:10px 0}
 .fmz-billing-owner .fb-flag{display:inline-block;margin-left:6px;background:#FFF4E5;color:var(--fb-warn);border-radius:6px;padding:1px 6px;font-size:.85rem}
-.fmz-billing-owner .fb-grant{display:inline-flex;gap:6px;align-items:center;background:var(--fb-snow);border-radius:8px;padding:4px 4px 4px 8px}
+.fmz-billing-owner .fb-grant .fb-small{flex:none;white-space:nowrap}
+.fmz-billing-owner .fb-grant{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--fb-snow);border-radius:8px;padding:4px 4px 4px 8px}
 .fmz-billing-owner .fb-request{border:1px solid var(--fb-mist);border-radius:10px;padding:10px;margin:8px 0}
 .fmz-billing-owner .fb-strong{font-weight:600}
 .fmz-billing-owner .fb-mail pre{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--fb-snow);padding:8px;border-radius:8px}

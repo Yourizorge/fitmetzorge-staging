@@ -93,10 +93,24 @@ body.ow-open{overflow:hidden}
 /* Next to a dossier the list keeps name + status only. */
 .ow-has-detail .ow-split-list .ow-table th:nth-child(n+3),.ow-has-detail .ow-split-list .ow-table td:nth-child(n+3){display:none}
 .ow-split-list .ow-add{max-width:640px}
+.ow-settings{display:grid;gap:0;padding:6px 0;max-width:640px}
+.ow-settings-row{display:grid;gap:2px;padding:14px 22px;color:var(--ow-ink);text-decoration:none;border-top:1px solid var(--ow-line)}
+.ow-settings-row:first-child{border-top:0}
+.ow-settings-row span{color:var(--ow-muted);font-size:14px}
+.ow-settings-row:hover,.ow-settings-row:focus-visible{background:var(--ow-snow)}
 .ow-split-detail{background:var(--ow-card);border:1px solid var(--ow-line);border-radius:12px;padding:22px 24px;min-height:320px}
 .ow-hint{display:grid;place-items:center;min-height:260px;text-align:center}
 .ow-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;margin:0 0 18px}
 .ow-add .ow-msg{grid-column:1/-1}
+.ow-add label{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ow-add select{width:100%;min-width:0}
+/* Next to an open dossier the list column is narrow: stack the add form, let long e-mails wrap. */
+.ow-has-detail .ow-add{grid-template-columns:minmax(0,1fr)}
+.ow-has-detail .ow-add .ow-primary{justify-self:start}
+.ow-split-list{min-width:0}
+.ow-has-detail .ow-split-list .ow-table{width:100%;table-layout:fixed}
+.ow-has-detail .ow-split-list .ow-table td{overflow-wrap:anywhere;white-space:normal}
+.ow-has-detail .ow-split-list .ow-table td *{white-space:normal}
 .ow-table{width:100%;border-collapse:collapse;background:var(--ow-card);border:1px solid var(--ow-line);border-radius:12px;overflow:hidden;font-size:15px}
 .ow-table th{text-align:left;font-size:13px;font-weight:600;color:var(--ow-muted);padding:10px 12px;background:#F1F5F6;border-bottom:1px solid var(--ow-line)}
 .ow-table td{padding:10px 12px;border-top:1px solid var(--ow-line);vertical-align:middle;font-variant-numeric:tabular-nums}
@@ -182,7 +196,7 @@ body.ow-open{overflow:hidden}
  .ow-search{min-width:0;width:100%}
  .ow-table,.ow-table tbody,.ow-table tr,.ow-table td{display:block;width:100%}
  .ow-table{border:0;background:transparent}
- .ow-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .ow-table thead{display:none} /* cards carry their own labels (data-label) */
  .ow-table tr{background:#fff;border:1px solid var(--ow-line);border-radius:10px;margin:0 0 10px;padding:6px 14px}
  .ow-table td{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--ow-line);padding:8px 0}
  .ow-table td:first-child{border-top:0}

@@ -50,7 +50,7 @@ class DomainWorkersTest(unittest.TestCase):
 class FakeInfo:
     def __init__(self):self.transaction_status=TransactionStatus.IDLE
 class FakeConn:
-    def __init__(self):self.info=FakeInfo();self.closed=False;self.broken=False;self.sql=[]
+    def __init__(self):self.info=FakeInfo();self.closed=False;self.broken=False;self.sql=[];self.prepare_threshold=5
     def execute(self,q,p=None):
         if self.closed:raise RuntimeError('closed')
         self.sql.append(q);return self
@@ -66,6 +66,17 @@ class PoolTest(unittest.TestCase):
         self.assertEqual(self.made[0].sql[-1],'DISCARD ALL');self.assertFalse(self.made[0].closed)
         b=self.pool.connect();b.execute('select 2')
         self.assertEqual(len(self.made),1)
+
+    def test_pooled_connections_never_prepare_statements(self):
+        # DISCARD ALL drops server-side prepared statements while psycopg still thinks
+        # they exist ("prepared statement _pg3_0 does not exist"), so a pooled
+        # connection must not auto-prepare at all.
+        self.made=[];self.pool=S.ConnectionPool(lambda:self.made.append(FakeConn()) or self.made[-1],size=2)
+        self.pool.connect().close()
+        self.assertIsNone(self.made[0].prepare_threshold)
+        s=S.StoreConnections(lambda:self.made.append(FakeConn()) or self.made[-1],size=2)
+        with s.connect(autocommit=True) as db:db.execute('select 1')
+        self.assertIsNone(self.made[-1].prepare_threshold)
 
     def test_never_reuses_a_connection_left_in_a_transaction_or_broken(self):
         a=self.pool.connect();self.made[0].info.transaction_status=TransactionStatus.INERROR;a.close()

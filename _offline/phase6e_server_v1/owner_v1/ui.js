@@ -152,7 +152,11 @@
     else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='berichten'){const b=chat();if(b)await b.page(page);else{head(page,'Berichten',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
-    else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);}
+    else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
+     // Settings live where they are used; give a clear way there.
+     const box=el('div',null,'ow-card ow-settings',page);
+     for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, kortingscodes en testen']]){
+      const a=el('a',null,'ow-settings-row',box);a.href=href(p);el('b',title,null,a);el('span',sub,null,a);}}
     else{const m=MENU.find(x=>x.id===r.page);head(page,m.label,{geld:T.geldLead,abonnementen:T.abboLead,groei:T.groeiLead}[r.page]);
      for(const fn of [].concat(mounts[r.page]||[])){const host=el('section',null,'ow-embed',page);child.push(fn(host));}}
    }catch(e){if(my!==token)return;if(!e?.code)console.error('owner_v1',e?.message); // local diagnostics: unexpected errors only
