@@ -96,7 +96,7 @@
   - Receipts are written to `_lokaal/migratie/`.
 
 ### Task 6: Practice run
-- [ ] Start the app on database `fmz_migratie_oefen`.
+- [ ] Start the app on database `fmz_staging_lokaal_oefen` (synthetic) and `fmz_staging_lokaal_overzet` (real).
 - [ ] Synthetic run: prepare, bootstrap, apply, check the screens, undo, `accounts-remove`. The result must be clean.
 - [ ] Real run: the four clients. Take screenshots: PT list, Abonnementen, Geld clients, a concept edited with a discount.
 - [ ] Run the full suites: `node --test` and the Python tests.

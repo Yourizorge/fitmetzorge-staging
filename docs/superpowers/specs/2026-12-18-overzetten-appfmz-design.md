@@ -44,7 +44,9 @@ Zo werkt het lokaal:
    - de notitie weghalen;
    - de accounts verwijderen met `durable_local.py accounts-remove`.
 
-Het oefenen gebeurt in een aparte lokale database (`fmz_migratie_oefen`), zodat de testdatabase schoon blijft.
+Het oefenen gebeurt in aparte lokale databases (nepklanten: `fmz_staging_lokaal_oefen`; de vier echte: `fmz_staging_lokaal_overzet`), zodat de testdatabase schoon blijft. De accountlijst wordt alleen gelezen als `FMZ_LOCAL_ACCOUNTS` gezet is, en `accounts-remove` weigert de gewone testdatabase.
+
+Bekend: Geld kan geen klant verwijderen. Terugdraaien maakt het pakket leeg en haalt de concepten weg, maar de lege klantkaart blijft staan.
 
 Toestemming bij het overzetten gaat via een nieuwe eigenaar-functie `coach_consent_import`. Die werkt alleen als de klant een actieve PT-relatie heeft en de toestemming nooit zelf heeft aan- of uitgezet. Het lid kan het daarna altijd zelf uitzetten.
 
