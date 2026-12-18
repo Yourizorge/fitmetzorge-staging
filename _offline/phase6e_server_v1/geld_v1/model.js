@@ -19,6 +19,16 @@
   const a=Math.abs(c),whole=String(Math.floor(a/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
   return (c<0?'−':'')+'€ '+whole+','+String(a%100).padStart(2,'0');
  }
+ // A discount as one negative line: a percentage of the gross total, or a fixed amount.
+ // null when it is not a positive whole amount below the total (an invoice never goes to 0 or below).
+ function discountLine(lines,d){
+  const gross=(lines||[]).reduce((s,l)=>s+l.qty*l.price,0);
+  let off;
+  if(d?.kind==='pct'){const v=Number(d.value);if(!Number.isFinite(v)||v<=0||v>=100)return null;off=Math.round(gross*v/100);}
+  else if(d?.kind==='eur')off=d.cents;
+  if(!Number.isSafeInteger(off)||off<1||off>=gross)return null;
+  return {text:d.kind==='pct'?`Korting ${String(d.value).replace('.',',')}%`:'Korting',qty:1,price:-off};
+ }
  const periodLabel=p=>p.kind==='year'?String(p.year):p.kind==='quarter'?`${p.n}e kwartaal ${p.year}`:`${MONTHS[p.n-1]} ${p.year}`;
  function shiftPeriod(p,d){
   if(p.kind==='year')return {kind:'year',year:p.year+d};
@@ -33,5 +43,5 @@
  const SHORT=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const shortDate=d=>`${Number(d.slice(8,10))} ${SHORT[Number(d.slice(5,7))-1]}`;
  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
- return {parseEuro,euro,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS,SHORT};
+ return {parseEuro,euro,discountLine,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS,SHORT};
 });

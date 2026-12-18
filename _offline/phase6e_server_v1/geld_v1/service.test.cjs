@@ -323,3 +323,13 @@ test('review: year balance is the state on 31 December (paid later still to rece
  const y=await t.call('geld_year',{year:2026,side:'all'});
  assert.equal(y.balance.receivable,12100);assert.equal(y.balance.vat,2100,'Q4 is filed but still owed on 31 December');
 });
+
+test('editing a concept keeps its id and replaces its lines',async()=>{
+ const t=setup();const c=await withClient(t);
+ const id=await draft(t,c,38000);
+ const r=await t.call('geld_invoice_save',{draft:{id,client:c,lines:[{text:'Personal training',qty:7,price:4750},{text:'Korting',qty:1,price:-1000}]}});
+ assert.equal(r.ok,true);assert.equal(r.id,id);
+ const read=await t.call('geld_read',{period:Q4,side:'all'});
+ assert.equal(read.drafts.length,1);
+ assert.deepEqual(read.drafts[0].lines.map(l=>[l.qty,l.price]),[[7,4750],[1,-1000]]);
+});

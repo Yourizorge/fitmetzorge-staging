@@ -153,3 +153,6 @@
 @media (prefers-reduced-motion:no-preference){.fmz-geld .fg-listening .fg-mic{animation:fg-pulse 1.2s ease-in-out infinite}}
 @keyframes fg-pulse{50%{box-shadow:0 0 0 6px rgba(155,44,44,.18)}}
 @media (max-width:600px){.fmz-geld .fg-ask{padding:12px;border-radius:16px}.fmz-geld .fg-askform .fb-primary{padding:0 12px}}
+.fmz-geld .fg-linedrop{margin-top:6px}
+.fmz-geld .fg-disc{border-style:dashed;background:var(--fb-paper,#F7F8F6)}
+.fmz-geld .fg-more{margin:4px 0 12px;flex-wrap:wrap}

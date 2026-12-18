@@ -21,7 +21,7 @@
   client:'Klant',newClient:'Nieuwe klant…',member:'lid',name:'Naam',address:'Adres',email:'E-mail',
   pkg:'Vast pakket (er staat dan vanzelf een nieuwe factuur klaar)',pkgText:'Omschrijving pakket',pkgPrice:'Bedrag per keer (incl. btw)',pkgCycle:'Hoe vaak',
   cycles:[['4w','Elke 4 weken'],['month','Elke maand']],pkgNext:'Eerste factuur op',
-  line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',saveDraft:'Opslaan als concept',saveSend:'Opslaan en versturen',
+  line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',removeLine:'Regel weghalen',edit:'Aanpassen',editTitle:'Concept aanpassen',discount:'Korting',addDiscount:'Korting toevoegen',discKind:'Soort korting',discKinds:[['eur','Vast bedrag (€)'],['pct','Percentage (%)']],discValue:'Korting',discTooBig:'Vul een korting in die kleiner is dan het totaal van de factuur.',saveDraft:'Opslaan als concept',saveSend:'Opslaan en versturen',
   trips:'Kilometers',from:'Van',to:'Naar',kmField:'Aantal km',noTrips:'Nog geen ritten in deze periode.',
   vatHelp:'Btw-hulp',vatIntro:'Zo vul je de btw-aangifte in (hele euro\'s, afgerond in jouw voordeel):',
   box:{r1a:'Vakje 1a – omzet 21%',r1b:'Vakje 1b – omzet 9%',r1e:'Vakje 1e – omzet zonder btw',r4a:'Vakje 4a – diensten van buiten de EU (bijv. AI-kosten)',
@@ -116,7 +116,7 @@
    for(const [key,label] of [['in',T.addIn],['out',T.addOut],['invoice',T.addInvoice],['trip',T.addTrip]])
     btn(label,panel===key?'fb-primary':'',row,()=>{panel=panel===key?null:key;editing=null;render();}).dataset.fgAdd=key;
    if(panel==='in'||panel==='out')entryForm(panel);
-   if(panel==='invoice')invoiceForm();
+   if(panel==='invoice')invoiceForm(editing?.kind==='draft'?editing.inv:null);
    if(panel==='trip')tripForm();
   }
   // ---- 9D: hero with the main number, month bars and Te doen ----
@@ -340,13 +340,16 @@
    for(const x of d.trips.list){const li=el('li',null,'fg-row',list);
     btn(`${M.shortDate(x.date)} · ${x.from} → ${x.to} · ${x.km_side} km`,'fg-rowbtn',li,()=>{editing={kind:'trip',...x};render();});}
   }
-  function invoiceForm(){
+  function invoiceForm(draft=null){
    const f=el('form',null,'fb-form fg-form',box);f.dataset.fgForm='invoice';
+   if(draft){el('h3',T.editTitle,null,f);f.dataset.fgEditing=draft.id;}
    const sel=field(f,T.client,'select');
-   for(const c of d.clients)opt(sel,'c:'+c.id,c.name);
+   if(draft){opt(sel,'c:'+draft.client,draft.client_snapshot.name,true);sel.disabled=true;}
+   else for(const c of d.clients)opt(sel,'c:'+c.id,c.name);
+   if(!draft){
    const known=new Set(d.clients.map(c=>c.actor).filter(Boolean));
    for(const m of d.ptMembers)if(!known.has(m.actor))opt(sel,'m:'+m.actor,`${m.name} (${T.member})`);
-   opt(sel,'new',T.newClient,!d.clients.length&&!d.ptMembers.length);
+   opt(sel,'new',T.newClient,!d.clients.length&&!d.ptMembers.length);}
    const nc=el('fieldset',null,'fg-sub',f);el('legend',T.newClient.replace('…',''),null,nc);
    const name=field(nc,T.name),addr=field(nc,T.address),mail=field(nc,T.email,'email');name.maxLength=80;addr.maxLength=200;
    const pk=el('label',null,'fb-check',nc),pkOn=el('input',null,null,pk);pkOn.type='checkbox';el('span',T.pkg,null,pk);
@@ -356,29 +359,47 @@
    const pNext=field(pkBox,T.pkgNext,'date',M.today());
    const syncNew=()=>{nc.hidden=sel.value!=='new';pkBox.hidden=!pkOn.checked;};sel.onchange=syncNew;pkOn.onchange=syncNew;syncNew();
    const lines=el('div',null,'fg-lines',f);
+   const cents=c=>(Math.abs(c)/100).toFixed(2).replace('.',',');
+   const drop=r=>btn(T.removeLine,'fb-small fb-danger-outline fg-linedrop',r,()=>r.remove());
    const addLine=(text='',qty=1,price='')=>{const r=el('fieldset',null,'fg-line',lines);el('legend',T.line,null,r);
     const tx=field(r,T.text.replace(' (voor jezelf)',''),'text',text);tx.maxLength=120;tx.dataset.fgLineText='';
     const q=field(r,T.qty,'number',qty);q.min='1';q.max='999';q.dataset.fgLineQty='';
-    const p=field(r,T.price,'text',price);p.inputMode='decimal';p.placeholder='60,50';p.dataset.fgLinePrice='';};
-   addLine('Personal training');
-   btn(T.addLine,'fb-small',f,()=>addLine());
+    const p=field(r,T.price,'text',price);p.inputMode='decimal';p.placeholder='60,50';p.dataset.fgLinePrice='';drop(r);};
+   const addDiscount=(kind='eur',value='',text='')=>{const r=el('fieldset',null,'fg-line fg-disc',lines);el('legend',T.discount,null,r);r.dataset.fgDisc=text;
+    const k=field(r,T.discKind,'select');for(const [v,l] of T.discKinds)opt(k,v,l,v===kind);k.dataset.fgDiscKind='';
+    const v=field(r,T.discValue,'text',value);v.inputMode='decimal';v.dataset.fgDiscValue='';
+    const sync=()=>{v.placeholder=k.value==='pct'?'10':'20,00';};k.onchange=sync;sync();drop(r);};
+   if(draft)for(const l of draft.lines){if(l.price<0)addDiscount('eur',cents(l.price*l.qty),l.text);else addLine(l.text,l.qty,cents(l.price));}
+   else addLine('Personal training');
+   const more=el('div',null,'fb-actions fg-more',f);
+   btn(T.addLine,'fb-small',more,()=>addLine());
+   btn(T.addDiscount,'fb-small',more,()=>addDiscount()).dataset.fgAddDiscount='';
    const row=el('div',null,'fb-actions',f);
    const go=async sendIt=>{
-    const ls=[...lines.querySelectorAll('.fg-line')].map(r=>({text:r.querySelector('[data-fg-line-text]').value.trim(),qty:Number(r.querySelector('[data-fg-line-qty]').value),price:M.parseEuro(r.querySelector('[data-fg-line-price]').value)}));
-    if(ls.some(l=>!l.price.ok)){say(T.badAmount,'error');return;}
+    const ls=[...lines.querySelectorAll('.fg-line:not(.fg-disc)')].map(r=>({text:r.querySelector('[data-fg-line-text]').value.trim(),qty:Number(r.querySelector('[data-fg-line-qty]').value),price:M.parseEuro(r.querySelector('[data-fg-line-price]').value)}));
+    if(!ls.length||ls.some(l=>!l.price.ok)){say(T.badAmount,'error');return;}
+    const out=ls.map(l=>({text:l.text,qty:l.qty,price:l.price.cents}));
+    for(const r of lines.querySelectorAll('.fg-disc')){
+     const kind=r.querySelector('[data-fg-disc-kind]').value,raw=r.querySelector('[data-fg-disc-value]').value.trim();
+     const pe=kind==='eur'?M.parseEuro(raw):null;
+     const dl=M.discountLine(out,kind==='pct'?{kind,value:Number(raw.replace(',','.'))}:{kind,cents:pe.ok?pe.cents:NaN});
+     if(!dl){say(T.discTooBig,'error');r.querySelector('[data-fg-disc-value]').focus();return;}
+     if(kind==='eur'&&r.dataset.fgDisc)dl.text=r.dataset.fgDisc;
+     out.push(dl);}
     let client=null;
-    if(sel.value==='new'){
+    if(draft)client=draft.client;
+    else if(sel.value==='new'){
      let pkg=null;if(pkOn.checked){const pp=M.parseEuro(pPrice.value);if(!pp.ok){say(T.badAmount,'error');return;}pkg={text:pText.value,price:pp.cents,cycle:pCycle.value,next:pNext.value};}
      const r=await call('geld_client_save',{record:{name:name.value,address:addr.value,email:mail.value,package:pkg}},{keepPanel:true});if(!r)return;client=r.id;}
     else if(sel.value.startsWith('m:')){const m=d.ptMembers.find(x=>'m:'+x.actor===sel.value);
      const r=await call('geld_client_save',{record:{actor:m.actor,name:m.name,address:'',email:m.email,package:null}},{keepPanel:true});if(!r)return;client=r.id;}
     else client=sel.value.slice(2);
-    const dr=await call('geld_invoice_save',{draft:{client,lines:ls.map(l=>({text:l.text,qty:l.qty,price:l.price.cents}))}},{keepPanel:!!sendIt});
+    const dr=await call('geld_invoice_save',{draft:{...(draft?{id:draft.id}:{}),client,lines:out}},{keepPanel:!!sendIt});
     if(dr&&sendIt)await call('geld_invoice_send',{id:dr.id});
    };
    btn(T.saveDraft,null,row,()=>go(false)).dataset.fgDraft='';
    btn(T.saveSend,'fb-primary',row,()=>go(true)).dataset.fgSend='';
-   btn(T.cancel,null,row,()=>{panel=null;render();});
+   btn(T.cancel,null,row,()=>{panel=null;editing=null;render();});
    f.onsubmit=ev=>{ev.preventDefault();go(true);};
   }
   function rows(){
@@ -439,6 +460,7 @@ ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').rep
     const act=el('div',null,'fg-rowact',li);
     btn(T.view,'fb-small',act,()=>printHtml(invoiceHtml(inv))).dataset.fgView='';
     if(inv.state==='concept'){btn(T.send,'fb-small fb-primary',act,()=>call('geld_invoice_send',{id:inv.id})).dataset.fgSendDraft='';
+     btn(T.edit,'fb-small',act,()=>{panel='invoice';editing={kind:'draft',inv};render();box.querySelector('[data-fg-form="invoice"]')?.scrollIntoView({block:'start'});}).dataset.fgEditDraft=inv.id;
      btn(T.remove,'fb-small fb-danger-outline',act,()=>{if(win.confirm(T.sure))call('geld_invoice_delete',{id:inv.id});});}
     if(inv.state==='open'||inv.state==='te_laat'){
      const on=el('input',null,'fg-paidon',act);on.type='date';on.value=M.today();on.setAttribute('aria-label',T.paidOn);
@@ -516,7 +538,7 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
     if(d.aiEstimate)el('p',fill(T.ai,{amount:M.euro(d.aiEstimate)}),'fb-note',box);rows();downloads();}
    else if(view==='bank')bankView();
    else if(view==='facturen'){const row=el('div',null,'fb-actions fg-add',box);btn(T.addInvoice,panel==='invoice'?'fb-primary':'',row,()=>{panel=panel==='invoice'?null:'invoice';render();}).dataset.fgAdd='invoice';
-    if(panel==='invoice')invoiceForm();invoices();}
+    if(panel==='invoice')invoiceForm(editing?.kind==='draft'?editing.inv:null);invoices();}
    else if(view==='bezittingen')assetsView();
    else if(view==='jaar')yearView();
    else if(view==='btw'){if(period.kind!=='quarter'){period=M.periodFor(rangeFrom(period),'quarter');load();return;}vatHelp();}

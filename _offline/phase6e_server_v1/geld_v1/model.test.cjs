@@ -23,3 +23,14 @@ test('short month names are the usual Dutch abbreviations (mrt, not maa)',()=>{
  assert.equal(M.shortDate('2026-03-15'),'15 mrt');assert.equal(M.shortDate('2026-12-02'),'2 dec');
  assert.deepEqual(M.SHORT,['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec']);
 });
+
+test('discountLine: percentage or euro off the gross total, never the whole total',()=>{
+ const M=require('./model.js');
+ assert.deepEqual(M.discountLine([{qty:8,price:4750}],{kind:'pct',value:10}),{text:'Korting 10%',qty:1,price:-3800});
+ assert.deepEqual(M.discountLine([{qty:1,price:38000}],{kind:'eur',cents:2000}),{text:'Korting',qty:1,price:-2000});
+ assert.deepEqual(M.discountLine([{qty:1,price:38000},{qty:1,price:-2000}],{kind:'pct',value:50}),{text:'Korting 50%',qty:1,price:-18000});
+ assert.equal(M.discountLine([{qty:1,price:5000}],{kind:'eur',cents:5000}),null);
+ assert.equal(M.discountLine([{qty:1,price:5000}],{kind:'pct',value:100}),null);
+ assert.equal(M.discountLine([{qty:1,price:5000}],{kind:'pct',value:0}),null);
+ assert.equal(M.discountLine([{qty:1,price:5000}],{kind:'pct',value:'x'}),null);
+});
