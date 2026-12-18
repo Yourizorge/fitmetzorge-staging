@@ -2,16 +2,17 @@
 (()=>{
  const cold=document.body.hasAttribute('data-offline-shell');
  const words={
-  title:['Toegang geblokkeerd','Access blocked','Zugriff gesperrt'],
-  status:['De lokale server is niet bereikbaar. Je bent hier niet aangemeld.','The local server is unavailable. You are not signed in here.','Der lokale Server ist nicht erreichbar. Du bist hier nicht angemeldet.'],
-  privacy:['Accountgegevens en concepten blijven verborgen totdat de server je toegang opnieuw heeft gecontroleerd.','Account data and drafts remain hidden until the server has verified your access again.','Kontodaten und Entwuerfe bleiben verborgen, bis der Server deinen Zugriff erneut geprueft hat.'],
-  drafts:['Eerder bewaarde concepten kunnen nog op dit apparaat staan. Na opnieuw aanmelden kun je ze controleren en zelf verzenden.','Previously saved drafts may still be on this device. Sign in again to review and explicitly submit them.','Zuvor gespeicherte Entwuerfe koennen noch auf diesem Geraet liegen. Nach erneuter Anmeldung kannst du sie pruefen und selbst senden.'],
-  reconnect:['Opnieuw verbinden','Reconnect','Erneut verbinden'],
-  note:['Alleen deze algemene pagina is offline beschikbaar. Er wordt niets automatisch verzonden.','Only this generic page is available offline. Nothing is sent automatically.','Nur diese allgemeine Seite ist offline verfuegbar. Nichts wird automatisch gesendet.'],
-  online:['Verbinding lijkt hersteld. Verbind opnieuw om je toegang door de server te laten controleren.','Connection appears restored. Reconnect so the server can verify your access.','Verbindung scheint wiederhergestellt. Erneut verbinden, damit der Server deinen Zugriff pruefen kann.'],
-  live:['Offline: nieuwe registraties blijven alleen op dit apparaat totdat je ze zelf controleert en verzendt.','Offline: new records stay only on this device until you explicitly check and submit them.','Offline: Neue Eintraege bleiben nur auf diesem Geraet, bis du sie selbst pruefst und sendest.'],
-  ready:['Algemene offlinepagina gereed. Accountgegevens worden niet gecachet.','Generic offline page ready. Account data is not cached.','Allgemeine Offline-Seite bereit. Kontodaten werden nicht zwischengespeichert.'],
-  unavailable:['Offlinepagina niet beschikbaar. Opnieuw openen vereist de lokale server.','Offline page unavailable. Reopening requires the local server.','Offline-Seite nicht verfuegbar. Zum erneuten Oeffnen wird der lokale Server benoetigt.'],
+  // Fase 12: plain member language in the house style (no 'server'/'access blocked' jargon).
+  title:['Je bent offline','You are offline','Du bist offline'],
+  status:['Fit Met Zorge kan nu geen verbinding maken. Controleer je wifi of mobiele data.','Fit Met Zorge cannot connect right now. Check your Wi-Fi or mobile data.','Fit Met Zorge kann gerade keine Verbindung herstellen. Prüfe dein WLAN oder deine mobilen Daten.'],
+  privacy:['Je gegevens blijven veilig. Ze verschijnen weer zodra je opnieuw bent ingelogd.','Your data stays safe. It appears again once you have signed in again.','Deine Daten bleiben sicher. Sie erscheinen wieder, sobald du dich erneut angemeldet hast.'],
+  drafts:['Had je iets ingevuld en nog niet opgeslagen? Dat kan nog op dit toestel staan. Na het inloggen controleer je het en sla je het zelf op.','Did you enter something that was not saved yet? It may still be on this device. After signing in, check it and save it yourself.','Hast du etwas eingegeben, das noch nicht gespeichert war? Es kann noch auf diesem Gerät sein. Nach der Anmeldung prüfst du es und speicherst es selbst.'],
+  reconnect:['Opnieuw proberen','Try again','Erneut versuchen'],
+  note:['Er wordt niets automatisch verstuurd.','Nothing is sent automatically.','Es wird nichts automatisch gesendet.'],
+  online:['Je verbinding lijkt terug. Tik op Opnieuw proberen.','Your connection seems to be back. Tap Try again.','Deine Verbindung scheint zurück zu sein. Tippe auf Erneut versuchen.'],
+  live:['Offline: wat je nu invult, blijft alleen op dit toestel tot je het zelf opnieuw opslaat.','Offline: what you enter now stays only on this device until you save it again yourself.','Offline: Was du jetzt eingibst, bleibt nur auf diesem Gerät, bis du es selbst erneut speicherst.'],
+  ready:['Offlinepagina staat klaar. Je gegevens worden niet op dit toestel bewaard.','Offline page is ready. Your data is not stored on this device.','Offline-Seite ist bereit. Deine Daten werden nicht auf diesem Gerät gespeichert.'],
+  unavailable:['Offlinepagina niet beschikbaar. Opnieuw openen lukt alleen met verbinding.','Offline page unavailable. Reopening needs a connection.','Offline-Seite nicht verfügbar. Erneutes Öffnen geht nur mit Verbindung.'],
   light:['Licht','Light','Hell'],dark:['Donker','Dark','Dunkel'],language:['Taal','Language','Sprache'],theme:['Thema','Theme','Design']
  };
  const lang=document.querySelector('#lang'),theme=document.querySelector('#theme');
