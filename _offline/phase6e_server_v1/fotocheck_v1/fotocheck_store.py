@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 HERE=pathlib.Path(__file__).resolve().parent
-MIGRATIONS=[HERE/'migrations'/'20261219_fotocheck.sql',HERE/'migrations'/'20261219_fotocheck_marks.sql']
+MIGRATIONS=[HERE/'migrations'/'20261219_fotocheck.sql',HERE/'migrations'/'20261219_fotocheck_marks.sql',HERE/'migrations'/'20261219_fotocheck_marks_backfill.sql']
 KEY=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 SET=re.compile(r'^fs-[0-9a-z-]{6,64}$')
 POSES=('front','side','back')
