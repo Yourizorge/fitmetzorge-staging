@@ -28,11 +28,11 @@
   photoAlt:(n,d)=>`Foto van ${n}, ${d}`,loading:'Foto laden…'
  };
  // Exercises come from the fixed library (English names, also for Dutch and German members).
- const NAMES=root.FMZOefNames||(typeof require==='function'?require('../oefeningen_v1/names.js'):{});
- const AL=root.FMZOefAliases||(typeof require==='function'?require('../oefeningen_v1/aliases.js'):null);
- const EXERCISES=Object.values(NAMES).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));
- const fixName=v=>(AL&&AL.libraryName(v))||v;
- const known=v=>!!(AL&&AL.libraryName(v)===String(v).trim());
+ // Looked up when used, not when this file loads: in the browser the exercise list may load after this file.
+ const lib=()=>({names:root.FMZOefNames||(typeof require==='function'?require('../oefeningen_v1/names.js'):{}),al:root.FMZOefAliases||(typeof require==='function'?require('../oefeningen_v1/aliases.js'):null)});
+ let LIST=null;const exercises=()=>{if(!LIST||!LIST.length)LIST=Object.values(lib().names).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));return LIST;};
+ const fixName=v=>{const A=lib().al;return (A&&A.libraryName(v))||v;};
+ const known=v=>{const A=lib().al;return !!(A&&A.libraryName(v)===String(v).trim());};
  const emptyPlan=()=>({training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''});
  const newDay=n=>({name:'Dag '+'ABCDEFG'[n],exercises:[newEx()]});
  const newEx=()=>({name:'',sets:3,reps:'8-10',rest:90,load:'',note:''});
@@ -60,7 +60,7 @@
    const st=el('p',null,'ow-statusline',panel);
    el('span',d.published?T.published(d.published.version,longDay(d.published.at)):T.notPublished,d.published?'ow-pill ow-pill-active':'ow-pill ow-pill-wait',st);
    if(d.draft)el('span',T.draftAt(longDay(d.draft.at)),'ow-sub',st);
-   if(!doc.getElementById('ow-exercises')){const dl=el('datalist',null,null,doc.body);dl.id='ow-exercises';for(const x of EXERCISES){const o=el('option',null,null,dl);o.value=x;}}
+   if(!doc.getElementById('ow-exercises')){const dl=el('datalist',null,null,doc.body);dl.id='ow-exercises';for(const x of exercises()){const o=el('option',null,null,dl);o.value=x;}}
    const form=el('form',null,'ow-builder',panel);form.noValidate=true;
    const tr=el('section',null,'ow-build-part',form);el('h3',T.training,'ow-build-h',tr);
    const daysBox=el('div',null,'ow-days',tr);
@@ -88,7 +88,7 @@
       const li=el('li',null,'ow-exrow',ul);
       const nm=field(li,T.exCols[0],x.name,{max:60,list:'ow-exercises',cls:'ow-c-name'});nm.addEventListener('input',()=>{x.name=nm.value;tag();});
       // Picked or typed a known exercise: use its English library name; otherwise it stays the own name (no animation).
-      const hint=el('span','',known(x.name)?'ow-hint ow-ok':'ow-hint',li);const tag=()=>{const ok=known(nm.value);hint.className=ok?'ow-hint ow-ok':'ow-hint';hint.textContent=nm.value.trim()?(ok?T.inLibrary:T.ownExercise):'';};tag();
+      const hint=el('span','',known(x.name)?'ow-libhint ow-ok':'ow-libhint',li);const tag=()=>{const ok=known(nm.value);hint.className=ok?'ow-libhint ow-ok':'ow-libhint';hint.textContent=nm.value.trim()?(ok?T.inLibrary:T.ownExercise):'';};tag();
       nm.addEventListener('change',()=>{const f=fixName(nm.value);if(f!==nm.value){nm.value=f;x.name=f;}tag();});
       const s=field(li,T.exCols[1],x.sets,{type:'number',min:1,maxv:10,cls:'ow-c-num'});s.addEventListener('input',()=>{x.sets=num(s.value);});
       const r=field(li,T.exCols[2],x.reps,{max:20,cls:'ow-c-reps'});r.addEventListener('input',()=>{x.reps=r.value;});
@@ -193,5 +193,5 @@
   }
   return {schema,youri:spar,fotos,destroy,dirty:()=>dirty};
  }
- return Object.freeze({create,emptyPlan,totals,num,EXERCISES,T,fixName,known});
+ return Object.freeze({create,emptyPlan,totals,num,get EXERCISES(){return exercises();},T,fixName,known});
 });
