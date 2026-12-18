@@ -19,6 +19,7 @@ function empty(){return {revision:0,week:null,prev:null,weeks:[],reasons:{}};}
 function check(m){
  const ok=m&&typeof m==='object'&&(m.op==='use_mark'?exact(m,['op','week','secret','feature','code','prev_code'])&&monday(m.week)&&hex(m.secret,64)
   &&R.isFeature(m.feature)&&hex(m.code,32)&&(m.prev_code===null||hex(m.prev_code,32))
+  :m.op==='roll'?exact(m,['op','week'])&&monday(m.week)
   :m.op==='reason_add'?exact(m,['op','month','reason'])&&month(m.month)&&R.isReason(m.reason):false);
  if(!ok)fail('mutation_invalid');
 }
@@ -28,15 +29,21 @@ function apply(doc,key,mutations){
  if(!Array.isArray(mutations)||!mutations.length)fail('mutation_invalid');
  for(const m of mutations)check(m);
  const s=structuredClone(doc);
+ const finish=week=>{ // close the running week: keep counts; its codes/secret stay one more week as prev
+  s.weeks.push({week:s.week.id,active:s.week.active.length,f:counts(s.week)});if(s.weeks.length>LIMITS.weeks)s.weeks.shift();
+  s.prev=s.week.id===addWeeks(week,-1)?{id:s.week.id,secret:s.week.secret,active:s.week.active}:null;s.week=null;};
+ const dropOldPrev=week=>{if(s.prev&&s.prev.id!==addWeeks(week,-1))s.prev=null;};
  for(const m of mutations){
+  if(m.op==='roll'){ // purge without a visit (read/tick): never keeps codes longer than one extra week
+   if(s.week&&s.week.id<m.week)finish(m.week);else if(!s.week)dropOldPrev(m.week);
+   continue;}
   if(m.op==='reason_add'){
    const r=s.reasons[m.month]||(s.reasons[m.month]={});r[m.reason]=(r[m.reason]||0)+1;
    const keys=Object.keys(s.reasons).sort();while(keys.length>LIMITS.months)delete s.reasons[keys.shift()];
    continue;}
   if(!s.week||s.week.id!==m.week){
    if(s.week&&m.week<s.week.id)fail('store_conflict'); // never go back in time
-   if(s.week){s.weeks.push({week:s.week.id,active:s.week.active.length,f:counts(s.week)});if(s.weeks.length>LIMITS.weeks)s.weeks.shift();}
-   s.prev=s.week&&s.week.id===addWeeks(m.week,-1)?{id:s.week.id,secret:s.week.secret,active:s.week.active}:null;
+   if(s.week)finish(m.week);else dropOldPrev(m.week);
    s.week={id:m.week,secret:m.secret,active:[],seen:{},fresh:0};
   }else if(s.week.secret!==m.secret)fail('store_conflict');
   const w=s.week;

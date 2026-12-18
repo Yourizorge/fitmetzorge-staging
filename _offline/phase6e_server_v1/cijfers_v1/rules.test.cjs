@@ -51,3 +51,11 @@ test('the cancel screen offers exactly the server reasons',()=>{
  const keys=[...src.slice(src.indexOf('reasons:[')).matchAll(/\['([a-z_]+)',\[/g)].map(m=>m[1]).slice(0,R.REASONS.length+1);
  assert.deepEqual(keys,R.REASONS.map(r=>r.key));
 });
+test('review: a fully ended subscription counts as stopped; trialing and stopped PT are not fixed income',()=>{
+ const s={stripe_id:'s1',customer:'c',plan:'pro',interval:'month',status:'canceled',period_start:D-40*DAY,period_end:D-10*DAY,cancel_at_period_end:true,cancel_at:null,first_paid_at:D-40*DAY,promo:null,amount_paid:999};
+ const m=R.memberStats([{actor:'x',state:st({subscriptions:[s]})}],D,['2026-11','2026-12']);
+ assert.deepEqual(m.months,[{month:'2026-11',new:1,stopped:0},{month:'2026-12',new:0,stopped:1}]);
+ assert.equal(m.counts.free,1);
+ assert.deepEqual(R.fixedMonthly([{plan:'ai',interval:'month',status:'trialing',cancel_at_period_end:false,cancel_at:null}],
+  [{actor:'a',package:{price:100,cycle:'month'}},{actor:'b',package:{price:200,cycle:'month'}},{actor:null,package:{price:400,cycle:'month'}}],new Set(['a'])),{app:0,pt:500,total:500});
+});

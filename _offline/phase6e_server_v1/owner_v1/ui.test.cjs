@@ -111,6 +111,6 @@ test('berichten: concept-antwoord blijft per klant bewaard',()=>{
 test('cijfers page shows only what the server sends; few stays a word',()=>{
  const C=require('./cijfers.js');
  assert.equal(typeof C.create,'function');
- assert.equal(C.T.quietN(1),'1 lid');assert.equal(C.T.reasonsFew(0),'Nog geen opzeggingen met een reden. Vanaf 5 zie je hier de redenen.');
+ assert.equal(C.T.quietN(1),'1 lid');assert.equal(C.T.reasonsFew({n:0}),'Nog geen opzeggingen met een reden. Vanaf 5 zie je hier de redenen.');assert.equal(C.T.reasonsFew({few:true}).slice(0,13),'Minder dan 5 ');
  assert.equal(C.T.trials(1,2),'1 van 2 afgelopen proefperiodes werd betaald');
 });

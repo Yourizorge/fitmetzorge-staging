@@ -37,18 +37,18 @@ test('small groups never show a number from 1 to 4',async()=>{
  const r=await t.read();
  assert.equal(r.usage.current.few,true);assert.deepEqual(r.usage.rows,[]);
  assert.ok(numbers(r.usage).every(n=>n===0||n>=5),JSON.stringify(r.usage));
- assert.deepEqual(r.usage.quiet,{n:0}); // all 3 opened something this week -> 0 quiet
+ assert.deepEqual(r.usage.quiet,{hidden:true}); // 3 active: quiet would reveal it by subtraction
 });
 test('quiet counts members without any use in two weeks, masked',async()=>{
- const t=setup(8);
- const q=(await t.read()).usage.quiet;assert.deepEqual(q,{n:8});
- await t.cijfers.track(M(1),'open');await t.cijfers.track(M(2),'member_water');
+ const t=setup(12);
+ assert.deepEqual((await t.read()).usage.quiet,{n:12});
+ for(const i of [1,2,3,4,5,6])await t.cijfers.track(M(i),'open');
  assert.deepEqual((await t.read()).usage.quiet,{n:6});
  await t.billing.stripe.sim.advance(7*86400000);
- await t.cijfers.track(M(1),'open');await t.cijfers.track(M(3),'open');
- assert.deepEqual((await t.read()).usage.quiet,{n:5}); // 1,2,3 active in the last two weeks
+ await t.cijfers.track(M(1),'open');await t.cijfers.track(M(7),'open');
+ assert.deepEqual((await t.read()).usage.quiet,{n:5}); // 1-7 active in the last two weeks
  await t.billing.stripe.sim.advance(7*86400000);
- assert.deepEqual((await t.read()).usage.quiet,{n:6}); // only last week (1,3) counts now
+ assert.deepEqual((await t.read()).usage.quiet,{hidden:true}); // only last week (1,7) counts now: 2 active
 });
 test('cancel reason: valid counts, invalid is ignored, cancel always works',async()=>{
  const t=setup(6);
@@ -58,10 +58,11 @@ test('cancel reason: valid counts, invalid is ignored, cancel always works',asyn
  assert.equal((await t.billing.handle(M(1),{operation:'billing_cancel',reason:'te_duur'})).ok,true);
  assert.equal((await t.billing.handle(M(2),{operation:'billing_cancel',reason:'xx'})).ok,true);
  assert.equal((await t.billing.handle(M(3),{operation:'billing_cancel'})).ok,true);
- let r=(await t.read()).reasons;assert.equal(r.total,1);assert.equal(r.rows,null);
+ await new Promise(r=>setTimeout(r,20)); // the reason is counted after the reply
+ let r=(await t.read()).reasons;assert.deepEqual(r.total,{few:true});assert.equal(r.rows,null);
  for(const i of [4,5,6])await t.billing.handle(M(i),{operation:'billing_cancel',reason:'te_duur'});
  await t.cijfers.reason('geen_tijd');
- r=(await t.read()).reasons;assert.equal(r.total,5);
+ await new Promise(r=>setTimeout(r,20));r=(await t.read()).reasons;assert.equal(r.total,null);
  assert.deepEqual(r.rows.find(x=>x.key==='te_duur').n,{few:true});
  assert.ok(numbers(r).every(n=>n===0||n>=5));
 });
@@ -73,4 +74,18 @@ test('revenue and fixed monthly come from Geld and billing',async()=>{
  const cur=r.revenue.months.at(-1);assert.equal(r.revenue.months.length,12);assert.equal(cur.app,1999);assert.equal(cur.total,1999);
  assert.deepEqual(r.fixed,{app:0,pt:0,total:0});assert.deepEqual(r.ai,{measured:false});
  assert.equal(r.members.total,2);
+});
+test('review: quiet and reason totals never reveal a hidden 1-4 by subtraction',async()=>{
+ const t=setup(12);
+ for(const a of [M(1),M(2),M(3)])await t.cijfers.track(a,'open');
+ const u=(await t.read()).usage;assert.equal(u.current.few,true);assert.deepEqual(u.quiet,{hidden:true});
+ for(let i=0;i<2;i++)await t.cijfers.reason('te_duur');
+ assert.deepEqual((await t.read()).reasons.total,{few:true});
+ for(let i=0;i<4;i++)await t.cijfers.reason('te_duur');await t.cijfers.reason('anders');
+ const r=(await t.read()).reasons;assert.equal(r.total,null); // 6 with one row '<5': no exact total
+ assert.deepEqual(r.rows.find(x=>x.key==='te_duur').n,{n:6});
+});
+test('review: an actor not known as member yet is not counted',async()=>{
+ const t=setup(6);const c2=require('./front.cjs').create({billing:t.billing,geld:t.geld,ownerActor:OWNER,members:()=>t.actors,isMember:()=>null});
+ await c2.track(M(1),'member_water');assert.deepEqual((await c2.handle(OWNER,{operation:'cijfers_read'})).usage.current.active,{n:0});
 });

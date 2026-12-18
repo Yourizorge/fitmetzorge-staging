@@ -10,6 +10,6 @@ function create({cijfersStore=null,store:givenStore=null,billing,geld,ownerActor
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
   return svc.handle(actor,{...flat,...input,operation:raw?.operation});
  }
- return Object.freeze({OPS:svc.OPS,handle,track:svc.track,reason:svc.reason,store});
+ return Object.freeze({OPS:svc.OPS,handle,track:svc.track,reason:svc.reason,tick:svc.tick,store});
 }
 module.exports=Object.freeze({create});

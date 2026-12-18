@@ -38,11 +38,12 @@ function revenue(entries,months){
  return [...by.values()];
 }
 const LIVE=new Set(['active','trialing','past_due']);
-function fixedMonthly(subs,clients){
+// ptActors: members with live Personal Coaching now; a client card of someone who stopped PT does not count.
+function fixedMonthly(subs,clients,ptActors=null){
  let app=0,pt=0;
- for(const s of subs){if(!LIVE.has(s.status)||s.cancel_at_period_end||s.cancel_at)continue;
+ for(const s of subs){if(!LIVE.has(s.status)||s.status==='trialing'||s.cancel_at_period_end||s.cancel_at)continue;
   const p=B.PRICES[s.plan]?.[s.interval];if(!p)continue;app+=s.interval==='year'?Math.round(p/12):p;}
- for(const c of clients){const k=c.package;if(!k)continue;pt+=k.cycle==='4w'?Math.round(k.price*13/12):k.price;}
+ for(const c of clients){const k=c.package;if(!k||ptActors&&c.actor&&!ptActors.has(c.actor))continue;pt+=k.cycle==='4w'?Math.round(k.price*13/12):k.price;}
  return {app,pt,total:app+pt};
 }
 const PAID=new Set(['subscription','personal_coaching']);
@@ -55,7 +56,10 @@ function memberStats(list,now,months,actors=[]){
   if(!state){counts.free++;continue;}
   const s=B.summary(state,now);
   const k=s.source==='subscription'?s.tier:s.source==='trial'?'trial':s.source==='personal_coaching'?'pt':s.source?'gift':'free';counts[k]++;
-  const gs=B.grantsFor(state);
+  // A fully ended (canceled) paid subscription has no grant any more; stats still need it.
+  const ended=state.subscriptions.filter(x=>!LIVE.has(x.status)&&Number.isSafeInteger(x.first_paid_at))
+   .map(x=>({kind:'subscription',start:x.period_start,end:x.cancel_at||x.period_end,revoked:false}));
+  const gs=[...B.grantsFor(state),...ended];
   if(gs.length){const first=Math.min(...gs.map(g=>g.start));if(first<=now){const r=by.get(monthOf(first));if(r)r.new++;}
    const pays=gs.filter(g=>PAID.has(g.kind));
    if(pays.length&&!pays.some(g=>!g.revoked&&g.start<=now&&now<g.end)){const last=Math.max(...pays.map(g=>g.end));
@@ -64,4 +68,5 @@ function memberStats(list,now,months,actors=[]){
  }
  return {counts,months:[...by.values()],trials:{done,paid},total:states.size};
 }
-module.exports=Object.freeze({MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats});
+const isPt=(state,now)=>B.grantsFor(state).some(g=>g.kind==='personal_coaching'&&!g.revoked&&g.start<=now&&now<g.end);
+module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats});

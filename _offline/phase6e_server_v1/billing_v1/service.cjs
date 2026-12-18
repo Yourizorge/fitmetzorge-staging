@@ -87,7 +87,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const m=C.mail('subscription_cancelled',{until},lang(b));
    await change(actor,()=>({mutations:[mailRec('subscription_cancelled','member',m)]}));
    // Fase 11: optional reason from a fixed list, counted without who; never blocks cancelling.
-   if(typeof b.reason==='string'&&b.reason.length<=40)try{await onCancelReason(b.reason);}catch{}
+   if(typeof b.reason==='string'&&b.reason.length<=40)Promise.resolve().then(()=>onCancelReason(b.reason)).catch(()=>{}); // never delays the reply
    return {ok:true,until};
   },
   async billing_resume(actor){

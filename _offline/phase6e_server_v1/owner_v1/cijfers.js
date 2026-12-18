@@ -16,7 +16,8 @@
   few:'minder dan 5',quiet:'2 weken niets gedaan',quietFew:'minder dan 5 leden',quietN:n=>n===1?'1 lid':`${n} leden`,
   quietLink:'Bekijk je PT-klanten',privacy:'“< 5” betekent: minder dan 5 leden. Je ziet alleen aantallen; wie wat deed, wordt niet bewaard.',
   ai:'AI-kosten',aiNone:'Nog niet gemeten',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
-  reasons:'Waarom leden opzeggen',reasonsFew:n=>`${n===0?'Nog geen':n===1?'1':n} opzegging${n===1?'':'en'} met een reden. Vanaf 5 zie je hier de redenen.`,
+  reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
+  reasonsMany:'5 of meer opzeggingen met een reden',quietHidden:'te weinig gegevens om te tonen',
   reasonsTip:'Tip: stuur wie opzegt een kort persoonlijk bericht en vraag waarom. Dat vertelt je meer dan een lijstje.',
   reasonsN:n=>`${n} opzeggingen met een reden`,chartLabel:'Omzet per maand, laatste 12 maanden'};
  const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
@@ -95,7 +96,7 @@
      const num=el('span',short(r.cur),r.cur?.few?'cf-num cf-few':'cf-num',wrap);if(r.cur?.few)num.setAttribute('aria-label',T.few);
      const pv=el('td',short(r.prev),'cf-prevcol'+(r.prev?.few?' cf-few':''),tr);if(r.prev?.few)pv.setAttribute('aria-label',T.few);}
    }
-   const q=el('p',null,'cf-quiet',c);el('b',T.quiet+': ',null,q);el('span',u.quiet.few?T.quietFew:T.quietN(u.quiet.n),null,q);
+   const q=el('p',null,'cf-quiet',c);el('b',T.quiet+': ',null,q);el('span',u.quiet.hidden?T.quietHidden:u.quiet.few?T.quietFew:T.quietN(u.quiet.n),null,q);
    const a=el('a',T.quietLink,'cf-link',q);a.href=href();
    el('p',T.privacy,'cf-small',c);
   }
@@ -107,7 +108,7 @@
   function redenen(grid,d){
    const r=d.reasons,c=card(grid,T.reasons,'cf-reasons');
    if(!r.rows){el('p',T.reasonsFew(r.total),null,c);el('p',T.reasonsTip,'cf-small',c);return;}
-   el('p',T.reasonsN(r.total),'cf-status',c);
+   el('p',r.total?T.reasonsN(r.total.n):T.reasonsMany,'cf-status',c);
    const ul=el('ul',null,'cf-reasonlist',c);
    for(const x of r.rows){const li=el('li',null,null,ul);el('span',x.label,null,li);el('b',count(x.n),x.n.few?'cf-few':null,li);}
    el('p',T.reasonsTip,'cf-small',c);

@@ -18,13 +18,13 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
  // Count one use (fire and forget by the caller). Not a feature, the owner or a non-member: nothing.
  function track(actor,op){
   const feature=op==='open'?'open':R.featureOf(op);
-  if(!feature||actor===ownerActor||!S.KEY.test(actor||'')||isMember(actor)===false)return Promise.resolve();
+  if(!feature||actor===ownerActor||!S.KEY.test(actor||'')||isMember(actor)!==true)return Promise.resolve(); // unknown = not counted
   return serial(()=>retry(doc=>{
    const week=R.weekOf(R.amsDay(now())),prevWeek=S.addWeeks(week,-1),same=doc.week?.id===week;
    if(doc.week&&week<doc.week.id)return null; // clock moved back: skip
    const secret=same?doc.week.secret:crypto.randomBytes(32).toString('hex'),code=hmac(secret,actor);
    if(same&&doc.week.active.includes(code)&&(feature==='open'||doc.week.seen[feature]?.includes(code)))return null;
-   const prevSecret=same?(doc.prev?.id===prevWeek?doc.prev.secret:null):(doc.week?.id===prevWeek?doc.week.secret:null);
+   const prevSecret=doc.week?.id===prevWeek?doc.week.secret:doc.prev?.id===prevWeek?doc.prev.secret:null;
    return [{op:'use_mark',week,secret,feature,code,prev_code:prevSecret?hmac(prevSecret,actor):null}];
   })).catch(()=>{});
  }
@@ -41,34 +41,46 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   const show=x=>x&&x.active>=R.MIN_GROUP;
   const rows=show(cur)||show(prev)?R.FEATURES.map(f=>({key:f.key,label:f.label,cur:show(cur)?R.masked(cur.f[f.key]||0):null,prev:show(prev)?R.masked(prev.f[f.key]||0):null})):[];
   const v=x=>!x?-1:x.few?2.5:x.n;rows.sort((a,b)=>v(b.cur)-v(a.cur)||v(b.prev)-v(a.prev));
-  const union=doc.week?.id===week?(doc.prev?.id===prevWeek?doc.prev.active.length:0)+doc.week.fresh:doc.week?.id===prevWeek?doc.week.active.length:0;
-  return {current:head(cur),previous:head(prev),rows,quiet:R.masked(Math.max(0,total-union)),total};
+  const union=doc.week?.id===week?(doc.prev?.id===prevWeek?doc.prev.active.length:0)+doc.week.fresh
+   :doc.week?.id===prevWeek?doc.week.active.length:!doc.week&&doc.prev?.id===prevWeek?doc.prev.active.length:0;
+  // total is shown, so a union of 1-4 would be readable as total - quiet: hide quiet then (review I1).
+  const quiet=union>0&&union<R.MIN_GROUP?{hidden:true}:R.masked(Math.max(0,total-union));
+  return {current:head(cur),previous:head(prev),rows,quiet,total};
  }
  async function revenue(months){
   const years=[...new Set(months.map(m=>Number(m.slice(0,4))))],entries=[];
   for(const y of years){const d=await geld.store.load('y'+y);entries.push(...d.entries);}
   return R.revenue(entries,months);
  }
+ // Close finished weeks and drop old codes even when nobody visits (review M4).
+ function tick(){
+  return serial(()=>retry(doc=>{const week=R.weekOf(R.amsDay(now())),prevWeek=S.addWeeks(week,-1);
+   return doc.week&&doc.week.id<week||!doc.week&&doc.prev&&doc.prev.id!==prevWeek?[{op:'roll',week}]:null;})).catch(()=>{});
+ }
  async function read(){
+  await tick();
   const t=now(),month=R.monthOf(t);
   const list=(await billing.store.list()).filter(x=>x.actor!==ownerActor);
   const actors=members().filter(a=>a!==ownerActor);
   const m=R.memberStats(list,t,R.monthsBack(month,6),actors);
   let rev=null,fixed=null;
   try{const months=await revenue(R.monthsBack(month,12));rev={months};
-   const subs=list.flatMap(x=>x.state.subscriptions),clients=(await geld.store.load('settings')).clients;fixed=R.fixedMonthly(subs,clients);}catch{rev=null;fixed=null;}
+   const subs=list.flatMap(x=>x.state.subscriptions),clients=(await geld.store.load('settings')).clients;
+   const pt=new Set(list.filter(x=>R.isPt(x.state,t)).map(x=>x.actor));fixed=R.fixedMonthly(subs,clients,pt);}catch{rev=null;fixed=null;}
   const doc=await store.load(K);
   const all={};for(const r of Object.values(doc.reasons))for(const [k,n] of Object.entries(r))all[k]=(all[k]||0)+n;
   const rtotal=Object.values(all).reduce((a,b)=>a+b,0);
   const rows=rtotal>=R.MIN_GROUP?R.REASONS.map(r=>({key:r.key,label:r.label,n:R.masked(all[r.key]||0)})).sort((a,b)=>(b.n.n??2.5)-(a.n.n??2.5)):null;
+  // No exact total next to a hidden row: total minus the shown rows would reveal it (review I2).
+  const rshown=rtotal<R.MIN_GROUP?R.masked(rtotal):rows.some(r=>r.n.few)?null:{n:rtotal};
   return {ok:true,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
-   ai:{measured:false},reasons:{total:rtotal,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
+   ai:{measured:false},reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
  }
  async function handle(actor,b){
   if(b?.operation!=='cijfers_read')return {ok:false,code:'request_invalid'};
   if(actor!==ownerActor)return {ok:false,code:'owner_only'};
   try{return await read();}catch{return {ok:false,code:'store_unavailable'};}
  }
- return Object.freeze({OPS,handle,track,reason});
+ return Object.freeze({OPS,handle,track,reason,tick});
 }
 module.exports=Object.freeze({create,OPS});

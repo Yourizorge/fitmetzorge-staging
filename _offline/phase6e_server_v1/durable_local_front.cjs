@@ -140,6 +140,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // Fase 11: owner page Cijfers; members only are counted (owner/trainer views are skipped).
  cijfers=CijfersFront.create({cijfersStore,billing,geld,ownerActor:BillingFront.OWNER_ACTOR,members:knownMembers,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;}});
+ const cijfersTimer=setInterval(()=>{cijfers.tick().catch(()=>{});},3600000);cijfersTimer.unref();
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the

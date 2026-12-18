@@ -37,3 +37,11 @@ test('memory store checks revision',async()=>{
  await assert.rejects(m.apply(K,0,[mark('2026-12-14',SEC,'open',H('2'))]),/store_conflict/);
  assert.equal((await m.load(K)).week.active.length,1);
 });
+test('review: roll purges codes and secrets without any new visit',()=>{
+ let d=S.apply(S.empty(),K,[mark('2026-12-07',SEC,'water',H('1'))]);
+ d=S.apply(d,K,[{op:'roll',week:'2026-12-14'}]);
+ assert.equal(d.week,null);assert.equal(d.prev.id,'2026-12-07');assert.deepEqual(d.weeks,[{week:'2026-12-07',active:1,f:{water:1}}]);
+ d=S.apply(d,K,[{op:'roll',week:'2026-12-21'}]);
+ assert.equal(d.prev,null);assert.ok(!JSON.stringify(d).includes(SEC));assert.ok(!JSON.stringify(d).includes(H('1')));
+ d=S.apply(d,K,[mark('2026-12-21',SEC2,'open',H('2'))]);assert.equal(d.week.fresh,1);
+});
