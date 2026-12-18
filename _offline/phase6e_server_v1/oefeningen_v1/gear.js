@@ -9,7 +9,7 @@
  const rect=(x,y,w,h,f,rx=2)=>`<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="${rx}" fill="${f}" stroke="${OL}" stroke-width="1.1"/>`;
  const line=(a,b,c,w)=>`<path d="M${P(a)}L${P(b)}" stroke="${OL}" stroke-width="${w+2}" stroke-linecap="round"/><path d="M${P(a)}L${P(b)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
  const thin=(a,b,c,w=1.6)=>`<path d="M${P(a)}L${P(b)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
- const disc=(c,R,fill,ring)=>`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${R}" fill="${fill}" stroke="${OL}" stroke-width="1.3"/>`+(ring?`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${R-5}" fill="none" stroke="${ring}" stroke-width="2"/>`:'')+`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="3" fill="${STEEL}" stroke="${OL}" stroke-width="1"/>`;
+ const disc=(c,R,fill,ring)=>`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${R}" fill="${fill}" stroke="${OL}" stroke-width="1.3"/>`+(ring&&R>7?`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${R-5}" fill="none" stroke="${ring}" stroke-width="2"/>`:'')+`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="3" fill="${STEEL}" stroke="${OL}" stroke-width="1"/>`;
  const pad=(cx,cy,len,ang,th=12)=>`<g transform="translate(${r(cx)} ${r(cy)}) rotate(${r(ang)})"><rect x="${r(-len/2)}" y="${r(-th/2)}" width="${r(len)}" height="${th}" rx="5" fill="${PAD}" stroke="${OL}" stroke-width="1.2"/></g>`;
  const pt=(item,pts)=>Array.isArray(item.at)?item.at:pts[item.at||'hand'];
  const out=(layer,s)=>({back:layer==='back'?s:'',mid:layer==='mid'?s:'',front:layer==='front'?s:''});

@@ -13,3 +13,7 @@ test('gear: machine-onderdelen voor benen en rug tekenen zonder fouten',()=>{
  for(const it of [{id:'seat',at:[110,126],back:[96,90,-80]},{id:'pad',at:[120,110],angle:20,leg:true},{id:'roller',at:'foot',pivot:[140,120]},{id:'leg_press',at:'foot',seat:[100,130]}]){
   const o=G.draw(it,pts);assert.doesNotMatch(o.back+o.mid+o.front,/NaN|undefined/,it.id);assert.ok((o.back+o.front).length>20,it.id);}
 });
+test('gear: kleine schijf (r<5) tekent geen negatieve ring',()=>{
+ const G=require('./gear.js');const s=[{id:'barbell',at:[100,100],r:4},{id:'lever',at:[100,100],r:3}].map(i=>{const o=G.draw(i,{});return o.back+o.mid+o.front;}).join('');
+ assert.doesNotMatch(s,/r="-/);
+});
