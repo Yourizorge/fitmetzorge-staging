@@ -14,7 +14,7 @@ const q=new URLSearchParams(location.search),group=q.get('g')||'chest',from=+(q.
  for(const e of list){const d=FMZPoses[e.slug],c=document.createElement('div');c.className='c';
   if(!d){c.innerHTML=`<b>${e.name_en}</b><i>ontbreekt</i>`;g.append(c);continue;}
   const mid=d.keys.length>2?[0,.5,1]:[0,1];
-  c.innerHTML=`<b>${e.name_en}</b><i>${e.equipment}</i><div class="r">${mid.map(p=>`<svg viewBox="20 10 200 172">${FMZRig.frame(d,p)}</svg>`).join('')}</div>`;g.append(c);}
+  c.innerHTML=`<b>${e.name_en}</b><i>${e.equipment}</i><div class="r">${mid.map(p=>`<svg viewBox="${FMZRig.viewBox(d)}">${FMZRig.frame(d,p)}</svg>`).join('')}</div>`;g.append(c);}
  document.body.dataset.ready=1;})();
 window.__frame=(slug,p)=>FMZRig.frame(FMZPoses[slug],p);
 </script></body></html>

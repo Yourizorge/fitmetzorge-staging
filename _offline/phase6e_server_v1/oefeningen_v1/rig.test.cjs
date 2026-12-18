@@ -32,3 +32,9 @@ test('rig: punt dat pas in een latere stand staat beweegt mee',()=>{
  const d={...bench,keys:[bench.keys[0],bench.keys[1],{...bench.keys[0],handF:[80,20]}]};
  assert.deepEqual(R.at(d,1).handF,[80,20]);assert.deepEqual(R.at(d,.5).handF,[98,88]);
 });
+test('rig: beeld zoomt uit als hoofd of gewicht boven de rand komt, bodem blijft gelijk',()=>{
+ assert.equal(R.viewBox(bench),'20 10 200 172');
+ const up={gear:[{id:'barbell',at:'bar'}],gaze:[1,0],keys:[{hip:[120,124],sh:[122,82],hand:[124,30],bar:[124,29],foot:[122,170]}],poles:{knee:[160,120],elbow:[150,60]}};
+ const [x,y,w,h]=R.viewBox(up).split(' ').map(Number);
+ assert.ok(y<=29-17-4,'stang past');assert.ok(Math.abs(y+h-182)<0.01,'vloer blijft onderaan');assert.ok(Math.abs(w/h-200/172)<0.01,'zelfde verhouding');
+});

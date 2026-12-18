@@ -75,5 +75,18 @@
    for(const [h,s] of [['hand','sh'],['handF','sh']])if(k[h]&&len(sub(k[h],k[s]))>L.up+L.fore+1.5)out.push(`key ${i}: ${h} te ver van schouder (${r(len(sub(k[h],k[s])))})`);
    for(const f of ['foot','footF'])if(k[f]){if(len(sub(k[f],k.hip))>L.thigh+L.shin+1.5)out.push(`key ${i}: ${f} te ver van heup`);if(k[f][1]>172)out.push(`key ${i}: ${f} onder de vloer`);}
   });return out;}
- return Object.freeze({frame,at,phase,check,L,ground});
+ // The picture: normally 20 10 200 172; zooms out (same shape, floor stays at the bottom) when the head,
+ // a hand or a weight would go above the top edge somewhere in the movement.
+ function viewBox(def){
+  let top=10;
+  for(const k of def.keys||[]){
+   const ys=[k.sh[1]-(k.sh[1]<k.hip[1]?52:30)];
+   for(const n of ['hand','handF','bar'])if(k[n])ys.push(k[n][1]-(n==='bar'?21:8));
+   for(const g of def.gear||[])if(g.at&&typeof g.at==='string'&&k[g.at]&&(g.id==='barbell'||g.id==='plate'||g.id==='medicine_ball'||g.id==='kettlebell'||g.id==='dumbbell'))ys.push(k[g.at][1]-(g.r??18)-4);
+   top=Math.min(top,...ys);
+  }
+  if(top>=10)return '20 10 200 172';
+  const r=n=>Math.round(n*10)/10,h=182-top,w=200*h/172;return `${r(120-w/2)} ${r(top)} ${r(w)} ${r(h)}`;
+ }
+ return Object.freeze({frame,at,phase,check,L,ground,viewBox});
 });

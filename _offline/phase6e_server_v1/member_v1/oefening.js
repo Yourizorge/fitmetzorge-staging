@@ -40,7 +40,7 @@
   let stage=null,btn=null;
   if(i.pose){
    const T0=(i.pose.timing&&i.pose.timing.total)||3.4,frame=p=>R.frame(i.pose,p);
-   const pic=c.svg(frame(reduced?1:0),{viewBox:'20 10 200 172',role:'img','aria-label':tr('anim',lang,{n:i.name}),class:'oef-anim'});
+   const pic=c.svg(frame(reduced?1:0),{viewBox:R.viewBox(i.pose),role:'img','aria-label':tr('anim',lang,{n:i.name}),class:'oef-anim'});
    let playing=!reduced,start=null,raf=null;
    const tick=now=>{if(!playing)return;if(pic.isConnected===false&&start!==null){playing=false;return;}
     if(start===null)start=now;pic.innerHTML=frame(R.phase(((now-start)/1000)%T0,i.pose.timing));raf=win.requestAnimationFrame(tick);};
