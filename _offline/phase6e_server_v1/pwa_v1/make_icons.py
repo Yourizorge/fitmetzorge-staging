@@ -39,8 +39,8 @@ def main():
     out = HERE / 'icons'
     out.mkdir(exist_ok=True)
     for size in (180, 192, 512):
-        icon(size, 0.70).save(out / f'icon-{size}.png', optimize=True)
-    icon(512, 0.60).save(out / 'icon-512-maskable.png', optimize=True)
+        icon(size, 0.80).save(out / f'icon-{size}.png', optimize=True)
+    icon(512, 0.70).save(out / 'icon-512-maskable.png', optimize=True)
     icon(32, 0.86).save(out / 'favicon-32.png', optimize=True)
 
 
