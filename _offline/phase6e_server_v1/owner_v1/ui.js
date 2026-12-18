@@ -12,6 +12,7 @@
   {id:'pt',label:'PT-klanten',icon:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 12-4.9M15 17l2.5 2.5L22 15'},
   {id:'leden',label:'App-leden',icon:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M23 21v-1a7 7 0 0 0-5-6.7'},
   {id:'geld',label:'Geld',icon:'M18 6.5A7 7 0 1 0 18 17.5M3 10h10M3 14h10'},
+  {id:'cijfers',label:'Cijfers',icon:'M4 20V11M10 20V5M16 20v-7M21 20H3'},
   {id:'abonnementen',label:'Abonnementen',icon:'M2 5h20v14H2zM2 10h20M6 15h4'},
   {id:'groei',label:'Groei',icon:'M3 17l6-6 4 4 8-8M15 7h6v6'},
   {id:'instellingen',label:'Instellingen',icon:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'}]);
@@ -151,6 +152,7 @@
     else if(r.page==='leden')await leden(page,my);
     else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='berichten'){const b=chat();if(b)await b.page(page);else{head(page,'Berichten',null);el('p',T.failed,'ow-error',page);}}
+    else if(r.page==='cijfers'){const c=cijfers();if(c)await c.page(page);else{head(page,'Cijfers',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
      // Settings live where they are used; give a clear way there.
@@ -172,6 +174,8 @@
   const agenda=()=>{if(typeof FMZOwnerAgenda!=='object')return null;const a=FMZOwnerAgenda.create({doc,call,errText,href,head,state:agendaState,rerender});child.push(a);return a;};
   // Berichten met PT-klanten (owner_v1/berichten.js, member_v1 chat).
   const chat=()=>{if(typeof FMZOwnerChat!=='object')return null;const b=FMZOwnerChat.create({doc,call,errText,head});child.push(b);return b;};
+  // Fase 11: Cijfers (owner_v1/cijfers.js, cijfers_v1).
+  const cijfers=()=>{if(typeof FMZOwnerCijfers!=='object')return null;const c=FMZOwnerCijfers.create({doc,call,errText,head,href:()=>href('pt')});child.push(c);return c;};
   // Fase 10: Youri AI-inbox (owner_v1/inbox.js).
   const inbox=()=>{if(typeof FMZOwnerInbox!=='object')return null;
    const m=FMZOwnerInbox.create({doc,call,errText,href,head,go:(pg,mem,tab,said)=>{flash=said||null;win.location.hash=href(pg,mem,tab);},

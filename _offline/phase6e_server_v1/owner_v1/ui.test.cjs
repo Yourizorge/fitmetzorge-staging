@@ -29,7 +29,7 @@ test('euro and texts',()=>{
  assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
 });
 test('menu has the owner items in order',()=>{
- assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Berichten','Agenda','PT-klanten','App-leden','Geld','Abonnementen','Groei','Instellingen']);
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Berichten','Agenda','PT-klanten','App-leden','Geld','Cijfers','Abonnementen','Groei','Instellingen']);
 });
 test('tracker texts',()=>{
  assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');
@@ -107,4 +107,10 @@ test('berichten: concept-antwoord blijft per klant bewaard',()=>{
  const B=require('./berichten.js'),d=B.drafts();
  d.set('a','hoi Sanne');d.set('b','hoi Piet');assert.equal(d.get('a'),'hoi Sanne');assert.equal(d.get('b'),'hoi Piet');
  d.clear('a');assert.equal(d.get('a'),'');assert.equal(d.get('c'),'');d.set('b','');assert.equal(d.get('b'),'');
+});
+test('cijfers page shows only what the server sends; few stays a word',()=>{
+ const C=require('./cijfers.js');
+ assert.equal(typeof C.create,'function');
+ assert.equal(C.T.quietN(1),'1 lid');assert.equal(C.T.reasonsFew(0),'Nog geen opzeggingen met een reden. Vanaf 5 zie je hier de redenen.');
+ assert.equal(C.T.trials(1,2),'1 van 2 afgelopen proefperiodes werd betaald');
 });

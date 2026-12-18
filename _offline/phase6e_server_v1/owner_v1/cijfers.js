@@ -1,0 +1,126 @@
+'use strict';
+// owner_v1: Cijfers (fase 11). Omzet, leden, gebruik, AI-kosten en opzegredenen.
+// The server (cijfers_v1) already masks every count of 1-4 as {few:true} and sends no
+// percentage below 20 members; this page only shows what it gets. All text via textContent.
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerCijfers=api;})(globalThis,()=>{
+ const T={title:'Cijfers',lead:'Hoe het gaat met FitMetZorge: geld, leden en wat leden in de app gebruiken.',
+  revenue:'Omzet per maand',app:'App-abonnementen',pt:'Personal training',thisMonth:'Binnen deze maand',
+  vsMore:d=>`${d} meer dan vorige maand`,vsLess:d=>`${d} minder dan vorige maand`,vsSame:'Even veel als vorige maand',
+  fixed:'Vaste maandomzet',fixedSub:'Lopende abonnementen en vaste PT-pakketten, per maand.',noMoney:'Geld kon niet gelezen worden. Kijk bij Geld of alles klopt.',
+  inclVat:'Bedragen inclusief btw, zoals ze in Geld staan.',
+  members:'Leden',membersNow:n=>n===1?'1 lid':`${n} leden`,newStopped:'Nieuw en gestopt',month:'Maand',nieuw:'Nieuw',gestopt:'Gestopt',
+  tiers:[['pt','Personal training'],['ai','Youri AI'],['pro','Pro'],['trial','Proefperiode'],['gift','Gratis van Youri'],['free','Gratis']],
+  trials:(p,d)=>`${p} van ${d} afgelopen proefperiodes werd betaald`,trialsPct:p=>` (${p}%)`,noTrials:'Nog geen afgelopen proefperiodes.',
+  usage:'Wat leden gebruiken',usageSub:'Hoeveel verschillende leden een onderdeel gebruikten. Zonder namen.',week:'Deze week',prev:'Vorige week',
+  active:n=>`${n} leden actief deze week`,fewWeek:'Deze week minder dan 5 leden actief: te weinig om te tonen.',noneWeek:'Nog niemand actief deze week.',
+  few:'minder dan 5',quiet:'2 weken niets gedaan',quietFew:'minder dan 5 leden',quietN:n=>n===1?'1 lid':`${n} leden`,
+  quietLink:'Bekijk je PT-klanten',privacy:'“< 5” betekent: minder dan 5 leden. Je ziet alleen aantallen; wie wat deed, wordt niet bewaard.',
+  ai:'AI-kosten',aiNone:'Nog niet gemeten',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
+  reasons:'Waarom leden opzeggen',reasonsFew:n=>`${n===0?'Nog geen':n===1?'1':n} opzegging${n===1?'':'en'} met een reden. Vanaf 5 zie je hier de redenen.`,
+  reasonsTip:'Tip: stuur wie opzegt een kort persoonlijk bericht en vraag waarom. Dat vertelt je meer dan een lijstje.',
+  reasonsN:n=>`${n} opzeggingen met een reden`,chartLabel:'Omzet per maand, laatste 12 maanden'};
+ const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ const SVG='http://www.w3.org/2000/svg';
+ const eur=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:c%100?2:0,minimumFractionDigits:c%100?2:0}).format(c/100);
+ const mlabel=m=>{const [y,n]=m.split('-').map(Number);return MONTHS[n-1]+(n===1?' '+String(y).slice(2):'');};
+ const mlong=m=>{const [y,n]=m.split('-').map(Number);return MONTHS[n-1]+' '+y;};
+ const count=x=>!x?'–':x.few?T.few:String(x.n);
+ const short=x=>!x?'–':x.few?'< 5':String(x.n); // table cells: short form, full words for screen readers
+
+ function create({doc,call,errText,head,href=()=>'#eigenaar/pt'}){
+  const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
+  const svg=(tag,attrs,parent)=>{const n=doc.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(parent)parent.append(n);return n;};
+  let alive=true;
+  const card=(parent,title,cls)=>{const s=el('section',null,'ow-card '+cls,parent);s.setAttribute('aria-label',title);el('h2',title,null,s);return s;};
+
+  // Stacked month bars (PT below, app on top). A hidden table carries the same numbers.
+  function bars(parent,months){
+   const W=720,H=190,P=28,top=10,n=months.length,gap=10,bw=(W-2*P-gap*(n-1))/n;
+   const hi=Math.max(1,...months.map(m=>Math.max(0,m.app)+Math.max(0,m.pt)));
+   const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'cf-bars',role:'img','aria-label':T.chartLabel},parent);
+   const y=v=>H-P-(H-P-top)*v/hi;
+   svg('line',{x1:P,x2:W-P,y1:H-P,y2:H-P,class:'cf-axis'},s);
+   months.forEach((m,i)=>{
+    const x=P+i*(bw+gap),pt=Math.max(0,m.pt),app=Math.max(0,m.app),last=i===n-1;
+    const g=svg('g',{class:last?'cf-bar cf-now':'cf-bar'},s);
+    const t=svg('title',{},g);t.textContent=`${mlong(m.month)}: ${eur(m.total)} (PT ${eur(m.pt)}, app ${eur(m.app)})`;
+    if(pt>0)svg('rect',{x,y:y(pt),width:bw,height:Math.max(1,H-P-y(pt)),rx:3,class:'cf-pt'},g);
+    if(app>0)svg('rect',{x,y:y(pt+app),width:bw,height:Math.max(1,y(pt)-y(pt+app)),rx:3,class:'cf-app'},g);
+    const lb=svg('text',{x:x+bw/2,y:H-8,'text-anchor':'middle',class:'cf-mlabel'},g);lb.textContent=mlabel(m.month);
+   });
+   const tb=el('table',null,'ow-sr',parent);const hr=el('tr',null,null,el('thead',null,null,tb));
+   for(const h of [T.month,T.pt,T.app])el('th',h,null,hr);
+   const body=el('tbody',null,null,tb);
+   for(const m of months){const r=el('tr',null,null,body);el('td',mlong(m.month),null,r);el('td',eur(m.pt),null,r);el('td',eur(m.app),null,r);}
+  }
+
+  function omzet(grid,d){
+   const c=card(grid,T.revenue,'cf-revenue');
+   if(!d.revenue){el('p',T.noMoney,'ow-error',c);return;}
+   const ms=d.revenue.months,cur=ms.at(-1),prev=ms.at(-2),diff=cur.total-(prev?.total||0);
+   const top=el('div',null,'cf-top',c);
+   const now=el('div',null,'cf-now-box',top);el('span',T.thisMonth,'cf-k',now);el('strong',eur(cur.total),'cf-big',now);
+   el('span',diff>0?T.vsMore(eur(diff)):diff<0?T.vsLess(eur(-diff)):T.vsSame,'cf-delta '+(diff>0?'cf-up':diff<0?'cf-down':''),now);
+   if(d.fixed){const f=el('div',null,'cf-fixed',top);el('span',T.fixed,'cf-k',f);el('strong',eur(d.fixed.total),'cf-mid',f);
+    el('span',`${T.pt} ${eur(d.fixed.pt)} · ${T.app.toLowerCase()} ${eur(d.fixed.app)}`,'cf-small',f);}
+   bars(c,ms);
+   const leg=el('p',null,'cf-legend',c);el('span',T.pt,'cf-key cf-key-pt',leg);el('span',T.app,'cf-key cf-key-app',leg);el('span',T.inclVat,'cf-small',leg);
+  }
+
+  function leden(grid,d){
+   const m=d.members,c=card(grid,T.members,'cf-members');
+   el('p',T.membersNow(m.total),'cf-mid cf-count',c);
+   const ul=el('ul',null,'cf-tiers',c);
+   for(const [k,label] of T.tiers){const li=el('li',null,'cf-tier cf-tier-'+k,ul);el('span',label,null,li);el('b',String(m.counts[k]),null,li);}
+   el('h3',T.newStopped,null,c);
+   const tb=el('table',null,'cf-table',c),hr=el('tr',null,null,el('thead',null,null,tb));
+   for(const h of [T.month,T.nieuw,T.gestopt])el('th',h,null,hr).scope='col';
+   const body=el('tbody',null,null,tb);
+   for(const r of m.months){const tr=el('tr',null,null,body);el('th',mlong(r.month),null,tr).scope='row';el('td',r.new?'+'+r.new:'0',r.new?'cf-plus':null,tr);el('td',r.stopped?'−'+r.stopped:'0',r.stopped?'cf-min':null,tr);}
+   el('p',m.trials.done?T.trials(m.trials.paid,m.trials.done)+(m.pct!==null?T.trialsPct(m.pct):''):T.noTrials,'cf-small cf-trials',c);
+  }
+
+  function gebruik(grid,d){
+   const u=d.usage,c=card(grid,T.usage,'cf-usage');el('p',T.usageSub,'ow-sub',c);
+   const cur=u.current;
+   el('p',cur.few?T.fewWeek:cur.active?.n?T.active(cur.active.n):T.noneWeek,'cf-status',c);
+   if(u.rows.length){
+    const max=Math.max(1,...u.rows.map(r=>r.cur?.n||0));
+    const tb=el('table',null,'cf-use',c),hr=el('tr',null,null,el('thead',null,null,tb));
+    el('th',null,null,hr);el('th',T.week,null,hr).scope='col';el('th',T.prev,'cf-prevcol',hr).scope='col';
+    const body=el('tbody',null,null,tb);
+    for(const r of u.rows){const tr=el('tr',null,null,body);el('th',r.label,null,tr).scope='row';
+     const td=el('td',null,'cf-usecell',tr),wrap=el('div',null,'cf-usewrap',td),bar=el('span',null,'cf-usebar',wrap);bar.setAttribute('aria-hidden','true');
+     const fill=el('span',null,r.cur?.few?'cf-fill cf-fill-few':'cf-fill',bar);fill.style.width=r.cur?.few?'12%':`${Math.round(100*(r.cur?.n||0)/max)}%`;
+     const num=el('span',short(r.cur),r.cur?.few?'cf-num cf-few':'cf-num',wrap);if(r.cur?.few)num.setAttribute('aria-label',T.few);
+     const pv=el('td',short(r.prev),'cf-prevcol'+(r.prev?.few?' cf-few':''),tr);if(r.prev?.few)pv.setAttribute('aria-label',T.few);}
+   }
+   const q=el('p',null,'cf-quiet',c);el('b',T.quiet+': ',null,q);el('span',u.quiet.few?T.quietFew:T.quietN(u.quiet.n),null,q);
+   const a=el('a',T.quietLink,'cf-link',q);a.href=href();
+   el('p',T.privacy,'cf-small',c);
+  }
+
+  function kosten(grid){
+   const c=card(grid,T.ai,'cf-ai');el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);
+  }
+
+  function redenen(grid,d){
+   const r=d.reasons,c=card(grid,T.reasons,'cf-reasons');
+   if(!r.rows){el('p',T.reasonsFew(r.total),null,c);el('p',T.reasonsTip,'cf-small',c);return;}
+   el('p',T.reasonsN(r.total),'cf-status',c);
+   const ul=el('ul',null,'cf-reasonlist',c);
+   for(const x of r.rows){const li=el('li',null,null,ul);el('span',x.label,null,li);el('b',count(x.n),x.n.few?'cf-few':null,li);}
+   el('p',T.reasonsTip,'cf-small',c);
+  }
+
+  async function page(host){
+   head(host,T.title,T.lead);
+   const d=await call('cijfers_read');if(!alive)return;
+   if(!d||d.ok===false){el('p',errText(d||{}),'ow-error',host);return;}
+   const grid=el('div',null,'cf-grid',host);
+   omzet(grid,d);leden(grid,d);gebruik(grid,d);kosten(grid);redenen(grid,d);
+  }
+  return {page,destroy(){alive=false;}};
+ }
+ return Object.freeze({create,T});
+});
