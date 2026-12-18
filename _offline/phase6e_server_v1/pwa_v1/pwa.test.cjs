@@ -79,6 +79,14 @@ test('the bar height is measured again when the screen size changes',()=>{
  assert.equal(f.doc.body.props['--fmz-net-h'],'72px');
 });
 
+test('on an owner page the owner heading wins, even with the member layer still in the DOM',()=>{
+ const f=fake();P.create({document:f.doc,window:f.win});
+ f.heads['.lm:not([hidden]) .lm-main h1']={textContent:'Goedenavond, Youri'};
+ f.heads['.ow-shell:not([hidden]) .ow-page h1']={textContent:'Instellingen'};
+ f.win.location.hash='#eigenaar/instellingen';f.fire('hashchange');f.run();
+ assert.equal(f.doc.title,'Instellingen · Fit Met Zorge');
+});
+
 test('every bar text exists in three languages',()=>{
  for(const [k,v] of Object.entries(P.WORDS)){assert.equal(v.length,3,k);for(const s of v)assert.ok(s&&s.trim(),k);}
 });

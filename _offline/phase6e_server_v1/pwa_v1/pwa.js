@@ -39,7 +39,8 @@
    titleTimer=win.setTimeout(()=>{
     // Member home: the heading is a greeting with the member's name; use the menu name instead.
     const home=/^#lid\/vandaag$/.test(win.location.hash||'')?doc.querySelector('.lm:not([hidden]) .lm-nav a[aria-current=page]'):null;
-    const h=home||HEADINGS.map(s=>doc.querySelector(s)).find(Boolean);
+    const order=/^#eigenaar/.test(win.location.hash||'')?[HEADINGS[1],HEADINGS[0]]:HEADINGS;
+    const h=home||order.map(s=>doc.querySelector(s)).find(Boolean);
     const text=h?String(h.textContent||'').replace(/\s+/g,' ').trim():'';
     doc.title=text&&text!==APP?text+' · '+APP:APP;
    },120);

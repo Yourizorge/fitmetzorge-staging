@@ -10,3 +10,6 @@
 body.fmz-offline .lm,body.fmz-offline .ow-shell{top:var(--fmz-net-h,44px)}
 @media (prefers-reduced-motion:no-preference){.fmz-net:not([hidden]){animation:fmz-net-in .2s ease-out}}
 @keyframes fmz-net-in{from{transform:translateY(-100%)}to{transform:none}}
+/* Owner menu on phones: every control a full finger (44 px). Desktop keeps the dense layout. */
+@media (pointer:coarse),(max-width:600px){.ow-shell .ow-main :is(button,select,input:not([type=checkbox]):not([type=radio]),a.ow-chip){min-height:44px;min-width:44px}
+ .ow-shell .ow-main .ag-strip button.ag-sday{min-width:0} /* 7 days must fit the week strip; they stay 64 px tall; button. matches the specificity of the :is() rule above */}
