@@ -51,6 +51,13 @@
   pec_deck:(i,p)=>{const h=pt(i,p),seat=i.seat??[110,126];return {back:rect(seat[0]-6,seat[1],44,12,PAD,5)+pad(seat[0]-4,seat[1]-38,70,-82)+`<path d="M${seat[0]+10} ${seat[1]+12}V170M${seat[0]-18} 28V170" stroke="${FRAME}" stroke-width="5"/>`,mid:'',front:rect(h[0]-6,h[1]-16,12,32,PAD,5)};},
   lever:(i,p)=>{const pv=i.pivot??[60,150],h=pt(i,p);return {back:'',mid:'',front:line(pv,h,STEEL,4)+disc(h,i.r??13,PLATE,RIM)};},
   bars:(i,p)=>out(i.layer||'front',rect(pt(i,p)[0]-14,pt(i,p)[1]-3,28,6,STEEL,3)),
+  // Generic machine parts for legs and back
+  seat:i=>{const c=i.at??[110,126],w=i.w??40;return out('back',rect(c[0]-w/2,c[1],w,12,PAD,5)+`<path d="M${r(c[0])} ${r(c[1]+12)}V170" stroke="${FRAME}" stroke-width="5"/>`+(i.back?pad(i.back[0],i.back[1],i.back[3]??70,i.back[2]??-80):''));},
+  pad:(i,p)=>{const c=pt(i,p);return out(i.layer||'back',pad(c[0],c[1],i.len??44,i.angle??0,i.th??12)+(i.leg?`<path d="M${r(c[0])} ${r(c[1]+6)}V170" stroke="${FRAME}" stroke-width="5"/>`:''));},
+  roller:(i,p)=>{const c=pt(i,p),pv=i.pivot;return {back:'',mid:'',front:(pv?line(pv,c,STEEL,4)+disc(pv,4,STEEL2):'')+`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${i.r??6}" fill="${PAD}" stroke="${OL}" stroke-width="1.2"/>`};},
+  leg_press:(i,p)=>{const f=pt(i,{...p,hand:p.foot}),a=i.angle??-45,rad=a*Math.PI/180,dx=Math.cos(rad)*60,dy=Math.sin(rad)*60;
+   return {back:`<path d="M${P([f[0]-dx,f[1]-dy])}L${P([f[0]+dx*.6,f[1]+dy*.6])}" stroke="${FRAME}" stroke-width="5" stroke-linecap="round"/>`+(i.seat?rect(i.seat[0]-20,i.seat[1],40,12,PAD,5)+pad(i.seat[0]-22,i.seat[1]-22,56,i.backAngle??-55):''),mid:'',
+    front:`<g transform="translate(${P(f)}) rotate(${r(a+90)})">${rect(-14,-2,28,6,STEEL,2)}</g>`+disc([f[0]+dx*.35,f[1]+dy*.35+14],11,PLATE,RIM)};},
  };
  const MAP={'Bands':['band'],'Barbell':['barbell'],'Body Only':['mat'],'Cable':['cable_stack'],'Dumbbell':['dumbbell'],'E-z Curl Bar':['ez_bar'],'Exercise Ball':['swiss_ball'],'Foam Roll':['foam_roller'],'Kettlebells':['kettlebell'],'Machine':['machine_press'],'Medicine Ball':['medicine_ball'],'Other':['plate']};
  function draw(item,pts){const f=D[item.id];if(!f)throw Error('unknown gear: '+item.id);const o=f(item,pts||{});return {back:o.back||'',mid:o.mid||'',front:o.front||''};}
