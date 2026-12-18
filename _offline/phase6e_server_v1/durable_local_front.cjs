@@ -15,6 +15,7 @@ const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 traini
 const GrowthFront=require('./growth_v1/front.cjs');
 const AchieveFront=require('./achieve_v1/front.cjs');
 const CijfersFront=require('./cijfers_v1/front.cjs'); // fase 11: owner page Cijfers + anonymous usage counts
+const FotocheckFront=require('./fotocheck_v1/front.cjs'),FotoCrypto=require('./fotocheck_v1/crypto.cjs'); // Youri AI photo check (member-only, sealed)
 const CoachFront=require('./coach_v1/front.cjs');
 const MemberFront=require('./member_v1/front.cjs'); // member_v1: nieuwe ledenapp (trackers + chat met Youri) // coach_v1: owner console (PT clients, consent, notes, dashboard) // achieve_v1: week streak, achievements, notifications
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
@@ -78,7 +79,7 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
-function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null)}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -141,6 +142,10 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  cijfers=CijfersFront.create({cijfersStore,billing,geld,ownerActor:BillingFront.OWNER_ACTOR,members:knownMembers,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;}});
  const cijfersTimer=setInterval(()=>{cijfers.tick().catch(()=>{});},3600000);cijfersTimer.unref();
+ // Fotocheck door Youri AI: Youri AI members only (not PT); photos sealed with a key file outside git.
+ // No key file (FMZ_FOTO_KEY_FILE) = feature off, never stored unsealed.
+ const fotocheck=FotocheckFront.create({fotocheckStore,billing,key:fotoKey,ownerActor:BillingFront.OWNER_ACTOR});
+ const fotoTimer=setInterval(()=>{fotocheck.sweep().catch(()=>{});},3600000);fotoTimer.unref();
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
@@ -267,6 +272,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      const r=await billing.handle(actor,body);
      if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
      return reply(200,r);}
+    if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await fotocheck.handle(actor,body)); // fotocheck_v1 (member only)
     if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
@@ -331,27 +337,27 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
     const p=tag&&pending.get(tag+':'+reply.id);if(p){pending.delete(tag+':'+reply.id);clearTimeout(p.timer);p.resolve(reply);}}});
   child.once('exit',code=>{reject(Error('backend_exit_'+code));for(const p of pending.values())p.reject(Error('store_unavailable'));pending.clear();});
  });
- // One private pipe, eight stores: requests are tagged {<tag>:1} with a tag from STORE_TAGS.
+ // One private pipe, nine stores: requests are tagged {<tag>:1} with a tag from STORE_TAGS.
  const pipe=tag=>request=>new Promise((resolve,reject)=>{
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
  });
- const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach'),memberStore=pipe('member'),cijfersStore=pipe('cijfers');
- return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore};
+ const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach'),memberStore=pipe('member'),cijfersStore=pipe('cijfers'),fotocheckStore=pipe('fotocheck');
+ return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore};
 }
 
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
-const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers']);
+const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
 module.exports={createServer,startBackend,html,replyTag};
 if(require.main===module){
  const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
  if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
- const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore}=startBackend();
+ const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));

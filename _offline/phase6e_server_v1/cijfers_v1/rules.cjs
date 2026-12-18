@@ -7,12 +7,12 @@ const MIN_GROUP=5,PCT_FROM=20;
 const FEATURES=Object.freeze([
  {key:'training',label:'Training loggen'},{key:'voeding',label:'Voeding'},{key:'water',label:'Water'},{key:'stappen',label:'Stappen'},
  {key:'herstel',label:'Spierpijn en herstel'},{key:'gewicht',label:'Gewicht en metingen'},{key:'doelen',label:'Doelen'},
- {key:'youri_ai',label:'Youri AI'},{key:'chat',label:'Berichten aan Youri'},{key:'schema',label:'Schema van Youri'},{key:'fotos',label:'Foto’s voor Youri'},
+ {key:'youri_ai',label:'Youri AI'},{key:'chat',label:'Berichten aan Youri'},{key:'schema',label:'Schema van Youri'},{key:'fotos',label:'Foto’s voor Youri'},{key:'fotocheck',label:'Fotocheck door Youri AI'},
  {key:'agenda',label:'Afspraken'},{key:'prestaties',label:'Prestaties en streak'},{key:'groei',label:'Vrienden en beloningen'}].map(Object.freeze));
 const OPS={training:['member_set','member_workout_done'],voeding:['member_meal','member_food_add','member_product_save'],water:['member_water'],
  stappen:['member_steps'],herstel:['member_sore'],gewicht:['member_body'],doelen:['member_goals'],
  youri_ai:['youri_day_propose','youri_day_decide','youri_day_register','youri_little_time_propose','youri_little_time_decide','youri_onboarding_propose','youri_onboarding_adjust'],
- chat:['member_chat_send'],schema:['coach_plan_mine'],fotos:['coach_photo_put'],agenda:['agenda_mine'],prestaties:['achieve_read'],groei:['growth_read','growth_code_enter']};
+ chat:['member_chat_send'],schema:['coach_plan_mine'],fotos:['coach_photo_put'],fotocheck:['fotocheck_put','fotocheck_review'],agenda:['agenda_mine'],prestaties:['achieve_read'],groei:['growth_read','growth_code_enter']};
 const FEATURE_OF=new Map(Object.entries(OPS).flatMap(([k,ops])=>ops.map(o=>[o,k])));
 const KEYS=new Set(FEATURES.map(f=>f.key));
 const REASONS=Object.freeze([{key:'te_duur',label:'Te duur'},{key:'geen_tijd',label:'Geen tijd om te trainen'},{key:'doel_bereikt',label:'Mijn doel is bereikt'},

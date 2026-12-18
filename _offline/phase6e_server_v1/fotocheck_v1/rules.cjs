@@ -17,6 +17,16 @@ function eligible(state,now){
  if(CR.isPt(state,now))return {ok:false,code:'not_eligible'};
  return {ok:true};
 }
+// Photos go 30 days after Youri AI ended (revoked grants end at the revoke; canceled subscriptions at their end).
+function sweepDue(state,now){
+ if(!state)return true;
+ if(B.summary(state,now).tier==='ai')return false;
+ const ends=[...B.grantsFor(state).filter(g=>g.tier==='ai').map(g=>g.end),
+  ...state.subscriptions.filter(s=>s.plan==='ai'&&!['active','trialing','past_due'].includes(s.status)).map(s=>s.cancel_at||s.period_end)]
+  .filter(Number.isSafeInteger);
+ if(!ends.length)return true;
+ return now>=Math.max(...ends)+LIMITS.graceDays*DAY;
+}
 const nextReviewAt=last=>Number.isSafeInteger(last)?last+LIMITS.cadenceDays*DAY:null;
 
 // Honest about drier / more fat, but never numbers on fat or weight and never a verdict on looks.
@@ -54,4 +64,4 @@ function deterministicReview(prev,cur,lang){
  return {grown:[{muscle:'back',text:c.grown}],behind:[{muscle:'shoulders',text:c.behind}],composition:'same',
   tips:[{exercise:'raise',text:c.raise},{exercise:'row',text:c.row}],note:c.next};
 }
-module.exports=Object.freeze({CONSENT,POSES,LIMITS,MUSCLES,COMPOSITION,DAY,eligible,nextReviewAt,checkReview,deterministicReview});
+module.exports=Object.freeze({sweepDue,CONSENT,POSES,LIMITS,MUSCLES,COMPOSITION,DAY,eligible,nextReviewAt,checkReview,deterministicReview});

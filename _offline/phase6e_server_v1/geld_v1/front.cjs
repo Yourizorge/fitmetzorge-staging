@@ -4,7 +4,7 @@
 // useBilling(billing) then gives access to the members with Personal Coaching.
 const S=require('./store.cjs'),Svc=require('./service.cjs');
 // Largest request body per operation: receipts and bank files are bigger than the rest.
-const bodyLimit=op=>op==='geld_file_put'?Infinity:op==='geld_bank_import'?3*1024*1024:131072;
+const bodyLimit=op=>op==='geld_file_put'?Infinity:op==='geld_bank_import'?3*1024*1024:op==='fotocheck_put'?512*1024:131072;
 const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
 
 function create({geldStore=null,store:givenStore=null,ownerActor,nameFor=()=>null,emailFor=nameFor,now=()=>Date.now()}){

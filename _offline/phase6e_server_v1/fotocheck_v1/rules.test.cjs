@@ -43,3 +43,11 @@ test('deterministic review is always valid and a first set gets only a start',()
   assert.equal(R.checkReview(R.deterministicReview({id:'s0'},{id:'s1'},lang)).ok,true);
  }
 });
+test('sweep: 30 days after Youri AI ended, never while it runs',()=>{
+ const ended=st([g('complimentary','ai',D-60*DAY,D-31*DAY)]);
+ assert.equal(R.sweepDue(ended,D),true);
+ assert.equal(R.sweepDue(st([g('complimentary','ai',D-60*DAY,D-29*DAY)]),D),false);
+ assert.equal(R.sweepDue(st([g('complimentary','ai')]),D),false);
+ assert.equal(R.sweepDue(st([]),D),true); // never had AI
+ assert.equal(R.sweepDue(null,D),true);
+});

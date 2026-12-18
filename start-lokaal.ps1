@@ -43,6 +43,15 @@ try {
 
     $env:FMZ_PYTHON = $python
     $env:FMZ_PG_DATABASE = 'fmz_staging_lokaal'
+    # Fotocheck: sleutel voor versleutelde foto's, buiten git (wordt eenmalig gemaakt).
+    $fotoDir = Join-Path $PSScriptRoot '..\..\_lokaal'
+    New-Item -ItemType Directory -Force $fotoDir | Out-Null
+    $fotoKey = Join-Path $fotoDir 'fotocheck-sleutel.txt'
+    if (-not (Test-Path $fotoKey)) {
+        $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+        Set-Content -Path $fotoKey -Value (($b | ForEach-Object { $_.ToString('x2') }) -join '') -Encoding ascii -NoNewline
+    }
+    $env:FMZ_FOTO_KEY_FILE = (Resolve-Path $fotoKey).Path
     & node durable_local_front.cjs "--port=$port"
 }
 finally {
