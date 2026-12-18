@@ -1,0 +1,60 @@
+'use strict';
+// member_v1 exercise card: the moving mini-Youri, the English exercise name, the equipment and an easy
+// explanation (steps + "Let op") in the member's language. Names always stay English; an exercise we do
+// not know keeps the trainer's own text and shows no animation.
+// Spec: docs/superpowers/specs/2026-12-18-oefeninganimaties-design.md
+(function(root,factory){
+ const req=typeof require==='function'&&typeof module==='object';
+ const reg=req?require('../oefeningen_v1/poses/index.cjs'):null;
+ const api=factory(
+  root.FMZOefAliases||(req?require('../oefeningen_v1/aliases.js'):null),
+  root.FMZOefNames||(req?require('../oefeningen_v1/names.js'):null),
+  root.FMZRig||(req?require('../oefeningen_v1/rig.js'):null),
+  reg?reg.poses:(root.FMZPoses||{}),reg?reg.texts:(root.FMZOefText||{}));
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberOefening=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(A,N,R,POSES,TEXTS){
+ const T={
+  how:['Zo doe je het','How to do it','So geht es'],play:['Afspelen','Play','Abspielen'],pause:['Pauze','Pause','Pause'],
+  anim:['Animatie van {n}','Animation of {n}','Animation von {n}'],noText:['Vraag Youri hoe je deze oefening doet.','Ask Youri how to do this exercise.','Frag Youri, wie du diese Übung machst.'],
+ };
+ const GEAR={'Barbell':['Halterstang','Barbell','Langhantel'],'Dumbbell':['Dumbbells','Dumbbells','Kurzhanteln'],'Body Only':['Eigen lichaamsgewicht','Bodyweight','Eigengewicht'],
+  'Cable':['Kabel','Cable','Kabelzug'],'Machine':['Machine','Machine','Maschine'],'Bands':['Elastiek','Bands','Widerstandsband'],'Kettlebells':['Kettlebell','Kettlebell','Kettlebell'],
+  'E-z Curl Bar':['EZ-stang','EZ bar','SZ-Stange'],'Exercise Ball':['Fitnessbal','Exercise ball','Gymnastikball'],'Medicine Ball':['Medicijnbal','Medicine ball','Medizinball'],
+  'Foam Roll':['Foamroller','Foam roller','Faszienrolle'],'Other':['Overig','Other','Sonstiges']};
+ const tr=(k,lang,vars)=>{let s=(T[k]||[k])[lang]||(T[k]||[k])[0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(b);return s;};
+ const has=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+ // e: an exercise from the member plan ({exercise, label}) or a bare slug.
+ function info(e,lang){
+  const ex=typeof e==='string'?{exercise:e}:(e||{});
+  const slug=A.resolve(ex.exercise,ex.label);
+  const own=Array.isArray(ex.label)?(ex.label[lang]||ex.label[0]):ex.label;
+  const name=slug?N[slug][0]:String(own??ex.exercise??'');
+  const t=slug&&has(TEXTS,slug)?TEXTS[slug]:null,text=t?(t[['nl','en','de'][lang]]||t.nl):null;
+  return {slug,name,equipment:slug?N[slug][1]:null,pose:slug&&has(POSES,slug)?POSES[slug]:null,text};
+ }
+ const name=(e,lang)=>info(e,lang||0).name;
+ // Builds the card. opts.reduced: respect "reduce motion" (start still, play on request); opts.win: window for timing.
+ function card(c,e,opts={}){
+  const {h}=c,lang=c.lang||0,i=info(e,lang),win=opts.win||(typeof window!=='undefined'?window:null);
+  const reduced=opts.reduced??!!(win&&win.matchMedia&&win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let stage=null,btn=null;
+  if(i.pose){
+   const T0=(i.pose.timing&&i.pose.timing.total)||3.4,frame=p=>R.frame(i.pose,p);
+   const pic=c.svg(frame(reduced?1:0),{viewBox:'20 10 200 172',role:'img','aria-label':tr('anim',lang,{n:i.name}),class:'oef-anim'});
+   let playing=!reduced,start=null,raf=null;
+   const tick=now=>{if(!playing)return;if(pic.isConnected===false&&start!==null){playing=false;return;}
+    if(start===null)start=now;pic.innerHTML=frame(R.phase(((now-start)/1000)%T0,i.pose.timing));raf=win.requestAnimationFrame(tick);};
+   const set=on=>{playing=on;btn.setAttribute('aria-pressed',String(on));btn.textContent=tr(on?'pause':'play',lang);
+    if(on&&win&&win.requestAnimationFrame){start=null;raf=win.requestAnimationFrame(tick);}else if(!on&&raf&&win)win.cancelAnimationFrame(raf);};
+   btn=h('button',{type:'button',class:'oef-speel','aria-pressed':String(!reduced),on:{click:()=>set(!playing)}},tr(reduced?'play':'pause',lang));
+   stage=h('div','oef-podium',pic,btn);
+   if(playing&&win&&win.requestAnimationFrame)raf=win.requestAnimationFrame(tick);
+  }
+  const g=i.equipment&&GEAR[i.equipment]?GEAR[i.equipment][lang]:null;
+  const body=i.text?[h('p','oef-kort',i.text.short),h('h3','oef-kop',tr('how',lang)),h('ol','oef-stappen',...i.text.steps.map(s=>h('li',null,s))),h('p','oef-let',i.text.tip)]
+   :[h('p','oef-kort',tr('noText',lang))];
+  return h('section',{class:'kaart oef-kaart','data-still':reduced&&i.pose?'1':undefined,lang:'en'},
+   stage,h('div','oef-tekst',h('h2',{class:'oef-naam',lang:'en'},i.name),g?h('span','pil',g):null,h('div',{lang:['nl','en','de'][lang]},...body)));
+ }
+ return Object.freeze({info,name,card});
+});

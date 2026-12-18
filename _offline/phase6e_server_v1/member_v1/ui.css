@@ -344,3 +344,17 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 .lm .fc .fc-paar{display:grid;gap:2px}
 .lm .fc .fc-paar img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:linear-gradient(160deg,var(--nevel),var(--zacht))}
 .lm .fc .fc-blok b{font-weight:600}
+/* Exercise card: moving mini-Youri + English name + easy steps (oefening.js). */
+.lm .oef-open{margin-bottom:12px}
+.lm .oef-kaart{padding:0;overflow:hidden}
+.lm .oef-podium{position:relative;background:linear-gradient(180deg,var(--zacht),var(--sneeuw) 72%,var(--lijn) 72.3%,var(--zacht));border-bottom:1px solid var(--lijn)}
+.lm .oef-anim{display:block;width:100%;height:auto;aspect-ratio:200/172;max-height:300px}
+.lm .oef-speel{position:absolute;right:10px;bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--lijn);background:var(--wit);color:var(--inkt);font:600 14px/1 Figtree,system-ui,sans-serif}
+.lm .oef-speel:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}
+.lm .oef-tekst{padding:16px 18px 18px}
+.lm .oef-naam{font-family:'Zilla Slab',Georgia,serif;font-size:22px;line-height:1.15;margin:0 0 8px;color:var(--inkt)}
+.lm .oef-kort{margin:10px 0 4px;color:var(--grijs)}
+.lm .oef-kop{font-size:15px;margin:14px 0 6px;color:var(--inkt)}
+.lm .oef-stappen{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
+.lm .oef-let{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--zacht);border-left:4px solid var(--fjord);line-height:1.45}
+@media (prefers-reduced-motion:reduce){.lm .oef-speel{transition:none}}

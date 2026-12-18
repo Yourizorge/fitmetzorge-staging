@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  howOpen:['Zo doe je het','How to do it','So geht es'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
@@ -36,6 +37,9 @@
  };
  const t=(c,k,vars)=>{const row=X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
+ // Exercise names always show in English (library name); unknown ones keep the trainer's own text.
+ const O=globalThis.FMZMemberOefening||(typeof require==='function'?require('./oefening.js'):null);
+ const exName=(c,e)=>O?O.name(e,c.lang):label(c,e.label);
  const EFFORT=[6,7,8,9,10];
  const SORE=[0,3,6,9];
  const FEEL=[3,6,9];
@@ -125,7 +129,7 @@
      done?h('span','pil',c.icon('vink'),t(c,'done')):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
-      h('span','t',h('b',null,label(c,e.label)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
+      h('span','t',h('b',{lang:'en'},exName(c,e)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
   return out;
@@ -138,10 +142,13 @@
   let i=c.route.b!==null?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
   if(!Number.isInteger(i)||i<0||i>=w.exercises.length)i=0;
   const e=w.exercises[i],mem=c.mem('bezig'),effort=mem.effort??1;
-  const out=[kop(c,{title:label(c,e.label),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+t(c,'trainingX',{x:w.letter}),back:K.href('training')})];
+  const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+t(c,'trainingX',{x:w.letter}),back:K.href('training')})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(h('div',{class:'chips',style:'margin-bottom:12px'},...w.exercises.map((x,j)=>{const all=x.sets.every(K.isDone);
-   return h('button',{type:'button','aria-pressed':String(j===i),'aria-label':label(c,x.label),on:{click:()=>c.go('bezig',w.id,j)}},all?c.icon('vink'):null,String(j+1));})));
+   return h('button',{type:'button','aria-pressed':String(j===i),'aria-label':exName(c,x),on:{click:()=>c.go('bezig',w.id,j)}},all?c.icon('vink'):null,String(j+1));})));
+  if(O){const open=mem.uitleg===e.exercise;
+   wrap.append(h('button',{type:'button',class:'knop rand oef-open','aria-expanded':String(open),on:{click:()=>{mem.uitleg=open?null:e.exercise;c.rerender();}}},c.icon('info'),t(c,open?'howClose':'howOpen')));
+   if(open)wrap.append(O.card(c,e));}
   const rows=e.sets.map(r=>{
    const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps';
    const lv=c.input[keyL]??(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
