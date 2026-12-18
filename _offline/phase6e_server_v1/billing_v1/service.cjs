@@ -17,7 +17,7 @@ const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
 const lang=b=>C.LANGS.includes(b?.language)?b.language:'nl';
 const endOrNull=x=>x===null||x===undefined?null:Number.isSafeInteger(x)?x:fail('request_invalid');
 
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{}}){
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{}}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  // load -> mutations -> apply, retried on a revision race.
  async function change(actor,build){
@@ -86,6 +86,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    }else await stripe.cancelAtPeriodEnd(sub.stripe_id,true);
    const m=C.mail('subscription_cancelled',{until},lang(b));
    await change(actor,()=>({mutations:[mailRec('subscription_cancelled','member',m)]}));
+   // Fase 11: optional reason from a fixed list, counted without who; never blocks cancelling.
+   if(typeof b.reason==='string'&&b.reason.length<=40)try{await onCancelReason(b.reason);}catch{}
    return {ok:true,until};
   },
   async billing_resume(actor){

@@ -393,11 +393,15 @@ def serve_main(env,database,port):
     sys.path.append(str(HERE/'member_v1'))
     import member_store
     member=member_store.MemberStore(dsn_for(env,database))
+    # Fase 11 owner numbers: anonymous weekly usage counts, cancel reasons (cijfers_v1/cijfers_store.py): "cijfers":1.
+    sys.path.append(str(HERE/'cijfers_v1'))
+    import cijfers_store
+    cijfers=cijfers_store.CijfersStore(dsn_for(env,database))
     # Local speed-up (durable_speed.py): the extension stores share reused connections.
     import durable_speed
     shared_dsn=dsn_for(env,database)
     store_conns=durable_speed.StoreConnections(lambda:psycopg.connect(shared_dsn,autocommit=True,row_factory=dict_row,connect_timeout=5),size=8)
-    stores=(youri,billing,geld,growth,achieve,coach,member)
+    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers)
     for s in stores:s.connect=store_conns.connect
     out_lock=threading.Lock()
     def watch_parent():

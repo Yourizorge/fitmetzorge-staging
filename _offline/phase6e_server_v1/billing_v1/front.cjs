@@ -17,14 +17,14 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{}}){
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{}}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
  let stripe;
  const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:()=>stripe.sim.now(),onMoney},stripe.verify(raw,header));
  stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
- const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor,knownActors,onMoney});
+ const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor,knownActors,onMoney,onCancelReason});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);

@@ -1,0 +1,48 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const R=require('./rules.cjs');
+const D=Date.UTC(2026,11,15,12),DAY=86400000;
+
+test('masked never gives 1 to 4',()=>{
+ assert.deepEqual(R.masked(0),{n:0});assert.deepEqual(R.masked(1),{few:true});assert.deepEqual(R.masked(4),{few:true});assert.deepEqual(R.masked(5),{n:5});
+});
+test('features and reasons are fixed lists',()=>{
+ assert.equal(R.featureOf('member_water'),'water');assert.equal(R.featureOf('member_workout_done'),'training');
+ assert.equal(R.featureOf('youri_day_register'),'youri_ai');assert.equal(R.featureOf('member_read'),null);assert.equal(R.featureOf('__proto__'),null);
+ assert.ok(R.REASONS.some(r=>r.key==='te_duur'));assert.equal(R.isReason('te_duur'),true);assert.equal(R.isReason('xx'),false);assert.equal(R.isReason('toString'),false);
+});
+test('weeks start on monday, months go back',()=>{
+ assert.equal(R.weekOf('2026-12-17'),'2026-12-14');assert.equal(R.weekOf('2026-12-14'),'2026-12-14');assert.equal(R.weekOf('2027-01-01'),'2026-12-28');
+ assert.deepEqual(R.monthsBack('2026-02',3),['2025-12','2026-01','2026-02']);
+});
+test('revenue splits app and pt; refunds lower it; out is ignored',()=>{
+ const e=[{dir:'in',amount:1999,date:'2026-12-03',part:'app'},{dir:'in',amount:-1999,date:'2026-12-04',part:'app'},{dir:'in',amount:1999,date:'2026-12-05',part:'app'},
+  {dir:'in',amount:38000,date:'2026-12-01',part:'pt'},{dir:'out',amount:500,date:'2026-12-01',part:'app'},{dir:'in',amount:100,date:'2026-11-30',part:'app'}];
+ assert.deepEqual(R.revenue(e,['2026-11','2026-12']),[{month:'2026-11',app:100,pt:0,total:100},{month:'2026-12',app:1999,pt:38000,total:39999}]);
+});
+test('fixed monthly: year/12, 4w x13/12, planned stop not counted',()=>{
+ const subs=[{plan:'ai',interval:'month',status:'active',cancel_at_period_end:false,cancel_at:null},
+  {plan:'pro',interval:'year',status:'active',cancel_at_period_end:false,cancel_at:null},
+  {plan:'ai',interval:'month',status:'active',cancel_at_period_end:true,cancel_at:null},
+  {plan:'ai',interval:'month',status:'canceled',cancel_at_period_end:false,cancel_at:null}];
+ const clients=[{package:{price:38000,cycle:'month'}},{package:{price:12000,cycle:'4w'}},{package:null}];
+ assert.deepEqual(R.fixedMonthly(subs,clients),{app:1999+Math.round(9990/12),pt:38000+13000,total:1999+833+51000});
+});
+const st=(x={})=>({revision:1,customer:null,trial:null,subscriptions:[],grants:[],consents:[],requests:[],mails:[],...x});
+const sub=(x)=>({stripe_id:'s'+Math.random(),customer:'c',plan:'ai',interval:'month',status:'active',period_start:D-10*DAY,period_end:D+20*DAY,cancel_at_period_end:false,cancel_at:null,first_paid_at:D-10*DAY,promo:null,amount_paid:1999,...x});
+test('member stats: counts, new and stopped per month, trial to paid',()=>{
+ const list=[
+  {actor:'a',state:st({subscriptions:[sub()]})},                                         // ai paid, new dec
+  {actor:'b',state:st({trial:{start:D-40*DAY}})},                                        // trial done, not paid, new nov
+  {actor:'c',state:st({trial:{start:D-45*DAY},subscriptions:[sub({first_paid_at:D-15*DAY,period_start:D-15*DAY})]})}, // trial done -> paid
+  {actor:'d',state:st({grants:[{id:'g',kind:'personal_coaching',tier:'ai',start:D-60*DAY,end:D-5*DAY,revoked:true,reason:'x'}]})}, // pt stopped dec
+  {actor:'e',state:st({grants:[{id:'h',kind:'complimentary',tier:'ai',start:D-3*DAY,end:null,revoked:false,reason:'Gratis'}]})}, // gift
+  {actor:'f',state:st({trial:{start:D-2*DAY}})},                                         // trial running
+  {actor:'g',state:st({grants:[{id:'p',kind:'personal_coaching',tier:'ai',start:D-2*DAY,end:null,revoked:false,reason:'PT'}]})}];
+ const m=R.memberStats(list,D,['2026-10','2026-11','2026-12'],['a','b','c','d','e','f','g','z']);
+ assert.deepEqual(m.counts,{free:3,pro:0,ai:2,trial:1,pt:1,gift:1});
+ assert.deepEqual(m.months,[{month:'2026-10',new:2,stopped:0},{month:'2026-11',new:1,stopped:0},{month:'2026-12',new:4,stopped:1}]);
+ assert.deepEqual(m.trials,{done:2,paid:1});
+ assert.equal(m.total,8);
+});
+test('percent only from 20 members',()=>{assert.equal(R.pct(3,10),null);assert.equal(R.pct(5,20),25);});
