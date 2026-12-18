@@ -414,3 +414,20 @@ test('nieuwe ledenapp: isClient follows the active relation; dashboard shows wai
  const task=(await c.handle(OWNER,{operation:'coach_dashboard',input:{}})).tasks.find(x=>x.kind==='chat');
  assert.deepEqual([task.text,task.target],['2 leden wachten op je antwoord',{page:'berichten'}]);
 });
+
+test('consent import: only for an active PT client who never chose',async()=>{
+ const t=setup();
+ assert.equal((await t.call(OWNER,'coach_consent_import',{member:P})).code,'no_relation');
+ await pt(t);
+ assert.equal((await t.call(P,'coach_consent_import',{member:P})).code,'owner_only');
+ const r=await t.call(OWNER,'coach_consent_import',{member:P});
+ assert.equal(r.ok,true);assert.equal(r.consent,true);
+ assert.equal((await t.call(P,'coach_consent_read')).consent,true);
+ const doc=await t.store.load(OWNER);
+ assert.deepEqual(doc.relations[P].events.map(e=>e.kind).filter(k=>k.startsWith('consent')),['consent_on']);
+ assert.equal((await t.call(OWNER,'coach_consent_import',{member:P})).code,'consent_chosen');
+ // a member who turned it off keeps it off
+ await t.call(P,'coach_consent_set',{on:false});
+ assert.equal((await t.call(OWNER,'coach_consent_import',{member:P})).code,'consent_chosen');
+ assert.equal((await t.call(P,'coach_consent_read')).consent,false);
+});

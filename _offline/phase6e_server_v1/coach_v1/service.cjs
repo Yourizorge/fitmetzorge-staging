@@ -6,13 +6,13 @@
 // memberView, which the Python store checks again (relation + consent).
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),Spar=require('./spar.cjs'),S=require('./store.cjs'),A=require('../achieve_v1/rules.cjs'),G=require('./agenda.cjs'),I=require('./inbox.cjs');
-const OWNER_OPS=['coach_dashboard','coach_pt_list','coach_dossier','coach_note_add','coach_note_edit','coach_note_delete','coach_snooze','coach_members',
+const OWNER_OPS=['coach_dashboard','coach_pt_list','coach_consent_import','coach_dossier','coach_note_add','coach_note_edit','coach_note_delete','coach_snooze','coach_members',
  'coach_plan_read','coach_plan_save','coach_plan_publish','coach_spar_read','coach_spar_send','coach_photo_list','coach_photo_get','coach_photo_review',
  'agenda_types','agenda_people','agenda_list','agenda_create','agenda_update','agenda_cancel','agenda_attendance','coach_inbox','coach_inbox_act'];
 // Member operations never return drafts, sparring or private notes (tested).
 const MEMBER_OPS=['coach_consent_read','coach_consent_set','coach_plan_mine','coach_photo_put','coach_photo_mine','coach_photo_mine_get','agenda_mine'];
 const OPS=Object.freeze([...OWNER_OPS,...MEMBER_OPS]);
-const KNOWN=new Set(['not_found','request_invalid','no_relation','no_consent','store_capacity','store_conflict','plan_invalid','photo_invalid','draft_exists']);
+const KNOWN=new Set(['not_found','request_invalid','no_relation','no_consent','store_capacity','store_conflict','plan_invalid','photo_invalid','draft_exists','consent_chosen']);
 const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const fail=code=>{throw Error(code);};
 const rid=p=>p+crypto.randomBytes(8).toString('hex');
@@ -190,6 +190,15 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   if(typeof on!=='boolean')fail('request_invalid');
   const {doc}=await load(),r=doc.relations[member];if(!r||!r.active)fail('no_relation');
   await change(()=>[{op:'consent',member,on,at:now()}]);return consentRead(member);
+ }
+
+ // 9D migration: Youri's decision that clients he moves over as PT share at once. Only for an
+ // active relation where the member never chose (no consent event at all); they can switch it off.
+ async function consentImport(member){
+  if(!S.KEY.test(member||''))fail('request_invalid');
+  const {doc}=await load(),r=doc.relations[member];if(!r||!r.active)fail('no_relation');
+  if(r.consent||(r.events||[]).some(e=>String(e.kind).startsWith('consent')))fail('consent_chosen');
+  await change(()=>[{op:'consent',member,on:true,at:now()}]);return consentRead(member);
  }
 
  // ---- 9B: coach plan (draft private until published) ----
@@ -393,6 +402,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
     if(actor!==ownerActor)return {ok:false,code:'owner_only'};
     if(op==='coach_dashboard')return await dashboard();
     if(op==='coach_pt_list')return await ptList();
+    if(op==='coach_consent_import')return await consentImport(body.member);
     if(op==='coach_dossier')return await dossier(body.member);
     if(op==='coach_note_add')return await note('add',body);
     if(op==='coach_note_edit')return await note('edit',body);
