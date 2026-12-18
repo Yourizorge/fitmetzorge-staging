@@ -322,7 +322,7 @@
   const steps=m.steps?.[day],sv=mem.steps??(steps??'');
   const inp=h('input',{class:'veld',type:'number',inputmode:'numeric',min:'0',max:'100000',value:String(sv),placeholder:'0','aria-label':t(c,'steps'),on:{input:ev=>{mem.steps=ev.target.value;}}});
   wrap.append(card(c,'',h('p','vraag',t(c,'stepsQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const n=Number(inp.value);
-    if(!Number.isSafeInteger(n)||n<0||n>100000)return c.toast(t(c,'notSaved'),true);mem.steps=undefined;await c.member('member_steps',{day,steps:n});}}},
+    if(!Number.isSafeInteger(n)||n<0||n>100000)return c.toast(t(c,'notSaved'),true);if(await c.member('member_steps',{day,steps:n}))mem.steps=undefined;}}}, // fase 12: keep the typed value when saving fails
    inp,h('button',{type:'submit',class:'knop vol klein'},t(c,'save'))),h('p',{class:'label',style:'margin-top:8px'},t(c,'stepsNote')),
    h('p',{class:'label'},t(c,'goalSteps',{n:K.thousands(m.goals?.steps||8000)}))));
   return out;
@@ -387,19 +387,29 @@
 
  // ---------- Metingen (invoer) ----------
  function metingen(c){
-  const {h}=c,day=today(c),m=c.d.member||{},prev=(m.body||[]).find(b=>b.day===day)||{};
+  const {h}=c,day=today(c),m=c.d.member||{},prev=(m.body||[]).find(b=>b.day===day)||{},mem=c.mem('metingen');
   const out=[kop(c,{title:t(c,'addMeasure'),back:K.href('voortgang')})];
   const wrap=h('div','wrap');out.push(wrap);
-  const f=(name,lbl,unit,val,step)=>h('label',null,lbl+' ('+unit+')',h('input',{class:'veld',type:'number',inputmode:'decimal',step,name,min:name==='weight'?'20':'20',max:name==='weight'?'400':'300',value:val??''}));
-  const form=h('form',{on:{submit:async ev=>{ev.preventDefault();const fd=new FormData(ev.currentTarget),v=k=>{const s=String(fd.get(k)||'').replace(',','.').trim();return s===''?null:Number(s);};
-   const rec={day:String(fd.get('day')),weight:v('weight'),waist:v('waist'),chest:v('chest'),hips:v('hips')};
-   if(!K.isDayLike(rec.day)||[rec.weight,rec.waist,rec.chest,rec.hips].every(x=>x===null)||[rec.weight,rec.waist,rec.chest,rec.hips].some(x=>x!==null&&!Number.isFinite(x)))return c.toast(t(c,'notSaved'),true);
-   const ok=await c.member('member_body',rec);if(ok){c.toast(t(c,'saved'));c.go('voortgang');}}}},
-   h('div','velden',h('label',{style:'grid-column:1/-1'},t(c,'date'),h('input',{class:'veld',type:'date',name:'day',value:day,max:day})),
+  // Fase 12: typed values live in the screen memory, so a repaint or a failed save never loses them.
+  const keep=ev=>{mem.body={...mem.body,[ev.target.name]:ev.target.value};};
+  const f=(name,lbl,unit,val,step)=>h('label',null,lbl+' ('+unit+')',h('input',{class:'veld',type:'number',inputmode:'decimal',step,name,min:'20',max:name==='weight'?'400':'300',
+   value:String(mem.body?.[name]??val??''),on:{input:keep}}));
+  const form=h('form',{on:{submit:async ev=>{ev.preventDefault();const fd=new FormData(ev.currentTarget);await metingenSave(c,k=>fd.get(k));}}},
+   h('div','velden',h('label',{style:'grid-column:1/-1'},t(c,'date'),h('input',{class:'veld',type:'date',name:'day',value:String(mem.body?.day??day),max:day,on:{input:keep}})),
     f('weight',t(c,'weight'),'kg',prev.weight,'0.1'),f('waist',t(c,'waist'),'cm',prev.waist,'0.5'),f('chest',t(c,'chest'),'cm',prev.chest,'0.5'),f('hips',t(c,'hips'),'cm',prev.hips,'0.5')),
    h('button',{type:'submit',class:'knop vol',style:'margin-top:16px'},t(c,'measureSave')));
   wrap.append(card(c,'',form));
   return out;
+ }
+
+ // Save the measurement form; get(name) returns the field text. Kept values are cleared only on success.
+ async function metingenSave(c,get){
+  const v=k=>{const s=String(get(k)||'').replace(',','.').trim();return s===''?null:Number(s);};
+  const rec={day:String(get('day')),weight:v('weight'),waist:v('waist'),chest:v('chest'),hips:v('hips')};
+  if(!K.isDayLike(rec.day)||[rec.weight,rec.waist,rec.chest,rec.hips].every(x=>x===null)||[rec.weight,rec.waist,rec.chest,rec.hips].some(x=>x!==null&&!Number.isFinite(x))){c.toast(t(c,'notSaved'),true);return false;}
+  const ok=await c.member('member_body',rec);
+  if(ok){delete c.mem('metingen').body;c.toast(t(c,'saved'));c.go('voortgang');}
+  return ok;
  }
 
  // ---------- Profiel ----------
@@ -449,5 +459,5 @@
   return out;
  }
 
- return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,vandaag,training,bezig,voeding,herstel,voortgang,metingen,profiel,meldingen});
+ return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen});
 });

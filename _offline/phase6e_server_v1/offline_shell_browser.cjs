@@ -77,7 +77,7 @@ async function shellChecks(browser,c,ok){
   ok(await cold.evaluate(()=>shellIDBReads)===0,'cold_never_opens_drafts');
   for(const width of [390,1280])for(const language of ['0','1','2'])for(const theme of ['light','dark']){
    await cold.setViewportSize({width,height:900});await cold.locator('#lang').selectOption(language);await cold.locator('#theme').selectOption(theme);
-   ok(await cold.locator('#shell-title').innerText()===['Toegang geblokkeerd','Access blocked','Zugriff gesperrt'][Number(language)],'offline_language_'+language);
+   ok(await cold.locator('#shell-title').innerText()===['Je bent offline','You are offline','Du bist offline'][Number(language)],'offline_language_'+language);
    ok(await cold.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'offline_width_'+width);
    ok(await cold.evaluate(()=>{const b=document.querySelector('#shell-reconnect').getBoundingClientRect();return b.width>0&&b.height>=44&&b.right<=innerWidth;}),'offline_button_bounds');
    const filename=`offline-shell-${width}-${language}-${theme}.png`;await cold.screenshot({path:path.join(c.screenshots,filename),fullPage:true});screenshots.push(filename);

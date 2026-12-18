@@ -4,7 +4,8 @@
 .ow-shell[hidden]{display:none}
 body.ow-open{overflow:hidden}
 .ow-shell *{box-sizing:border-box}
-.ow-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ow-sr{position:absolute;top:0;left:0;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it can no longer widen the page */
 .ow-icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* Navigation */

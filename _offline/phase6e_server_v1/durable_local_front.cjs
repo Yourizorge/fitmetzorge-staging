@@ -28,8 +28,11 @@ function assets(){
  if(extensions.STATIC)for(const [url,file] of Object.entries(extensions.STATIC))map.set(url,file); // Youri AI avatar
  // billing_v1 (durable app only): Abonnement/Beheer UI, home-screen install, manifest + icons.
  for(const name of BILLING_ASSETS)map.set('/'+name,path.join(__dirname,name));
- map.set('/manifest.webmanifest',path.join(__dirname,'billing_v1/manifest.webmanifest'));
- for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'billing_v1/icons/icon-'+s+'.png'));
+ // Fase 12 (pwa_v1): fjord manifest + icons; the old billing_v1 icons stay on disk but are no longer served.
+ map.set('/manifest.webmanifest',path.join(__dirname,'pwa_v1/manifest.webmanifest'));
+ for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'pwa_v1/icons/icon-'+s+'.png'));
+ for(const f of ['icon-192.png','icon-512.png','icon-512-maskable.png'])map.set('/pwa/icons/'+f,path.join(__dirname,'pwa_v1/icons/'+f));
+ map.set('/favicon.ico',path.join(__dirname,'pwa_v1/icons/favicon-32.png'));
  return map;
 }
 // Exercise animations: rig, equipment, names and every muscle group that has both its moves and its texts.
@@ -43,9 +46,15 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/ui.js',
- 'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp'];
+ 'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
+ // pwa_v1 (fase 12): offline bar + page title for both apps.
+ 'pwa_v1/pwa.css','pwa_v1/pwa.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
- '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
+ '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">'+
+ '<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/favicon.ico" type="image/png">';
+// Fase 12: member-facing title (was developer text) and safe-area aware viewport.
+const HEAD_FIXES=[['<title>FitMetZorge | Lokale coachkandidaat</title>','<title>Fit Met Zorge</title>'],
+ ['<meta name="viewport" content="width=device-width,initial-scale=1">','<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">']];
 const BANNER=[
  ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
  ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
@@ -59,11 +68,22 @@ function html(raw){
  let out=previewHtml(raw);
  for(const [from,to] of BANNER){if(!out.includes(from))throw Error('durable_banner_template');out=out.replace(from,to);}
  out=extensions.html(out);
+ for(const [from,to] of HEAD_FIXES){if(!out.includes(from))throw Error('durable_head_template');out=out.replace(from,to);}
  // billing scripts load before product_extensions_ui.js mounts (it checks FMZBilling).
  const css=BILLING_ASSETS.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');
  const js=BILLING_ASSETS.filter(x=>x.endsWith('.js')).map(x=>`<script src="/${x}"></script>`).join('');
  if(!out.includes('<script src="/product_extensions_ui.js">'))throw Error('durable_billing_template');
  return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
+}
+
+// Fase 12: cache policy per static file (null = no-store). Never the page, manifest or worker.
+const NO_STORE=new Set(['/','/manifest.webmanifest','/offline_sw.js']);
+function cachePolicy(url,file){
+ if(NO_STORE.has(url))return null;
+ const ext=path.extname(file);
+ if(['.woff2','.png','.webp'].includes(ext))return 'public, max-age=604800';
+ if(['.js','.css','.html'].includes(ext))return 'no-cache';
+ return null;
 }
 
 // {actor:{name,email}} from the migration-practice accounts file; none when unset or missing.
@@ -315,7 +335,16 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
-   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
+   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
+   // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
+   // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
+   const policy=cachePolicy(req.url.split('?')[0],file);
+   if(policy){
+    const etag='"'+crypto.createHash('sha1').update(data).digest('hex')+'"';
+    headers['Cache-Control']=policy;headers.ETag=etag;
+    if(req.headers['if-none-match']===etag){delete headers['Content-Type'];res.writeHead(304,headers);return res.end();}
+   }
+   res.writeHead(200,headers);res.end(data);
   }catch(error){console.error('[fmz] request failed',req.method,req.url.split('?')[0],String(error?.message||error?.code||'unknown').slice(0,120));
    if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
