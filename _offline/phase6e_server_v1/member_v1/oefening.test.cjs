@@ -6,7 +6,7 @@ const node=(tag,props,kids)=>({tag,props:typeof props==='string'?{class:props}:(
 const text=n=>typeof n==='string'?n:(n.markup||'')+(n.kids||[]).map(text).join(' ');
 const ctx=lang=>({lang,h:(t,p,...k)=>node(t,p,k),svg:(markup,attrs)=>({tag:'svg',markup,props:attrs||{},kids:[]}),icon:()=>null});
 test('oefening: naam blijft Engels in nl/en/de',()=>{
- for(const lang of [0,1,2]){const i=O.info({exercise:'row',label:['Dumbbell roeien','Dumbbell row','Kurzhantelrudern']},lang);assert.equal(i.name,'One-Arm Dumbbell Row');}
+ for(const lang of [0,1,2]){const i=O.info({exercise:'row',label:['Dumbbell roeien','Dumbbell row','Kurzhantelrudern']},lang);assert.equal(i.name,'Dumbbell Row');}
  assert.equal(O.info({exercise:'barbell-bench-press',label:['Bankdrukken','Bench press','Bankdrücken']},2).name,'Barbell Bench Press');
 });
 test('oefening: uitleg komt in de taal van het lid',()=>{

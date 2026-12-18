@@ -347,7 +347,10 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 /* Exercise card: moving mini-Youri + English name + easy steps (oefening.js). */
 .lm .oef-open{margin-bottom:12px}
 .lm .oef-kaart{padding:0;overflow:hidden}
-.lm .oef-podium{position:relative;background:linear-gradient(180deg,var(--zacht),var(--sneeuw) 72%,var(--lijn) 72.3%,var(--zacht));border-bottom:1px solid var(--lijn)}
+.lm .oef-podium{position:relative;background:linear-gradient(180deg,#EEF3F5,#F7F8F6);border-bottom:1px solid var(--lijn)}
+/* The figure has a dark shirt and outline: the stage stays light, also in dark mode. */
+body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,#EEF3F5);border-bottom-color:#2C3D45}
+.lm .oef-naam{overflow-wrap:anywhere}
 .lm .oef-anim{display:block;width:100%;height:auto;aspect-ratio:200/172;max-height:300px}
 .lm .oef-speel{position:absolute;right:10px;bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--lijn);background:var(--wit);color:var(--inkt);font:600 14px/1 Figtree,system-ui,sans-serif}
 .lm .oef-speel:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}

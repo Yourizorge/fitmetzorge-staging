@@ -41,3 +41,17 @@ test('aliases: libraryName geeft alleen bij een zekere match de Engelse naam',()
  assert.equal(A.libraryName('schuin bankdrukken halter'),null,'losse woorden: niet zeker genoeg om te hernoemen');
  assert.equal(A.libraryName('Mijn eigen circuit'),null);
 });
+test('aliases: elke exacte bibliotheeknaam blijft zichzelf',()=>{
+ const wrong=Object.entries(N).filter(([s,v])=>A.libraryName(v[0])!==v[0]||A.resolve(null,[v[0]])!==s).map(([,v])=>v[0]);
+ assert.deepEqual(wrong,[]);
+});
+test('aliases: tekst tussen haakjes is geen zekere match, behalve bekende namen',()=>{
+ assert.equal(A.libraryName('Squat (pauze)'),null);
+ assert.equal(A.libraryName('Deadlift (sumo)'),null);
+ assert.equal(A.libraryName('Roeien (ergometer)'),'Rowing, Stationary');
+});
+test('aliases: de kaart van het lid gebruikt alleen zekere matches',()=>{
+ for(const q of ['Been','Benen','Arm','Schouder','Stretchen benen'])assert.equal(A.resolve(null,[q]),null,q);
+ assert.equal(A.name(null,['Mijn eigen circuit']),'Mijn eigen circuit');
+ assert.equal(A.resolve(null,['Dumbbell roeien']),'dumbbell-row');
+});

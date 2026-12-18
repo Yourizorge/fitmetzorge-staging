@@ -8,7 +8,9 @@
  'use strict';
  const has=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(N,k);
  const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
- const tight=s=>norm(s).replace(/ /g,'');
+ // Like norm, but keeps the words in brackets: "Pushups (Close and Wide Hand Positions)" stays its own name.
+ const normP=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const tight=s=>normP(s).replace(/ /g,'');
  // Whole names that do not translate word for word.
  const ALIAS={
   'goblet squat':'goblet-squat','goblet kniebeuge':'goblet-squat','kniebeuge':'squat',
@@ -17,9 +19,9 @@
   'heupbrug op de vloer':'single-leg-glute-bridge','floor hip bridge':'single-leg-glute-bridge','huftbrucke am boden':'single-leg-glute-bridge',
   'vloerdrukken':'dumbbell-floor-press','floor press':'dumbbell-floor-press','bodendrucken':'dumbbell-floor-press',
   'muurdrukken':'incline-push-up','wall push up':'incline-push-up','wandliegestutz':'incline-push-up',
-  'opdrukken tegen een tafel':'incline-push-up','schrage liegestutze':'incline-push-up',
+  'opdrukken tegen een tafel':'incline-push-up','schrage liegestutze (tisch)':'incline-push-up','schrage liegestutze':'incline-push-up',
   'opdrukken':'pushups','push up':'pushups','pushup':'pushups','liegestutz':'pushups','liegestutze':'pushups',
-  'dumbbell roeien':'one-arm-dumbbell-row','dumbbell row':'one-arm-dumbbell-row','kurzhantelrudern':'one-arm-dumbbell-row',
+  'dumbbell roeien':'dumbbell-row','kurzhantelrudern':'dumbbell-row',
   'roeien':'seated-cable-rows','row':'seated-cable-rows','rudern':'seated-cable-rows',
   'elastiek roeien':'seated-cable-rows','band row':'seated-cable-rows','bandrudern':'seated-cable-rows',
   'superman roeien op de buik':'superman','prone superman row':'superman','superman rudern in bauchlage':'superman',
@@ -40,11 +42,13 @@
   'beenstrekken':'leg-extensions','beinstrecker':'leg-extensions','leg extension':'leg-extensions','beencurl':'lying-leg-curls','beincurl':'lying-leg-curls','leg curl':'lying-leg-curls',
   'kuitheffen':'standing-calf-raises','wadenheben':'standing-calf-raises','calf raise':'standing-calf-raises','crunch':'crunches','buikspieren':'crunches',
   'optrekken':'pullups','klimmzug':'pullups','klimmzuge':'pullups','pull up':'pullups','chin up':'chin-up','uitvalspas':'bodyweight-walking-lunge','ausfallschritt':'bodyweight-walking-lunge',
+  'roeien (ergometer)':'rowing-stationary','roeien op de ergometer':'rowing-stationary','push up (of op knieen)':'pushups',
   'wandelen':'walking-treadmill','walking':'walking-treadmill','gehen':'walking-treadmill','fietsen':'bicycling','radfahren':'bicycling',
  };
- const BY_NAME=new Map(),BY_TIGHT=new Map();
- for(const [slug,v] of Object.entries(N)){BY_NAME.set(norm(v[0]),slug);BY_TIGHT.set(tight(v[0]),slug);}
- const AL=new Map(Object.entries(ALIAS).filter(([,s])=>N[s]).map(([k,s])=>[norm(k),s]));
+ // Exact library names win over everything else (first one wins on a clash).
+ const EXACT=new Map(),BY_TIGHT=new Map();
+ for(const [slug,v] of Object.entries(N)){if(!EXACT.has(normP(v[0])))EXACT.set(normP(v[0]),slug);if(!BY_TIGHT.has(tight(v[0])))BY_TIGHT.set(tight(v[0]),slug);}
+ const AL=new Map(Object.entries(ALIAS).filter(([,s])=>N[s]).map(([k,s])=>[normP(k),s]));
  // Single words, to match the rest of the library loosely.
  const WORD={buikspieren:'crunch',halter:'barbell',stang:'barbell',langhantel:'barbell',kurzhantel:'dumbbell',kabel:'cable',elastiek:'bands',band:'bands',
   roeien:'row',rudern:'row',drukken:'press',pers:'press',drucken:'press',schouder:'shoulder',schulter:'shoulder',borst:'chest',brust:'chest',
@@ -54,14 +58,15 @@
   optrekken:'pull',klimmzug:'pull',dips:'dips',opdrukken:'push',liegestutz:'push',kniebuiging:'squat',kniebeuge:'squat'};
  const words=s=>norm(s).split(' ').filter(Boolean).map(w=>WORD[w]||w);
  // Sure matches only: a known nickname or the library name itself (no loose word matching).
- function sure(q){const n=norm(q);if(!n)return null;if(has(q))return q;if(AL.has(n))return AL.get(n);if(BY_NAME.has(n))return BY_NAME.get(n);return BY_TIGHT.get(tight(q))||null;}
- function libraryName(q){let s=sure(q);if(!s)for(const part of String(q||'').split(/\s+(?:of|or|oder)\s+|\s*\/\s*/i)){s=sure(part);if(s)break;}return s?N[s][0]:null;}
+ // A trainer's note in brackets ("Squat (pauze)") means it is not a sure match, unless the whole name is known.
+ function sure(q){const n=normP(q);if(!n)return null;if(has(q))return q;if(EXACT.has(n))return EXACT.get(n);if(AL.has(n))return AL.get(n);
+  if(/[()]/.test(String(q)))return null;return BY_TIGHT.get(tight(q))||null;}
+ const choices=q=>String(q||'').split(/\s+(?:of|or|oder)\s+|\s*\/\s*/i);
+ function sureSlug(q){let s=sure(q);if(!s&&!/[()]/.test(String(q)))for(const part of choices(q)){s=sure(part);if(s)break;}return s;}
+ function libraryName(q){const s=sureSlug(q);return s?N[s][0]:null;}
  function single(q){
   const n=norm(q);if(!n)return [];
-  if(has(q))return [q];
-  if(AL.has(n))return [AL.get(n)];
-  if(BY_NAME.has(n))return [BY_NAME.get(n)];
-  if(BY_TIGHT.has(tight(q)))return [BY_TIGHT.get(tight(q))];
+  const s=sure(q);if(s)return [s];
   const qw=words(q).filter(w=>w.length>1);if(!qw.length)return [];
   const scored=[];
   for(const [slug,v] of Object.entries(N)){const nw=norm(v[0]).split(' ');let hit=0;for(const w of qw)if(nw.some(x=>x===w||(w.length>3&&x.startsWith(w))||(x.length>3&&w.startsWith(x))))hit++;
@@ -75,7 +80,8 @@
   return [];
  }
  const list=l=>Array.isArray(l)?l:(l&&typeof l==='object'?Object.values(l):[l]);
- function resolve(id,labels){if(has(id))return id;for(const l of list(labels)){const r=find(l);if(r.length)return r[0];}return null;}
+ // What a member sees: only sure matches, so the card never shows a different exercise than the trainer wrote.
+ function resolve(id,labels){if(has(id))return id;for(const l of list(labels)){const r=sureSlug(l);if(r)return r;}return null;}
  // The name a member sees: the English library name when we know the exercise, otherwise the trainer's own text.
  function name(id,labels){const s=resolve(id,labels);if(s)return N[s][0];const own=list(labels).find(Boolean);return own==null?'':String(own);}
  return Object.freeze({find,resolve,name,norm,libraryName});
