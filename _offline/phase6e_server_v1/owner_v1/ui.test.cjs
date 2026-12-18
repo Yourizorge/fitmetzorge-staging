@@ -114,3 +114,9 @@ test('cijfers page shows only what the server sends; few stays a word',()=>{
  assert.equal(C.T.quietN(1),'1 lid');assert.equal(C.T.reasonsFew({n:0}),'Nog geen opzeggingen met een reden. Vanaf 5 zie je hier de redenen.');assert.equal(C.T.reasonsFew({few:true}).slice(0,13),'Minder dan 5 ');
  assert.equal(C.T.trials(1,2),'1 van 2 afgelopen proefperiodes werd betaald');
 });
+test('schema-kiezer: lijst met alle Engelse oefeningnamen, bekende namen worden Engels',()=>{
+ const W=require('./work.js');
+ assert.equal(W.EXERCISES.length,898);assert.ok(W.EXERCISES.includes('Barbell Bench Press'));
+ assert.equal(W.fixName('roemeense deadlift'),'Romanian Deadlift');assert.equal(W.fixName('Mijn eigen circuit'),'Mijn eigen circuit');
+ assert.equal(W.known('Barbell Bench Press'),true);assert.equal(W.known('Mijn eigen circuit'),false);
+});

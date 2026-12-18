@@ -53,6 +53,9 @@
   enkel:'one',een:'one',arm:'arm',voor:'front',zijwaarts:'lateral',achter:'rear',breed:'wide',smal:'close',uitvalspas:'lunge',ausfallschritt:'lunges',
   optrekken:'pull',klimmzug:'pull',dips:'dips',opdrukken:'push',liegestutz:'push',kniebuiging:'squat',kniebeuge:'squat'};
  const words=s=>norm(s).split(' ').filter(Boolean).map(w=>WORD[w]||w);
+ // Sure matches only: a known nickname or the library name itself (no loose word matching).
+ function sure(q){const n=norm(q);if(!n)return null;if(has(q))return q;if(AL.has(n))return AL.get(n);if(BY_NAME.has(n))return BY_NAME.get(n);return BY_TIGHT.get(tight(q))||null;}
+ function libraryName(q){let s=sure(q);if(!s)for(const part of String(q||'').split(/\s+(?:of|or|oder)\s+|\s*\/\s*/i)){s=sure(part);if(s)break;}return s?N[s][0]:null;}
  function single(q){
   const n=norm(q);if(!n)return [];
   if(has(q))return [q];
@@ -75,5 +78,5 @@
  function resolve(id,labels){if(has(id))return id;for(const l of list(labels)){const r=find(l);if(r.length)return r[0];}return null;}
  // The name a member sees: the English library name when we know the exercise, otherwise the trainer's own text.
  function name(id,labels){const s=resolve(id,labels);if(s)return N[s][0];const own=list(labels).find(Boolean);return own==null?'':String(own);}
- return Object.freeze({find,resolve,name,norm});
+ return Object.freeze({find,resolve,name,norm,libraryName});
 });

@@ -2,8 +2,9 @@
 // owner_v1 fase 9B: dossier work tabs — schema builder (training + voeding), private
 // sparring with Youri AI, and progress photos to review. Rendered by owner_v1/ui.js.
 // All text through textContent; photos shown as blob URLs (CSP img-src blob:).
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerWork=api;})(globalThis,()=>{
+(function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerWork=api;})(globalThis,root=>{
  const T={
+  inLibrary:'In de bibliotheek: met animatie en uitleg',ownExercise:'Eigen oefening: zonder animatie',
   schemaLead:'Maak of wijzig het schema. Opslaan bewaart een concept dat alleen jij ziet; publiceren zet het in de app van je klant.',
   published:(v,d)=>`Gepubliceerd: versie ${v} op ${d}`,notPublished:'Nog niet gepubliceerd',draftAt:d=>`Concept opgeslagen ${d}`,
   training:'Training',day:'Dag',dayName:'Naam van de dag',addDay:'Dag toevoegen',removeDay:'Dag verwijderen',addEx:'Oefening toevoegen',
@@ -26,10 +27,12 @@
   status:{nieuw:'Nieuw',bekeken:'Bekeken'},react:'Je reactie',saveReact:'Reactie opslaan',reacted:'Opgeslagen. Je klant ziet je reactie.',
   photoAlt:(n,d)=>`Foto van ${n}, ${d}`,loading:'Foto laden…'
  };
- const EXERCISES=['Goblet squat','Back squat','Front squat','Leg press','Split squat','Bulgarian split squat','Lunges','Step-up','Roemeense deadlift','Deadlift','Hip thrust',
-  'Glute bridge','Leg curl','Leg extension','Kuitheffen','Bench press','Dumbbell bench press','Push-up','Schouderpers','Dumbbell schouderpers','Lateral raise',
-  'Lat pulldown','Pull-up','Seated row','Dumbbell row','Band pull-apart','Face pull','Biceps curl','Triceps pushdown','Plank','Side plank','Dead bug','Pallof press',
-  'Farmer walk','Roeien (ergometer)','Fietsen','Wandelen'];
+ // Exercises come from the fixed library (English names, also for Dutch and German members).
+ const NAMES=root.FMZOefNames||(typeof require==='function'?require('../oefeningen_v1/names.js'):{});
+ const AL=root.FMZOefAliases||(typeof require==='function'?require('../oefeningen_v1/aliases.js'):null);
+ const EXERCISES=Object.values(NAMES).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));
+ const fixName=v=>(AL&&AL.libraryName(v))||v;
+ const known=v=>!!(AL&&AL.libraryName(v)===String(v).trim());
  const emptyPlan=()=>({training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''});
  const newDay=n=>({name:'Dag '+'ABCDEFG'[n],exercises:[newEx()]});
  const newEx=()=>({name:'',sets:3,reps:'8-10',rest:90,load:'',note:''});
@@ -83,7 +86,10 @@
      const ul=el('ol',null,'ow-exlist',card);
      day.exercises.forEach((x,xi)=>{
       const li=el('li',null,'ow-exrow',ul);
-      const nm=field(li,T.exCols[0],x.name,{max:60,list:'ow-exercises',cls:'ow-c-name'});nm.addEventListener('input',()=>{x.name=nm.value;});
+      const nm=field(li,T.exCols[0],x.name,{max:60,list:'ow-exercises',cls:'ow-c-name'});nm.addEventListener('input',()=>{x.name=nm.value;tag();});
+      // Picked or typed a known exercise: use its English library name; otherwise it stays the own name (no animation).
+      const hint=el('span','',known(x.name)?'ow-hint ow-ok':'ow-hint',li);const tag=()=>{const ok=known(nm.value);hint.className=ok?'ow-hint ow-ok':'ow-hint';hint.textContent=nm.value.trim()?(ok?T.inLibrary:T.ownExercise):'';};tag();
+      nm.addEventListener('change',()=>{const f=fixName(nm.value);if(f!==nm.value){nm.value=f;x.name=f;}tag();});
       const s=field(li,T.exCols[1],x.sets,{type:'number',min:1,maxv:10,cls:'ow-c-num'});s.addEventListener('input',()=>{x.sets=num(s.value);});
       const r=field(li,T.exCols[2],x.reps,{max:20,cls:'ow-c-reps'});r.addEventListener('input',()=>{x.reps=r.value;});
       const rs=field(li,T.exCols[3],x.rest,{type:'number',min:0,maxv:600,step:15,cls:'ow-c-num'});rs.addEventListener('input',()=>{x.rest=num(rs.value)??0;});
@@ -187,5 +193,5 @@
   }
   return {schema,youri:spar,fotos,destroy,dirty:()=>dirty};
  }
- return Object.freeze({create,emptyPlan,totals,num,EXERCISES,T});
+ return Object.freeze({create,emptyPlan,totals,num,EXERCISES,T,fixName,known});
 });

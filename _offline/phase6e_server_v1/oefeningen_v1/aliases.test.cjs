@@ -35,3 +35,9 @@ test('aliases: Engelse naam blijft Engels, onbekende naam blijft eigen tekst',()
  assert.equal(A.name(null,'Mijn eigen oefening blablabla'),'Mijn eigen oefening blablabla');
  assert.equal(A.name('row',['Dumbbell roeien','Dumbbell row','Kurzhantelrudern']),N[A.find('dumbbell row')[0]][0]);
 });
+test('aliases: libraryName geeft alleen bij een zekere match de Engelse naam',()=>{
+ assert.equal(A.libraryName('roemeense deadlift'),'Romanian Deadlift');
+ assert.equal(A.libraryName('Barbell Bench Press'),'Barbell Bench Press');
+ assert.equal(A.libraryName('schuin bankdrukken halter'),null,'losse woorden: niet zeker genoeg om te hernoemen');
+ assert.equal(A.libraryName('Mijn eigen circuit'),null);
+});

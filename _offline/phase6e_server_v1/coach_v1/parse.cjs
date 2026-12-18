@@ -2,6 +2,7 @@
 // coach_v1 Youri AI (LOCAL test version): read a training or nutrition schema that Youri types
 // in his own words ("Dag A: squat 3x8-10 60 kg, ..." / "Ontbijt: 60 g havermout, ...").
 // Fixed rules, no language model. Returns null when nothing schema-like was typed.
+const ALIASES=require('../oefeningen_v1/aliases.js');
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
 const clean=s=>s.replace(/\s+/g,' ').replace(/^[\s,.;:–\-+]+|[\s,.;:–\-+]+$/g,'').trim();
 const LIMIT={days:7,exercises:12,meals:8,items:12};
@@ -22,7 +23,9 @@ function exercise(raw){
  let load='';const lm=s.match(LOAD);if(lm){load=lm[1]?lm[1].replace('.',',')+' kg':'eigen gewicht';s=s.replace(lm[0],' ');}
  const sm2=s.match(SETS);s=s.replace(sm2[0],' ');
  const reps=sm2[2].toLowerCase().replace(/\s*[-–]\s*/,'-').replace(/(\d)\s*(seconden|sec|s|minuten|min|meter|m)\b/,(x,d,u)=>d+' '+({seconden:'s',sec:'s',minuten:'min',meter:'m'}[u]||u)).replace(/\s+/g,' ').slice(0,20);
- const name=cap(clean(s)).slice(0,60);if(!name)return null;
+ const typed=cap(clean(s)).slice(0,60);if(!typed)return null;
+ // Exercise names are English everywhere: a name we surely know becomes the library name.
+ const name=(ALIASES.libraryName(typed)||typed).slice(0,60);
  return {name,sets:between(Number(sm2[1]),1,10),reps,rest:between(rest,0,600),load,note:''};
 }
 const pieces=line=>line.split(/,|;|\.(?:\s|$)|\s+en\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);

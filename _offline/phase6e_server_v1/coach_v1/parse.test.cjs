@@ -8,10 +8,10 @@ test('typed training: days, sets x reps, load and rest',()=>{
  assert.equal(t.days.length,2);
  assert.equal(t.days[0].name,'Dag A – benen');
  assert.deepEqual(t.days[0].exercises[0],{name:'Squat',sets:3,reps:'8-10',rest:90,load:'60 kg',note:''});
- assert.deepEqual([t.days[0].exercises[1].name,t.days[0].exercises[1].reps,t.days[0].exercises[1].rest],['Roemeense deadlift','10',120]);
+ assert.deepEqual([t.days[0].exercises[1].name,t.days[0].exercises[1].reps,t.days[0].exercises[1].rest],['Romanian Deadlift','10',120]);
  assert.equal(t.days[0].exercises[2].reps,'30 s');
  assert.deepEqual([t.days[1].exercises[0].sets,t.days[1].exercises[0].load,t.days[1].exercises[0].rest],[4,'50 kg',120]);
- assert.deepEqual([t.days[1].exercises[1].name,t.days[1].exercises[1].sets,t.days[1].exercises[1].reps],['Lat pulldown',3,'12']);
+ assert.deepEqual([t.days[1].exercises[1].name,t.days[1].exercises[1].sets,t.days[1].exercises[1].reps],['Wide-Grip Lat Pulldown',3,'12']);
 });
 test('typed training on separate lines and weekdays; no day header gives "Dag A"',()=>{
  let t=P.training('maandag:\nsquat 5x5\nbench 5x5\n\nwoensdag:\ndeadlift 3x5 per been');
@@ -51,4 +51,8 @@ test('own day labels after a full stop start a new day; boterham is bread; no "n
  const n=P.nutrition('Ontbijt: 2 boterhammen met kaas, koffie');
  assert.deepEqual(n.meals[0].items.map(i=>[i.food,i.kcal]),[['Boterhammen met kaas',175],['Koffie',3]]);
  assert.doesNotMatch(Sp.reply('maak een voedingsschema van 1800 kcal',ctx).text,/null/);
+});
+test('typed training: known exercises get their English library name, own names stay as typed',()=>{
+ const t=P.training('Dag A: zijwaarts heffen 3x12, kniebeuge 3x8, mijn eigen circuit 3x5');
+ assert.deepEqual(t.days[0].exercises.map(x=>x.name),['Dumbbell Lateral Raise','Squat','Mijn eigen circuit']);
 });
