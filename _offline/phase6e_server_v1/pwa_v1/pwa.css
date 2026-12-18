@@ -7,7 +7,7 @@
 .fmz-net.weer{background:#2F6B4F}
 .fmz-net.weer::before{background:#C9DAE1}
 /* Push the full-screen apps down so the bar never covers their header. */
-body.fmz-offline .lm,body.fmz-offline .ow-shell{top:var(--fmz-net-h,44px)}
+body.fmz-net-on .lm,body.fmz-net-on .ow-shell{top:var(--fmz-net-h,44px)}
 @media (prefers-reduced-motion:no-preference){.fmz-net:not([hidden]){animation:fmz-net-in .2s ease-out}}
 @keyframes fmz-net-in{from{transform:translateY(-100%)}to{transform:none}}
 /* Owner menu on phones: every control a full finger (44 px). Desktop keeps the dense layout. */

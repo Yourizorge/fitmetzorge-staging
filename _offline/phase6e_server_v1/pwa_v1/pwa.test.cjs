@@ -28,7 +28,7 @@ test('no bar while online; going offline shows a plain status bar in the app lan
  f.win.navigator.onLine=false;f.fire('offline');
  assert.equal(b.hidden,false);
  assert.equal(b.textContent,'Je bent offline. Wat je invult blijft staan; opslaan lukt weer zodra je verbinding hebt.');
- assert.ok(f.doc.body.classList.contains('fmz-offline'));
+ assert.ok(f.doc.body.classList.contains('fmz-offline'));assert.ok(f.doc.body.classList.contains('fmz-net-on'));
  assert.equal(f.doc.body.props['--fmz-net-h'],'52px');
 });
 
@@ -46,8 +46,9 @@ test('coming back online says so briefly, then hides',()=>{
  const b=bar(f);
  assert.equal(b.hidden,false);assert.equal(b.textContent,'Je bent weer online. Je kunt opnieuw opslaan.');
  assert.ok(b.classList.contains('weer'));assert.ok(!f.doc.body.classList.contains('fmz-offline'));
+ assert.ok(f.doc.body.classList.contains('fmz-net-on'),'the app stays pushed down while the bar shows');
  f.run();
- assert.equal(b.hidden,true);
+ assert.equal(b.hidden,true);assert.ok(!f.doc.body.classList.contains('fmz-net-on'));
 });
 
 test('the title follows the visible screen heading',()=>{

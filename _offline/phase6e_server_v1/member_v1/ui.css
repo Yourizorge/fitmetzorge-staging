@@ -70,7 +70,9 @@ body[data-theme=dark] .lm .link{color:var(--nevel)}
 .lm .balk i{display:block;height:100%;background:var(--fjord);border-radius:9px;transition:width .3s}
 body[data-theme=dark] .lm .balk i{background:var(--nevel)}
 .lm .waarde{font-family:var(--kop);font-size:24px;font-weight:700;line-height:1.1;margin-top:2px;white-space:nowrap}
-.lm .tegel .waarde small{font-size:13px}
+.lm .tegel .waarde small{font-size:13px;white-space:nowrap}
+@media (max-width:400px){.lm .tegel .waarde small{display:block;margin-top:2px}} /* fase 12: unit on its own line on phones, never cut off */
+.lm .tegel .rijtje>div{min-width:0}
 .lm .waarde small{font:500 14px var(--tekst);color:var(--grijs)}
 .lm .rijtje{display:flex;align-items:center;gap:12px}
 .lm .tegel{display:block;width:100%;text-align:left;color:inherit;min-width:0}

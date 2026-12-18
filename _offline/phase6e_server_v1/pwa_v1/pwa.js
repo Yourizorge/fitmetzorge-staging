@@ -21,17 +21,19 @@
   bar.setAttribute('class','fmz-net');bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');bar.hidden=true;
   doc.body.append(bar);
   let hideTimer=null,titleTimer=null,wasOffline=false;
+  // body.fmz-net-on: the bar is visible and the full-screen apps sit below it (pwa.css).
   function show(key){
    bar.textContent=WORDS[key][lang()];bar.hidden=false;bar.classList.toggle('weer',key==='back');
-   doc.body.style.setProperty('--fmz-net-h',(bar.offsetHeight||0)+'px');
+   doc.body.classList.add('fmz-net-on');doc.body.style.setProperty('--fmz-net-h',(bar.offsetHeight||0)+'px');
   }
+  function hideBar(){bar.hidden=true;bar.classList.remove('weer');doc.body.classList.remove('fmz-net-on');doc.body.style.removeProperty('--fmz-net-h');}
   function net(){
    win.clearTimeout(hideTimer);
    if(win.navigator.onLine===false){wasOffline=true;doc.body.classList.add('fmz-offline');show('offline');return;}
-   doc.body.classList.remove('fmz-offline');doc.body.style.removeProperty('--fmz-net-h');
-   if(!wasOffline){bar.hidden=true;return;}
+   doc.body.classList.remove('fmz-offline');
+   if(!wasOffline){hideBar();return;}
    wasOffline=false;show('back');
-   hideTimer=win.setTimeout(()=>{bar.hidden=true;bar.classList.remove('weer');},4000);
+   hideTimer=win.setTimeout(hideBar,4000);
   }
   function title(){
    win.clearTimeout(titleTimer);
@@ -45,7 +47,7 @@
     doc.title=text&&text!==APP?text+' · '+APP:APP;
    },120);
   }
-  const measure=()=>{if(!bar.hidden&&doc.body.classList.contains('fmz-offline'))doc.body.style.setProperty('--fmz-net-h',(bar.offsetHeight||0)+'px');};
+  const measure=()=>{if(!bar.hidden&&doc.body.classList.contains('fmz-net-on'))doc.body.style.setProperty('--fmz-net-h',(bar.offsetHeight||0)+'px');};
   win.addEventListener('online',net);win.addEventListener('offline',net);win.addEventListener('hashchange',title);win.addEventListener('resize',measure);
   if(win.navigator.onLine===false)net();
   title();
@@ -56,7 +58,7 @@
   function destroy(){
    win.removeEventListener('online',net);win.removeEventListener('offline',net);win.removeEventListener('hashchange',title);win.removeEventListener('resize',measure);
    if(watch)watch.disconnect();
-   win.clearTimeout(hideTimer);win.clearTimeout(titleTimer);doc.body.classList.remove('fmz-offline');bar.remove();
+   win.clearTimeout(hideTimer);win.clearTimeout(titleTimer);doc.body.classList.remove('fmz-offline');hideBar();bar.remove();
   }
   return Object.freeze({destroy,title,refresh:net});
  }

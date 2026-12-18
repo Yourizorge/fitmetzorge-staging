@@ -37,6 +37,11 @@ test('water glasses wrap into rows instead of shrinking below a finger',()=>{
 test('two-column tiles never push past a 375 px screen',()=>{
  assert.match(decl(MEMBER,'.lm .duo')['grid-template-columns'],/repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
  assert.equal(decl(MEMBER,'.lm .tegel')['min-width'],'0');
+ // A long value ("6u 00 vannacht") puts its unit on the next line on phones instead of being cut off;
+ // the number itself never breaks ("6u 00" stays together).
+ assert.notEqual(decl(MEMBER,'.lm .tegel .waarde')['white-space'],'normal');
+ assert.match(MEMBER,/@media \(max-width:400px\)\{\.lm \.tegel \.waarde small\{display:block;margin-top:2px\}\}/);
+ assert.equal(decl(MEMBER,'.lm .tegel .rijtje>div')['min-width'],'0');
 });
 
 test('owner menu controls are 44 px on phones; the screen-reader table never scrolls the page',()=>{
