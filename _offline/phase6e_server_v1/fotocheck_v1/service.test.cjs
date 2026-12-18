@@ -98,3 +98,19 @@ test('sweep removes photos 30 days after Youri AI ended',async()=>{
  assert.equal((await t.foto.store.call({op:'set_list',member:M(1)})).sets.length,0);
  assert.equal((await t.call(M(2),'fotocheck_read')).sets.length,1);
 });
+test('review: a member who is no longer eligible still sees and can delete their photos',async()=>{
+ const t=setup();await t.grant(M(1));await t.call(M(1),'fotocheck_consent',{give:true});await t.call(M(1),'fotocheck_put',{photos:photos()});
+ await t.pt(M(1)); // became PT client
+ const r=await t.call(M(1),'fotocheck_read');assert.deepEqual(r.eligible,{ok:false,code:'not_eligible'});assert.equal(r.hasData,true);
+ assert.equal((await t.call(M(1),'fotocheck_wipe')).ok,true);assert.equal((await t.call(M(1),'fotocheck_consent',{give:false})).ok,true);
+ assert.equal((await t.call(M(1),'fotocheck_read')).hasData,false);
+});
+test('review: wipe or withdraw does not reset the 14-day review limit',async()=>{
+ const t=setup();await t.grant(M(1));await t.call(M(1),'fotocheck_consent',{give:true});await t.call(M(1),'fotocheck_put',{photos:photos()});
+ assert.equal((await t.call(M(1),'fotocheck_review')).ok,true);
+ await t.call(M(1),'fotocheck_wipe');await t.call(M(1),'fotocheck_put',{photos:photos()});
+ assert.equal((await t.call(M(1),'fotocheck_review')).code,'too_soon');
+ await t.call(M(1),'fotocheck_consent',{give:false});await t.call(M(1),'fotocheck_consent',{give:true});await t.call(M(1),'fotocheck_put',{photos:photos()});
+ const r=await t.call(M(1),'fotocheck_review');assert.equal(r.code,'too_soon');
+ assert.ok((await t.call(M(1),'fotocheck_read')).nextReviewAt>0);
+});

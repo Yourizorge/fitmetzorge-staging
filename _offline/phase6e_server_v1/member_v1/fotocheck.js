@@ -39,13 +39,14 @@
   withdraw:['Toestemming intrekken','Withdraw permission','Zustimmung zurückziehen'],withdrawAsk:['Toestemming intrekken? Al je foto’s en vergelijkingen worden direct gewist.','Withdraw permission? All your photos and comparisons are deleted at once.','Zustimmung zurückziehen? Alle Fotos und Vergleiche werden sofort gelöscht.'],
   wiped:['Alles gewist.','Everything deleted.','Alles gelöscht.'],
   tooBig:['Deze foto is te groot, ook na verkleinen. Probeer een andere.','This photo is too large, even after shrinking. Try another one.','Dieses Foto ist auch verkleinert zu groß. Versuch ein anderes.'],
+  leftover:['Je hebt nog foto’s in de fotocheck. Je kunt ze hier wissen.','You still have photos in the photo check. You can delete them here.','Du hast noch Fotos im Fotocheck. Du kannst sie hier löschen.'],
   failed:['Dat lukte niet. Probeer het opnieuw.','That did not work. Please try again.','Das hat nicht geklappt. Bitte versuch es noch einmal.'],
   medical:['Pijn of klachten? Ga naar je huisarts of fysio.','Pain or complaints? See your doctor or physio.','Schmerzen oder Beschwerden? Geh zu deinem Arzt oder Physio.']
  };
  // loading | hidden (PT client: Youri judges) | teaser | off | consent | ready
  function state(d){
   if(!d||d.ok===false)return 'loading';
-  if(!d.eligible?.ok)return d.eligible?.code==='not_ai'?'teaser':'hidden';
+  if(!d.eligible?.ok)return d.hasData?'leftover':d.eligible?.code==='not_ai'?'teaser':'hidden';
   if(!d.available)return 'off';
   return d.consent?'ready':'consent';
  }
@@ -61,6 +62,7 @@
  async function encode(cv,q){const w=await new Promise(r=>cv.toBlob(r,'image/webp',q));return w&&w.type==='image/webp'?w:await new Promise(r=>cv.toBlob(r,'image/jpeg',q));}
  async function shrink(doc,file){
   const img=await createImageBitmap(file);
+  try{
   for(const side of [1280,1080,900,720,560])for(const q of [0.82,0.68,0.55]){
    const s=Math.min(1,side/Math.max(img.width,img.height)),cv=Object.assign(doc.createElement('canvas'),{width:Math.round(img.width*s),height:Math.round(img.height*s)});
    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
@@ -69,7 +71,10 @@
     return {mime:blob.type,data:btoa(bin),url:URL.createObjectURL(blob)};}
   }
   return null;
+  }finally{img.close?.();}
  }
+ // Decrypted photos live only in memory; drop them after a wipe or withdraw.
+ const forget=()=>{for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();};
  const urls=new Map();
  function photo(c,set,pose){
   const img=c.h('img',{alt:'',loading:'lazy'}),k=set+'/'+pose;
@@ -82,10 +87,14 @@
   const {h}=c,l=c.lang,t=k=>T[k][l],d=c.d.fotocheck,st=state(d),m=c.mem('fotocheck');
   if(st==='loading'||st==='hidden')return null;
   const box=h('section',{class:'kaart fc','aria-labelledby':'fc-titel'},h('h2',{class:'vraag',id:'fc-titel',style:'margin:0'},t('title')));
-  if(st==='teaser'){box.append(h('p','label',t('teaser')));return box;}
-  if(st==='off'){box.append(h('p','label',t('off')));return box;}
   const refresh=async()=>{await c.load(['fotocheck']);c.rerender();};
   const run=async(f)=>{if(m.busy)return;m.busy=true;c.rerender();try{await f();}catch{c.toast(t('failed'),true);}finally{m.busy=false;await refresh();}};
+  const ask=(k,f)=>()=>{if(globalThis.confirm(t(k)))run(async()=>{const r=await f();if(!r?.ok)throw Error();forget();c.toast(t('wiped'));});};
+  const remove=()=>h('div','fc-knoppen',h('button',{type:'button',class:'knop rand klein',on:{click:ask('wipeAsk',()=>c.req('fotocheck_wipe',{}))}},t('wipe')),
+   h('button',{type:'button',class:'knop rand klein',on:{click:ask('withdrawAsk',()=>c.req('fotocheck_consent',{give:false}))}},t('withdraw')));
+  if(st==='leftover'){box.append(h('p','label',t('leftover')),remove());return box;}
+  if(st==='teaser'){box.append(h('p','label',t('teaser')));return box;}
+  if(st==='off'){box.append(h('p','label',t('off')));return box;}
   if(st==='consent'){
    if(m.later){box.append(h('p','label',t('later')),h('button',{type:'button',class:'knop rand',on:{click:()=>{m.later=false;c.rerender();}}},t('showMore')));return box;}
    box.append(h('p','label',t('lead')),h('h3',{class:'fc-kop'},t('consentTitle')),h('ul',{class:'fc-punten'},...T.consentPoints[l].map(p=>h('li',null,p))),
@@ -122,9 +131,7 @@
    h('button',{type:'button',class:'knop vol',disabled:!all||m.busy?'':null,on:{click:()=>run(async()=>{
     const r=await c.req('fotocheck_put',{photos:POSES.map(p=>({pose:p,mime:m.picked[p].mime,data:m.picked[p].data}))});if(!r?.ok)throw Error();
     for(const p of POSES)URL.revokeObjectURL(m.picked[p].url);m.picked={};c.toast(t('saved'));})}},m.busy?t('saving'):t('saveSet')));
-  const ask=(k,f)=>()=>{if(globalThis.confirm(t(k)))run(async()=>{const r=await f();if(!r?.ok)throw Error();c.toast(t('wiped'));});};
-  box.append(h('div','fc-knoppen',h('button',{type:'button',class:'knop rand klein',on:{click:ask('wipeAsk',()=>c.req('fotocheck_wipe',{}))}},t('wipe')),
-   h('button',{type:'button',class:'knop rand klein',on:{click:ask('withdrawAsk',()=>c.req('fotocheck_consent',{give:false}))}},t('withdraw'))));
+  box.append(remove());
   return box;
  }
  return Object.freeze({T,POSES,state,canReview,card});

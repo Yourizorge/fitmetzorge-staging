@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 HERE=pathlib.Path(__file__).resolve().parent
-MIGRATION=HERE/'migrations'/'20261219_fotocheck.sql'
+MIGRATIONS=[HERE/'migrations'/'20261219_fotocheck.sql',HERE/'migrations'/'20261219_fotocheck_marks.sql']
 KEY=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 SET=re.compile(r'^fs-[0-9a-z-]{6,64}$')
 POSES=('front','side','back')
@@ -50,18 +50,21 @@ class FotocheckStore:
         return psycopg.connect(self.dsn,autocommit=autocommit,row_factory=dict_row,connect_timeout=5)
 
     def ensure(self):
-        sha=hashlib.sha256(MIGRATION.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+        applied=False
         with self.connect(autocommit=True) as db:
             db.execute('create schema if not exists fmz_fotocheck_local')
             db.execute('create table if not exists fmz_fotocheck_local.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())')
-            row=db.execute('select sha256 from fmz_fotocheck_local.migrations where name=%s',[MIGRATION.name]).fetchone()
-            if row:
-                if row['sha256']!=sha:raise Invalid('fotocheck_migration_changed_after_apply')
-                return False
-            with db.transaction():
-                db.execute(MIGRATION.read_text(encoding='utf-8'))
-                db.execute('insert into fmz_fotocheck_local.migrations(name,sha256) values(%s,%s)',[MIGRATION.name,sha])
-            return True
+            for m in MIGRATIONS:
+                sha=hashlib.sha256(m.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+                row=db.execute('select sha256 from fmz_fotocheck_local.migrations where name=%s',[m.name]).fetchone()
+                if row:
+                    if row['sha256']!=sha:raise Invalid('fotocheck_migration_changed_after_apply')
+                    continue
+                with db.transaction():
+                    db.execute(m.read_text(encoding='utf-8'))
+                    db.execute('insert into fmz_fotocheck_local.migrations(name,sha256) values(%s,%s)',[m.name,sha])
+                applied=True
+        return applied
 
     def _lock(self,db,member):
         db.execute("select pg_advisory_xact_lock(hashtext('fotocheck:'||%s))",[member])
@@ -130,11 +133,19 @@ class FotocheckStore:
             with db.transaction():
                 self._lock(db,m)
                 if not db.execute('select 1 from fmz_fotocheck_local.sets where id=%s and member=%s',[sid,m]).fetchone():raise Missing('not_found')
-                last=db.execute('select max(at) a from fmz_fotocheck_local.reviews where member=%s',[m]).fetchone()['a']
+                last=db.execute('select at a from fmz_fotocheck_local.review_marks where member=%s',[m]).fetchone()
+                last=last['a'] if last else None
                 if last is not None and at<last+CADENCE:return {'ok':False,'code':'too_soon','next':last+CADENCE}
+                db.execute('insert into fmz_fotocheck_local.review_marks(member,at) values(%s,%s) on conflict(member) do update set at=excluded.at',[m,at])
                 if not db.execute('insert into fmz_fotocheck_local.reviews(set_id,member,prev,at,review) values(%s,%s,%s,%s,%s) on conflict(set_id) do nothing returning set_id',[sid,m,prev,at,Jsonb(review)]).fetchone():
                     raise Invalid('store_conflict')
         return {}
+
+    def mark_get(self,r):
+        m=_key(r.get('member'))
+        with self.connect(autocommit=True) as db:
+            row=db.execute('select at from fmz_fotocheck_local.review_marks where member=%s',[m]).fetchone()
+        return {'at':row['at'] if row else None}
 
     def review_list(self,r):
         m=_key(r.get('member'))
@@ -152,7 +163,7 @@ class FotocheckStore:
 
     def members(self,r):
         with self.connect(autocommit=True) as db:
-            return {'members':[x['member'] for x in db.execute('select member from fmz_fotocheck_local.consents order by member').fetchall()]}
+            return {'members':[x['member'] for x in db.execute('select member from fmz_fotocheck_local.consents union select member from fmz_fotocheck_local.review_marks order by member').fetchall()]}
 
     def sweep(self,r):
         ms=r.get('members')
@@ -163,9 +174,10 @@ class FotocheckStore:
                 for m in ms:
                     self._lock(db,m)
                     db.execute('delete from fmz_fotocheck_local.consents where member=%s',[m])
+                    db.execute('delete from fmz_fotocheck_local.review_marks where member=%s',[m])
         return {'removed':len(ms)}
 
-    OPS=('consent_get','consent_set','set_put','set_list','photo_get','review_put','review_list','wipe','members','sweep')
+    OPS=('consent_get','consent_set','set_put','set_list','photo_get','review_put','mark_get','review_list','wipe','members','sweep')
 
     def handle_line(self,line):
         """Reply line for a fotocheck request, or None for any other input."""

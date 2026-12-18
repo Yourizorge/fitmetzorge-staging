@@ -27,11 +27,12 @@ function create({store,billing,key,now,ownerActor,provider=P.deterministic}){
  const ops={
   async fotocheck_read(actor){
    const eligible=await eligibility(actor);
-   const base={ok:true,now:now(),eligible,available:!!key,consentVersion:R.CONSENT,consent:null,sets:[],reviews:[],nextReviewAt:null};
-   if(!eligible.ok)return base;
-   const consent=(await need({op:'consent_get',member:actor})).consent;if(!consent)return base;
-   const rv=await reviews(actor);
-   return {...base,consent,sets:await sets(actor),reviews:rv,nextReviewAt:R.nextReviewAt(rv[0]?.at??null)};
+   const base={ok:true,now:now(),eligible,available:!!key,consentVersion:R.CONSENT,consent:null,hasData:false,sets:[],reviews:[],nextReviewAt:null};
+   const consent=(await need({op:'consent_get',member:actor})).consent;
+   // Not eligible any more (PT client, Youri AI ended): still show that photos exist so they can be deleted.
+   if(!eligible.ok||!consent)return {...base,hasData:!!consent};
+   const last=(await need({op:'mark_get',member:actor})).at;
+   return {...base,consent,hasData:true,sets:await sets(actor),reviews:await reviews(actor),nextReviewAt:R.nextReviewAt(last)};
   },
   async fotocheck_consent(actor,b){
    if(b.give===false){await need({op:'consent_set',member:actor,version:null});return {ok:true};} // withdrawing always works
@@ -59,7 +60,7 @@ function create({store,billing,key,now,ownerActor,provider=P.deterministic}){
   },
   async fotocheck_review(actor,b){
    await gate(actor);
-   const rv=await reviews(actor),next=R.nextReviewAt(rv[0]?.at??null);
+   const rv=await reviews(actor),next=R.nextReviewAt((await need({op:'mark_get',member:actor})).at);
    if(next!==null&&now()<next)fail('too_soon',{next});
    const all=await sets(actor),done=new Set(rv.map(x=>x.set));
    const cur=all.find(s=>!done.has(s.id));if(!cur)fail('no_set');

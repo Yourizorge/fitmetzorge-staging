@@ -51,3 +51,12 @@ test('sweep: 30 days after Youri AI ended, never while it runs',()=>{
  assert.equal(R.sweepDue(st([]),D),true); // never had AI
  assert.equal(R.sweepDue(null,D),true);
 });
+test('review: wider word filter for real AI text in en/de',()=>{
+ for(const bad of ['You look fat now.','Du bist dick geworden.','Your BMI went down.','Je bent vijf kilo kwijt.','You look sexy.','You are overweight.','Sehr fett.'])
+  assert.equal(R.checkReview(ok({note:bad})).ok,false,bad);
+ assert.equal(R.checkReview(ok({note:'Wat droger rond je buik, en meer vet op je heupen is minder geworden.'})).ok,true);
+});
+test('review: PT client photos go 30 days after PT started',()=>{
+ assert.equal(R.sweepDue(st([g('complimentary','ai'),g('personal_coaching','ai',D-31*DAY)]),D),true);
+ assert.equal(R.sweepDue(st([g('complimentary','ai'),g('personal_coaching','ai',D-5*DAY)]),D),false);
+});

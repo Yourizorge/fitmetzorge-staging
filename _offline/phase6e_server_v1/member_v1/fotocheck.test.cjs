@@ -33,3 +33,8 @@ test('review button: only with a set not yet reviewed and after the waiting time
  assert.deepEqual(F.canReview({sets:[s('fs-a00002',8),s('fs-a00001',5)],reviews:[{set:'fs-a00001',at:6}],nextReviewAt:20},10),{ok:false,why:'wait',at:20});
  assert.deepEqual(F.canReview({sets:[s('fs-a00002',8),s('fs-a00001',5)],reviews:[{set:'fs-a00001',at:6}],nextReviewAt:20},20),{ok:true});
 });
+test('review: leftover photos are always deletable',()=>{
+ const base={ok:true,available:true,sets:[],reviews:[],nextReviewAt:null};
+ assert.equal(F.state({...base,eligible:{ok:false,code:'not_eligible'},hasData:true}),'leftover');
+ assert.equal(F.state({...base,eligible:{ok:false,code:'not_ai'},hasData:true}),'leftover');
+});

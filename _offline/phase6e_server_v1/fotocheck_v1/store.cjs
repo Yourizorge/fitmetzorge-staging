@@ -4,7 +4,7 @@
 const MAX_SETS=12,CADENCE=14*86400000;
 const POSES=['front','side','back'];
 function memory(){
- const db={consents:{},sets:{},reviews:{}};
+ const db={consents:{},sets:{},reviews:{}},marks={}; // marks: last review time, survives wipe/withdraw
  const ok=(x={})=>({ok:true,...x}),no=code=>({ok:false,code});
  const setsOf=m=>Object.values(db.sets).filter(s=>s.member===m).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
  const drop=id=>{delete db.sets[id];delete db.reviews[id];};
@@ -20,14 +20,15 @@ function memory(){
   set_list:r=>ok({sets:setsOf(r.member).reverse().map(s=>({id:s.id,at:s.at,poses:Object.keys(s.photos).sort()}))}),
   photo_get:r=>{const s=db.sets[r.set];const p=s&&s.member===r.member&&s.photos[r.pose];return p?ok({mime:p.mime,blob:p.blob}):no('not_found');},
   review_put:r=>{const s=db.sets[r.set];if(!s||s.member!==r.member)return no('not_found');
-   const last=Math.max(-Infinity,...Object.values(db.reviews).filter(x=>x.member===r.member).map(x=>x.at));
-   if(Number.isFinite(last)&&r.at<last+CADENCE)return {ok:false,code:'too_soon',next:last+CADENCE};
-   if(db.reviews[r.set])return no('store_conflict');
+   const last=marks[r.member];
+   if(last!==undefined&&r.at<last+CADENCE)return {ok:false,code:'too_soon',next:last+CADENCE};
+   if(db.reviews[r.set])return no('store_conflict');marks[r.member]=r.at;
    db.reviews[r.set]={set:r.set,member:r.member,prev:r.prev,at:r.at,review:structuredClone(r.review)};return ok();},
+  mark_get:r=>ok({at:marks[r.member]??null}),
   review_list:r=>ok({reviews:Object.values(db.reviews).filter(x=>x.member===r.member).sort((a,b)=>b.at-a.at).map(({member:_,...x})=>structuredClone(x))}),
   wipe:r=>{for(const s of setsOf(r.member))drop(s.id);return ok();},
-  members:()=>ok({members:Object.keys(db.consents).sort()}),
-  sweep:r=>{for(const m of r.members)ops.consent_set({member:m,version:null});return ok({removed:r.members.length});}
+  members:()=>ok({members:[...new Set([...Object.keys(db.consents),...Object.keys(marks)])].sort()}),
+  sweep:r=>{for(const m of r.members){ops.consent_set({member:m,version:null});delete marks[m];}return ok({removed:r.members.length});}
  };
  return Object.freeze({kind:'memory',async call(r){const f=Object.hasOwn(ops,r.op)&&ops[r.op];return f?f(r):no('request_invalid');},
   dump:()=>JSON.stringify({consents:db.consents,sets:db.sets,reviews:db.reviews})});

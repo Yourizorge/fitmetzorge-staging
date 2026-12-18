@@ -20,6 +20,9 @@ function eligible(state,now){
 // Photos go 30 days after Youri AI ended (revoked grants end at the revoke; canceled subscriptions at their end).
 function sweepDue(state,now){
  if(!state)return true;
+ // PT client: Youri judges; leftover Youri AI photos go 30 days after PT started.
+ const pt=B.grantsFor(state).filter(g=>g.kind==='personal_coaching'&&!g.revoked&&g.start<=now&&now<g.end);
+ if(pt.length)return now>=Math.min(...pt.map(g=>g.start))+LIMITS.graceDays*DAY;
  if(B.summary(state,now).tier==='ai')return false;
  const ends=[...B.grantsFor(state).filter(g=>g.tier==='ai').map(g=>g.end),
   ...state.subscriptions.filter(s=>s.plan==='ai'&&!['active','trialing','past_due'].includes(s.status)).map(s=>s.cancel_at||s.period_end)]
@@ -30,8 +33,9 @@ function sweepDue(state,now){
 const nextReviewAt=last=>Number.isSafeInteger(last)?last+LIMITS.cadenceDays*DAY:null;
 
 // Honest about drier / more fat, but never numbers on fat or weight and never a verdict on looks.
-const NUMBERS=/\d+([.,]\d+)?\s*(%|procent|percent|prozent|kg|kilo|kilos|lbs|pond|pounds)(?![a-z])/i;
-const WORDS=/(^|[^\p{L}])(dik|dikke|dun|dunne|mooi|mooie|lelijk|lelijke|aantrekkelijk|vetpercentage|ugly|beautiful|skinny|attractive|hässlich|hässliche|schön|dünn|body ?fat ?percentage|körperfettanteil)(?=$|[^\p{L}])/iu;
+// No amounts at all (also written out: 'vijf kilo'), so units alone are refused.
+const NUMBERS=/%|(^|[^\p{L}])(procent|percent|prozent|kg|kilo|kilos|kilogram|lbs|pond|pounds|bmi)(?=$|[^\p{L}])/iu;
+const WORDS=/(^|[^\p{L}])(dik|dikke|dun|dunne|mooi|mooie|lelijk|lelijke|aantrekkelijk|vetpercentage|ugly|beautiful|skinny|attractive|hässlich|hässliche|schön|dünn|body ?fat ?percentage|körperfettanteil|fat|fatter|thin|slim|overweight|obese|hot|sexy|dick|fett|übergewicht)(?=$|[^\p{L}])/iu;
 const plain=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max&&!NUMBERS.test(s)&&!WORDS.test(s);
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 function checkReview(r){

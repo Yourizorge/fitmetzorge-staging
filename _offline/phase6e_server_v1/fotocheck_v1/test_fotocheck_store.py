@@ -73,5 +73,8 @@ class FotocheckStore(unittest.TestCase):
         self.assertEqual((r['code'],r['next']),('too_soon',24*DAY))
         self.assertTrue(call(s,op='review_put',member=A,set='fs-set0012',prev='fs-set0011',at=24*DAY,review={'n':2})['ok'])
         self.assertEqual([x['set'] for x in call(s,op='review_list',member=A)['reviews']],['fs-set0012','fs-set0011'])
+        call(s,op='wipe',member=A)
+        self.assertEqual(call(s,op='mark_get',member=A)['at'],24*DAY) # wipe keeps the mark
         call(s,op='sweep',members=[A])
+        self.assertIsNone(call(s,op='mark_get',member=A)['at'])
         self.assertEqual(call(s,op='set_list',member=A)['sets'],[])
