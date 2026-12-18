@@ -57,7 +57,7 @@ test('review once per 14 days; first set gets a start, second compares',async()=
  const b=await t.call(M(1),'fotocheck_review');assert.equal(b.code,'too_soon');assert.ok(b.next>0);
  await t.advance(14*DAY);
  const c=await t.call(M(1),'fotocheck_review',{lang:'en'});assert.equal(c.ok,true);assert.ok(c.prev);assert.equal(c.review.grown.length,1);
- const r=await t.call(M(1),'fotocheck_read');assert.equal(r.reviews.length,2);assert.equal(r.nextReviewAt,c.at+14*DAY);
+ const r=await t.call(M(1),'fotocheck_read');assert.equal(r.reviews.length,2);assert.equal(r.now,t.billing.stripe.sim.now()); // UI uses the server clock (owner time travel)assert.equal(r.nextReviewAt,c.at+14*DAY);
  assert.equal((await t.call(M(1),'fotocheck_review')).code,'too_soon');
 });
 test('two reviews at the same time: only one is stored',async()=>{

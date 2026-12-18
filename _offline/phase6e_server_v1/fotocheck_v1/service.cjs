@@ -27,7 +27,7 @@ function create({store,billing,key,now,ownerActor,provider=P.deterministic}){
  const ops={
   async fotocheck_read(actor){
    const eligible=await eligibility(actor);
-   const base={ok:true,eligible,available:!!key,consentVersion:R.CONSENT,consent:null,sets:[],reviews:[],nextReviewAt:null};
+   const base={ok:true,now:now(),eligible,available:!!key,consentVersion:R.CONSENT,consent:null,sets:[],reviews:[],nextReviewAt:null};
    if(!eligible.ok)return base;
    const consent=(await need({op:'consent_get',member:actor})).consent;if(!consent)return base;
    const rv=await reviews(actor);

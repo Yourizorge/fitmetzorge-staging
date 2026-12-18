@@ -324,3 +324,23 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 }
 @keyframes bdg-dans{0%,100%{transform:translateY(0)}30%{transform:translateY(-3px) rotate(-3deg)}60%{transform:translateY(0) rotate(2deg)}}
 @keyframes bdg-draai{0%{transform:perspective(300px) rotateY(0)}100%{transform:perspective(300px) rotateY(360deg)}}
+/* Fotocheck door Youri AI */
+.lm .fc .fc-kop{font:600 16px var(--tekst);margin:16px 0 6px;color:var(--inkt)}
+.lm .fc .fc-punten{margin:6px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.45;color:var(--inkt)}
+.lm .fc .fc-knoppen{display:grid;gap:8px;margin-top:14px}
+.lm .fc .knop.klein{min-height:44px;font-size:15px}
+.lm .fc .fc-vakken{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}
+.lm .fc .fc-vak{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:12px 6px;border:2px dashed var(--nevel);border-radius:14px;cursor:pointer;min-height:150px;justify-content:center}
+.lm .fc .fc-vak:focus-within{outline:3px solid var(--fjord);outline-offset:2px}
+.lm .fc .fc-vak svg{width:28px;height:28px;color:var(--fjord)}
+.lm .fc .fc-vak .label{font-size:12.5px;line-height:1.3}
+.lm .fc .fc-vak.gekozen{border-style:solid;border-color:var(--fjord)}
+.lm .fc .fc-vak img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
+.lm .fc .fc-uitslag{margin-top:12px}
+.lm .fc .fc-naast{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lm .fc .fc-naast figure{margin:0}
+.lm .fc .fc-naast figcaption{font-weight:600;margin-bottom:4px;font-size:14px;text-align:center}
+.lm .fc .fc-paar .label{display:block;text-align:center;font-size:12.5px;margin:2px 0 6px}
+.lm .fc .fc-paar{display:grid;gap:2px}
+.lm .fc .fc-paar img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:linear-gradient(160deg,var(--nevel),var(--zacht))}
+.lm .fc .fc-blok b{font-weight:600}

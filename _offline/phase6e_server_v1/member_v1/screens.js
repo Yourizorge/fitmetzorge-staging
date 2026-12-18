@@ -360,6 +360,8 @@
    !m.client?h('p',{class:'label',style:'margin-top:6px'},t(c,'photosPt')):!c.d.consent?.consent?h('p',{class:'label',style:'margin-top:6px'},t(c,'consentNeeded')):null,
    photos.length?h('div','fotos',...photos.slice(0,9).map(p=>h('figure',null,c.photoImg(p),h('figcaption',null,K.shortDate(K.amsDay(p.at),c.lang))))):null,
    ...photos.filter(p=>p.comment).slice(0,2).map(p=>h('p','notitie',c.icon('chat'),t(c,'youriSaid')+' '+p.comment))));
+  // fotocheck door Youri AI (alleen Youri AI-leden zonder PT; PT-klanten beoordeelt Youri zelf)
+  const FC=globalThis.FMZMemberFotocheck;if(FC&&!m.client){const n=FC.card(c);if(n)wrap.append(n);}
   // prestaties
   const bs=K.badges(a);
   if(bs.length){
