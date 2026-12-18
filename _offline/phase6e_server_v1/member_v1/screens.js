@@ -420,6 +420,7 @@
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today')}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,
    h('button',{type:'button',class:'r rood',on:{click:()=>c.logout()}},h('span','ico',c.icon('uit')),h('span','t',h('b',null,t(c,'logout'))),null)));
+  wrap.append(h('p','notitie',t(c,'counting'))); // fase 11: anonymous usage counts (privacy)
   return out;
  }
 

@@ -3,8 +3,8 @@
 // Shown only to members with live Personal Coaching; the server decides.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZCoach=api;})(globalThis,()=>{
  const T={title:'Gegevens delen met je trainer',
-  off:'Youri is je personal trainer. Sta je het toe, dan ziet hij je trainingen, je herstel en je voortgang. Je kunt dit altijd weer stoppen.',
-  on:'Youri ziet je trainingen, je herstel en je voortgang. Stop je met delen, dan ziet hij dat meteen niet meer.',
+  off:'Youri is je personal trainer. Sta je het toe, dan ziet hij je trainingen, je herstel, je voortgang en wanneer je de app voor het laatst gebruikte. Je kunt dit altijd weer stoppen.',
+  on:'Youri ziet je trainingen, je herstel, je voortgang en wanneer je de app voor het laatst gebruikte. Stop je met delen, dan ziet hij dat meteen niet meer.',
   allow:'Toestaan',stop:'Stoppen met delen',allowed:'Je deelt je gegevens met Youri.',stopped:'Je deelt je gegevens niet meer.',failed:'Dat lukte niet. Probeer het opnieuw.'};
  function consent({document:doc,host,request}){
   let alive=true;host.hidden=true;

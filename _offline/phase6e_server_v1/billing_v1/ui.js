@@ -28,7 +28,15 @@
   pay:['Doorgaan naar betalen','Continue to payment','Weiter zur Zahlung'],
   cancel:['Abonnement opzeggen','Cancel subscription','Abo kündigen'],
   cancelSure:['Weet je het zeker? Je houdt toegang tot het einde van de betaalde periode.','Are you sure? You keep access until the end of the paid period.','Bist du sicher? Du behältst den Zugang bis zum Ende des bezahlten Zeitraums.'],
-  cancelYes:['Ja, opzeggen','Yes, cancel','Ja, kündigen'],keep:['Nee, houden','No, keep it','Nein, behalten'],
+  cancelYes:['Ja, opzeggen','Yes, cancel','Ja, kündigen'],
+  why:['Waarom stop je? (mag je overslaan)','Why are you stopping? (you may skip this)','Warum hörst du auf? (kannst du überspringen)'],
+  whySkip:['Zeg ik liever niet','I’d rather not say','Sage ich lieber nicht'],
+  whyNote:['Youri ziet alleen hoe vaak een reden gekozen is, niet door wie.','Youri only sees how often a reason was chosen, not by whom.','Youri sieht nur, wie oft ein Grund gewählt wurde, nicht von wem.'],
+  // Fase 11: fixed list, same keys as cijfers_v1/rules.cjs REASONS.
+  reasons:[['te_duur',['Te duur','Too expensive','Zu teuer']],['geen_tijd',['Geen tijd om te trainen','No time to train','Keine Zeit zum Trainieren']],
+   ['doel_bereikt',['Mijn doel is bereikt','I reached my goal','Mein Ziel ist erreicht']],['mis_iets',['Ik mis iets in de app','Something is missing in the app','Mir fehlt etwas in der App']],
+   ['anders_trainen',['Ik train nu op een andere manier','I train another way now','Ich trainiere jetzt anders']],['blessure',['Blessure of gezondheid','Injury or health','Verletzung oder Gesundheit']],
+   ['anders',['Andere reden','Another reason','Anderer Grund']]],keep:['Nee, houden','No, keep it','Nein, behalten'],
   resume:['Toch niet opzeggen','Keep subscription','Doch nicht kündigen'],
   withdraw:['Herroepen','Withdraw','Widerrufen'],
   withdrawNote:['Herroepen kan tot {date}. Je abonnement stopt dan direct en je krijgt het geld terug voor de dagen die je nog niet gebruikt hebt (de dag van vandaag telt als gebruikt).','You can withdraw until {date}. Your subscription stops immediately and you get back the money for the days you have not used (today counts as used).','Widerruf bis {date} möglich. Dein Abo endet sofort und du bekommst das Geld für die nicht genutzten Tage zurück.'],
@@ -131,7 +139,11 @@
    if(sub.cancelAtPeriodEnd)btn(t('resume'),'fb-primary',row,()=>call('billing_resume',{},()=>reload())).dataset.fbResume='';
    else{const c=btn(t('cancel'),null,row,()=>{
      row.replaceChildren();el('p',t('cancelSure'),'fb-note',row);
-     btn(t('cancelYes'),'fb-danger',row,()=>call('billing_cancel',{},r=>reload(fill(t('ends'),{date:fmt(r.until,lang)})))).dataset.fbCancelYes='';
+     // Optional reason (fase 11): never blocks cancelling; counted without who.
+     const why=el('label',null,'fb-why',row);el('span',t('why'),null,why);const sel=el('select',null,null,why);sel.dataset.fbReason='';
+     el('option',t('whySkip'),null,sel).value='';for(const [k,l] of W.reasons)el('option',l[lang],null,sel).value=k;
+     el('p',t('whyNote'),'fb-note fb-small',row);
+     btn(t('cancelYes'),'fb-danger',row,()=>call('billing_cancel',sel.value?{reason:sel.value}:{},r=>reload(fill(t('ends'),{date:fmt(r.until,lang)})))).dataset.fbCancelYes='';
      btn(t('keep'),null,row,()=>paint(d));});c.dataset.fbCancel='';}
    btn(t('portal'),null,row,()=>call('billing_portal',{},r=>navigate(r.url))).dataset.fbPortal='';
    if(d.canWithdraw){

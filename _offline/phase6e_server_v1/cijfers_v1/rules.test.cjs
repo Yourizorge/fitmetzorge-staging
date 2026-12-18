@@ -46,3 +46,8 @@ test('member stats: counts, new and stopped per month, trial to paid',()=>{
  assert.equal(m.total,8);
 });
 test('percent only from 20 members',()=>{assert.equal(R.pct(3,10),null);assert.equal(R.pct(5,20),25);});
+test('the cancel screen offers exactly the server reasons',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../billing_v1/ui.js'),'utf8');
+ const keys=[...src.slice(src.indexOf('reasons:[')).matchAll(/\['([a-z_]+)',\[/g)].map(m=>m[1]).slice(0,R.REASONS.length+1);
+ assert.deepEqual(keys,R.REASONS.map(r=>r.key));
+});

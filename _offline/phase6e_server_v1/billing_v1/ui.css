@@ -46,3 +46,8 @@
 .fmz-billing-owner .fb-mail pre{white-space:pre-wrap;font:inherit;font-size:.9rem;background:var(--fb-snow);padding:8px;border-radius:8px}
 .fmz-billing-owner .fb-sim{border:1px dashed #9FB6C0;border-radius:10px;padding:10px}
 @media (min-width:640px){.fmz-billing .fb-cards{grid-template-columns:1fr 1fr}.fmz-billing-owner .fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+/* Fase 11: optional cancel reason */
+.fmz-billing .fb-why{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px;font-weight:600;color:#23414F;width:100%}
+.fmz-billing .fb-why select{font:inherit;font-weight:400;min-height:44px;padding:8px 10px;border:1px solid #C9DAE1;border-radius:10px;background:#fff;color:#23414F;max-width:100%}
+.fmz-billing .fb-why select:focus-visible{outline:3px solid #30566A;outline-offset:2px}
+.fmz-billing .fb-small{font-size:.85rem}
