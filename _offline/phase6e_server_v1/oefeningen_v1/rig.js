@@ -48,8 +48,11 @@
  const ground=`<ellipse cx="120" cy="171" rx="92" ry="5" fill="#C5D3D9" opacity=".7"/>`;
  // Points at p: keys are spread evenly over 0..1.
  function at(def,p){const k=def.keys,n=k.length;if(n===1)return {...k[0]};
-  const x=Math.max(0,Math.min(1,p))*(n-1),i=Math.min(n-2,Math.floor(x)),t=x-i,a=k[i],b=k[i+1],o={};
-  for(const name of Object.keys(a))o[name]=b[name]?lp(a[name],b[name],t).map(v=>Math.round(v*1000)/1000):a[name];return o;}
+  const x=Math.max(0,Math.min(1,p))*(n-1),i=Math.min(n-2,Math.floor(x)),t=x-i,o={},far=def.far||[-3,-2];
+  // A point given in only some keys (say the far hand rising) starts from where it would be by default.
+  const get=(key,name)=>key[name]||(name==='handF'?off(key.hand,far):name==='footF'?off(key.foot,[-6,0]):null);
+  const a=k[i],b=k[i+1];for(const name of new Set([...Object.keys(a),...Object.keys(b)])){const va=get(a,name)||b[name],vb=get(b,name)||va;
+   o[name]=Array.isArray(va)&&typeof va[0]==='number'?lp(va,vb,t).map(v=>Math.round(v*1000)/1000):va;}return o;}
  // One repetition: hard part slowly, short hold, back, short rest. Times in seconds.
  function phase(t,tm){const T=(tm&&tm.total)||3.4,d=(tm&&tm.down)||.42,h=(tm&&tm.hold)||.08,u=(tm&&tm.up)||.32,x=((t%T)+T)%T/T,e=s=>.5-.5*Math.cos(Math.PI*s);
   if(x<d)return e(x/d);if(x<d+h)return 1;if(x<d+h+u)return 1-e((x-d-h)/u);return 0;}

@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Controleplaat oefeningen</title>
+<style>body{margin:0;background:#F7F8F6;font:12px Figtree,system-ui,sans-serif;color:#1C2E37}
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px}
+.c{background:#fff;border:1px solid #D6E0E4;border-radius:10px;padding:4px}
+.c b{display:block;font-size:12px;margin:0 2px 2px}.c i{color:#4E626C;font-style:normal;font-size:10px;margin-left:2px}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:2px}svg{width:100%;height:auto;background:linear-gradient(180deg,#E4EDF1,#F1F5F7 72%,#DCE6EA 72.2%,#E9EFF2)}</style></head>
+<body><div id="g"></div>
+<script>
+// Always load fresh copies while checking poses.
+const V=Date.now(),load=src=>new Promise(ok=>{const s=document.createElement('script');s.src=src+'?v='+V;s.onload=ok;document.body.append(s);});
+const q=new URLSearchParams(location.search),group=q.get('g')||'chest',from=+(q.get('from')||0),n=+(q.get('n')||999);
+(async()=>{for(const f of ['../../member_v1/kit.js','../gear.js','../rig.js',`../poses/${group}.js`])await load(f);
+ const cat=await (await fetch('../catalog.json')).json(),list=cat.filter(e=>e.primary===group).slice(from,from+n),g=document.getElementById('g');
+ for(const e of list){const d=FMZPoses[e.slug],c=document.createElement('div');c.className='c';
+  if(!d){c.innerHTML=`<b>${e.name_en}</b><i>ontbreekt</i>`;g.append(c);continue;}
+  const mid=d.keys.length>2?[0,.5,1]:[0,1];
+  c.innerHTML=`<b>${e.name_en}</b><i>${e.equipment}</i><div class="r">${mid.map(p=>`<svg viewBox="20 10 200 172">${FMZRig.frame(d,p)}</svg>`).join('')}</div>`;g.append(c);}
+ document.body.dataset.ready=1;})();
+window.__frame=(slug,p)=>FMZRig.frame(FMZPoses[slug],p);
+</script></body></html>

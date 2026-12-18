@@ -28,3 +28,7 @@ test('rig: fase loopt van 0 naar 1 en terug',()=>{
 test('rig: badges ongewijzigd',()=>{
  assert.match(K.mini('lift'),/^<svg/);assert.ok(K.head.includes('cx="28.2" cy="20.6"'));
 });
+test('rig: punt dat pas in een latere stand staat beweegt mee',()=>{
+ const d={...bench,keys:[bench.keys[0],bench.keys[1],{...bench.keys[0],handF:[80,20]}]};
+ assert.deepEqual(R.at(d,1).handF,[80,20]);assert.deepEqual(R.at(d,.5).handF,[98,88]);
+});
