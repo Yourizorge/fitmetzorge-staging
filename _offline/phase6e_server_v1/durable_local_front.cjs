@@ -71,6 +71,16 @@ function html(raw){
  return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
 }
 
+// Fase 12: cache policy per static file (null = no-store). Never the page, manifest or worker.
+const NO_STORE=new Set(['/','/manifest.webmanifest','/offline_sw.js']);
+function cachePolicy(url,file){
+ if(NO_STORE.has(url))return null;
+ const ext=path.extname(file);
+ if(['.woff2','.png','.webp'].includes(ext))return 'public, max-age=604800';
+ if(['.js','.css','.html'].includes(ext))return 'no-cache';
+ return null;
+}
+
 // {actor:{name,email}} from the migration-practice accounts file; none when unset or missing.
 function localAccounts(file){
  if(!file||!fs.existsSync(file))return {};
@@ -320,7 +330,16 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
-   res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"});res.end(data);
+   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
+   // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
+   // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
+   const policy=cachePolicy(req.url.split('?')[0],file);
+   if(policy){
+    const etag='"'+crypto.createHash('sha1').update(data).digest('hex')+'"';
+    headers['Cache-Control']=policy;headers.ETag=etag;
+    if(req.headers['if-none-match']===etag){delete headers['Content-Type'];res.writeHead(304,headers);return res.end();}
+   }
+   res.writeHead(200,headers);res.end(data);
   }catch(error){console.error('[fmz] request failed',req.method,req.url.split('?')[0],String(error?.message||error?.code||'unknown').slice(0,120));
    if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
