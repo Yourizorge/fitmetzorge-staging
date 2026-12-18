@@ -27,8 +27,11 @@ hiervoor gebruikt worden, en de foto's moeten goed beveiligd zijn.
    eerste set een startpunt). Uitkomst:
    - **gegroeid/verbeterd** (0–3 punten), **loopt achter** (0–3 punten), **tips** (2–3), elk met een
      oefening uit de bestaande oefeningenlijst; plus één korte zin in Youri's toon.
-   - Spiergroepen en houding alleen. Nooit lichaamsvet, gewicht, uiterlijk of schoonheid; geen
-     medisch advies. Bij pijn: verwijzing naar huisarts/fysio.
+   - **Droger of meer vet** mag (Youri, 18 dec: "dat is wel de realiteit vaak"): een vaste keuze
+     `drier` / `same` / `more_fat` / `unclear`, die de app met vaste, eerlijke en respectvolle tekst
+     toont, met een tip erbij (bv. voeding of stappen). Geen percentages, kilo's of getallen over vet
+     of gewicht, en geen oordeel over uiterlijk (mooi, lelijk, dik, dun). Geen medisch advies; bij
+     pijn: verwijzing naar huisarts/fysio.
 4. **Vergelijken**: nieuwe en vorige set naast elkaar per houding, met de beoordeling eronder.
 5. **Bewaren en wissen**: max. 12 sets (± half jaar); oudste vervalt. "Alles wissen" knop.
    Intrekken van toestemming wist alles direct. Youri AI gestopt → alles gewist na 30 dagen.

@@ -14,7 +14,7 @@
 - Alleen lokaal; geen netwerk, geen echte AI-aanroep, geen sleutels in git. Synthetische testdata.
 - Niet wijzigen: `store.py`, `worker.cjs`, `protocol.py`.
 - Toestemmingsversie: `fotocheck-1`. Houdingen: `front`, `side`, `back`. Max 90 kB per foto (90*1024), 3 per set, 12 sets per lid, 1 beoordeling per 14 dagen, wissen 30 dagen na einde Youri AI.
-- Teksten nl/en/de. Verboden in uitkomst (hoofdletterongevoelig): vet, vetpercentage, kilo, kg, gewicht, dik, dun, mooi, lelijk, aantrekkelijk, fat, weight, ugly, beautiful, Fett, Gewicht.
+- Teksten nl/en/de. Uitkomst heeft `composition` ∈ `drier|same|more_fat|unclear` (vaste tekst in de UI). Vrije tekst ongeldig bij: een getal met %, kg, kilo of lbs; of de woorden dik, dun, mooi, lelijk, aantrekkelijk, vetpercentage, ugly, beautiful, skinny, hässlich (hoofdletterongevoelig, heel woord).
 - Commits eindigen met `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
@@ -32,10 +32,10 @@
 - Create: `_offline/phase6e_server_v1/fotocheck_v1/rules.cjs`, `crypto.cjs`, `rules.test.cjs`, `crypto.test.cjs`
 
 **Interfaces:**
-- Produces (rules.cjs): `CONSENT='fotocheck-1'`, `POSES=['front','side','back']`, `LIMITS={bytes:92160,sets:12,cadenceDays:14,graceDays:30}`, `eligible(state,now)->{ok:true}|{ok:false,code:'not_eligible'|'not_ai'}` (ai-tier via `billing_v1/rules.cjs` grants én geen PT via `cijfers_v1/rules.cjs` `isPt`), `nextReviewAt(lastAt)->ms|null`, `checkReview(r,library)->{ok:true,review}|{ok:false,code:'review_invalid'}` (vorm `{grown:[{muscle,text}],behind:[{muscle,text}],tips:[{exercise,text}],note}`; 0–3 / 0–3 / 2–3; tekst ≤ 200, note ≤ 240; oefening moet in `youri_ai_v1/exercise_library.cjs` `EXERCISES` staan; verboden woorden → ongeldig), `deterministicReview(prev,cur,lang)` (vaste, geldige uitkomst; eerste set → alleen tips + startnote).
+- Produces (rules.cjs): `CONSENT='fotocheck-1'`, `POSES=['front','side','back']`, `LIMITS={bytes:92160,sets:12,cadenceDays:14,graceDays:30}`, `eligible(state,now)->{ok:true}|{ok:false,code:'not_eligible'|'not_ai'}` (ai-tier via `billing_v1/rules.cjs` grants én geen PT via `cijfers_v1/rules.cjs` `isPt`), `nextReviewAt(lastAt)->ms|null`, `checkReview(r,library)->{ok:true,review}|{ok:false,code:'review_invalid'}` (vorm `{grown:[{muscle,text}],behind:[{muscle,text}],composition,tips:[{exercise,text}],note}`; 0–3 / 0–3 / 2–3; tekst ≤ 200, note ≤ 240; oefening moet in `youri_ai_v1/exercise_library.cjs` `EXERCISES` staan; verboden woorden → ongeldig), `deterministicReview(prev,cur,lang)` (vaste, geldige uitkomst; eerste set → alleen tips + startnote).
 - Produces (crypto.cjs): `loadKey(path)->Buffer(32)|null`, `seal(key,member,bytes)->Buffer` (HKDF-SHA256 per lid, AES-256-GCM, 12-byte iv, tag), `open(key,member,blob)->Buffer` (gooit bij verkeerd lid of geknoei).
 
-- [ ] Step 1: tests — `eligible` voor ai-lid / pt+ai-lid / pro-lid; `checkReview` wijst "vetpercentage" en onbekende oefening af, accepteert `deterministicReview`-uitkomst; `nextReviewAt(t)` = t+14 dagen; `open(seal(x))` = x, `open` met ander lid gooit, `seal` bevat de originele bytes niet; `loadKey` op ontbrekend of te kort bestand → null.
+- [ ] Step 1: tests — `eligible` voor ai-lid / pt+ai-lid / pro-lid; `checkReview` wijst "vetpercentage", "3 kg", onbekende composition en onbekende oefening af, accepteert "wat droger rond je buik", accepteert `deterministicReview`-uitkomst; `nextReviewAt(t)` = t+14 dagen; `open(seal(x))` = x, `open` met ander lid gooit, `seal` bevat de originele bytes niet; `loadKey` op ontbrekend of te kort bestand → null.
 - [ ] Step 2: `node --test fotocheck_v1/` → FAIL (module ontbreekt).
 - [ ] Step 3: implementeren.
 - [ ] Step 4: `node --test fotocheck_v1/` → PASS.
