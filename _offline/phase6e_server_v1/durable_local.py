@@ -401,7 +401,11 @@ def serve_main(env,database,port):
     import durable_speed
     shared_dsn=dsn_for(env,database)
     store_conns=durable_speed.StoreConnections(lambda:psycopg.connect(shared_dsn,autocommit=True,row_factory=dict_row,connect_timeout=5),size=8)
-    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers)
+    # Youri AI progress photos, member-only, sealed bytes (fotocheck_v1/fotocheck_store.py): "fotocheck":1.
+    sys.path.append(str(HERE/'fotocheck_v1'))
+    import fotocheck_store
+    fotocheck=fotocheck_store.FotocheckStore(dsn_for(env,database))
+    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck)
     for s in stores:s.connect=store_conns.connect
     out_lock=threading.Lock()
     def watch_parent():
