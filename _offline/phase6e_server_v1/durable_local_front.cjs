@@ -28,8 +28,11 @@ function assets(){
  if(extensions.STATIC)for(const [url,file] of Object.entries(extensions.STATIC))map.set(url,file); // Youri AI avatar
  // billing_v1 (durable app only): Abonnement/Beheer UI, home-screen install, manifest + icons.
  for(const name of BILLING_ASSETS)map.set('/'+name,path.join(__dirname,name));
- map.set('/manifest.webmanifest',path.join(__dirname,'billing_v1/manifest.webmanifest'));
- for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'billing_v1/icons/icon-'+s+'.png'));
+ // Fase 12 (pwa_v1): fjord manifest + icons; the old billing_v1 icons stay on disk but are no longer served.
+ map.set('/manifest.webmanifest',path.join(__dirname,'pwa_v1/manifest.webmanifest'));
+ for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'pwa_v1/icons/icon-'+s+'.png'));
+ for(const f of ['icon-192.png','icon-512.png','icon-512-maskable.png'])map.set('/pwa/icons/'+f,path.join(__dirname,'pwa_v1/icons/'+f));
+ map.set('/favicon.ico',path.join(__dirname,'pwa_v1/icons/favicon-32.png'));
  return map;
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
@@ -40,7 +43,11 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'member_v1/ui.css','member_v1/foods.js','member_v1/kit.js','member_v1/screens.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
- '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">';
+ '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">'+
+ '<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/favicon.ico" type="image/png">';
+// Fase 12: member-facing title (was developer text) and safe-area aware viewport.
+const HEAD_FIXES=[['<title>FitMetZorge | Lokale coachkandidaat</title>','<title>Fit Met Zorge</title>'],
+ ['<meta name="viewport" content="width=device-width,initial-scale=1">','<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">']];
 const BANNER=[
  ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
  ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
@@ -54,6 +61,7 @@ function html(raw){
  let out=previewHtml(raw);
  for(const [from,to] of BANNER){if(!out.includes(from))throw Error('durable_banner_template');out=out.replace(from,to);}
  out=extensions.html(out);
+ for(const [from,to] of HEAD_FIXES){if(!out.includes(from))throw Error('durable_head_template');out=out.replace(from,to);}
  // billing scripts load before product_extensions_ui.js mounts (it checks FMZBilling).
  const css=BILLING_ASSETS.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');
  const js=BILLING_ASSETS.filter(x=>x.endsWith('.js')).map(x=>`<script src="/${x}"></script>`).join('');
