@@ -7,13 +7,13 @@ const S=require('./store.cjs'),Svc=require('./service.cjs');
 const bodyLimit=op=>op==='geld_file_put'?Infinity:op==='geld_bank_import'?3*1024*1024:131072;
 const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
 
-function create({geldStore=null,store:givenStore=null,ownerActor,nameFor=()=>null,now=()=>Date.now()}){
+function create({geldStore=null,store:givenStore=null,ownerActor,nameFor=()=>null,emailFor=nameFor,now=()=>Date.now()}){
  const store=givenStore||(geldStore?S.remote(geldStore):S.memory());
  let billing=null;
  async function ptClients(){
   if(!billing)return [];const t=now();
   return (await billing.store.list()).filter(m=>m.state.grants.some(g=>g.kind==='personal_coaching'&&!g.revoked&&(g.end===null||g.end>t)))
-   .map(m=>({actor:m.actor,name:nameFor(m.actor)||'Lid',email:nameFor(m.actor)||''}));
+   .map(m=>({actor:m.actor,name:nameFor(m.actor)||'Lid',email:emailFor(m.actor)||''}));
  }
  const svc=Svc.create({store,now,today:()=>amsDay(now()),ownerActor,nameFor,ptClients});
  async function handle(actor,raw){

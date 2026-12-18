@@ -53,6 +53,29 @@ ONBOARDING_ACCOUNTS={
     'youri':{'user':_uid(9),'primary':_uid(109)},
 }
 
+# Migration practice only: real accounts listed in a JSON file OUTSIDE git, named by
+# FMZ_LOCAL_ACCOUNTS. Unset (the default) means none. They get a primary workspace
+# and an unusable random password (no login until an invite), never a migrated one.
+_UUID=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+_EMAIL=re.compile(r'^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$',re.I)
+def local_accounts(path=None):
+    if path is None:return {}
+    path=pathlib.Path(path)
+    if not path.exists():return {}
+    rows=json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(rows,list):raise ValueError('local_accounts')
+    fixed={i for a in {**ACCOUNTS,**ONBOARDING_ACCOUNTS}.values() for i in a.values()}
+    out={};seen=set(fixed)
+    for r in rows:
+        if not isinstance(r,dict) or set(r)!={'user','primary','email','name'}:raise ValueError('local_accounts')
+        if not all(isinstance(r[k],str) for k in r) or not _UUID.match(r['user']) or not _UUID.match(r['primary']):raise ValueError('local_accounts')
+        if not _EMAIL.match(r['email']) or not 0<len(r['name'].strip())<=80:raise ValueError('local_accounts')
+        if r['user'] in seen or r['primary'] in seen or r['user']==r['primary']:raise ValueError('local_accounts')
+        seen|={r['user'],r['primary']};out[r['user']]=dict(r)
+    return out
+def configured_local_accounts():
+    return local_accounts(os.environ.get('FMZ_LOCAL_ACCOUNTS') or None)
+
 
 def read_env(path=None):
     path=pathlib.Path(path or os.environ.get('FMZ_PG_ENV_FILE') or DEFAULT_ENV)
@@ -267,12 +290,45 @@ def seed(db):
                 db.execute('insert into '+SCHEMA+'.revisions(workspace_id,version,state_text,state_sha) values(%s,0,%s,%s)',
                            [workspace,raw,digest(raw)])
                 created.append(name+':'+kind)
+    for a in configured_local_accounts().values():
+        user,workspace=a['user'],a['primary']
+        with db.transaction():
+            if not db.execute('select 1 from auth.users where id=%s',[user]).fetchone():
+                db.execute('insert into auth.users(id,email,encrypted_password) values(%s,%s,%s)',
+                           [user,a['email'].lower(),hash_password(secrets.token_urlsafe(32))])
+            if not db.execute('select 1 from '+SCHEMA+'.subjects where user_id=%s',[user]).fetchone():
+                db.execute('insert into '+SCHEMA+'.subjects values(%s,true,true,%s)',[user,FAR_FUTURE])
+            if db.execute('select 1 from '+SCHEMA+'.workspaces where id=%s',[workspace]).fetchone():continue
+            _bind_admin(db,user)
+            raw=json.dumps(domain('initial',route='B'),separators=(',',':'))
+            db.execute('insert into '+SCHEMA+'.workspaces(id,fixture_run,member_id,trainer_id,owner_id,route,expires_at,state_text,state_sha) '
+                       'values(%s,%s,%s,null,%s,%s,%s,%s,%s)',[workspace,FIXTURE_RUN,user,user,'B',FAR_FUTURE,raw,digest(raw)])
+            db.execute('insert into '+SCHEMA+'.revisions(workspace_id,version,state_text,state_sha) values(%s,0,%s,%s)',
+                       [workspace,raw,digest(raw)])
+            created.append('local:'+user[-4:])
     return created
+
+
+def remove_local_accounts(db):
+    """Undo for migration practice: delete exactly the configured local accounts."""
+    gone=[]
+    for a in configured_local_accounts().values():
+        with db.transaction():
+            _bind_admin(db,a['user'])
+            db.execute('delete from '+SCHEMA+'.revisions where workspace_id=%s',[a['primary']])
+            db.execute('delete from '+SCHEMA+'.workspaces where id=%s',[a['primary']])
+            db.execute('delete from '+SCHEMA+'.subjects where user_id=%s',[a['user']])
+            db.execute('delete from auth.sessions where user_id=%s',[a['user']])
+            db.execute('delete from auth.users where id=%s',[a['user']])
+            gone.append('local:'+a['user'][-4:])
+    return gone
 
 
 def primary_workspaces():
     """{member user id: primary workspace id} for the seeded synthetic accounts."""
-    return {a['user']:a['primary'] for a in {**ACCOUNTS,**ONBOARDING_ACCOUNTS}.values()}
+    out={a['user']:a['primary'] for a in {**ACCOUNTS,**ONBOARDING_ACCOUNTS}.values()}
+    out.update({a['user']:a['primary'] for a in configured_local_accounts().values()})
+    return out
 
 
 def bootstrap(env,database,recreate=False):
@@ -288,6 +344,7 @@ def build_app(env,database):
     from composed_store import ComposedStore
     dsn=dsn_for(env,database);auth=LocalTestAuth(dsn)
     primary_workspaces=[a['primary'] for a in ACCOUNTS.values()]+[a['primary'] for a in ONBOARDING_ACCOUNTS.values()]
+    primary_workspaces+=[a['primary'] for a in configured_local_accounts().values()]
     bindings={a['workout']:a['user'] for a in ACCOUNTS.values()}
     # Package21/full day registration stays off. Reminders follow the preview UI.
     primary=LoopbackStore(dsn,auth,enabled=True,full_day21=False,reminders_enabled=True)
@@ -361,7 +418,7 @@ def serve_main(env,database,port):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description='Durable local FitMetZorge backend (synthetic accounts only).')
-    parser.add_argument('command',choices=('bootstrap','serve'))
+    parser.add_argument('command',choices=('bootstrap','serve','accounts-remove'))
     parser.add_argument('--database',default=os.environ.get('FMZ_PG_DATABASE',DEFAULT_DATABASE))
     parser.add_argument('--port',type=int,default=0)
     parser.add_argument('--recreate',action='store_true',help='drop+create first (only *_test databases)')
@@ -369,6 +426,10 @@ def main(argv=None):
     env=read_env();database=database_name(args.database)
     if args.command=='bootstrap':
         print(json.dumps(bootstrap(env,database,args.recreate)),flush=True);return 0
+    if args.command=='accounts-remove':
+        if database==DEFAULT_DATABASE:raise Denied('practice_database_only')
+        with admin_connect(dsn_for(env,database)) as db:print(json.dumps({'removed':remove_local_accounts(db)}),flush=True)
+        return 0
     if args.port and not 1024<=args.port<=65535:raise Denied('port')
     serve_main(env,database,args.port);return 0
 

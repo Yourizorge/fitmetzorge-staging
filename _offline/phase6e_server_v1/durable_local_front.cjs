@@ -59,6 +59,16 @@ function html(raw){
  return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
 }
 
+// {actor:{name,email}} from the migration-practice accounts file; none when unset or missing.
+function localAccounts(file){
+ if(!file||!fs.existsSync(file))return {};
+ const rows=JSON.parse(fs.readFileSync(file,'utf8')),out={};
+ if(!Array.isArray(rows))throw Error('local_accounts');
+ for(const r of rows){if(!r||typeof r.user!=='string'||typeof r.email!=='string'||typeof r.name!=='string')throw Error('local_accounts');
+  out[r.user]={name:r.name.trim().slice(0,80),email:r.email.trim().toLowerCase()};}
+ return Object.freeze(out);
+}
+
 // Synchronous view cache for the existing read-only extension/reward modules,
 // filled only from backend /api/today responses for the session's own actor.
 function snapshotModel(){
@@ -83,14 +93,17 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // billing_v1: real subscriptions/trial/grants (local PG via the private pipe, or
  // process memory when started without a backend pipe). Accounts WITHOUT a billing
  // record keep the old synthetic fixture entitlement (member2/3/4 demo states).
- const nameFor=actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':'Lid '+String(actor).slice(-4);
+ // Migration practice: real accounts from a file OUTSIDE git (FMZ_LOCAL_ACCOUNTS, same file as durable_local.py).
+ const LOCAL=localAccounts(process.env.FMZ_LOCAL_ACCOUNTS);
+ const emailFor=actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':LOCAL[actor]?.email||null;
+ const nameFor=actor=>YOURI_FIXTURE_NAMES[actor]?YOURI_FIXTURE_NAMES[actor]+'@example.invalid':LOCAL[actor]?.name||'Lid '+String(actor).slice(-4);
  const BillingFront=require('./billing_v1/front.cjs');
  // geld_v1: the owner's own administration (Beheer -> Geld). Created first so
  // billing can hand it payments, refunds and Stripe fees.
- const geld=require('./geld_v1/front.cjs').create({geldStore,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
+ const geld=require('./geld_v1/front.cjs').create({geldStore,ownerActor:BillingFront.OWNER_ACTOR,nameFor,emailFor});
  const billing=BillingFront.create({billingStore,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
-  nameFor,knownActors:()=>Object.keys(YOURI_FIXTURE_NAMES),onMoney:geld.recordApp});
+  nameFor,emailFor,knownActors:()=>[...Object.keys(YOURI_FIXTURE_NAMES),...Object.keys(LOCAL)],onMoney:geld.recordApp});
  geld.useBilling(billing);
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
  setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();

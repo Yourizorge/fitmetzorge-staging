@@ -141,6 +141,30 @@ class UnitBoundaries(unittest.TestCase):
         self.assertNotIn('fixture-only',stored)
 
 
+class LocalAccounts(unittest.TestCase):
+    """Accounts from a file outside git (migration practice). Synthetic values only."""
+    U1='26000000-0000-4000-8000-000000000001';P1='26000000-0000-4000-8000-000000000101'
+    def write(self,rows):
+        import tempfile
+        d=tempfile.mkdtemp();p=pathlib.Path(d)/'accounts.json';p.write_text(json.dumps(rows),encoding='utf-8');return p
+    def test_no_setting_means_no_accounts(self):
+        self.assertEqual(L.local_accounts(None),{})
+    def test_missing_file_means_no_accounts(self):
+        self.assertEqual(L.local_accounts(pathlib.Path('C:/nope/none.json')),{})
+    def test_valid_rows(self):
+        p=self.write([{'user':self.U1,'primary':self.P1,'email':'a@example.invalid','name':'Test A'}])
+        got=L.local_accounts(p)
+        self.assertEqual(got,{self.U1:{'user':self.U1,'primary':self.P1,'email':'a@example.invalid','name':'Test A'}})
+    def test_refuses_bad_rows(self):
+        bad=[[{'user':'x','primary':self.P1,'email':'a@example.invalid','name':'A'}],
+             [{'user':self.U1,'primary':self.P1,'email':'nope','name':'A'}],
+             [{'user':self.U1,'primary':self.P1,'email':'a@example.invalid','name':'A','password':'x'}],
+             [{'user':L.ACCOUNTS['member']['user'],'primary':self.P1,'email':'a@example.invalid','name':'A'}],
+             [{'user':self.U1,'primary':self.P1,'email':'a@example.invalid','name':'A'},{'user':self.U1,'primary':self.U1,'email':'b@example.invalid','name':'B'}]]
+        for rows in bad:
+            with self.assertRaises(ValueError,msg=rows):L.local_accounts(self.write(rows))
+
+
 class DurableChain(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

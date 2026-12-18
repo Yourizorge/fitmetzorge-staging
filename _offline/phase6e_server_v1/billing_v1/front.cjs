@@ -17,8 +17,8 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{}}){
- const actorForEmail=email=>knownActors().find(a=>nameFor(a)===String(email).trim().toLowerCase())||null;
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{}}){
+ const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
  let stripe;
