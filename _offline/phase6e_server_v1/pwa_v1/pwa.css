@@ -1,0 +1,12 @@
+/* Fase 12 (pwa_v1): offline bar above the member app (.lm) and owner menu (.ow-shell). */
+.fmz-net{position:fixed;left:0;right:0;top:0;z-index:80;margin:0;padding:max(10px,env(safe-area-inset-top)) 16px 10px;
+ background:#23414F;color:#F7F8F6;font:600 14px/1.4 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;
+ box-shadow:0 2px 10px rgba(28,46,55,.25)}
+.fmz-net[hidden]{display:none}
+.fmz-net::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E8A54B;margin-right:8px;vertical-align:1px}
+.fmz-net.weer{background:#2F6B4F}
+.fmz-net.weer::before{background:#C9DAE1}
+/* Push the full-screen apps down so the bar never covers their header. */
+body.fmz-offline .lm,body.fmz-offline .ow-shell{top:var(--fmz-net-h,44px)}
+@media (prefers-reduced-motion:no-preference){.fmz-net:not([hidden]){animation:fmz-net-in .2s ease-out}}
+@keyframes fmz-net-in{from{transform:translateY(-100%)}to{transform:none}}
