@@ -33,7 +33,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
  async function read(actor){
   const d=await store.load(actor);
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
-   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[]};
+   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
+   plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null};
  }
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){

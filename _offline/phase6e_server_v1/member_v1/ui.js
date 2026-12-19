@@ -50,7 +50,7 @@
   // Plan rows stay read-only on this server (full_day21 off): what the member did today goes into
   // their own diary (member_set / member_meal / member_workout_done) and is laid over the plan (K.overlay).
   const day=()=>K.amsDay(Date.now()); // real clock: an app left open overnight writes on the new day
-  const viewNow=()=>K.overlay(getView(),d.member?.log,day());
+  const viewNow=()=>K.overlay(getView(),d.member?.log,day(),d.member?.plans);
   const row=id=>(viewNow()?.state?.records||[]).find(r=>r.id===id);
   async function record(id,actual){
    const r=row(id);if(!r)return false;

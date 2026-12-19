@@ -267,8 +267,41 @@
  // The latest day of this week on which a set was logged (to remove it again), or null.
  function setDayOf(log,key,today){const from=addDays(today,-dayIndex(today));
   return Object.keys(log||{}).filter(d=>d>=from&&d<=today&&log[d]?.sets?.[key]).sort().at(-1)||null;}
- function overlay(view,log,today){
+ // An own schema (made by the member or by Youri AI and confirmed; member doc `plans`) as plan rows in
+ // the same shape as the server's records, so the training and food screens work unchanged.
+ function ownRecords(plans){
+  const out={training:null,nutrition:null},tp=plans?.training,np=plans?.nutrition,three=x=>[x,x,x];
+  if(tp?.days?.length){
+   const records=[],sessions=[];
+   for(const d of tp.days){const workout='own:'+tp.id+':'+d.day;
+    sessions.push({day:d.day,seconds:null,exercises:d.exercises.map(e=>({exercise:e.slug,rest:e.rest}))});
+    d.exercises.forEach((e,i)=>{for(let s=1;s<=e.sets;s++)records.push({id:workout+':'+i+':'+s,kind:'training',workout,day:d.day,exercise:e.slug,
+     label:three(e.slug),index:s,unit:'kg',planned:{load:e.load,reps:{min:e.reps.min,max:e.reps.max}}});});}
+   out.training={records,sessions};
+  }
+  if(np?.meals?.length){
+   const records=[],m1000=x=>Math.round(x*1000);
+   np.meals.forEach((m,i)=>m.items.forEach((it,j)=>{const per=v=>it.grams>0?m1000(v*100/it.grams):0;
+    records.push({id:'own:'+np.id+':'+i+':'+j,kind:'nutrition',meal:'meal-'+(i+1),moment:m.moment,label:three(it.name),
+     planned:{grams:Math.round(it.grams),bounds:{min:0,max:Math.max(1000,Math.round(it.grams*3))},
+      per100:{energy:per(it.kcal),protein:per(it.protein),carb:per(it.carbs),fat:per(it.fat)},
+      nutrients:{energy:m1000(it.kcal),protein:m1000(it.protein),carb:m1000(it.carbs),fat:m1000(it.fat)}}});}));
+   const sum=k=>np.meals.reduce((a,m)=>a+m.items.reduce((b,it)=>b+it[k],0),0);
+   out.nutrition={records,meals:np.meals.map(m=>({name:three(m.name)})),goal:{energy:m1000(np.kcal),protein:m1000(sum('protein')),carb:m1000(sum('carbs')),fat:m1000(sum('fat'))}};
+  }
+  return out;
+ }
+ function overlay(view,log,today,plans=null){
   if(!view?.state)return view;
+  const own=ownRecords(plans);
+  if(own.training||own.nutrition){
+   const st=view.state,keep=r=>!(own.training&&r.kind==='training')&&!(own.nutrition&&r.kind==='nutrition');
+   const active={...(st.active||{})};
+   if(own.training)active.training={...(active.training||{}),sessions:own.training.sessions};
+   if(own.nutrition)active.nutrition={...(active.nutrition||{}),meals:own.nutrition.meals};
+   const foodSummary=own.nutrition?{...(st.foodSummary||{}),goal:{...(st.foodSummary?.goal||{}),totals:own.nutrition.goal}}:st.foodSummary;
+   view={...view,state:{...st,active,foodSummary,records:[...(st.records||[]).filter(keep),...(own.training?.records||[]),...(own.nutrition?.records||[])]}};
+  }
   const from=addDays(today,-dayIndex(today)),days=Object.keys(log||{}).filter(d=>d>=from&&d<=today).sort();
   const sets={},done=new Set(),meals=(log||{})[today]?.meals||{};
   for(const d of days){Object.assign(sets,log[d].sets||{});for(const w of log[d].done||[])done.add(w);}
@@ -341,6 +374,6 @@
   function svg(markup,attrs){const s=doc.createElementNS(SVG,'svg');for(const [k,v] of Object.entries(attrs||{}))s.setAttribute(k,v);s.innerHTML=markup;return s;}
   return {h,icon,svg};
  }
- return Object.freeze({SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+ return Object.freeze({ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
   workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

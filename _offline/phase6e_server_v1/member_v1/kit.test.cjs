@@ -107,3 +107,23 @@ test('mini-Youri: vaste houdingen als svg, onbekend valt terug op lift',()=>{
  assert.equal(K.mini('nope'),K.mini('lift'));assert.notEqual(K.mini('flame'),K.mini('lift'));
  assert.equal(K.badgePose('train-1'),'lift');assert.equal(K.badgePose('train-100'),'cheer');assert.equal(K.badgePose('streak-12'),'flame');assert.equal(K.badgePose('month-1'),'cal');
 });
+test('an own (or Youri AI) schema replaces the plan rows; the diary still counts',()=>{
+ const tr={id:'workout-1:row:1',kind:'training',workout:'workout-1',day:'mon',exercise:'x',actual:{load:null,reps:null,rir:null,rpe:null}};
+ const nu={id:'meal-1:rice',kind:'nutrition',meal:'meal-1',planned:{per100:{energy:130000,protein:2000,carb:28000,fat:1000}},actual:{state:'missing',grams:null}};
+ const view={version:3,state:{records:[tr,nu],active:{training:{sessions:[]},nutrition:{meals:[{name:'Rijst'}]}},foodSummary:{totals:null,goal:{totals:{energy:1}}}}};
+ const plans={training:{id:'own-a',name:'Mijn schema',source:'zelf',days:[{day:'tue',exercises:[{slug:'push-ups',sets:2,reps:{min:8,max:12},rest:90,load:null}]}]},
+  nutrition:{id:'ai-b',name:'Eten',source:'ai',kcal:500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:50,kcal:200,protein:7,carbs:30,fat:4}]}]}};
+ const log={'2026-12-15':{sets:{'own:own-a:tue:0:1':{load:null,reps:10,rpe:null}},done:[],meals:{'own:ai-b:0:0':{state:'eaten',grams:100}}}};
+ const v=K.overlay(view,log,'2026-12-15',plans);
+ const list=K.workouts(v.state.records,v.state.active.training.sessions);
+ assert.equal(list.length,1);assert.equal(list[0].day,'tue');assert.equal(list[0].total,2);assert.equal(list[0].recorded,1);
+ assert.equal(list[0].exercises[0].exercise,'push-ups');assert.equal(list[0].exercises[0].rest,90);
+ assert.deepEqual(list[0].exercises[0].sets[0].planned,{load:null,reps:{min:8,max:12}});
+ const meals=K.meals(v.state.records);
+ assert.equal(meals.length,1);assert.equal(meals[0].id,'meal-1');assert.equal(meals[0].moment,'08:00');
+ assert.equal(meals[0].items[0].planned.per100.energy,400000);assert.equal(meals[0].items[0].planned.grams,50);
+ assert.deepEqual(v.state.active.nutrition.meals[0].name,['Ontbijt','Ontbijt','Ontbijt']);
+ assert.equal(v.state.foodSummary.totals.energy,400000);assert.equal(v.state.foodSummary.goal.totals.energy,500000);
+ assert.equal(K.overlay(view,log,'2026-12-15',null).state.records.length,2); // no own plan: unchanged
+ assert.equal(view.state.records.length,2);
+});
