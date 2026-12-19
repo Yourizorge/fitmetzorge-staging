@@ -233,3 +233,11 @@ test('review: owner editing a schema expires open and waiting AI proposals of th
  const ps=(await s.store.load(A)).ai.proposals;
  assert.equal(before,1);assert.equal(ps[0].status,'expired');
 });
+test('coach_send says gift:true only on the answer where Youri\'s gift starts, so the app can show the pop-up',async()=>{
+ const s=setup();let n=0;
+ const svc=Svc.create({store:s.store,coach:{talk:async()=>({ok:true,text:'Antwoord.',proposals:[],usage:{input:1,output:1}})},mode:'sim',slugs:new Set(),ownerActor:OWNER,now:()=>T,
+  check:async()=>({ok:true}),spend:async()=>{n++;return {ok:true,cost:1,left:9,gift:n===2};},isClient:async()=>false,personFor:async()=>({age:40,height:160,weight:50})});
+ await consent(svc);
+ const a=await op(svc,'coach_send',{text:'Hoi',language:'nl'});assert.equal(a.ok,true);assert.equal(a.gift,undefined);
+ const b=await op(svc,'coach_send',{text:'Nog een',language:'nl'});assert.equal(b.ok,true);assert.equal(b.gift,true);
+});

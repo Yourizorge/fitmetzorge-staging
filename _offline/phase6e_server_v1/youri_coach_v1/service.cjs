@@ -62,17 +62,18 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  }
  // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.
  async function pay(actor,proposals){
-  const kept=[];let paid=false,short=false;
+  const kept=[];let paid=false,short=false,gift=false;
   for(const p of proposals){
    if(p.kind!=='training'&&p.kind!=='nutrition'){kept.push(p);continue;}
    const s=await spend(actor,'coach_'+p.kind).catch(()=>({ok:false}));
-   if(s.ok){kept.push(p);paid=true;}else short=true;
+   if(s.ok){kept.push(p);paid=true;gift=gift||s.gift===true;}else short=true;
   }
   if(!paid){
    const s=await spend(actor,kept.some(p=>p.kind.startsWith('adjust_'))?'coach_adjust':'coach_chat').catch(()=>({ok:false}));
    if(!s.ok)return {kept:[],short:true,paid:false};
+   gift=s.gift===true;
   }
-  return {kept,short,paid:true};
+  return {kept,short,paid:true,gift};
  }
  async function send(actor,input){
   if(!exact(input,['text','language'])||typeof input.text!=='string')return refused('request_invalid');
@@ -102,7 +103,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||W.down[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
-  return view(actor,d);
+  const v=await view(actor,d);
+  return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up
  }
  // The mutations that carry out a proposal (yes), checked again against today's state.
  async function carryOut(actor,d,p,{byOwner=false}={}){

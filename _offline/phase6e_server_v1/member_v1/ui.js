@@ -198,6 +198,9 @@
    // First-time tour (member_v1/tour.js): the choice card, or the current tour step above the menu.
    const tour=globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
    if(tour){col.append(tour);if(tour.classList.contains('rondleiding-scherm'))setTimeout(()=>{try{tour.querySelector('button')?.focus();}catch{}},0);}
+   // Youri's gift (member_v1/cadeau.js): jumps on screen once, the moment the 300 AI actions are used up.
+   const gift=tour?null:globalThis.FMZMemberGift?.layer(c,{img:IMG.ai});
+   if(gift){col.append(gift);setTimeout(()=>{try{gift.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});}catch{}}

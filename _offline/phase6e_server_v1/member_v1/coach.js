@@ -81,7 +81,8 @@
    text=String(text||'').trim();if(!text||mem.busy)return;
    mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
    const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang]});
-   if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};}else c.toast(t(c,'fail'),true);}
+   if(r?.ok&&r.gift)globalThis.FMZMemberGift?.trigger(); // Youri's gift started on this answer: pop-up
+   if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
    mem.busy=false;c.rerender(true);
   };
   const tools=h('div',{class:'rijtje',style:'justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px'},

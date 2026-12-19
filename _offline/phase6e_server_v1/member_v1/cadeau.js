@@ -1,0 +1,53 @@
+'use strict';
+// member_v1: Youri's gift pop-up. When a member's 300 AI actions of the month are used up, Youri gives
+// 100 extra once. Members never see the gift before that; the moment it starts this card jumps on screen,
+// once per month per device. Opened by the coach answer (trigger) or by billing (giftActive). Text nodes only.
+// When everything is used (300 + gift, or the 4 euro stop) a second card says the credit is empty, with a buy button.
+(function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberGift=api;})(globalThis,root=>{
+ const T={
+  title:['Een cadeau van Youri','A gift from Youri','Ein Geschenk von Youri'],
+  text:['Je 300 AI-acties van deze maand zijn op. Je bent lekker bezig, dus je krijgt er deze maand 100 extra van mij bij. Gewoon doorgaan!',
+   'Your 300 AI actions for this month are used up. You are doing great, so I am giving you 100 extra this month. Keep going!',
+   'Deine 300 KI-Aktionen für diesen Monat sind aufgebraucht. Du machst das super, darum bekommst du diesen Monat 100 extra von mir. Weiter so!'],
+  sign:['Youri','Youri','Youri'],ok:['Top, dank je!','Great, thanks!','Super, danke!'],
+  emptyTitle:['Je AI-tegoed is op','Your AI credit is used up','Dein KI-Guthaben ist aufgebraucht'],
+  emptyText:['Je hebt je AI-tegoed van deze maand helemaal gebruikt. Je training, voeding en schema\'s werken gewoon door. Op de 1e van de maand krijg je weer nieuw tegoed.',
+   'You have used all your AI credit for this month. Your training, nutrition and schemas keep working. New credit arrives on the 1st of the month.',
+   'Du hast dein KI-Guthaben für diesen Monat aufgebraucht. Training, Ernährung und Pläne laufen weiter. Am 1. des Monats bekommst du neues Guthaben.'],
+  packText:['Wil je nu al verder met Youri AI? Koop een extra pakket: {n} AI-acties voor {p}.','Want to continue with Youri AI now? Buy an extra pack: {n} AI actions for {p}.','Möchtest du jetzt schon weiter mit Youri AI? Kauf ein Zusatzpaket: {n} KI-Aktionen für {p}.'],
+  packPlain:['Wil je nu al verder met Youri AI? Dan kun je tegoed bijkopen.','Want to continue with Youri AI now? You can buy extra credit.','Möchtest du jetzt schon weiter mit Youri AI? Dann kannst du Guthaben nachkaufen.'],
+  buy:['Tegoed bijkopen','Buy credit','Guthaben kaufen'],later:['Later','Later','Später']
+ };
+ const tx=(c,v)=>v[c.lang]??v[0];
+ const store=()=>{try{return root.localStorage||null;}catch{return null;}};
+ const localMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+ const key=m=>'fmz.cadeau.'+m;
+ const seen=m=>{try{return !!store()?.getItem(key(m));}catch{return true;}};
+ let pending=false,pendingEmpty=false;
+ // The coach answer said the gift started just now / the credit is empty.
+ function trigger(){pending=true;}
+ function empty(){pendingEmpty=true;}
+ const eur=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100);
+ function emptyCard(c,ac,month){
+  const {h}=c,k='fmz.tegoedop.'+month;
+  let done=true;try{done=!!store()?.getItem(k);}catch{}
+  if(!(pendingEmpty||ac?.access&&typeof ac.total==='number'&&ac.total<=0)||done)return null;
+  const close=open=>{pendingEmpty=false;try{store()?.setItem(k,'gezien');}catch{}c.rerender();if(open)c.classic?.('settings');};
+  const pk=ac?.pack,more=pk&&pk.actions&&pk.amount?tx(c,T.packText).replace('{n}',String(pk.actions)).replace('{p}',eur(pk.amount)):tx(c,T.packPlain);
+  return h('div',{class:'rondleiding-scherm cadeau-scherm'},h('div',{class:'rondleiding welkom tegoed-op',role:'dialog','aria-modal':'true','aria-labelledby':'op-titel'},
+   h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,tx(c,T.emptyText)),h('p',null,more),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},tx(c,T.buy)),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>close(false)}},tx(c,T.later)))));
+ }
+ function layer(c,{img}={}){
+  const ac=c.d?.billing?.aiCredit,month=ac?.month||localMonth();
+  if(!(pending||ac?.access&&ac.giftActive)||seen(month))return emptyCard(c,ac,month);
+  const {h}=c;
+  const close=()=>{pending=false;try{store()?.setItem(key(month),'gezien');}catch{}c.rerender();};
+  return h('div',{class:'rondleiding-scherm cadeau-scherm'},h('div',{class:'rondleiding welkom cadeau',role:'dialog','aria-modal':'true','aria-labelledby':'cd-titel'},
+   img?h('img',{src:img,alt:'',width:'64',height:'64',class:'rl-foto'}):null,
+   h('h2',{id:'cd-titel'},tx(c,T.title)),h('p',null,tx(c,T.text)),h('p',{class:'cd-naam'},'– '+tx(c,T.sign)),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:close}},tx(c,T.ok)))));
+ }
+ return Object.freeze({layer,trigger,empty});
+});

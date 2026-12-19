@@ -49,7 +49,9 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  }
  const known=new Set(); // customers Stripe confirmed (checked once per run)
  const HEAL_OPS=['billing_ai_pack_checkout','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal'];
- const aiCredit=(s,sum,t,l)=>({...T.balance(s,sum,t),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
+ // Youri's gift stays a surprise: a member sees nothing of it until the 300 are used up.
+ const shown=b=>{if(b.giftActive)return b;const {gift:_g,giftLeft,giftActive:_a,...rest}=b;return {...rest,total:b.total-giftLeft};};
+ const aiCredit=(s,sum,t,l)=>({...shown(T.balance(s,sum,t)),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
   consent:{version:C.PACK_CONSENT_VERSION,text:C.pick(C.PACK_CONSENT,l)}}});
  const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
 
