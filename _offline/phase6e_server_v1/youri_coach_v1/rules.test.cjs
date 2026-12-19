@@ -1,0 +1,54 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const R=require('./rules.cjs');
+const SLUGS=new Set(['push-ups','bodyweight-squat','plank']);
+const ex=(slug='push-ups',o={})=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null,...o});
+const plan=(days)=>({id:'p1',name:'Thuis',days});
+const two=[{day:'mon',exercises:[ex()]},{day:'thu',exercises:[ex('bodyweight-squat')]}];
+
+test('training: a good plan passes',()=>{const r=R.checkTraining(plan(two),SLUGS);assert.equal(r.ok,true);assert.equal(r.plan.days.length,2);});
+test('training: hard limits',()=>{
+ const bad=[
+  [plan([{day:'mon',exercises:[ex('magic-move')]},two[1]]),'unknown_exercise'],
+  [plan([{day:'mon',exercises:[ex('push-ups',{sets:7})]},two[1]]),'sets'],
+  [plan([{day:'mon',exercises:[ex('push-ups',{reps:{min:8,max:31}})]},two[1]]),'reps'],
+  [plan([{day:'mon',exercises:[ex('push-ups',{reps:{min:12,max:8}})]},two[1]]),'reps'],
+  [plan([{day:'mon',exercises:[ex('push-ups',{rest:10})]},two[1]]),'rest'],
+  [plan([{day:'mon',exercises:[ex('push-ups',{rest:301})]},two[1]]),'rest'],
+  [plan([two[0]]),'days'],
+  [plan(['mon','tue','wed','thu','fri','sat','sun'].map(day=>({day,exercises:[ex()]}))),'days'],
+  [plan([{day:'mon',exercises:Array.from({length:11},()=>ex())},two[1]]),'exercises'],
+  [{id:'p1',name:'x'},'shape']];
+ for(const [p,why] of bad){const r=R.checkTraining(p,SLUGS);assert.equal(r.ok,false,why);assert.ok(r.problems.some(x=>x.startsWith(why)),why+' '+r.problems);}
+});
+test('training: a member may make a 1-day or 7-day plan themselves',()=>{
+ assert.equal(R.checkTraining(plan([two[0]]),SLUGS,{own:true}).ok,true);
+ assert.equal(R.checkTraining(plan(['mon','tue','wed','thu','fri','sat','sun'].map(day=>({day,exercises:[ex()]}))),SLUGS,{own:true}).ok,true);
+});
+const food=(kcal,itemName='Havermout')=>({id:'v1',name:'Afvallen',kcal,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:itemName,grams:60,kcal,protein:8,carbs:36,fat:4}]}]});
+const woman={sex:'v',age:40,height:160,weight:50,excluded:[]},man={sex:'m',age:30,height:180,weight:80,excluded:[]};
+test('nutrition: BMR (Mifflin-St Jeor) and floors',()=>{
+ assert.equal(Math.round(R.bmr(woman)),1139);assert.equal(Math.round(R.bmr(man)),1780);
+ assert.equal(R.floorKcal(woman),1200);assert.equal(R.floorKcal(man),1780);
+ assert.equal(R.floorKcal({...man,sex:'x'}),Math.max(1500,Math.round(R.bmr({...man,sex:'x'}))));
+});
+test('nutrition: limits',()=>{
+ assert.equal(R.checkNutrition(food(1200),woman).ok,true);
+ assert.ok(R.checkNutrition(food(1400),man).problems.includes('kcal_floor'));
+ assert.ok(R.checkNutrition(food(1100),woman).problems.includes('kcal_floor'));
+ // man maintenance 1780*1.375=2448 -> more than 750 below is too much
+ assert.ok(R.checkNutrition(food(1600),{...man,weight:110}).problems.some(p=>p==='kcal_floor'||p==='deficit'));
+ assert.ok(R.checkNutrition(food(1800,'Gerookte vis'),{...woman,excluded:['vis']}).problems.includes('excluded:vis'));
+ assert.ok(R.checkNutrition(food(1800),{...woman,age:17}).problems.includes('under_18'));
+ assert.ok(R.checkNutrition(food(1800),{...woman,age:null}).problems.includes('body_unknown'));
+ const sum=food(1800);sum.meals[0].items[0].kcal=900;
+ assert.ok(R.checkNutrition(sum,woman).problems.includes('kcal_total'));
+});
+test('month and what is left',()=>{
+ assert.equal(R.monthKey(Date.UTC(2026,11,31,23,30)),'2027-01'); // already 1 January in Amsterdam
+ const doc={ai:{used:{month:'2026-12',training:2,nutrition:1}}};
+ const t=Date.UTC(2026,11,19,12);
+ assert.deepEqual(R.left(doc,t),{training:0,nutrition:1});
+ assert.deepEqual(R.left(doc,Date.UTC(2027,0,5)),{training:2,nutrition:2});
+ assert.deepEqual(R.COST,{chat:1,adjust:1,training:5,nutrition:5,tracker:1});
+});

@@ -1,0 +1,58 @@
+'use strict';
+// Youri AI-coach: hard safety limits, checked by the server whatever Claude says.
+// Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
+const S=require('../member_v1/store.cjs');
+const LIMIT=Object.freeze({training:2,nutrition:2});
+const COST=Object.freeze({chat:1,adjust:1,training:5,nutrition:5,tracker:1});
+const T=Object.freeze({sets:[1,6],reps:[1,30],rest:[15,300],days:[2,6],ownDays:[1,7],exercises:10});
+const FLOOR=Object.freeze({m:1500,v:1200,x:1500});
+const ACTIVITY=1.375,MAX_DEFICIT=750;
+const inRange=(x,[a,b])=>Number.isSafeInteger(x)&&x>=a&&x<=b;
+
+function checkTraining(plan,slugs,{own=false}={}){
+ if(!S.planOf('training',plan))return {ok:false,problems:['shape']};
+ const problems=[],[a,b]=own?T.ownDays:T.days;
+ if(plan.days.length<a||plan.days.length>b)problems.push('days');
+ for(const d of plan.days){
+  if(d.exercises.length>T.exercises)problems.push('exercises:'+d.day);
+  for(const e of d.exercises){
+   if(!slugs.has(e.slug))problems.push('unknown_exercise:'+e.slug);
+   if(!inRange(e.sets,T.sets))problems.push('sets:'+e.slug);
+   if(!inRange(e.reps.min,T.reps)||!inRange(e.reps.max,T.reps)||e.reps.min>e.reps.max)problems.push('reps:'+e.slug);
+   if(!inRange(e.rest,T.rest))problems.push('rest:'+e.slug);
+  }
+ }
+ return problems.length?{ok:false,problems:[...new Set(problems)]}:{ok:true,plan:{...structuredClone(plan),name:plan.name.trim()}};
+}
+const sexOf=p=>['m','v'].includes(p?.sex)?p.sex:'x';
+function bmr(p){
+ const base=10*p.weight+6.25*p.height-5*p.age;
+ return base+({m:5,v:-161,x:-78})[sexOf(p)];
+}
+function floorKcal(p){
+ const f=FLOOR[sexOf(p)];
+ return known(p)?Math.max(f,Math.round(bmr(p))):f;
+}
+const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0);
+function checkNutrition(plan,person){
+ if(!S.planOf('nutrition',plan))return {ok:false,problems:['shape']};
+ const problems=[];
+ if(!known(person))problems.push('body_unknown');
+ else{
+  if(person.age<18)problems.push('under_18');
+  if(plan.kcal<floorKcal(person))problems.push('kcal_floor');
+  else if(plan.kcal<Math.round(bmr(person)*ACTIVITY)-MAX_DEFICIT)problems.push('deficit');
+ }
+ const total=plan.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);
+ if(Math.abs(total-plan.kcal)>Math.max(100,plan.kcal*0.1))problems.push('kcal_total');
+ for(const word of person?.excluded||[]){const w=String(word).trim().toLowerCase();if(!w)continue;
+  if(plan.meals.some(m=>m.items.some(i=>i.name.toLowerCase().includes(w))))problems.push('excluded:'+w);}
+ return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan)};
+}
+const AMS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit'});
+const monthKey=ms=>AMS.format(new Date(ms)).slice(0,7);
+function left(doc,now){
+ const u=doc?.ai?.used,same=u?.month===monthKey(now);
+ return {training:Math.max(0,LIMIT.training-(same?u.training:0)),nutrition:Math.max(0,LIMIT.nutrition-(same?u.nutrition:0))};
+}
+module.exports=Object.freeze({LIMIT,COST,T,FLOOR,checkTraining,checkNutrition,bmr,floorKcal,monthKey,left,known});
