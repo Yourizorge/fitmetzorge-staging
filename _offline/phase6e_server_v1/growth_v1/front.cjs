@@ -5,7 +5,7 @@ const S=require('./store.cjs'),Svc=require('./service.cjs');
 
 function create({growthStore=null,store:givenStore=null,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now=null,randomBytes}){
  const store=givenStore||(growthStore?S.remote(growthStore):S.memory());
- const svc=Svc.create({store,billing,phaseFor,ownerActor,nameFor,now:now||(()=>billing.stripe.sim.now()),...(randomBytes?{randomBytes}:{})});
+ const svc=Svc.create({store,billing,phaseFor,ownerActor,nameFor,now:now||(()=>billing.now()),...(randomBytes?{randomBytes}:{})});
  async function handle(actor,raw){
   // The app sends {workspace,version,operation,input}; operations read flat fields.
   const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};

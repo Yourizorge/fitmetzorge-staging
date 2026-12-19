@@ -7,7 +7,7 @@ function create({coachStore=null,store:givenStore=null,billing,growth,achieve,ge
  const store=givenStore||(coachStore?S.remote(coachStore):S.memory());
  // In the app the consent-checked view comes from the Python store (pipe op member_view).
  const view=memberView||(typeof store.memberView==='function'?store.memberView:async()=>({ok:false,code:'no_relation'}));
- const svc=Svc.create({store,billing,growth,achieve,geld,memberView:view,ownerActor,nameFor,now:now||(()=>billing.stripe.sim.now())});
+ const svc=Svc.create({store,billing,growth,achieve,geld,memberView:view,ownerActor,nameFor,now:now||(()=>billing.now())});
  async function handle(actor,raw){
   // The app sends {workspace,version,operation,input}; operations read flat fields.
   const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};

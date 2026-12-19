@@ -36,7 +36,15 @@ try {
     Write-Host '          member4@example.invalid /  fixture-only   (nieuw lid: intake, gratis)'
     Write-Host '          youri@example.invalid   /  fixture-only   (owner: Beheer, abonnementen, kortingscodes)'
     Write-Host '  Geld:   als youri: Instellingen -> onderaan "Geld" (eigen administratie, App/PT/Alles)'
-    Write-Host '  Betalen: nagebootste Stripe, geen echt geld'
+    # Stripe: de sandbox (testmodus) als _lokaal\stripe-test.env bestaat, anders nagebootst.
+    $stripeKey = Join-Path $PSScriptRoot '..\..\_lokaal\stripe-test.env'
+    if (Test-Path $stripeKey) {
+        $env:FMZ_STRIPE_KEY_FILE = (Resolve-Path $stripeKey).Path
+        Write-Host '  Betalen: Stripe-sandbox (testmodus, testkaart 4242 4242 4242 4242), geen echt geld'
+    } else {
+        Remove-Item Env:FMZ_STRIPE_KEY_FILE -ErrorAction SilentlyContinue
+        Write-Host '  Betalen: nagebootste Stripe, geen echt geld'
+    }
     Write-Host '  Opslag: lokale PostgreSQL, database fmz_staging_lokaal (blijft bewaard na herstart)'
     Write-Host '  Stop:   Ctrl+C'
     Write-Host ''

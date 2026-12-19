@@ -4,7 +4,7 @@
 const S=require('./store.cjs'),Svc=require('./service.cjs');
 function create({cijfersStore=null,store:givenStore=null,billing,geld,ownerActor,members=()=>[],isMember=()=>true,now=null}){
  const store=givenStore||(cijfersStore?S.remote(cijfersStore):S.memory());
- const svc=Svc.create({store,billing,geld,ownerActor,members,isMember,now:now||(()=>billing.stripe.sim.now())});
+ const svc=Svc.create({store,billing,geld,ownerActor,members,isMember,now:now||(()=>billing.now())});
  async function handle(actor,raw){
   const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};

@@ -7,6 +7,7 @@
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),Svc=require('./service.cjs');
 const {createStripe}=require('./stripe.cjs');
+const {createStripeTest,readKeyFile}=require('./stripe_test.cjs');
 const G=require('../growth_v1/rules.cjs');
 // Unused customer credit (growth rewards) = given - used by paid invoices.
 const creditLeft=st=>Math.max(0,(st.credits||[]).reduce((n,c)=>n+c.cents,0)-(st.credit_used||0));
@@ -17,18 +18,29 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{}}){
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},
+ stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin=''}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
  let stripe;
- const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:()=>stripe.sim.now(),onMoney},stripe.verify(raw,header));
- stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
- const svc=Svc.create({store,stripe,now:()=>stripe.sim.now(),ownerActor:OWNER_ACTOR,origin:'',nameFor,knownActors,onMoney,onCancelReason});
+ // Clock: the simulator's (it can travel in time) or the real one (Stripe sandbox).
+ const clock=()=>stripe.sim?stripe.sim.now():now();
+ const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:clock,onMoney},stripe.verify(raw,header));
+ // Stripe sandbox ('test' driver): a key file in _lokaal selects it; events are read.
+ if(givenStripe)stripe=givenStripe;
+ else if(stripeKeyFile)stripe=createStripeTest({secretKey:readKeyFile(stripeKeyFile),now,portalReturnUrl:(origin||'http://127.0.0.1')+'/'});
+ else stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
+ const sandbox=!stripe.sim;
+ let polling=null;
+ const poll=()=>{if(!sandbox)return Promise.resolve();
+  if(!polling)polling=stripe.pollEvents(e=>W.handleEvent({store,stripe,now:clock,onMoney},e)).catch(()=>{}).finally(()=>{polling=null;});
+  return polling;};
+ const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
-  if(state&&state.revision>0)return R.envelopeFor(actor,view,state,stripe.sim.now());
+  if(state&&state.revision>0)return R.envelopeFor(actor,view,state,clock());
   return fixtureEntitlement(actor,view);
  };
  const SIM_OPS=['owner_sim_advance','owner_sim_fail_renewal','owner_sim_settle'];
@@ -55,6 +67,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   const op=body.operation;
   if(SIM_OPS.includes(op)){
    if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
+   if(sandbox)return {ok:false,code:'sim_only'};
    try{
     if(op==='owner_sim_advance'){const d=Number(body.days);if(!Number.isInteger(d)||d<1||d>400)return {ok:false,code:'request_invalid'};await age(d*R.DAY);}
     else if(op==='owner_sim_settle'){
@@ -65,14 +78,16 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
      if(typeof body.actor!=='string')return {ok:false,code:'request_invalid'};
      const sub=(await store.load(body.actor)).subscriptions.find(s=>s.status==='active');if(!sub)return {ok:false,code:'no_subscription'};
      // Age data up to the renewal moment, then let that renewal fail.
-     const due=sub.period_end-stripe.sim.now();if(due>0)await age(due);
+     const due=sub.period_end-clock();if(due>0)await age(due);
      const fresh=(await store.load(body.actor)).subscriptions.find(s=>s.stripe_id===sub.stripe_id);
      if(fresh?.status==='active')await stripe.sim.failRenewal(sub.stripe_id);
     }
-    return {ok:true,simNow:stripe.sim.now()};
+    return {ok:true,simNow:clock()};
    }catch{return {ok:false,code:'request_invalid'};}
   }
   const out=await svc.handle(actor,body);
+  // Sandbox: Stripe's answer to what was just done arrives as events; read them now.
+  if(sandbox&&op!=='billing_read')await poll();
   await refresh(actor);
   return out;
  }
@@ -106,6 +121,14 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   await ready;
   const url=new URL(req.url,'http://local');
   let m;
+  if(req.method==='GET'&&url.pathname==='/billing/return'){
+   // Sandbox: read Stripe's events first, so the app already shows the new state.
+   await poll();
+   const st=url.searchParams.get('status')==='pending'?'pending':'paid';
+   return {status:302,headers:{Location:'/?billing='+st}};
+  }
+  // Below: pages of the simulated Stripe only (the sandbox uses Stripe's own pages).
+  if(sandbox)return null;
   if(req.method==='GET'&&(m=/^\/billing\/checkout\/(cs_[A-Za-z0-9_]+)$/.exec(url.pathname))){
    try{return {status:200,type:'text/html',body:await checkoutPage(m[1])};}catch{return {status:404,type:'text/html',body:'<p>Onbekende betaalsessie.</p>'};}
   }
@@ -122,10 +145,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
     return {status:200,json:{ok:true,redirect:cs.success_url+'?status='+(b.outcome==='async_pending'?'pending':'paid')}};
    }catch{return {status:409,json:{ok:false}};}
   }
-  if(req.method==='GET'&&url.pathname==='/billing/return'){
-   const st=url.searchParams.get('status')==='pending'?'pending':'paid';
-   return {status:302,headers:{Location:'/?billing='+st}};
-  }
   if(req.method==='GET'&&(m=/^\/billing\/portal\/(cus_[A-Za-z0-9_]+)$/.exec(url.pathname))){
    return {status:200,type:'text/html',body:`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betaalmethode – testomgeving</title></head>
 <body style="font-family:system-ui;background:#F7F8F6;color:#23414F;padding:24px"><main style="max-width:420px;margin:auto;background:#fff;border-radius:14px;padding:24px">
@@ -139,7 +158,9 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   return null;
  }
  // Rebuild the simulator's memory from the durable store (after a restart).
+ // Sandbox instead: read Stripe's events now and every 5 seconds.
  const ready=(async()=>{
+  if(sandbox){await poll();const t=setInterval(()=>{poll();},5000);t.unref();return;}
   const members=await store.list(),own=await store.load(S.OWNER_DOC);
   stripe.sim.restore({customers:members.filter(m=>m.state.customer).map(m=>({id:m.state.customer,actor:m.actor})),
    subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons,
@@ -156,17 +177,17 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  // New for an invite: never paid, never a trial, no gifts (a referral bonus itself is fine).
  async function isNewAccount(actor){await ready;const st=await store.load(actor);
   return !st.trial&&st.subscriptions.every(s=>s.first_paid_at===null)&&st.grants.every(g=>g.kind==='referral');}
- async function spansFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now();
+ async function spansFor(actor){await ready;const st=await store.load(actor),now=clock();
   const firsts=st.subscriptions.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
   return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
  // coach_v1: members with live Personal Coaching (trainer = the owner in this app).
- async function ptActors(){await ready;const now=stripe.sim.now(),out=[];
+ async function ptActors(){await ready;const now=clock(),out=[];
   for(const {actor,state} of await store.list()){if(actor===S.OWNER_DOC)continue;
    const g=state.grants.filter(x=>x.kind==='personal_coaching'&&!x.revoked&&(x.end===null||x.end>now)).sort((a,b)=>a.start-b.start)[0];
    if(g)out.push({actor,since:g.start,end:g.end});}
   return out;}
  // achieve_v1: when a trial ends (still ahead) and when a planned cancellation takes effect.
- async function endingFor(actor){await ready;const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
+ async function endingFor(actor){await ready;const st=await store.load(actor),now=clock(),sub=current(st);
   // A trial member who already pays gets no trial-ending warning (review I1).
   const trialEnd=!sub&&st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
   const cancelAt=sub?(sub.cancel_at??(sub.cancel_at_period_end?sub.period_end:null)):null;
@@ -176,7 +197,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id)||!['credit','extend','grant'].includes(form))return {ok:false,code:'request_invalid'};
   if(form==='credit'&&!(Number.isSafeInteger(cents)&&cents>0)||form!=='credit'&&!(Number.isSafeInteger(days)&&days>0))return {ok:false,code:'request_invalid'};
   for(let attempt=0;attempt<3;attempt++){
-   const st=await store.load(actor),now=stripe.sim.now(),sub=current(st);
+   const st=await store.load(actor),now=clock(),sub=current(st);
    try{
     if(form==='credit'){
      if(!(st.credits||[]).some(c=>c.id===id)){
@@ -204,6 +225,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
+ return Object.freeze({ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});
