@@ -73,3 +73,14 @@ test('AI costs: measured Claude cost per month, and how many members cost more t
  assert.equal(r.months[0].real,462);
  assert.equal(r.months[0].over,1);
 });
+test('aiForecast: extends this month\'s real cost to the whole month; early in the month uses last month; nothing when unknown',()=>{
+ const m=(month,real,cents=0)=>({month,actions:1,cents,app:null,real,over:0});
+ // 10 december, € 12 so far → € 37,20 for 31 days
+ assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-11',3000),m('2026-12',1200)]},'2026-12-10'),{cents:3720,basis:'trend',sofar:1200});
+ // 2 december: too early, use November
+ assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-11',3000),m('2026-12',50)]},'2026-12-02'),{cents:3000,basis:'vorige',sofar:50});
+ // no real cost measured yet: estimate from the actions price (cents)
+ assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-12',0,300)]},'2026-12-15'),{cents:620,basis:'trend',sofar:300});
+ assert.equal(R.aiForecast({measured:false},'2026-12-15'),null);
+ assert.equal(R.aiForecast({measured:true,months:[m('2026-12',0,0)]},'2026-12-02'),null);
+});

@@ -18,6 +18,7 @@
   ai:'AI-kosten',aiNone:'Nog niet gemeten',aiActions:n=>n+(n===1?' AI-actie':' AI-acties'),aiShare:p=>p===null?'nog geen app-omzet':p+'% van de app-omzet',
   aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',
   aiMeasured:'Gemeten: wat Claude echt kostte (tokens × prijs van Sonnet 5.5, ongeveer in euro). Leden zien nooit kosten, alleen hun tegoed.',
+  aiForecast:x=>'Verwachte AI-kosten deze maand: ongeveer '+x+'.',aiForecastTrend:'Op basis van het gebruik tot nu toe. Zo weet je ongeveer wat Anthropic deze maand bijvult.',aiForecastPrev:'Nog vroeg in de maand, dus op basis van vorige maand.',
   aiOver:n=>n+(n===1?' lid kostte':' leden kostten')+' deze maand meer dan € 4 aan AI. Kijk of hun tegoed klopt.',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
   reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
   reasonsMany:'5 of meer opzeggingen met een reden',quietHidden:'te weinig gegevens om te tonen',
@@ -112,6 +113,8 @@
    const cost=m=>m.real>0?m.real:m.cents,measured=d.ai.months.some(m=>m.real>0);
    const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cost(cur)),'cf-big',top);
    el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cost(cur)/cur.app):null):''),'cf-delta',top);
+   if(d.ai.forecast){const f=d.ai.forecast,box=el('p',null,'cf-mid cf-forecast',c);
+    el('b',T.aiForecast(eur(f.cents)),null,box);el('span',' '+(f.basis==='trend'?T.aiForecastTrend:T.aiForecastPrev),null,box);}
    if(cur.over)el('p',T.aiOver(cur.over),'cf-mid',c);
    const ul=el('ul',null,'cf-reasonlist',c);
    for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(cost(m))+' · '+T.aiActions(m.actions),null,li);}

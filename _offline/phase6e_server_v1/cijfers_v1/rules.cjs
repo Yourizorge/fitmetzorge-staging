@@ -46,6 +46,16 @@ function aiCosts(list,months,rev){
  const out=[...by.values()].map(r=>({...r,real:Math.round(r.real/10000)}));
  return out.some(r=>r.actions>0)?{measured:true,estimate:true,months:out}:{measured:false};
 }
+// Expected Claude costs for the whole month (cents): this month so far, extended by days. The first two days
+// say too little, then last month is used. Real (measured) cost wins over the actions estimate.
+function aiForecast(ai,today){
+ if(!ai||!ai.measured||!ai.months?.length)return null;
+ const cost=m=>m?(m.real>0?m.real:m.cents||0):0,cur=ai.months.at(-1),prev=ai.months.at(-2),sofar=cost(cur);
+ const day=Number(today.slice(8,10)),days=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
+ if(day>=3&&sofar>0)return {cents:Math.round(sofar/day*days),basis:'trend',sofar};
+ if(cost(prev)>0)return {cents:cost(prev),basis:'vorige',sofar};
+ return null;
+}
 const LIVE=new Set(['active','trialing','past_due']);
 // ptActors: members with live Personal Coaching now; a client card of someone who stopped PT does not count.
 function fixedMonthly(subs,clients,ptActors=null){
@@ -78,4 +88,4 @@ function memberStats(list,now,months,actors=[]){
  return {counts,months:[...by.values()],trials:{done,paid},total:states.size};
 }
 const isPt=(state,now)=>B.grantsFor(state).some(g=>g.kind==='personal_coaching'&&!g.revoked&&g.start<=now&&now<g.end);
-module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts});
+module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast});
