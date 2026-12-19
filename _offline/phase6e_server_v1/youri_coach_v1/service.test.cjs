@@ -180,7 +180,7 @@ test('coach_allergies stores allergy codes as food words in the profile, keeping
  const r=await op(s.svc,'coach_allergies',{codes:['peanut','milk'],other:'koriander'});
  assert.equal(r.ok,true);
  const ex=(await s.store.load(A)).profile.excluded;
- for(const w of ['spruitjes','pinda','kaas','koriander'])assert.ok(ex.includes(w),w);
+ for(const w of ['spruitjes','pinda','melk','koriander'])assert.ok(ex.includes(w),w);
  assert.equal((await op(s.svc,'coach_allergies',{codes:['x'.repeat(50)],other:''})).ok,false);
 });
 test('owner can read and change the app schema of a PT client, not of an app member; member sees a note',async()=>{
@@ -213,4 +213,23 @@ test('owner sparring without the client\'s AI consent sends no client data to Cl
  const r=await op(s.svc,'owner_coach_spar',{member:A,text:'Wat vind je ervan?',history:[]},OWNER);
  assert.equal(r.ok,true);
  assert.doesNotMatch(s.answers[0].summary,/pinda|170/);assert.deepEqual(s.answers[0].person,{});
+});
+test('review: many allergies are all kept (as group words), and unticking one removes it',async()=>{
+ const s=setup();
+ const r=await op(s.svc,'coach_allergies',{codes:['peanut','nuts','milk','lactose','gluten','egg','fish','shellfish','soy','sesame'],other:'koriander'});
+ assert.equal(r.ok,true);
+ let ex=(await s.store.load(A)).profile.excluded;
+ for(const w of ['pinda','noten','melk','gluten','ei','vis','schaaldieren','soja','sesam','koriander'])assert.ok(ex.includes(w),w);
+ await op(s.svc,'coach_allergies',{codes:['peanut'],other:''});
+ ex=(await s.store.load(A)).profile.excluded;
+ assert.ok(ex.includes('pinda'));assert.ok(!ex.includes('vis'));assert.ok(!ex.includes('melk'));
+});
+test('review: owner editing a schema expires open and waiting AI proposals of the same kind',async()=>{
+ const s=setup({client:true});await consent(s.svc);
+ const doc=await s.store.load(A);
+ await s.store.apply(A,doc.revision,[{op:'ai_proposal',record:{id:'p1',kind:'training',status:'open',at:T,data:{plan:PLAN,explanation:'x'}}}]);
+ const before=(await s.store.load(A)).ai.proposals.length;
+ await op(s.svc,'owner_coach_plan_save',{member:A,kind:'training',plan:{name:'Van Youri',days:[{day:'tue',exercises:[ex('plank')]}]}},OWNER);
+ const ps=(await s.store.load(A)).ai.proposals;
+ assert.equal(before,1);assert.equal(ps[0].status,'expired');
 });

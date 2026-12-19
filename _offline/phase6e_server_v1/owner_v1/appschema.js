@@ -15,7 +15,7 @@
   name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',rest:'Rust (s)',remove:'Weg',
   search:'Oefening zoeken (bijv. squat)',kcal:'kcal per dag',meal:'Maaltijd',time:'Tijd',addMeal:'Maaltijd toevoegen',
   item:'Onderdeel',grams:'Gram',protein:'Eiwit (g)',addItem:'Onderdeel toevoegen',needOne:'Voeg minstens één oefening of onderdeel toe.',
-  invalid:'Niet opgeslagen. Controleer: ',problems:{days:'aantal dagen',deficit:'te weinig kcal voor deze persoon',kcal_total:'totaal kcal klopt niet met het dagdoel',shape:'vorm van het schema',floor:'te weinig kcal'},
+  invalid:'Niet opgeslagen. Controleer: ',problems:{days:'aantal dagen',deficit:'te weinig kcal voor deze persoon',kcal_total:'totaal kcal klopt niet met het dagdoel',shape:'vorm van het schema',floor:'te weinig kcal',body_unknown:'leeftijd, lengte of gewicht van je klant ontbreekt (nodig om kcal veilig te checken)',excluded:'bevat iets waar je klant allergisch voor is of niet eet',reps:'herhalingen kloppen niet',sets:'sets kloppen niet',rest:'rust klopt niet',unknown_exercise:'onbekende oefening',exercises:'te veel oefeningen op een dag'},
   sparTitle:'Sparren met Youri AI',
   sparLead:n=>`Privé: alleen jij ziet dit gesprek en het wordt niet bewaard. Zeg precies wat je wilt, dan maakt Youri AI het schema. ${n} ziet pas iets als jij het in de app zet.`,
   ask:'Vraag of opdracht aan Youri AI',askEx:'Bijv. maak 3 dagen: ma squat 4x6-8, bankdrukken 4x8, roeien 3x10; wo ...',send:'Versturen',busy:'Youri AI denkt na…',
@@ -121,9 +121,9 @@
      li.append(mk('div',{cls:'ow-draftbox'},mk('p',null,mk('strong',null,(T.kinds[q.kind]||q.kind)+': '+plan.name)),
       q.data.explanation?mk('p',{cls:'ow-sub'},q.data.explanation):null,mk('ul',{cls:'ow-plain'},...lines(plan).map(l=>mk('li',null,l))),
       mk('div',{cls:'ow-actions'},
-       mk('button',{type:'button',cls:'ow-primary ow-small',on:{click:async e=>{e.currentTarget.disabled=true;
+       mk('button',{type:'button',cls:'ow-primary ow-small',on:{click:async e=>{const btn=e.currentTarget;btn.disabled=true;
         try{const {name:nm,days,kcal,meals}=plan;data=await call('owner_coach_plan_save',{member,kind,plan:kind==='training'?{name:nm,days}:{name:nm,kcal,meals}});msg=T.saved(name);edit=null;drawApp();app.scrollIntoView?.({block:'start'});}
-        catch(err){e.currentTarget.disabled=false;status.textContent=errText(err);}}}},T.put(name)),
+        catch(err){btn.disabled=false;status.textContent=err?.problems?.length?T.invalid+[...new Set(err.problems.map(x=>T.problems[x.split(':')[0]]||x))].join(', '):errText(err);}}}},T.put(name)),
        mk('button',{type:'button',cls:'ow-ghost ow-small',on:{click:()=>{edit={kind,plan:structuredClone(plan)};msg='';drawApp();app.scrollIntoView?.({block:'start'});}}},T.editFirst))));
     }
     log.append(li);
@@ -137,7 +137,7 @@
    spar.append(chips,form);
    async function ask(text){
     if(!text.trim())return;b.disabled=true;status.textContent=T.busy;
-    try{const r=await call('owner_coach_spar',{member,text:text.trim(),history:talk.map(m=>({from:m.from,text:m.text})).slice(-40)});
+    try{const r=await call('owner_coach_spar',{member,text:text.trim(),history:talk.map(m=>({from:m.from,text:m.text.slice(0,3000)})).slice(-30)});
      talk.push({from:'youri',text:text.trim()},{from:'ai',text:r.text||'',proposals:r.proposals||[]});drawSpar();}
     catch(e){b.disabled=false;status.textContent=e?.code==='ai_off'?T.off:errText(e);}
    }

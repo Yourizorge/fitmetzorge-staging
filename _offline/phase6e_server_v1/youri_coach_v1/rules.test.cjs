@@ -68,3 +68,9 @@ test('excluded words: groups expand (noten → amandel), short words match whole
  assert.ok(R.checkNutrition(meal('Lunch','Gekookt ei'),{...p,excluded:['ei']}).problems.includes('excluded:ei'));
  assert.ok(R.checkNutrition(meal('Pindasaus-bowl','Rijst'),{...p,excluded:['pinda']}).problems.includes('excluded:pinda'));
 });
+test('review: compound words are caught (visfilet, kipfilet) and known exceptions are not (pindakaas for milk, kokosnoot)',()=>{
+ const meal=item=>({id:'x',name:'x',kcal:1800,meals:[{name:'Lunch',moment:'12:00',items:[{name:item,grams:100,kcal:1800,protein:10,carbs:10,fat:10}]}]});
+ const p={sex:'v',age:40,height:160,weight:50},bad=(item,w)=>(R.checkNutrition(meal(item),{...p,excluded:[w]}).problems||[]).includes('excluded:'+w);
+ assert.ok(bad('Visfilet','vis'));assert.ok(bad('Vissticks','vis'));assert.ok(bad('Kipfilet','vlees'));
+ assert.ok(!bad('Pindakaas','melk'));assert.ok(!bad('Kokosnoot','noten'));assert.ok(!bad('Eiwitshake','ei'));
+});

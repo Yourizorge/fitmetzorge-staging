@@ -39,12 +39,14 @@ const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number
 const GROUPS=Object.freeze({noten:['noot','noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache','macadamia','paranoot'],
  pinda:['pinda'],melk:['melk','kaas','yoghurt','kwark','room','boter','skyr','karnemelk'],lactose:['melk','kaas','yoghurt','kwark','room','skyr','karnemelk'],
  zuivel:['melk','kaas','yoghurt','kwark','room','boter','skyr'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap'],
- ei:['ei','eieren','omelet','roerei','spiegelei'],vis:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel'],
- schaaldieren:['garnaal','garnalen','kreeft','krab'],soja:['soja','tofu','tempeh','edamame'],sesam:['sesam','tahin','hummus'],vlees:['vlees','kip','rund','varken','gehakt','ham','spek','kalkoen','worst']});
+ ei:['ei','eieren','omelet','roerei','spiegelei','eiersalade'],vis:['vis','visfilet','vissticks','vissoep','viskoek','vispan','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel','tilapia','koolvis'],
+ schaaldieren:['garnaal','garnalen','kreeft','krab'],soja:['soja','tofu','tempeh','edamame'],sesam:['sesam','tahin','hummus'],vlees:['vlees','kip','kipfilet','kippen','kipsat','kipdij','rund','varken','gehakt','ham','spek','kalkoen','worst']});
+// Words that contain an allergen word but are not that food (pindakaas has no milk, kokosnoot is no tree nut).
+const EXCEPT=Object.freeze({kaas:['pindakaas'],noot:['kokosnoot','nootmuskaat'],noten:['kokosnoten'],room:['roomboter'],boter:['pindaboter','notenboter','cacaoboter']});
 const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function matcher(w){
  const words=GROUPS[w]||[w];
- const tests=words.map(x=>x.length<=3?(n=>new RegExp('(^|[^\\p{L}])'+esc(x)+'($|[^\\p{L}])','u').test(n)):(n=>n.includes(x)));
+ const tests=words.map(x=>x.length<=3?(n=>new RegExp('(^|[^\\p{L}])'+esc(x)+'($|[^\\p{L}])','u').test(n)):(n=>{let m=n;for(const e of EXCEPT[x]||[])m=m.split(e).join(' ');return m.includes(x);}));
  return n=>tests.some(t=>t(n));
 }
 function checkNutrition(plan,person){

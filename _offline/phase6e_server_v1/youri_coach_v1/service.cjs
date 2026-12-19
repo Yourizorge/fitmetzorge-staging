@@ -7,6 +7,7 @@
 const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
 const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
+const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
 const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
 const CONSENT_VERSION='2026-12-19',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
@@ -176,13 +177,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):R.checkNutrition(plan,await person(input.member,d0));
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   const at=now();
-  await change(input.member,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer'},
+  const stale=(d0.ai.proposals||[]).filter(q=>['open','waiting'].includes(q.status)&&q.kind.replace('adjust_','')===input.kind).map(q=>({op:'ai_proposal_status',id:q.id,from:q.status,to:'expired'}));
+  await change(input.member,()=>[...stale,{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer'},
    {op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:'Youri heeft je '+KIND_NL[input.kind]+' aangepast. Je ziet het bij Mijn schema\'s.',at}}]);
   return ownerPlans({member:input.member});
  }
  async function ownerSpar(input){
-  if(!exact(input,['member','text','history'])||typeof input.text!=='string'||!input.text.trim()||input.text.length>ASK_MAX||!Array.isArray(input.history)||input.history.length>40
-   ||!input.history.every(m=>m&&['youri','ai'].includes(m.from)&&typeof m.text==='string'&&m.text.length<=4000))return refused('request_invalid');
+  if(!exact(input,['member','text','history'])||typeof input.text!=='string'||!input.text.trim()||input.text.length>ASK_MAX||!Array.isArray(input.history)||input.history.length>30
+   ||!input.history.every(m=>m&&['youri','ai'].includes(m.from)&&typeof m.text==='string'&&m.text.length<=3000))return refused('request_invalid');
   if(mode==='off'||!coach)return refused('ai_off');
   const no=await client(input.member);if(no)return no;
   const d=await store.load(input.member),ok=!!d.ai.consent,p=ok?await person(input.member,d):{};
@@ -221,8 +223,12 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     case 'coach_allergies':{
      const code=x=>typeof x==='string'&&/^[a-z_]{1,20}$/.test(x);
      if(!exact(input,['codes','other'])||!Array.isArray(input.codes)||input.codes.length>15||!input.codes.every(code)||typeof input.other!=='string'||input.other.length>300)return refused('request_invalid');
+     if(!input.codes.every(c=>Object.hasOwn(ALLERGY_GROUP,c)))return refused('request_invalid');
      const d=await store.load(actor),pr=d.profile||{};
-     const words=[...new Set([...(pr.excluded||[]),...R.allergyWords(input.codes),...input.other.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)].map(x=>x.slice(0,40)))].slice(0,20);
+     // One group word per allergy (the rules expand it), so nothing gets cut off; a new answer replaces the old allergy words.
+     const groups=new Set(Object.values(ALLERGY_GROUP)),keep=(pr.excluded||[]).filter(w=>!groups.has(w));
+     const mine=[...input.codes.map(c=>ALLERGY_GROUP[c]),...input.other.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)];
+     const words=[...new Set([...mine,...keep].map(x=>x.slice(0,40)))].slice(0,20);
      return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:pr.sex??null,age:pr.age??null,height:pr.height??null,excluded:words}}]));}
     case 'coach_profile':{
      if(!exact(input,['sex','age','height','excluded']))return refused('request_invalid');
