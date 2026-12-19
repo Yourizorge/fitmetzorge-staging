@@ -212,6 +212,22 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
   onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);}});
  coach.useChat(()=>member.unreadThreads());
+ // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): free chat with Claude, proposals the member
+ // confirms, own schemas. sim = pretend Claude (local test, free); claude = real Claude (key file outside git).
+ const youriCoach=(()=>{
+  const catalog=require('./oefeningen_v1/catalog.json'),ChatC=require('./youri_coach_v1/claude_chat.cjs');
+  let client=null,model='sim';
+  if(aiMeter.mode==='sim')client=require('./youri_coach_v1/sim.cjs').create({catalog});
+  if(aiMeter.mode==='claude'){client=require('./youri_ai_v1/claude.cjs').clientFromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{timeout:60000});model=process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5';}
+  const known=x=>x?.status==='known'?x.value:null;
+  const intake=actor=>{const v=memberView(actor);return {t:v?.state?.pair?.training?.fixture?.intake||null,n:v?.state?.pair?.nutrition?.fixture?.intake||null};};
+  return require('./youri_coach_v1/service.cjs').create({store:member.store,mode:client?aiMeter.mode:'off',
+   coach:client?ChatC.create({client,model,catalog}):null,slugs:new Set(catalog.map(c=>c.slug)),ownerActor:BillingFront.OWNER_ACTOR,
+   check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),isClient:m=>coach.isClient(m),now:()=>billing.now(),
+   personFor:async actor=>{const {n}=intake(actor);return {age:known(n?.age),height:known(n?.height)?.value??null,weight:known(n?.weight)?.value??null};},
+   summaryExtra:async actor=>{const {t}=intake(actor);return t?{goal:t.goal,experience:t.experience,equipment:t.equipment,minutes_per_workout:t.minutes,workouts_per_week:t.frequency}:{};},
+  });
+ })();
  const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
@@ -329,6 +345,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
+    if(typeof body?.operation==='string'&&(youriCoach.OPS.includes(body.operation)||youriCoach.OWNER_OPS.includes(body.operation)))return counted(await youriCoach.handle(actor,body)); // youri_coach_v1
     if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){

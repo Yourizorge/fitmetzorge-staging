@@ -27,7 +27,7 @@ const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
 // The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
 function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[],log:{},
- ai:{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}},plans:{training:null,nutrition:null,history:[]},profile:{sex:null}};}
+ ai:{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}},plans:{training:null,nutrition:null,history:[]},profile:{sex:null,age:null,height:null,excluded:[]}};}
 // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): shape checks only; the safety rules
 // (catalogue, sets, kcal floor) live in youri_coach_v1/rules.cjs.
 const AI=Object.freeze({chat:200,text:4000,proposals:20,history:10,days:7,exercises:12,meals:8,items:15,planBytes:20000});
@@ -87,6 +87,10 @@ function check(m){
   case 'plan_put':return exact(m,['op','kind','plan','source'])&&PLAN_SOURCES.includes(m.source)&&planOf(m.kind,m.plan);
   case 'plan_count':return exact(m,['op','kind','month'])&&['training','nutrition'].includes(m.kind)&&month(m.month);
   case 'profile_sex':return exact(m,['op','sex'])&&['m','v','x'].includes(m.sex);
+  case 'profile_put':return exact(m,['op','record'])&&exact(r,['sex','age','height','excluded'])&&(r.sex===null||['m','v','x'].includes(r.sex))
+   &&(r.age===null||int(r.age,[12,120]))&&(r.height===null||int(r.height,[100,250]))&&Array.isArray(r.excluded)&&r.excluded.length<=20
+   &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
+  case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -131,6 +135,8 @@ function apply(doc,key,mutations){
     pl[m.kind]={...structuredClone(m.plan),source:m.source};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
+   case 'profile_put':s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim())};break;
+   case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
   }
  }
  s.revision=doc.revision+1;

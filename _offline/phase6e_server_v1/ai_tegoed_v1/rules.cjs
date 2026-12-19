@@ -4,7 +4,8 @@
 // Spec: docs/superpowers/specs/2026-12-19-ai-tegoeden-design.md
 // Only a real (or locally simulated) Claude call spends credit; rule-based coaching is free.
 const MONTHLY=Object.freeze({subscription:300,trial:30,personal_coaching:300,complimentary:300,referral:300});
-const COST=Object.freeze({youri_little_time_propose:1,youri_day_propose:1,youri_onboarding_propose:2,youri_onboarding_adjust:1,fotocheck_review:5});
+const COST=Object.freeze({youri_little_time_propose:1,youri_day_propose:1,youri_onboarding_propose:2,youri_onboarding_adjust:1,fotocheck_review:5,
+ coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5}); // coach_*: Youri AI-coach (spec 2026-12-19-ai-coach-design.md)
 const PACK=Object.freeze({actions:200,amount:499,validMs:365*86400000,lookupKey:'fmz_ai_pack'});
 const WARN=0.8,MAX_LIMIT=5000;
 // Estimated cost of one action for Youri's Cijfers (Claude Sonnet 5.5, ~3k in / 600 out tokens).

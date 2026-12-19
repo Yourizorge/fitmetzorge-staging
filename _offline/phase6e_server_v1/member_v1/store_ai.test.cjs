@@ -11,7 +11,7 @@ test('a new document has empty coach parts',()=>{
  const d=S.empty();
  assert.deepEqual(d.ai,{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}});
  assert.deepEqual(d.plans,{training:null,nutrition:null,history:[]});
- assert.deepEqual(d.profile,{sex:null});
+ assert.deepEqual(d.profile,{sex:null,age:null,height:null,excluded:[]});
 });
 test('consent, chat, clear',async()=>{
  const s=S.memory();
@@ -63,4 +63,12 @@ test('rejects bad coach mutations',async()=>{
   {op:'plan_put',kind:'nutrition',plan:{...FOOD,meals:'x'},source:'zelf'},{op:'plan_count',kind:'training',month:'2026-13'},
   {op:'profile_sex',sex:'q'}])
   await assert.rejects(s.apply(A,0,[m]),/mutation_invalid/,JSON.stringify(m));
+});
+test('profile and stopping an own plan',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'profile_put',record:{sex:'m',age:34,height:182,excluded:[' vis ','pinda']}},{op:'plan_put',kind:'training',plan:TRAIN,source:'zelf'},{op:'plan_clear',kind:'training'}]);
+ const d=await s.load(A);
+ assert.deepEqual(d.profile,{sex:'m',age:34,height:182,excluded:['vis','pinda']});
+ assert.equal(d.plans.training,null);assert.equal(d.plans.history[0].id,'p1');
+ await assert.rejects(s.apply(A,1,[{op:'profile_put',record:{sex:'m',age:5,height:182,excluded:[]}}]),/mutation_invalid/);
 });

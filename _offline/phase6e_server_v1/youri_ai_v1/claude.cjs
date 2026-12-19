@@ -72,12 +72,16 @@ function create({client,model,effort='low'}){
 
 // Real client from a key file (_lokaal/claude.env, outside git). Returns null
 // when there is no usable key; the key is never logged or returned.
-function fromKeyFile(path,{model}){
+// The SDK client from the key file outside git (null without a key). Also used by the Youri AI-coach.
+function clientFromKeyFile(path,{timeout=30000}={}){
  let key=null;try{key=keyFrom(require('node:fs').readFileSync(path,'utf8'));}catch{}
  if(!key)return null;
  const Anthropic=require('@anthropic-ai/sdk');
- const client=new (Anthropic.default||Anthropic)({apiKey:key,maxRetries:2,timeout:30000});
- return create({client,model});
+ return new (Anthropic.default||Anthropic)({apiKey:key,maxRetries:2,timeout});
+}
+function fromKeyFile(path,{model}){
+ const client=clientFromKeyFile(path);
+ return client?create({client,model}):null;
 }
 
-module.exports=Object.freeze({create,fromKeyFile,keyFrom,SYSTEM,SCHEMA});
+module.exports=Object.freeze({create,fromKeyFile,clientFromKeyFile,keyFrom,SYSTEM,SCHEMA});

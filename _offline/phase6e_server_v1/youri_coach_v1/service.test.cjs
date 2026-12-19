@@ -1,0 +1,128 @@
+'use strict';
+// Youri AI-coach operations with a memory store, fake credit and a scripted coach (no Claude).
+const test=require('node:test'),assert=require('node:assert/strict');
+const S=require('../member_v1/store.cjs'),Svc=require('./service.cjs');
+const A='16000000-0000-4000-8000-000000000003',OWNER='16000000-0000-4000-8000-0000000000ff',T=Date.UTC(2026,11,19,12);
+const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+const PLAN={id:'ai-1',name:'Thuis',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('plank')]}]};
+const FOOD={id:'ai-2',name:'Eten',kcal:1800,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4}]}]};
+function setup({credit=300,client=false,access=true,talk}={}){
+ const store=S.memory(),spent=[],notes=[];let left=credit;
+ const COST={coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5};
+ const answers=[];
+ const coach={talk:async input=>{answers.push(input);return talk?talk(input):{ok:true,text:'Antwoord.',proposals:[],usage:{input:10,output:5}};}};
+ const svc=Svc.create({store,coach,mode:'sim',slugs:new Set(['push-ups','plank']),ownerActor:OWNER,now:()=>T,
+  check:async(a,op)=>!access?{ok:false,code:'ai_no_access'}:left>=COST[op]?{ok:true}:{ok:false,code:'ai_credit_empty'},
+  spend:async(a,op)=>{if(left<COST[op])return {ok:false,code:'ai_credit_empty'};left-=COST[op];spent.push(op);return {ok:true,cost:COST[op],left};},
+  isClient:async()=>client,personFor:async()=>({age:40,height:160,weight:50}),notifyOwner:async(a,text)=>{notes.push(text);}});
+ return {svc,store,spent,notes,answers,left:()=>left};
+}
+const op=(svc,operation,input={},actor=A)=>svc.handle(actor,{operation,input});
+const consent=svc=>op(svc,'coach_consent',{consent:true,photos:false});
+
+test('reading without consent shows that consent is needed; sending refuses',async()=>{
+ const {svc}=setup();
+ const r=await op(svc,'coach_read');
+ assert.equal(r.ok,true);assert.equal(r.available,true);assert.equal(r.consent,null);assert.deepEqual(r.left,{training:2,nutrition:2});
+ assert.deepEqual(await op(svc,'coach_send',{text:'Hoi',language:'nl'}),{ok:false,code:'consent_required'});
+});
+test('without Youri AI access the coach is not available',async()=>{
+ const {svc}=setup({access:false});
+ assert.equal((await op(svc,'coach_read')).available,false);
+});
+test('a question costs 1 action and both messages are kept',async()=>{
+ const s=setup();await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Hoe vaak trainen?',language:'nl'});
+ assert.equal(r.ok,true);assert.deepEqual(s.spent,['coach_chat']);
+ assert.deepEqual(r.chat.map(m=>[m.from,m.text]),[['lid','Hoe vaak trainen?'],['ai','Antwoord.']]);
+ assert.equal(s.answers[0].limits.training,2);assert.match(s.answers[0].summary,/kcal_floor/);
+});
+test('a new schema costs 5; confirming counts it and makes it the active plan',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'Fijn.'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Maak een schema',language:'nl'});
+ assert.deepEqual(s.spent,['coach_training']);assert.equal(r.proposals.length,1);
+ const id=r.proposals[0].id;
+ const a=await op(s.svc,'coach_answer',{id,yes:true});
+ assert.equal(a.ok,true);assert.equal(a.plans.training.id,'ai-1');assert.equal(a.plans.training.source,'ai');assert.deepEqual(a.left,{training:1,nutrition:2});
+ assert.deepEqual(await op(s.svc,'coach_answer',{id,yes:true}),{ok:false,code:'already_answered'});
+ const d=await s.store.load(A);assert.equal(d.ai.used.training,1);
+});
+test('not enough credit for a schema: the proposal is dropped and nothing goes negative',async()=>{
+ const s=setup({credit:3,talk:()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Maak een schema',language:'nl'});
+ assert.equal(r.proposals.length,0);assert.deepEqual(s.spent,['coach_chat']);assert.equal(s.left(),2);
+ assert.match(r.chat.at(-1).text,/tegoed/i);
+});
+test('credit empty: no Claude call at all',async()=>{
+ const s=setup({credit:0});await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
+ assert.deepEqual(r,{ok:false,code:'ai_credit_empty'});assert.equal(s.answers.length,0);
+});
+test('Claude fails: nothing is used and the member gets a calm message',async()=>{
+ const s=setup({talk:()=>({ok:false,reason:'claude_unavailable'})});await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
+ assert.equal(r.ok,true);assert.deepEqual(s.spent,[]);assert.match(r.chat.at(-1).text,/even niet/);
+});
+test('the monthly limit is checked again when the member says yes',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'x',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}},{kind:'training',data:{plan:{...PLAN,id:'ai-9'},explanation:''}},
+  {kind:'training',data:{plan:{...PLAN,id:'ai-8'},explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'drie schema',language:'nl'});
+ const ids=r.proposals.map(p=>p.id);
+ assert.equal((await op(s.svc,'coach_answer',{id:ids[0],yes:true})).ok,true);
+ assert.equal((await op(s.svc,'coach_answer',{id:ids[1],yes:true})).ok,true);
+ assert.deepEqual(await op(s.svc,'coach_answer',{id:ids[2],yes:true}),{ok:false,code:'limit_reached'});
+});
+test('PT client: a new schema waits for Youri, who can approve it',async()=>{
+ const s=setup({client:true,talk:()=>({ok:true,text:'x',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const id=(await op(s.svc,'coach_send',{text:'schema',language:'nl'})).proposals[0].id;
+ const a=await op(s.svc,'coach_answer',{id,yes:true});
+ assert.equal(a.ok,true);assert.equal(a.plans.training,null);assert.equal(a.proposals[0].status,'waiting');assert.equal(s.notes.length,1);
+ const list=await op(s.svc,'owner_coach_waiting',{},OWNER);
+ assert.equal(list.items.length,1);assert.equal(list.items[0].member,A);
+ assert.deepEqual(await op(s.svc,'owner_coach_waiting',{},A),{ok:false,code:'owner_only'});
+ const ok=await op(s.svc,'owner_coach_decide',{member:A,id,yes:true},OWNER);
+ assert.equal(ok.ok,true);
+ const d=await s.store.load(A);assert.equal(d.plans.training.id,'ai-1');assert.equal(d.ai.used.training,1);
+});
+test('tracker proposals: water adds up, steps set, weight logs',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'x',proposals:[{kind:'tracker',data:{kind:'water',day:'2026-12-19',value:500}},
+  {kind:'tracker',data:{kind:'steps',day:'2026-12-19',value:8000}},{kind:'tracker',data:{kind:'weight',day:'2026-12-19',value:71.5}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'water',day:'2026-12-19',ml:750}]);
+ const r=await op(s.svc,'coach_send',{text:'water',language:'nl'});
+ assert.deepEqual(s.spent,['coach_chat']);
+ for(const p of r.proposals)assert.equal((await op(s.svc,'coach_answer',{id:p.id,yes:true})).ok,true);
+ const d=await s.store.load(A);
+ assert.equal(d.water['2026-12-19'],1250);assert.equal(d.steps['2026-12-19'],8000);assert.equal(d.body.at(-1).weight,71.5);
+});
+test('declining, withdrawing consent and clearing',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'x',proposals:[{kind:'adjust_training',data:{plan:PLAN,explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'plan_put',kind:'training',plan:PLAN,source:'zelf'}]);
+ const r=await op(s.svc,'coach_send',{text:'korter',language:'nl'});
+ assert.deepEqual(s.spent,['coach_adjust']);
+ assert.equal((await op(s.svc,'coach_answer',{id:r.proposals[0].id,yes:false})).ok,true);
+ await op(s.svc,'coach_send',{text:'korter',language:'nl'});
+ const w=await op(s.svc,'coach_consent',{consent:false,photos:false});
+ assert.equal(w.consent,null);assert.equal(w.proposals.length,0);
+ assert.deepEqual((await op(s.svc,'coach_clear')).chat,[]);
+});
+test('own schema: saved for free, checked, and can be stopped',async()=>{
+ const s=setup();
+ const own={id:'x',name:'Mijn schema',days:[{day:'tue',exercises:[ex('push-ups')]}]};
+ const r=await op(s.svc,'coach_plan_save',{kind:'training',plan:own});
+ assert.equal(r.ok,true);assert.equal(r.plans.training.source,'zelf');assert.deepEqual(s.spent,[]);
+ assert.deepEqual(await op(s.svc,'coach_plan_save',{kind:'training',plan:{...own,days:[{day:'tue',exercises:[ex('magic')]}]}}),{ok:false,code:'plan_invalid',problems:['unknown_exercise:magic']});
+ assert.equal((await op(s.svc,'coach_plan_stop',{kind:'training'})).plans.training,null);
+ const p=await op(s.svc,'coach_profile',{sex:'v',age:40,height:160,excluded:['vis']});
+ assert.deepEqual(p.profile,{sex:'v',age:40,height:160,excluded:['vis']});
+});
+test('bad requests',async()=>{
+ const {svc}=setup();
+ for(const [o,i] of [['coach_send',{text:'',language:'nl'}],['coach_send',{text:'x'.repeat(2001),language:'nl'}],['coach_answer',{id:'x'}],['nope',{}]])
+  assert.equal((await op(svc,o,i)).ok,false,o);
+});

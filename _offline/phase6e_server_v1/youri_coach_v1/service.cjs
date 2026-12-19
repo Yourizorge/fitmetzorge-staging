@@ -1,0 +1,188 @@
+'use strict';
+// Youri AI-coach operations (LOCAL durable app). Free chat with Claude in Youri's voice,
+// proposals the member confirms, own schemas, monthly limits and the AI credit.
+// The data lives in the member_v1 document (member_v1/store.cjs). Youri never reads the chat:
+// the owner operations only show proposals that wait for his yes (PT clients).
+// Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
+const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
+const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_plan_save','coach_plan_stop','coach_profile']);
+const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide']);
+const CONSENT_VERSION='2026-12-19',SHOW_CHAT=100,ASK_MAX=2000;
+const W={
+ down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
+ low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Instellingen → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Settings → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Einstellungen → Abo gibt es ein Zusatzpaket.'],
+ waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','','']
+};
+const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
+const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
+const refused=(code,extra)=>({ok:false,code,...extra});
+const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+
+function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClient=async()=>false,personFor=async()=>({}),
+ summaryExtra=async()=>({}),notifyOwner=async()=>{},onUsage=async()=>{},now=()=>Date.now()}){
+ const queues=new Map();
+ const serial=(key,fn)=>{const p=(queues.get(key)||Promise.resolve()).then(fn,fn);const tail=p.catch(()=>{});queues.set(key,tail);
+  tail.then(()=>{if(queues.get(key)===tail)queues.delete(key);});return p;};
+ // build(doc) -> mutations; retried once when another part of the app wrote the document meanwhile.
+ const change=(key,build)=>serial(key,async()=>{
+  for(let i=0;;i++){const doc=await store.load(key);const muts=build(doc);if(!muts.length)return doc;
+   try{await store.apply(key,doc.revision,muts);return store.load(key);}catch(e){if(e.message!=='store_conflict'||i>=2)throw e;}}});
+ const idOf=(p,at)=>p+at.toString(36)+'-'+Math.random().toString(36).slice(2,7);
+ const visible=d=>d.ai.proposals.filter(p=>p.status==='open'||p.status==='waiting');
+ async function person(actor,doc){
+  const base=await personFor(actor,doc).catch(()=>({}))||{},pr=doc.profile||{};
+  const weight=[...(doc.body||[])].reverse().find(b=>b.weight!==null)?.weight??base.weight??null;
+  return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,excluded:pr.excluded||[]};
+ }
+ async function available(actor){
+  if(mode==='off'||!coach)return {available:false,credit:{ok:false,code:'ai_off'}};
+  const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
+  return {available:c.ok||c.code==='ai_credit_empty',credit:c.ok?{ok:true}:{ok:false,code:c.code}};
+ }
+ async function view(actor,doc){
+  const d=doc||await store.load(actor),a=await available(actor);
+  return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},
+   left:R.left(d,now()),profile:d.profile,month:R.monthKey(now())};
+ }
+ async function summary(actor,d,p){
+  const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
+  const plan=x=>x&&(x.days?{name:x.name,source:x.source,days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>e.slug+' '+e.sets+'x'+e.reps.min+'-'+e.reps.max)}))}
+   :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name)});
+  const known=R.known(p);
+  return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
+   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,kcal_floor:R.floorKcal(p),body_known:known,
+   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},goals:d.goals,
+   body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
+ }
+ // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.
+ async function pay(actor,proposals){
+  const kept=[];let paid=false,short=false;
+  for(const p of proposals){
+   if(p.kind!=='training'&&p.kind!=='nutrition'){kept.push(p);continue;}
+   const s=await spend(actor,'coach_'+p.kind).catch(()=>({ok:false}));
+   if(s.ok){kept.push(p);paid=true;}else short=true;
+  }
+  if(!paid){
+   const s=await spend(actor,kept.some(p=>p.kind.startsWith('adjust_'))?'coach_adjust':'coach_chat').catch(()=>({ok:false}));
+   if(!s.ok)return {kept:[],short:true,paid:false};
+  }
+  return {kept,short,paid:true};
+ }
+ async function send(actor,input){
+  if(!exact(input,['text','language'])||typeof input.text!=='string')return refused('request_invalid');
+  const text=input.text.trim(),lang=['nl','en','de'].includes(input.language)?input.language:'nl';
+  if(!text||input.text.length>ASK_MAX)return refused('request_invalid');
+  if(mode==='off'||!coach)return refused('ai_off');
+  let d=await store.load(actor);
+  if(!d.ai.consent)return refused('consent_required');
+  const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
+  if(!c.ok)return refused(c.code);
+  const at=now();
+  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}}]);
+  const p=await person(actor,d);
+  const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+  if(!out.ok){
+   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
+   return view(actor,d);
+  }
+  const bill=await pay(actor,out.proposals);
+  if(!bill.paid){
+   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);
+   return view(actor,d);
+  }
+  onUsage(actor,out.usage).catch(()=>{});
+  const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
+  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||W.down[li(lang)],at:at+1}},
+   ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
+  return view(actor,d);
+ }
+ // The mutations that carry out a proposal (yes), checked again against today's state.
+ async function carryOut(actor,d,p,{byOwner=false}={}){
+  const month=R.monthKey(now()),to=byOwner?'waiting':'open';
+  if(p.kind==='tracker'){
+   const {kind,day,value}=p.data;
+   if(kind==='water')return [{op:'water',day,ml:Math.min(10000,(d.water[day]||0)+value)},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+   if(kind==='steps')return [{op:'steps',day,steps:value},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+   const same=(d.body||[]).find(b=>b.day===day)||{waist:null,chest:null,hips:null};
+   return [{op:'body_put',record:{day,weight:value,waist:same.waist,chest:same.chest,hips:same.hips}},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  }
+  const kind=p.kind.replace('adjust_',''),fresh=!p.kind.startsWith('adjust_');
+  const ok=kind==='training'?R.checkTraining(p.data.plan,slugs):R.checkNutrition(p.data.plan,await person(actor,d));
+  if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
+  if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
+  if(fresh&&!byOwner&&await isClient(actor).catch(()=>false))return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];
+  return [{op:'plan_put',kind,plan:ok.plan,source:'ai'},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+ }
+ async function answer(actor,input){
+  if(!exact(input,['id','yes'])||typeof input.id!=='string'||typeof input.yes!=='boolean')return refused('request_invalid');
+  let result=null,waited=false;
+  const d=await serial(actor,async()=>{
+   const doc=await store.load(actor),p=doc.ai.proposals.find(x=>x.id===input.id);
+   if(!p){result=refused('not_found');return doc;}
+   if(p.status!=='open'){result=refused('already_answered');return doc;}
+   const muts=input.yes?await carryOut(actor,doc,p):[{op:'ai_proposal_status',id:p.id,from:'open',to:'declined'}];
+   if(!Array.isArray(muts)){result=muts;return doc;}
+   waited=muts.length===1&&muts[0].to==='waiting';
+   await store.apply(actor,doc.revision,muts);return store.load(actor);
+  });
+  if(result)return result;
+  const p=d.ai.proposals.find(x=>x.id===input.id);
+  if(waited||(p?.status==='done'&&p.kind.startsWith('adjust_')&&await isClient(actor).catch(()=>false))){
+   const kind=p.kind.includes('training')?'trainingsschema':'voedingsschema';
+   notifyOwner(actor,waited?W.waiting[0].replace('{kind}',kind).replace('{name}','een PT-klant'):'Youri AI heeft het '+kind+' van een PT-klant licht aangepast (lid heeft het bevestigd).').catch(()=>{});
+  }
+  return view(actor,d);
+ }
+ async function ownerWaiting(){
+  const items=[];
+  for(const {key,doc} of await store.list()){
+   for(const p of doc.ai?.proposals||[])if(p.status==='waiting')items.push({member:key,id:p.id,kind:p.kind,at:p.at,plan:p.data.plan,explanation:p.data.explanation});
+  }
+  return {ok:true,items:items.sort((a,b)=>a.at-b.at)};
+ }
+ async function ownerDecide(input){
+  if(!exact(input,['member','id','yes'])||!S.KEY.test(String(input.member))||typeof input.yes!=='boolean')return refused('request_invalid');
+  let result=null;
+  await serial(input.member,async()=>{
+   const doc=await store.load(input.member),p=doc.ai.proposals.find(x=>x.id===input.id&&x.status==='waiting');
+   if(!p){result=refused('not_found');return;}
+   const muts=input.yes?await carryOut(input.member,doc,p,{byOwner:true}):[{op:'ai_proposal_status',id:p.id,from:'waiting',to:'declined'}];
+   if(!Array.isArray(muts)){result=muts;return;}
+   await store.apply(input.member,doc.revision,muts);
+  });
+  return result||ownerWaiting();
+ }
+ async function handle(actor,body){
+  const op=body?.operation,input=body?.input??{};
+  try{
+   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)return refused('owner_only');return op==='owner_coach_waiting'?await ownerWaiting():await ownerDecide(input);}
+   if(!OPS.includes(op)||!S.KEY.test(String(actor)))return refused('request_invalid');
+   switch(op){
+    case 'coach_read':return await view(actor);
+    case 'coach_consent':{
+     if(!exact(input,['consent','photos'])||typeof input.consent!=='boolean'||typeof input.photos!=='boolean')return refused('request_invalid');
+     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null}]);
+     return await view(actor,d);}
+    case 'coach_send':return await send(actor,input);
+    case 'coach_clear':return await view(actor,await change(actor,()=>[{op:'ai_clear'}]));
+    case 'coach_answer':return await answer(actor,input);
+    case 'coach_plan_save':{
+     if(!exact(input,['kind','plan'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
+     const plan={...(input.plan||{}),id:idOf('own-',now())};
+     const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):S.planOf('nutrition',plan)?{ok:true,plan}:{ok:false,problems:['shape']};
+     if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
+     return await view(actor,await change(actor,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'zelf'}]));}
+    case 'coach_plan_stop':{
+     if(!exact(input,['kind'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
+     return await view(actor,await change(actor,()=>[{op:'plan_clear',kind:input.kind}]));}
+    case 'coach_profile':{
+     if(!exact(input,['sex','age','height','excluded']))return refused('request_invalid');
+     return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:input.sex,age:input.age,height:input.height,excluded:input.excluded}}]));}
+   }
+  }catch(e){return refused(['mutation_invalid','request_invalid'].includes(e.message)?'request_invalid':e.message==='store_conflict'?'store_conflict':'store_unavailable');}
+  return refused('request_invalid');
+ }
+ return Object.freeze({OPS,OWNER_OPS,handle});
+}
+module.exports=Object.freeze({create,OPS,OWNER_OPS,CONSENT_VERSION});
