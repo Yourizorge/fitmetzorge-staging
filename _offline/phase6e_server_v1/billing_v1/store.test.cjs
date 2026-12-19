@@ -46,3 +46,28 @@ test('owner coupons and request status',async()=>{
  await m.apply('a',1,[{op:'request_status',id:'r1',status:'accepted',at:NOW}]);
  assert.equal((await m.load('a')).requests[0].status,'accepted');
 });
+// AI-tegoed (ai_tegoed_v1): usage, warning, packs, owner limit.
+const pack=(o={})=>({id:'cs_pack1',actions:200,used:0,at:NOW,expires_at:NOW+86400000,amount:499,...o});
+test('ai ops: use month + pack, notice, limit, trims history',async()=>{
+ const m=S.memory();
+ await m.apply('a',0,[{op:'ai_pack_put',record:pack()}]);
+ await m.apply('a',1,[{op:'ai_use',month:'2026-12',from_month:3,packs:[{id:'cs_pack1',n:2}],cents:5},{op:'ai_notice',month:'2026-12'},{op:'ai_limit_set',limit:50}]);
+ const s=await m.load('a');
+ assert.deepEqual(s.ai_usage,[{month:'2026-12',used:3,actions:5,cents:5,notified:true}]);
+ assert.equal(s.ai_packs[0].used,2);assert.equal(s.ai_limit,50);
+ await assert.rejects(m.apply('a',2,[{op:'ai_use',month:'2026-12',from_month:0,packs:[{id:'cs_pack1',n:199}],cents:1}]),/store_conflict/,'a pack never goes past its size');
+ await assert.rejects(m.apply('a',2,[{op:'ai_pack_put',record:pack()}]),/store_conflict/,'one pack per payment');
+ const months=Array.from({length:30},(_,i)=>({op:'ai_notice',month:String(2000+i)+'-01'}));
+ await m.apply('a',2,months);assert.equal((await m.load('a')).ai_usage.length,24);
+});
+test('ai ops are validated',()=>{
+ for(const bad of [{op:'ai_use',month:'2026-12',from_month:0,packs:[],cents:0},{op:'ai_use',month:'12-2026',from_month:1,packs:[],cents:1},
+  {op:'ai_limit_set',limit:-1},{op:'ai_limit_set',limit:99999},{op:'ai_pack_put',record:pack({used:5})},{op:'ai_pack_put',record:pack({expires_at:NOW})}])
+  assert.throws(()=>S.check(bad),/mutation_invalid/,JSON.stringify(bad));
+ assert.deepEqual([S.empty().ai_usage,S.empty().ai_packs,S.empty().ai_limit],[[],[],null]);
+});
+test('sim_shift ages packs too',async()=>{
+ const m=S.memory();await m.apply('a',0,[{op:'ai_pack_put',record:pack()}]);
+ await m.apply('a',1,[{op:'sim_shift',ms:1000}]);
+ const p=(await m.load('a')).ai_packs[0];assert.deepEqual([p.at,p.expires_at],[NOW-1000,NOW+86400000-1000]);
+});

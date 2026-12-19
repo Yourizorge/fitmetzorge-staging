@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -26,7 +26,8 @@ const KEYS={
  coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at']
 };
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[]};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null};}
+const MONTH=/^\d{4}-(0[1-9]|1[0-2])$/,count=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 
 function check(m){
  if(!m||typeof m!=='object')fail('mutation_invalid');
@@ -61,6 +62,13 @@ function check(m){
   case 'credit_put':return exact(m,['op','record'])&&exact(r,['id','cents','at'])&&id(r.id)&&Number.isSafeInteger(r.cents)&&r.cents>=1&&r.cents<=1000000&&ms(r.at);
   case 'credit_used_add':return exact(m,['op','cents'])&&Number.isSafeInteger(m.cents)&&m.cents>=1&&m.cents<=1000000;
   case 'extension_put':return exact(m,['op','record'])&&exact(r,['id','days','at'])&&id(r.id)&&Number.isSafeInteger(r.days)&&r.days>=1&&r.days<=366&&ms(r.at);
+  // AI-tegoed (ai_tegoed_v1/rules.cjs): one AI action, the 80% warning, a bought pack, Youri's monthly number.
+  case 'ai_use':return exact(m,['op','month','from_month','packs','cents'])&&MONTH.test(m.month)&&count(m.from_month,1000)&&count(m.cents,100000)
+   &&Array.isArray(m.packs)&&m.packs.length<=20&&m.packs.every(p=>exact(p,['id','n'])&&id(p.id)&&count(p.n,1000)&&p.n>0)&&m.from_month+m.packs.reduce((n,p)=>n+p.n,0)>0;
+  case 'ai_notice':return exact(m,['op','month'])&&MONTH.test(m.month);
+  case 'ai_pack_put':return exact(m,['op','record'])&&exact(r,['id','actions','used','at','expires_at','amount'])&&id(r.id)&&count(r.actions,10000)&&r.actions>0&&r.used===0
+   &&ms(r.at)&&ms(r.expires_at)&&r.expires_at>r.at&&count(r.amount,1000000);
+  case 'ai_limit_set':return exact(m,['op','limit'])&&(m.limit===null||count(m.limit,5000));
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -72,7 +80,7 @@ function shift(s,ms){
  if(s.trial)s.trial.start=back(s.trial.start);
  for(const x of s.subscriptions)for(const k of ['period_start','period_end','cancel_at','first_paid_at'])x[k]=back(x[k]);
  for(const x of s.grants){x.start=back(x.start);x.end=back(x.end);}
- for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
+ for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
 }
 const cap=(list,name)=>{if(list.length>=LIMITS[name])fail('store_capacity');};
 // Pure: returns {state, events, customers}. Throws store_conflict on a broken invariant.
@@ -101,6 +109,14 @@ function apply(state,mutations){
    case 'credit_put':s.credits=s.credits||[];if(s.credits.some(c=>c.id===r.id))fail('store_conflict');cap(s.credits,'credits');s.credits.push(r);break;
    case 'credit_used_add':s.credit_used=(s.credit_used||0)+m.cents;break;
    case 'extension_put':s.extensions=s.extensions||[];if(s.extensions.some(c=>c.id===r.id))fail('store_conflict');cap(s.extensions,'extensions');s.extensions.push(r);break;
+   case 'ai_use':case 'ai_notice':{s.ai_usage=s.ai_usage||[];let u=s.ai_usage.find(x=>x.month===m.month);
+    if(!u){u={month:m.month,used:0,actions:0,cents:0,notified:false};s.ai_usage.push(u);s.ai_usage.sort((a,b)=>a.month<b.month?-1:1);if(s.ai_usage.length>LIMITS.ai_usage)s.ai_usage.splice(0,s.ai_usage.length-LIMITS.ai_usage);}
+    if(m.op==='ai_notice'){u.notified=true;break;}
+    s.ai_packs=s.ai_packs||[];
+    for(const p of m.packs){const k=s.ai_packs.find(x=>x.id===p.id);if(!k||k.used+p.n>k.actions)fail('store_conflict');k.used+=p.n;}
+    u.used+=m.from_month;u.actions=(u.actions||0)+m.from_month+m.packs.reduce((n,p)=>n+p.n,0);u.cents=(u.cents||0)+m.cents;break;}
+   case 'ai_pack_put':s.ai_packs=s.ai_packs||[];if(s.ai_packs.some(x=>x.id===r.id))fail('store_conflict');cap(s.ai_packs,'ai_packs');s.ai_packs.push(r);break;
+   case 'ai_limit_set':s.ai_limit=m.limit;break;
    case 'sim_shift':shift(s,m.ms);break;
   }
  }

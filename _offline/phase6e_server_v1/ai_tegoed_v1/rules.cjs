@@ -1,0 +1,49 @@
+'use strict';
+// AI-tegoed (Youri AI credits). Pure rules, no I/O. State lives in the member's
+// billing document (billing_v1/store.cjs ops ai_use, ai_notice, ai_pack_put, ai_limit_set).
+// Spec: docs/superpowers/specs/2026-12-19-ai-tegoeden-design.md
+// Only a real (or locally simulated) Claude call spends credit; rule-based coaching is free.
+const MONTHLY=Object.freeze({subscription:300,trial:30,personal_coaching:300,complimentary:300,referral:300});
+const COST=Object.freeze({youri_little_time_propose:1,youri_day_propose:1,youri_onboarding_propose:2,youri_onboarding_adjust:1,fotocheck_review:5});
+const PACK=Object.freeze({actions:200,amount:499,validMs:365*86400000,lookupKey:'fmz_ai_pack'});
+const WARN=0.8,MAX_LIMIT=5000;
+// Estimated cost of one action for Youri's Cijfers (Claude Sonnet 5.5, ~3k in / 600 out tokens).
+const CENTS_PER_ACTION=1;
+const TZ='Europe/Amsterdam';
+const parts=ms=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(ms).map(x=>[x.type,x.value]));
+ return {y:+p.year,m:+p.month,d:+p.day,h:+p.hour,mi:+p.minute,s:+p.second};};
+function monthKey(ms){const p=parts(ms);return p.y+'-'+String(p.m).padStart(2,'0');}
+// First moment of the next Amsterdam calendar month, as UTC ms.
+function nextMonthStart(ms){
+ const p=parts(ms),guess=Date.UTC(p.m===12?p.y+1:p.y,p.m===12?0:p.m,1);
+ const w=parts(guess),wall=Date.UTC(w.y,w.m-1,w.d,w.h,w.mi,w.s);
+ return guess-(wall-guess);
+}
+const costFor=op=>COST[op]||0;
+function allowance(summary,limit){
+ if(!summary||summary.tier!=='ai')return 0;
+ if(Number.isSafeInteger(limit)&&limit>=0)return limit;
+ return MONTHLY[summary.source]||0;
+}
+const usageFor=(state,month)=>(state.ai_usage||[]).find(u=>u.month===month)||{month,used:0,cents:0,notified:false};
+const livePacks=(state,now)=>(state.ai_packs||[]).filter(p=>p.expires_at>now&&p.used<p.actions).sort((a,b)=>a.expires_at-b.expires_at||a.at-b.at);
+function balance(state,summary,now){
+ const month=monthKey(now),u=usageFor(state,month),monthly=allowance(summary,state.ai_limit??null);
+ const leftMonth=Math.max(0,monthly-u.used),packs=livePacks(state,now).map(p=>({id:p.id,left:p.actions-p.used,expiresAt:p.expires_at}));
+ const packLeft=packs.reduce((n,p)=>n+p.left,0);
+ return {access:summary?.tier==='ai',month,monthly,usedMonth:Math.min(u.used,monthly),leftMonth,packs,packLeft,total:leftMonth+packLeft,
+  renewsAt:nextMonthStart(now),pct:monthly?Math.min(1,u.used/monthly):0,warn:monthly>0&&u.used>=monthly*WARN,limit:state.ai_limit??null};
+}
+// What one AI action of `cost` takes: month credit first, then the pack that expires first.
+function plan(state,summary,now,cost){
+ if(!summary||summary.tier!=='ai')return {ok:false,code:'ai_no_access'};
+ const b=balance(state,summary,now);
+ if(b.total<cost)return {ok:false,code:'ai_credit_empty'};
+ const from_month=Math.min(b.leftMonth,cost);let rest=cost-from_month;const packs=[];
+ for(const p of b.packs){if(!rest)break;const n=Math.min(rest,p.left);packs.push({id:p.id,n});rest-=n;}
+ const mutations=[{op:'ai_use',month:b.month,from_month,packs,cents:cost*CENTS_PER_ACTION}];
+ const u=usageFor(state,b.month),notice=b.monthly>0&&!u.notified&&u.used+from_month>=b.monthly*WARN;
+ if(notice)mutations.push({op:'ai_notice',month:b.month});
+ return {ok:true,mutations,notice,left:b.total-cost};
+}
+module.exports=Object.freeze({MONTHLY,COST,PACK,WARN,MAX_LIMIT,CENTS_PER_ACTION,monthKey,nextMonthStart,costFor,allowance,balance,plan});
