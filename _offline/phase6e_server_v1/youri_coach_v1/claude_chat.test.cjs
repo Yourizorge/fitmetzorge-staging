@@ -1,0 +1,96 @@
+'use strict';
+// The Youri AI-coach turn with a scripted fake Claude (no network, no key).
+const test=require('node:test'),assert=require('node:assert/strict');
+const C=require('./claude_chat.cjs'),Sim=require('./sim.cjs');
+const CATALOG=[{slug:'push-ups',name_en:'Push-Ups',primary:'chest',secondary:[],equipment:'Body Only'},
+ {slug:'bodyweight-squat',name_en:'Bodyweight Squat',primary:'quadriceps',secondary:[],equipment:'Body Only'},
+ {slug:'plank',name_en:'Plank',primary:'core',secondary:[],equipment:'Body Only'}];
+const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+const GOOD={name:'Thuis 2 dagen',explanation:'Rustig opbouwen.',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('bodyweight-squat')]}]};
+const BAD={...GOOD,days:[{day:'mon',exercises:[ex('magic')]},GOOD.days[1]]};
+const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:100,output_tokens:20}});
+const tool=(name,input,id='t'+Math.random())=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input}],usage:{input_tokens:100,output_tokens:50}});
+function fake(script){
+ const calls=[];
+ return {calls,beta:{messages:{create:async req=>{calls.push(structuredClone(req));const next=script.shift();if(next instanceof Error)throw next;if(!next)throw Error('script_empty');return next;}}}};
+}
+const base={history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12)};
+const coach=client=>C.create({client,model:'claude-sonnet-5-5',catalog:CATALOG});
+
+test('a plain question gives text and no proposals; request has the agreed settings',async()=>{
+ const client=fake([text('Train 3 keer per week.')]);
+ const r=await coach(client).talk(base);
+ assert.deepEqual({ok:r.ok,text:r.text,n:r.proposals.length},{ok:true,text:'Train 3 keer per week.',n:0});
+ const q=client.calls[0];
+ assert.equal(q.model,'claude-sonnet-5-5');assert.deepEqual(q.betas,['server-side-fallback-2026-07-01']);assert.equal(q.fallbacks,'default');
+ assert.equal(q.output_config.effort,'low');assert.deepEqual(q.tool_choice,{type:'auto'});
+ assert.ok(q.tools.some(t=>t.name==='schema_voorstel'&&t.strict===true));
+ assert.equal(q.system[0].cache_control.type,'ephemeral');
+ assert.deepEqual(r.usage,{input:100,output:20});
+});
+test('a valid schema tool call becomes one proposal',async()=>{
+ const r=await coach(fake([tool('schema_voorstel',GOOD),text('Hier is je schema.')])).talk(base);
+ assert.equal(r.ok,true);assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].kind,'training');
+ assert.equal(r.proposals[0].data.plan.days.length,2);assert.equal(r.proposals[0].data.explanation,'Rustig opbouwen.');
+ assert.match(r.proposals[0].data.plan.id,/^ai-/);
+});
+test('invalid then valid: Claude gets the problems back and one proposal remains',async()=>{
+ const client=fake([tool('schema_voorstel',BAD,'a'),tool('schema_voorstel',GOOD,'b'),text('Aangepast.')]);
+ const r=await coach(client).talk(base);
+ assert.equal(r.proposals.length,1);
+ const back=client.calls[1].messages.at(-1).content[0];
+ assert.equal(back.type,'tool_result');assert.equal(back.is_error,true);assert.match(back.content,/unknown_exercise:magic/);
+});
+test('two invalid proposals: no proposal, the text still comes',async()=>{
+ const client=fake([tool('schema_voorstel',BAD),tool('schema_voorstel',BAD),text('Dat lukte niet, vraag het Youri.')]);
+ const r=await coach(client).talk(base);
+ assert.equal(r.ok,true);assert.equal(r.proposals.length,0);assert.match(r.text,/vraag het Youri/);
+ assert.match(client.calls[2].messages.at(-1).content[0].content,/no more proposals/i);
+});
+test('no schema left this month: the tool refuses even if Claude tries',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),text('Volgende maand weer.')]);
+ const r=await coach(client).talk({...base,limits:{training:0,nutrition:2}});
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/limit/);
+});
+test('the search tool only returns catalogue exercises',async()=>{
+ const client=fake([tool('zoek_oefening',{text:'squat',muscle:null,equipment:'Body Only'}),text('Gevonden.')]);
+ await coach(client).talk(base);
+ const out=JSON.parse(client.calls[1].messages.at(-1).content[0].content);
+ assert.deepEqual(out.map(x=>x.slug),['bodyweight-squat']);
+});
+test('tracker and nutrition proposals',async()=>{
+ const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:8,carbs:36,fat:4}]}]};
+ const r=await coach(fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'x',name:'tracker_voorstel',input:{kind:'water',day:'2026-12-19',value:500}},
+  {type:'tool_use',id:'y',name:'voeding_voorstel',input:food}],usage:{input_tokens:1,output_tokens:1}},text('Klaar.')])).talk(base);
+ assert.deepEqual(r.proposals.map(p=>p.kind),['tracker','nutrition']);
+ assert.deepEqual(r.proposals[0].data,{kind:'water',day:'2026-12-19',value:500});
+});
+test('a tracker for a future day or an absurd value is refused',async()=>{
+ const r=await coach(fake([tool('tracker_voorstel',{kind:'water',day:'2026-12-25',value:500}),tool('tracker_voorstel',{kind:'steps',day:'2026-12-19',value:900000}),text('ok')])).talk(base);
+ assert.equal(r.proposals.length,0);
+});
+test('refusal, network error and too many steps',async()=>{
+ assert.deepEqual(await coach(fake([{stop_reason:'refusal',content:[],usage:{input_tokens:1,output_tokens:0}}])).talk(base),{ok:false,reason:'claude_refusal'});
+ assert.deepEqual(await coach(fake([Error('net')])).talk(base),{ok:false,reason:'claude_unavailable'});
+ const loop=fake([1,2,3,4].map(()=>tool('zoek_oefening',{text:'x',muscle:null,equipment:null})).concat([text('Eindelijk.')]));
+ const r=await coach(loop).talk(base);
+ assert.equal(r.text,'Eindelijk.');assert.equal(loop.calls.length,5);assert.deepEqual(loop.calls[4].tool_choice,{type:'none'});
+});
+test('history goes as alternating turns, long texts cut, last 20 only',async()=>{
+ const client=fake([text('ok')]);
+ const history=Array.from({length:30},(_,i)=>({from:i%2?'ai':'lid',text:(i===29?'y':'x').repeat(i===28?3000:5)}));
+ history.push({from:'lid',text:'nog een vraag'});
+ await coach(client).talk({...base,history});
+ const m=client.calls[0].messages;
+ assert.equal(m[0].role,'user');assert.equal(m.at(-1).role,'user');assert.ok(m.length<=21);
+ assert.ok(m.every((x,i)=>i===0||x.role!==m[i-1].role));
+ assert.ok(m.every(x=>x.content.length<=1200));
+});
+test('sim client: schema, nutrition, water and plain answers work offline',async()=>{
+ const sim=C.create({client:Sim.create({catalog:CATALOG}),model:'sim',catalog:CATALOG});
+ const ask=t=>sim.talk({...base,history:[{from:'lid',text:t}]});
+ assert.equal((await ask('Maak een trainingsschema')).proposals[0]?.kind,'training');
+ assert.equal((await ask('Ik wil een voedingsschema')).proposals[0]?.kind,'nutrition');
+ assert.equal((await ask('Ik heb 500 ml water gedronken')).proposals[0]?.kind,'tracker');
+ const plain=await ask('Hoe lang moet ik rusten?');assert.equal(plain.proposals.length,0);assert.ok(plain.text.length>10);
+});

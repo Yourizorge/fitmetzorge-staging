@@ -1,0 +1,136 @@
+'use strict';
+// Youri AI-coach: one chat turn with real Claude (Messages API, our own tools, max 5 requests).
+// Claude answers in Youri's voice and may only PROPOSE changes through the tools below; every
+// proposal is checked against youri_coach_v1/rules.cjs here, and the member confirms it in the app.
+// Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
+const R=require('./rules.cjs');
+const LANG={nl:'Dutch',en:'English',de:'German'};
+const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+const MAX_REQUESTS=5,MAX_BAD=2,HISTORY=20,MSG_CHARS=1200,MAX_TOKENS=4000;
+const SYSTEM=[
+ 'You are Youri AI, the in-app coach of FitMetZorge, written in the voice of Youri, a Dutch personal trainer.',
+ 'Youri sounds warm, direct and down to earth: short sentences, informal "je/jij", encouraging without hype, never guilt or shame.',
+ 'You help adults with everything about training, exercises, nutrition, recovery, sleep, motivation, the trackers in the app (water, steps, weight, soreness) and how the app works.',
+ 'Use the member data you are given to make answers personal. If something you need is missing, ask one short question.',
+ 'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
+ 'Exercises: always find them with zoek_oefening first and use only slugs it returned. Choose sets, reps and rest that fit the member\'s goal and experience.',
+ 'Monthly limits are in the data ("schemas_left"). With 0 left for a kind, do not make a new schema of that kind: offer to adjust the current one, and say a new one is possible next month.',
+ 'An adjustment (training_aanpassen / voeding_aanpassen) keeps the same training days or the same number of meals; anything bigger is a new schema.',
+ 'Nutrition: never below the kcal floor in the data, no crash diets, never include excluded foods or allergens, simple everyday Dutch foods with realistic grams and kcal per portion; the meal kcal must add up to the day total.',
+ 'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses, no supplement or medication advice.',
+ 'Questions outside sport, health and the app: say kindly that you are the sport coach and steer back.',
+ 'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
+ 'After a proposal, summarise it in one to three sentences and say they can tap "Ja, gebruiken" (in their language) to use it.'
+].join('\n');
+
+const repsSchema={type:'object',additionalProperties:false,required:['min','max'],properties:{min:{type:'integer'},max:{type:'integer'}}};
+const exerciseSchema={type:'object',additionalProperties:false,required:['slug','sets','reps','rest','load'],
+ properties:{slug:{type:'string'},sets:{type:'integer'},reps:repsSchema,rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
+const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','days'],
+ properties:{name:{type:'string'},explanation:{type:'string',description:'one to three sentences why this fits'},
+  days:{type:'array',items:{type:'object',additionalProperties:false,required:['day','exercises'],
+   properties:{day:{type:'string',enum:DAYS},exercises:{type:'array',items:exerciseSchema}}}}}};
+const itemSchema={type:'object',additionalProperties:false,required:['name','grams','kcal','protein','carbs','fat'],
+ properties:{name:{type:'string'},grams:{type:'number'},kcal:{type:'number'},protein:{type:'number'},carbs:{type:'number'},fat:{type:'number'}}};
+const nutritionInput={type:'object',additionalProperties:false,required:['name','explanation','kcal','meals'],
+ properties:{name:{type:'string'},explanation:{type:'string'},kcal:{type:'integer'},
+  meals:{type:'array',items:{type:'object',additionalProperties:false,required:['name','moment','items'],
+   properties:{name:{type:'string'},moment:{type:'string',description:'HH:MM'},items:{type:'array',items:itemSchema}}}}}};
+function tools(catalog){
+ const muscles=[...new Set(catalog.map(c=>c.primary))].sort(),gear=[...new Set(catalog.map(c=>c.equipment))].sort();
+ return [
+  {name:'zoek_oefening',description:'Search the FitMetZorge exercise list (each exercise has an animation). Returns up to 15 {slug,name,muscle,equipment}.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['text','muscle','equipment'],
+    properties:{text:{type:'string',description:'English words, may be empty'},muscle:{type:['string','null'],enum:[...muscles,null]},equipment:{type:['string','null'],enum:[...gear,null]}}}},
+  {name:'schema_voorstel',description:'Propose a NEW training schema (counts towards the monthly limit when the member uses it).',strict:true,input_schema:trainingInput},
+  {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',strict:true,input_schema:trainingInput},
+  {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',strict:true,input_schema:nutritionInput},
+  {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',strict:true,input_schema:nutritionInput},
+  {name:'tracker_voorstel',description:'Propose to log a tracker value the member told you about (today or an earlier day).',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['kind','day','value'],
+    properties:{kind:{type:'string',enum:['water','steps','weight']},day:{type:'string',description:'YYYY-MM-DD'},value:{type:'number',description:'water in ml, steps, weight in kg'}}}}
+ ];
+}
+const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
+const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
+const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+
+function create({client,model,catalog,effort='low'}){
+ if(!client||!model||!Array.isArray(catalog))throw Error('coach_config');
+ const slugs=new Set(catalog.map(c=>c.slug)),toolList=tools(catalog);
+ function search({text,muscle,equipment}){
+  const words=String(text||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return catalog.filter(c=>(!muscle||c.primary===muscle||(c.secondary||[]).includes(muscle))&&(!equipment||c.equipment===equipment)
+   &&words.every(w=>(c.slug+' '+c.name_en.toLowerCase()).includes(w))).slice(0,15)
+   .map(c=>({slug:c.slug,name:c.name_en,muscle:c.primary,equipment:c.equipment}));
+ }
+ // Returns {ok:true,proposal} | {ok:false,message}
+ function propose(name,input,ctx){
+  if(name==='tracker_voorstel'){
+   const r=TRACKER[input.kind],today=ams(ctx.now);
+   if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(input.day)||input.day>today||input.day<ams(ctx.now-30*864e5))return {ok:false,message:'day must be today or in the last 30 days ('+today+')'};
+   if(typeof input.value!=='number'||input.value<r[0]||input.value>r[1])return {ok:false,message:'value out of range '+r.join('-')};
+   const value=input.kind==='weight'?Math.round(input.value*10)/10:Math.round(input.value);
+   return {ok:true,proposal:{kind:'tracker',data:{kind:input.kind,day:input.day,value}}};
+  }
+  const training=name==='schema_voorstel'||name==='training_aanpassen',adjust=name.endsWith('_aanpassen');
+  const kind=training?'training':'nutrition',current=ctx.current?.[kind]||null;
+  if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
+  if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
+  const {explanation,...rest}=input;
+  const plan={id:newId(),...rest};
+  if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
+   return {ok:false,message:'an adjustment keeps the same training days; this is a new schema'};
+  if(adjust&&!training&&plan.meals.length!==current.meals.length)return {ok:false,message:'an adjustment keeps the same number of meals; this is a new schema'};
+  const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,ctx.person||{});
+  if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (floor '+R.floorKcal(ctx.person||{})+' kcal)')};
+  return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600)}}};
+ }
+ function turns(history){
+  const out=[];
+  for(const m of history.slice(-HISTORY)){
+   const role=m.from==='lid'?'user':'assistant',text=String(m.text).slice(0,MSG_CHARS);
+   if(out.length&&out.at(-1).role===role)out.at(-1).content=(out.at(-1).content+'\n'+text).slice(-MSG_CHARS);
+   else out.push({role,content:text});
+  }
+  while(out.length&&out[0].role!=='user')out.shift();
+  return out;
+ }
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now()}){
+  const lang=LANG[language]?language:'nl',ctx={limits,person,current,now};
+  const messages=turns(history);
+  if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
+  const system=[{type:'text',text:SYSTEM,cache_control:{type:'ephemeral'}},
+   {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary}];
+  const proposals=[],usage={input:0,output:0};let bad=0;
+  for(let step=0;step<MAX_REQUESTS;step++){
+   let res;
+   try{
+    res=await client.beta.messages.create({model,max_tokens:MAX_TOKENS,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+     output_config:{effort},system,tools:toolList,tool_choice:{type:step===MAX_REQUESTS-1?'none':'auto'},messages});
+   }catch{return {ok:false,reason:'claude_unavailable'};}
+   const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
+   if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
+   if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
+    const text=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
+    return {ok:true,text:text.slice(0,4000),proposals,usage};
+   }
+   if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
+   messages.push({role:'assistant',content:res.content});
+   const results=[];
+   for(const b of res.content.filter(x=>x.type==='tool_use')){
+    if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
+    if(!toolList.some(t=>t.name===b.name)){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'unknown tool'});continue;}
+    if(bad>=MAX_BAD){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'No more proposals in this turn. Explain in text and suggest asking Youri.'});continue;}
+    const p=propose(b.name,b.input||{},ctx);
+    if(p.ok){proposals.push(p.proposal);results.push({type:'tool_result',tool_use_id:b.id,content:'Proposal ready; the member sees it with a "Ja, gebruiken" button.'});}
+    else{bad++;results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:p.message+(bad>=MAX_BAD?' No more proposals in this turn.':'')});}
+   }
+   messages.push({role:'user',content:results});
+  }
+  return {ok:false,reason:'claude_incomplete'};
+ }
+ return Object.freeze({talk,search,propose});
+}
+module.exports=Object.freeze({create,SYSTEM,tools});
