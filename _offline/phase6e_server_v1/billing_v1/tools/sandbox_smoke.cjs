@@ -13,7 +13,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
 
 (async()=>{
  const store=S.memory();
- const b=F.create({store,stripeKeyFile:keyFile,origin:'http://127.0.0.1:18781'});
+ const money=[];
+ const b=F.create({store,stripeKeyFile:keyFile,origin:'http://127.0.0.1:18781',onMoney:async e=>{money.push(e);}});
  await b.ready;
  if(!b.sandbox)throw Error('not_sandbox');
  const stripe=b.stripe;let customer=null;
@@ -39,13 +40,25 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const after=(await store.load(actor)).subscriptions[0];
   if(!after.cancel_at_period_end)throw Error('cancel_not_seen');
   step('opzeggen werkt: loopt af op',new Date(after.period_end).toISOString().slice(0,10));
+  const rs=await b.handle(actor,{operation:'billing_resume'});
+  if(!rs.ok)throw Error('resume_failed '+rs.code);
+  await b.poll({fresh:true});
+  if((await store.load(actor)).subscriptions[0].cancel_at_period_end)throw Error('resume_not_seen');
+  step('toch niet opzeggen werkt: wordt weer verlengd');
+  const st=await store.load(actor);
+  if(!st.mails.some(m=>m.kind==='subscription_started'))throw Error('no_start_mail');
+  step('bevestigingsmail "abonnement gestart" klaargezet');
+  const fee=money.find(e=>e.kind==='fee'),pay=money.find(e=>e.kind==='payment');
+  if(!pay||pay.amount!==1999||!fee||!(fee.amount>0))throw Error('money_not_booked '+JSON.stringify(money.map(e=>[e.kind,e.amount])));
+  step('administratie: betaling',pay.amount,'cent, echte Stripe-kosten',fee.amount,'cent');
   const w=await b.handle(actor,{operation:'billing_withdraw'});
   if(!w.ok)throw Error('withdraw_failed '+w.code);
   let gone=false;
   for(let i=0;i<10&&!gone;i++){await sleep(1500);await b.poll();gone=(await b.handle(actor,{operation:'billing_read'})).tier!=='ai';}
   if(!gone)throw Error('access_after_withdraw');
-  const refunds=(await stripe.request('GET','/v1/refunds',{limit:5})).data.filter(x=>x.charge&&x.metadata!==undefined);
-  step('herroepen werkt: terugbetaald',w.refund??refunds[0]?.amount,'cent, toegang weer uit');
+  const ref=money.find(e=>e.kind==='refund');
+  if(!ref)throw Error('refund_not_booked');
+  step('herroepen werkt: terugbetaald',-ref.amount,'cent, toegang weer uit, geboekt in administratie');
   console.log('smoke ok');
  }finally{
   if(customer){try{await stripe.request('DELETE','/v1/customers/'+customer);step('testklant opgeruimd');}catch{step('opruimen mislukt');}}

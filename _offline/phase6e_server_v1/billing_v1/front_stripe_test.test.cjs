@@ -83,3 +83,15 @@ test('a broken key file does not stop the app: simulator plus a clear message',a
  try{const b=F.create({stripeKeyFile:f});assert.equal(b.stripe.driver,'sim');}finally{console.error=orig;}
  assert.ok(logs.some(l=>l.includes('stripe_live_key_refused')));assert.ok(!logs.join().includes('sk_live_nope'));
 });
+
+test('sandbox: opening Abonnement already clears a simulator left-over, checked once per customer',async()=>{
+ const S=require('./store.cjs');const store=S.memory();
+ await store.apply(M,0,[{op:'customer_put',customer:'cus_sim2'},{op:'subscription_put',record:{stripe_id:'sub_sim2',customer:'cus_sim2',plan:'ai',interval:'month',status:'active',
+  period_start:Date.now()-86400000,period_end:Date.now()+20*86400000,cancel_at_period_end:false,cancel_at:null,first_paid_at:Date.now()-86400000,promo:null,amount_paid:1999}}]);
+ const stripe=fakeDriver();let checks=0;stripe.customerExists=async id=>{checks++;return id!=='cus_sim2';};
+ const b=F.create({store,stripe,origin:'http://127.0.0.1:18781'});await b.ready;
+ const r=await b.handle(M,{operation:'billing_read'});
+ assert.equal(r.ok,true);assert.notEqual(r.tier,'ai');
+ await b.handle(M,{operation:'billing_read'});await b.handle(M,{operation:'billing_read'});
+ assert.equal(checks,1,'checked once; the new customer is known');
+});

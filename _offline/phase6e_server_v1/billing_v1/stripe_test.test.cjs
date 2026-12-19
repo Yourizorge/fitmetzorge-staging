@@ -99,27 +99,31 @@ test('refund, cancel-at, credit and errors',async()=>{
 
 // ---- events ----
 const ev=(id,created,type,object)=>({id,created,type,data:{object}});
+// Event pages plus GET /v1/invoices/{id} (the driver re-reads invoices in the pinned version).
+const eventsRoute=pageFn=>(m,p)=>{const page=pageFn();if(page?.status)return page;
+ if(p.startsWith('/v1/invoices/')){const id=p.split('/').pop();return structuredClone(page.data.find(e=>e.data.object.id===id).data.object);}
+ return page;};
 test('pollEvents: oldest first, only new ones next time, unknown types skipped, handler errors isolated',async()=>{
  let page=[ev('evt_2',20,'invoice.paid',{id:'in_1',customer:'cus_1',starting_balance:-500,ending_balance:0}),ev('evt_x',15,'product.created',{}),ev('evt_1',10,'checkout.session.completed',{id:'cs_1',customer:'cus_1'})];
- const {fetch,calls}=fake(p=>({data:page,has_more:false}));
+ const {fetch,calls}=fake(eventsRoute(()=>({data:page,has_more:false})));
  const s=createStripeTest({secretKey:KEY,fetch,now:()=>1000*1000000});
  const seen=[];
  let out=await s.pollEvents(async e=>{seen.push(e.id);if(e.id==='evt_1')throw Error('boom');});
  assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(out.handled,1);
- const first=calls.at(-1);assert.equal(first.query.get('created[gte]'),String(1000000-3*86400));
+ const first=calls.filter(c=>c.path==='/v1/events').at(-1);assert.equal(first.query.get('created[gte]'),String(1000000-3*86400));
  page=[ev('evt_3',30,'customer.subscription.updated',{id:'sub_1',customer:'cus_1'})];
  seen.length=0;await s.pollEvents(async e=>{seen.push(e);});
- assert.deepEqual(seen.map(e=>e.id),['evt_3']);assert.equal(calls.at(-1).query.get('ending_before'),'evt_2');
+ assert.deepEqual(seen.map(e=>e.id),['evt_3']);assert.equal(calls.filter(c=>c.path==='/v1/events').at(-1).query.get('ending_before'),'evt_2');
 });
 
 test('pollEvents: invoice credit_used, Stripe outage keeps the cursor',async()=>{
  let fail=false;
- const {fetch,calls}=fake(()=>fail?{status:500,json:{}}:{data:[ev('evt_1',10,'invoice.paid',{id:'in_1',customer:'cus_1',starting_balance:-500,ending_balance:-200})],has_more:false});
+ const {fetch,calls}=fake(eventsRoute(()=>fail?{status:500,json:{}}:{data:[ev('evt_1',10,'invoice.paid',{id:'in_1',customer:'cus_1',starting_balance:-500,ending_balance:-200})],has_more:false}));
  const s=createStripeTest({secretKey:KEY,fetch});
  const got=[];await s.pollEvents(async e=>{got.push(e);});
  assert.equal(got[0].data.object.credit_used,300);
  fail=true;await assert.rejects(s.pollEvents(async()=>{}),/stripe_request_failed/);
- fail=false;await s.pollEvents(async()=>{});assert.equal(calls.at(-1).query.get('ending_before'),'evt_1');
+ fail=false;await s.pollEvents(async()=>{});assert.equal(calls.filter(c=>c.path==='/v1/events').at(-1).query.get('ending_before'),'evt_1');
 });
 
 test('events end to end: unknown customer ignored, repeat event applied once',async()=>{
@@ -153,14 +157,14 @@ test('customerExists: unknown or deleted customers (left over from the simulator
 });
 test('pollEvents: a temporary failure while handling stops there and is retried next time',async()=>{
  const page=[ev('evt_2',20,'invoice.paid',{id:'in_2',customer:'cus_1'}),ev('evt_1',10,'invoice.paid',{id:'in_1',customer:'cus_1'})];
- const {fetch,calls}=fake(()=>({data:page,has_more:false}));
+ const {fetch,calls}=fake(eventsRoute(()=>({data:page,has_more:false})));
  const s=createStripeTest({secretKey:KEY,fetch});
  let flaky=true;const seen=[];
  await s.pollEvents(async e=>{if(e.id==='evt_1'&&flaky)throw Error('stripe_request_failed');seen.push(e.id);});
  assert.deepEqual(seen,[]);
  flaky=false;await s.pollEvents(async e=>{seen.push(e.id);});
- assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(calls.at(-1).query.get('created[gte]')!==null,true);
- await s.pollEvents(async()=>{});assert.equal(calls.at(-1).query.get('ending_before'),'evt_2');
+ assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(calls.filter(c=>c.path==='/v1/events').at(-1).query.get('created[gte]')!==null,true);
+ await s.pollEvents(async()=>{});assert.equal(calls.filter(c=>c.path==='/v1/events').at(-1).query.get('ending_before'),'evt_2');
 });
 test('feeFor: the real Stripe fee of a paid invoice, from its balance transaction',async()=>{
  const {fetch,calls}=fake((m,p)=>p==='/v1/charges/ch_9'?{id:'ch_9',balance_transaction:{fee:54}}:{});
@@ -175,4 +179,23 @@ test('invoice.paid books the real Stripe fee in the sandbox',async()=>{
  const stripe=createStripeTest({secretKey:KEY,fetch});const money=[];
  await W.handleEvent({store,stripe,onMoney:async e=>{money.push(e);}},ev('evt_9',10,'invoice.paid',{id:'in_9',customer:'cus_1',subscription:'sub_1',amount_paid:1999,charge:'ch_9'}));
  assert.equal(money.find(e=>e.kind==='fee').amount,54);assert.equal(money.find(e=>e.kind==='payment').amount,1999);
+});
+test('resume never sends cancel_at and cancel_at_period_end together (Stripe refuses that)',async()=>{
+ let cancelAt=1800360126;
+ const {fetch,calls}=fake((m,p,q,b)=>{
+  if(p==='/v1/invoices')return {data:[]};
+  if(m==='POST'){if(b.has('cancel_at')&&b.has('cancel_at_period_end'))return {status:400,json:{error:{message:'Received both'}}};
+   if(b.get('cancel_at_period_end')==='false'&&cancelAt===1800360126&&!b.has('cancel_at'))cancelAt=1800360126; // a yearly cancel_at stays
+   if(b.get('cancel_at')==='')cancelAt=null;}
+  return {...SUB,cancel_at_period_end:false,cancel_at:cancelAt};
+ });
+ const sub=await createStripeTest({secretKey:KEY,fetch}).cancelAtPeriodEnd('sub_1',false);
+ for(const c of calls.filter(c=>c.method==='POST'))assert.ok(!(c.body.has('cancel_at')&&c.body.has('cancel_at_period_end')));
+ assert.equal(sub.cancel_at,null);assert.equal(sub.cancel_at_period_end,false);
+});
+test('invoice events arrive in the account\'s newest API version: the invoice is re-read in the pinned one',async()=>{
+ const {fetch}=fake((m,p)=>p==='/v1/invoices/in_7'?{id:'in_7',customer:'cus_1',subscription:'sub_1',charge:'ch_7',amount_paid:1999,starting_balance:0,ending_balance:0}
+  :{data:[ev('evt_7',10,'invoice.paid',{id:'in_7',customer:'cus_1',amount_paid:1999,parent:{subscription_details:{subscription:'sub_1'}}})],has_more:false});
+ const got=[];await createStripeTest({secretKey:KEY,fetch}).pollEvents(async e=>{got.push(e.data.object);});
+ assert.equal(got[0].subscription,'sub_1');assert.equal(got[0].charge,'ch_7');assert.equal(got[0].credit_used,0);
 });

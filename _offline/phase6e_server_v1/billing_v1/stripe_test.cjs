@@ -98,6 +98,12 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
   let handled=0;
   for(const e of ordered){
    if(!EVENT_TYPES.some(r=>r.test(e.type))){cursor=e.id;continue;}
+   // Events come in the account's own (newest) API version, where an invoice has no
+   // subscription/charge fields: read the invoice again in the pinned version.
+   if(e.type.startsWith('invoice.')&&e.data?.object?.id){
+    try{e.data.object=await request('GET','/v1/invoices/'+encodeURIComponent(e.data.object.id));}
+    catch(err){break;}
+   }
    const o=e.data?.object;
    if(o&&e.type.startsWith('invoice.')&&Number.isFinite(o.starting_balance)&&Number.isFinite(o.ending_balance))o.credit_used=Math.max(0,o.ending_balance-o.starting_balance);
    try{await handler(e);handled++;}
@@ -136,7 +142,13 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
   },
   async getCheckoutSession(id){return sessionView(await request('GET','/v1/checkout/sessions/'+encodeURIComponent(id)));},
   async getSubscription(id){return subView(await getSub(id));},
-  async cancelAtPeriodEnd(id,value){await request('POST','/v1/subscriptions/'+encodeURIComponent(id),value?{cancel_at_period_end:'true'}:{cancel_at_period_end:'false',cancel_at:''});return api.getSubscription(id);},
+  // Stripe refuses cancel_at and cancel_at_period_end in one request: resume clears
+  // the period-end flag first, then a fixed end date (yearly cancel) if one is left.
+  async cancelAtPeriodEnd(id,value){
+   const path='/v1/subscriptions/'+encodeURIComponent(id);
+   const r=await request('POST',path,{cancel_at_period_end:value?'true':'false'});
+   if(!value&&r.cancel_at)await request('POST',path,{cancel_at:''});
+   return api.getSubscription(id);},
   async setCancelAt(id,at){await request('POST','/v1/subscriptions/'+encodeURIComponent(id),{cancel_at:sec(at),proration_behavior:'none'});return api.getSubscription(id);},
   async cancelNow(id){return subView(await request('DELETE','/v1/subscriptions/'+encodeURIComponent(id)));},
   // share: part of the newest paid invoice to refund (1 = everything).

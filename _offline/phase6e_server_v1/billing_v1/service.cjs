@@ -41,10 +41,13 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  // simulator) is replaced, and its simulated subscriptions end. Sim has no such check.
  async function healCustomer(actor){
   if(typeof stripe.customerExists!=='function')return;
-  const s=await store.load(actor);if(!s.customer||await stripe.customerExists(s.customer))return;
+  const s=await store.load(actor);if(!s.customer||known.has(s.customer))return;
+  if(await stripe.customerExists(s.customer)){known.add(s.customer);return;}
   const c=await stripe.createCustomer({actor,previous:s.customer});
   await change(actor,st=>st.customer===s.customer?{mutations:[{op:'customer_replace',customer:c.id,previous:s.customer}]}:null);
+  known.add(c.id);
  }
+ const known=new Set(); // customers Stripe confirmed (checked once per run)
  const HEAL_OPS=['billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal'];
  const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
 
@@ -202,7 +205,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  async function handle(actor,body){
   const op=body?.operation;
   try{
-   if(MEMBER_OPS.includes(op)){if(HEAL_OPS.includes(op))await healCustomer(actor);return await member[op](actor,body||{});}
+   if(MEMBER_OPS.includes(op)){if(HEAL_OPS.includes(op))await healCustomer(actor);else if(op==='billing_read')await healCustomer(actor).catch(()=>{});return await member[op](actor,body||{});}
    if(OWNER_OPS.includes(op)){if(actor!==ownerActor)fail('owner_only');return await owner[op](actor,body||{});}
    fail('request_invalid');
   }catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:e.message==='mutation_invalid'?'request_invalid':'request_invalid'};}
