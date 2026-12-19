@@ -1,0 +1,66 @@
+'use strict';
+// Youri AI-coach data in the member document (spec 2026-12-19-ai-coach-design.md).
+const test=require('node:test'),assert=require('node:assert/strict');
+const S=require('./store.cjs');
+const A='16000000-0000-4000-8000-000000000002',T=Date.UTC(2026,11,19,12);
+const TRAIN={id:'p1',name:'Thuis 3 dagen',days:[{day:'mon',exercises:[{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:60,load:null}]}]};
+const FOOD={id:'v1',name:'Afvallen',kcal:1800,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:225,protein:8,carbs:36,fat:4}]}]};
+const prop=(id,kind='training',data=TRAIN)=>({id,kind,data,at:T,status:'open'});
+
+test('a new document has empty coach parts',()=>{
+ const d=S.empty();
+ assert.deepEqual(d.ai,{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}});
+ assert.deepEqual(d.plans,{training:null,nutrition:null,history:[]});
+ assert.deepEqual(d.profile,{sex:null});
+});
+test('consent, chat, clear',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'ai_consent',consent:{version:'2026-12-19',at:T,photos:false}},
+  {op:'ai_msg',record:{id:'m1',from:'lid',text:'Hoe vaak moet ik trainen?',at:T}},{op:'ai_msg',record:{id:'m2',from:'ai',text:'3 keer per week.',at:T}}]);
+ let d=await s.load(A);
+ assert.equal(d.ai.consent.photos,false);assert.equal(d.ai.chat.length,2);
+ await s.apply(A,1,[{op:'ai_clear'}]);d=await s.load(A);assert.equal(d.ai.chat.length,0);
+});
+test('chat keeps the newest 200 messages',async()=>{
+ const s=S.memory(),ms=Array.from({length:205},(_,i)=>({op:'ai_msg',record:{id:'m'+i,from:'lid',text:'x',at:T}}));
+ for(let i=0;i<5;i++)await s.apply(A,i,ms.slice(i*50,i*50+50));
+ const d=await s.load(A);assert.equal(d.ai.chat.length,200);assert.equal(d.ai.chat[0].id,'m5');
+});
+test('proposal status only moves from the expected status',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'ai_proposal',record:prop('x1')}]);
+ await s.apply(A,1,[{op:'ai_proposal_status',id:'x1',from:'open',to:'done'}]);
+ await assert.rejects(s.apply(A,2,[{op:'ai_proposal_status',id:'x1',from:'open',to:'done'}]),/store_conflict/);
+ await assert.rejects(s.apply(A,2,[{op:'ai_proposal_status',id:'nope',from:'open',to:'done'}]),/store_conflict/);
+});
+test('withdrawing consent expires open proposals',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'ai_consent',consent:{version:'2026-12-19',at:T,photos:true}},{op:'ai_proposal',record:prop('a')},{op:'ai_proposal',record:prop('b')},
+  {op:'ai_proposal_status',id:'b',from:'open',to:'declined'}]);
+ await s.apply(A,1,[{op:'ai_consent',consent:null}]);
+ const d=await s.load(A);
+ assert.equal(d.ai.consent,null);assert.deepEqual(d.ai.proposals.map(p=>p.status),['expired','declined']);
+});
+test('plan_put moves the old plan to history; plan_count resets each month',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'plan_put',kind:'training',plan:TRAIN,source:'zelf'},{op:'plan_put',kind:'nutrition',plan:FOOD,source:'ai'},
+  {op:'plan_count',kind:'training',month:'2026-12'},{op:'plan_count',kind:'training',month:'2026-12'}]);
+ await s.apply(A,1,[{op:'plan_put',kind:'training',plan:{...TRAIN,id:'p2'},source:'ai'}]);
+ let d=await s.load(A);
+ assert.equal(d.plans.training.id,'p2');assert.equal(d.plans.training.source,'ai');assert.equal(d.plans.nutrition.source,'ai');
+ assert.equal(d.plans.history.length,1);assert.equal(d.plans.history[0].id,'p1');assert.equal(d.plans.history[0].kind,'training');
+ assert.deepEqual(d.ai.used,{month:'2026-12',training:2,nutrition:0});
+ await s.apply(A,2,[{op:'plan_count',kind:'nutrition',month:'2027-01'}]);d=await s.load(A);
+ assert.deepEqual(d.ai.used,{month:'2027-01',training:0,nutrition:1});
+ await s.apply(A,3,[{op:'profile_sex',sex:'v'}]);d=await s.load(A);assert.equal(d.profile.sex,'v');
+});
+test('rejects bad coach mutations',async()=>{
+ const s=S.memory();
+ for(const m of [{op:'ai_consent',consent:{version:'x',at:T}},{op:'ai_msg',record:{id:'m',from:'hacker',text:'x',at:T}},
+  {op:'ai_msg',record:{id:'m',from:'ai',text:'x'.repeat(4001),at:T}},{op:'ai_proposal',record:{...prop('p'),kind:'magic'}},
+  {op:'ai_proposal',record:{...prop('p'),status:'done'}},{op:'ai_proposal_status',id:'p',from:'open',to:'magic'},
+  {op:'plan_put',kind:'training',plan:{id:'p'},source:'zelf'},{op:'plan_put',kind:'training',plan:TRAIN,source:'hacker'},
+  {op:'plan_put',kind:'nutrition',plan:{...FOOD,meals:'x'},source:'zelf'},{op:'plan_count',kind:'training',month:'2026-13'},
+  {op:'profile_sex',sex:'q'}])
+  await assert.rejects(s.apply(A,0,[m]),/mutation_invalid/,JSON.stringify(m));
+});

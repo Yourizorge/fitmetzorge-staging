@@ -26,7 +26,34 @@ const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
 // The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
-function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[],log:{}};}
+function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[],log:{},
+ ai:{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}},plans:{training:null,nutrition:null,history:[]},profile:{sex:null}};}
+// Youri AI-coach (spec 2026-12-19-ai-coach-design.md): shape checks only; the safety rules
+// (catalogue, sets, kcal floor) live in youri_coach_v1/rules.cjs.
+const AI=Object.freeze({chat:200,text:4000,proposals:20,history:10,days:7,exercises:12,meals:8,items:15,planBytes:20000});
+const PROPOSAL_KINDS=Object.freeze(['training','nutrition','adjust_training','adjust_nutrition','tracker']);
+const PROPOSAL_STATES=Object.freeze(['open','done','declined','expired','waiting']);
+const PLAN_SOURCES=Object.freeze(['zelf','ai','trainer']);
+const WEEK=Object.freeze(['mon','tue','wed','thu','fri','sat','sun']);
+const small=x=>{try{return JSON.stringify(x).length<=AI.planBytes;}catch{return false;}};
+const text=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
+const nonneg=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
+function trainingPlan(p){
+ return exact(p,['id','name','days'])&&id(p.id)&&name(p.name)&&Array.isArray(p.days)&&p.days.length>=1&&p.days.length<=AI.days
+  &&p.days.every(d=>exact(d,['day','exercises'])&&WEEK.includes(d.day)&&Array.isArray(d.exercises)&&d.exercises.length>=1&&d.exercises.length<=AI.exercises
+   &&d.exercises.every(e=>exact(e,['slug','sets','reps','rest','load'])&&typeof e.slug==='string'&&/^[a-z0-9-]{1,80}$/.test(e.slug)
+    &&Number.isSafeInteger(e.sets)&&exact(e.reps,['min','max'])&&Number.isSafeInteger(e.reps.min)&&Number.isSafeInteger(e.reps.max)
+    &&Number.isSafeInteger(e.rest)&&(e.load===null||nonneg(e.load,1000))))&&new Set(p.days.map(d=>d.day)).size===p.days.length&&small(p);
+}
+function nutritionPlan(p){
+ return exact(p,['id','name','kcal','meals'])&&id(p.id)&&name(p.name)&&Number.isSafeInteger(p.kcal)&&Array.isArray(p.meals)&&p.meals.length>=1&&p.meals.length<=AI.meals
+  &&p.meals.every(m=>exact(m,['name','moment','items'])&&name(m.name)&&typeof m.moment==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(m.moment)
+   &&Array.isArray(m.items)&&m.items.length>=1&&m.items.length<=AI.items
+   &&m.items.every(i=>exact(i,['name','grams','kcal','protein','carbs','fat'])&&name(i.name)&&nonneg(i.grams,2000)&&nonneg(i.kcal,3000)
+    &&['protein','carbs','fat'].every(k=>nonneg(i[k],300))))&&small(p);
+}
+const planOf=(kind,p)=>kind==='training'?trainingPlan(p):kind==='nutrition'?nutritionPlan(p):false;
+const month=x=>typeof x==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x);
 
 function check(m){
  const r=m?.record;
@@ -50,6 +77,16 @@ function check(m){
   case 'food_add':return exact(m,['op','day','record'])&&day(m.day)&&exact(r,FOOD)&&id(r.id)&&name(r.name)&&int(r.grams,RANGE.grams)&&r.grams>0&&per100(r);
   case 'food_remove':return exact(m,['op','day','id'])&&day(m.day)&&id(m.id);
   case 'product_put':return exact(m,['op','record'])&&exact(r,PRODUCT)&&barcode(r.barcode)&&name(r.name)&&per100(r);
+  case 'ai_consent':return exact(m,['op','consent'])&&(m.consent===null||exact(m.consent,['version','at','photos'])&&typeof m.consent.version==='string'
+   &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
+  case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
+  case 'ai_clear':return exact(m,['op']);
+  case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
+   &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
+  case 'ai_proposal_status':return exact(m,['op','id','from','to'])&&id(m.id)&&PROPOSAL_STATES.includes(m.from)&&PROPOSAL_STATES.includes(m.to);
+  case 'plan_put':return exact(m,['op','kind','plan','source'])&&PLAN_SOURCES.includes(m.source)&&planOf(m.kind,m.plan);
+  case 'plan_count':return exact(m,['op','kind','month'])&&['training','nutrition'].includes(m.kind)&&month(m.month);
+  case 'profile_sex':return exact(m,['op','sex'])&&['m','v','x'].includes(m.sex);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -57,6 +94,8 @@ function check(m){
 // Keep the newest LIMITS.days days of a {day:value} map.
 function setDay(map,d,v,keep=LIMITS.days){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-keep)))delete map[k];}
 
+const coach=s=>{if(!s.ai)s.ai=empty().ai;return s.ai;};
+const plans=s=>{if(!s.plans)s.plans=empty().plans;return s.plans;};
 function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
 function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');
@@ -82,6 +121,16 @@ function apply(doc,key,mutations){
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
+   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open')p.status='expired';break;}
+   case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
+   case 'ai_clear':coach(s).chat=[];break;
+   case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));
+    if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}
+   case 'ai_proposal_status':{const p=coach(s).proposals.find(x=>x.id===m.id);if(!p||p.status!==m.from)fail('store_conflict');p.status=m.to;break;}
+   case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
+    pl[m.kind]={...structuredClone(m.plan),source:m.source};break;}
+   case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
+   case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
   }
  }
  s.revision=doc.revision+1;
@@ -108,4 +157,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({KEY,LIMITS,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
