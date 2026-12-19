@@ -169,7 +169,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const cijfersTimer=setInterval(()=>{cijfers.tick().catch(()=>{});},3600000);cijfersTimer.unref();
  // Fotocheck door Youri AI: Youri AI members only (not PT); photos sealed with a key file outside git.
  // No key file (FMZ_FOTO_KEY_FILE) = feature off, never stored unsealed.
- const fotocheck=FotocheckFront.create({fotocheckStore,billing,key:fotoKey,ownerActor:BillingFront.OWNER_ACTOR});
+ // The photo review is chosen once the coach is set up (Claude only with the member's photo consent).
+ let fotoProvider=require('./fotocheck_v1/provider.cjs').deterministic;
+ const fotocheck=FotocheckFront.create({fotocheckStore,billing,key:fotoKey,ownerActor:BillingFront.OWNER_ACTOR,provider:{kind:'late',review:a=>fotoProvider.review(a)}});
  const fotoTimer=setInterval(()=>{fotocheck.sweep().catch(()=>{});},3600000);fotoTimer.unref();
  // AI-tegoed: counts AI actions only when an AI provider is on (FMZ_AI_PROVIDER=sim locally; default off = fixed rules, free).
  const AiMeter=require('./ai_tegoed_v1/meter.cjs'),AiRules=require('./ai_tegoed_v1/rules.cjs');
@@ -221,6 +223,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   if(aiMeter.mode==='claude'){client=require('./youri_ai_v1/claude.cjs').clientFromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{timeout:60000});model=process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5';}
   const known=x=>x?.status==='known'?x.value:null;
   const intake=actor=>{const v=memberView(actor);return {t:v?.state?.pair?.training?.fixture?.intake||null,n:v?.state?.pair?.nutrition?.fixture?.intake||null};};
+  const FotoP=require('./fotocheck_v1/provider.cjs');
+  fotoProvider=FotoP.choose({claude:aiMeter.mode==='claude'&&client?FotoP.claude({client,model}):null,
+   photosAllowed:async a=>{try{return (await member.store.load(a))?.ai?.consent?.photos===true;}catch{return false;}}});
   return require('./youri_coach_v1/service.cjs').create({store:member.store,mode:client?aiMeter.mode:'off',
    coach:client?ChatC.create({client,model,catalog}):null,slugs:new Set(catalog.map(c=>c.slug)),ownerActor:BillingFront.OWNER_ACTOR,
    check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),isClient:m=>coach.isClient(m),now:()=>billing.now(),

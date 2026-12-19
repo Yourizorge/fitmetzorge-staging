@@ -66,7 +66,7 @@ function create({store,billing,key,now,ownerActor,provider=P.deterministic}){
    const cur=all.find(s=>!done.has(s.id));if(!cur)fail('no_set');
    const prev=all.find(s=>s.at<cur.at||s.at===cur.at&&s.id<cur.id)||null;
    const lang=['nl','en','de'].includes(b.lang)?b.lang:'nl';
-   let reply;try{reply=await provider.review({prev:prev?{id:prev.id,photos:loader(actor,prev.id)}:null,cur:{id:cur.id,photos:loader(actor,cur.id)},lang});}
+   let reply;try{reply=await provider.review({prev:prev?{id:prev.id,photos:loader(actor,prev.id)}:null,cur:{id:cur.id,photos:loader(actor,cur.id)},lang,actor});}
    catch{fail('review_unavailable');}
    const c=R.checkReview(reply);if(!c.ok)fail('review_unavailable');
    const at=now();
