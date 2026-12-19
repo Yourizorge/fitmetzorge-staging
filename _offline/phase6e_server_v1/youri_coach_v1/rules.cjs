@@ -55,4 +55,12 @@ function left(doc,now){
  const u=doc?.ai?.used,same=u?.month===monthKey(now);
  return {training:Math.max(0,LIMIT.training-(same?u.training:0)),nutrition:Math.max(0,LIMIT.nutrition-(same?u.nutrition:0))};
 }
-module.exports=Object.freeze({LIMIT,COST,T,FLOOR,checkTraining,checkNutrition,bmr,floorKcal,monthKey,left,known});
+// Intake allergy codes → Dutch words the nutrition check looks for in food names.
+const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soja','tofu','tempeh','edamame'],milk:['melk','kaas','yoghurt','kwark','room','boter','skyr'],
+ lactose:['melk','kaas','yoghurt','kwark','room','skyr'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap','havermout'],
+ wheat:['brood','pasta','tarwe','couscous','bulgur','spelt'],egg:['eieren','omelet','gekookt ei','roerei','spiegelei'],eggs:['eieren','omelet','gekookt ei','roerei','spiegelei'],
+ nuts:['noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache'],tree_nuts:['noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache'],
+ fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
+ crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
+function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
+module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,checkTraining,checkNutrition,bmr,floorKcal,monthKey,left,known});

@@ -97,7 +97,7 @@ function create({client,model,catalog,effort='low'}){
   return out;
  }
  async function talk({history,summary,language,limits,person,current=null,now=Date.now()}){
-  const lang=LANG[language]?language:'nl',ctx={limits,person,current,now};
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:SYSTEM,cache_control:{type:'ephemeral'}},
@@ -124,7 +124,7 @@ function create({client,model,catalog,effort='low'}){
     if(!toolList.some(t=>t.name===b.name)){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'unknown tool'});continue;}
     if(bad>=MAX_BAD){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'No more proposals in this turn. Explain in text and suggest asking Youri.'});continue;}
     const p=propose(b.name,b.input||{},ctx);
-    if(p.ok){proposals.push(p.proposal);results.push({type:'tool_result',tool_use_id:b.id,content:'Proposal ready; the member sees it with a "Ja, gebruiken" button.'});}
+    if(p.ok){proposals.push(p.proposal);if(p.proposal.kind==='training'||p.proposal.kind==='nutrition')ctx.limits[p.proposal.kind]--;results.push({type:'tool_result',tool_use_id:b.id,content:'Proposal ready; the member sees it with a "Ja, gebruiken" button.'});}
     else{bad++;results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:p.message+(bad>=MAX_BAD?' No more proposals in this turn.':'')});}
    }
    messages.push({role:'user',content:results});

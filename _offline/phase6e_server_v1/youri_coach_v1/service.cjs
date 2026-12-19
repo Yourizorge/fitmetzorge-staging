@@ -32,7 +32,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function person(actor,doc){
   const base=await personFor(actor,doc).catch(()=>({}))||{},pr=doc.profile||{};
   const weight=[...(doc.body||[])].reverse().find(b=>b.weight!==null)?.weight??base.weight??null;
-  return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,excluded:pr.excluded||[]};
+  return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,
+   excluded:[...new Set([...(pr.excluded||[]),...(Array.isArray(base.excluded)?base.excluded:[])].map(x=>String(x).trim().toLowerCase()).filter(Boolean))].slice(0,40)};
  }
  async function available(actor){
   if(mode==='off'||!coach)return {available:false,credit:{ok:false,code:'ai_off'}};
@@ -86,6 +87,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
+  if(!(await store.load(actor)).ai.consent)return view(actor,await store.load(actor)); // withdrawn meanwhile: nothing kept, nothing charged
   const bill=await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
@@ -145,7 +147,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!exact(input,['member','id','yes'])||!S.KEY.test(String(input.member))||typeof input.yes!=='boolean')return refused('request_invalid');
   let result=null;
   await serial(input.member,async()=>{
-   const doc=await store.load(input.member),p=doc.ai.proposals.find(x=>x.id===input.id&&x.status==='waiting');
+   const doc=await store.load(input.member),p=doc.ai.consent?doc.ai.proposals.find(x=>x.id===input.id&&x.status==='waiting'):null;
    if(!p){result=refused('not_found');return;}
    const muts=input.yes?await carryOut(input.member,doc,p,{byOwner:true}):[{op:'ai_proposal_status',id:p.id,from:'waiting',to:'declined'}];
    if(!Array.isArray(muts)){result=muts;return;}

@@ -125,7 +125,7 @@ function apply(doc,key,mutations){
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
-   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open')p.status='expired';break;}
+   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
    case 'ai_clear':coach(s).chat=[];break;
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));

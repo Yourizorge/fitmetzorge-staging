@@ -94,3 +94,10 @@ test('sim client: schema, nutrition, water and plain answers work offline',async
  assert.equal((await ask('Ik heb 500 ml water gedronken')).proposals[0]?.kind,'tracker');
  const plain=await ask('Hoe lang moet ik rusten?');assert.equal(plain.proposals.length,0);assert.ok(plain.text.length>10);
 });
+
+test('review fix: with 1 training slot left, a second new schema in the same turn is refused',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),tool('schema_voorstel',{...GOOD,name:'Nog een'}),text('Klaar.')]);
+ const r=await coach(client).talk({...base,limits:{training:1,nutrition:2}});
+ assert.equal(r.proposals.length,1);
+ assert.match(JSON.stringify(client.calls[2].messages.at(-1)),/monthly limit reached/);
+});

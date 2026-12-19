@@ -52,3 +52,11 @@ test('month and what is left',()=>{
  assert.deepEqual(R.left(doc,Date.UTC(2027,0,5)),{training:2,nutrition:2});
  assert.deepEqual(R.COST,{chat:1,adjust:1,training:5,nutrition:5,tracker:1});
 });
+
+test('intake allergy codes become Dutch food words; unknown codes stay as they are',()=>{
+ const w=R.allergyWords(['peanut','soy','quinoa']);
+ assert.ok(w.includes('pinda')&&w.includes('soja')&&w.includes('quinoa'));
+ assert.deepEqual(R.allergyWords(null),[]);
+ const plan={id:'x',name:'x',kcal:1800,meals:[{name:'Lunch',moment:'12:00',items:[{name:'Pindakaas op brood',grams:100,kcal:1800,protein:10,carbs:10,fat:10}]}]};
+ assert.ok(R.checkNutrition(plan,{sex:'v',age:40,height:160,weight:50,excluded:w}).problems.includes('excluded:pinda'));
+});

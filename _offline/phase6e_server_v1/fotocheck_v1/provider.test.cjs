@@ -54,3 +54,19 @@ test('claude review reports its token use for the cost overview', async () => {
   await P.claude({client,model:'m',onUsage:async(a,u)=>{seen.push([a,u]);}}).review({prev:null,cur:set('b'),lang:'nl',actor:'x'});
   assert.deepEqual(seen,[['x',{input:3100,output:400}]]);
 });
+
+test('review fix: a Claude photo review costs credit; with empty credit Claude is not called',async()=>{
+  const used=[],spent=[];
+  const claude={kind:'claude',review:async()=>{used.push(1);return good;}};
+  let ok=true;
+  const p=P.choose({claude,photosAllowed:async()=>true,check:async()=>(ok?{ok:true}:{ok:false,code:'ai_credit_empty'}),spend:async a=>{spent.push(a);return {ok:true};}});
+  await p.review({prev:null,cur:set('b'),lang:'nl',actor:'m'});
+  assert.deepEqual([used.length,spent],[1,['m']]);
+  ok=false;
+  const r=await p.review({prev:null,cur:set('b'),lang:'nl',actor:'m'});
+  assert.deepEqual([used.length,spent.length],[1,1]);
+  assert.equal(R.checkReview(r).ok,true);
+  const bad=P.choose({claude:{kind:'claude',review:async()=>({nope:1})},photosAllowed:async()=>true,check:async()=>({ok:true}),spend:async a=>{spent.push(a);return {ok:true};}});
+  await bad.review({prev:null,cur:set('b'),lang:'nl',actor:'m'});
+  assert.equal(spent.length,1,'an invalid Claude answer is not charged');
+});

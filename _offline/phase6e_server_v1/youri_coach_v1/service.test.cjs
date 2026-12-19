@@ -136,3 +136,32 @@ test('coach operation names never clash with another service (they would be rout
     for (const op of [...OPS, ...OWNER_OPS]) assert.ok(!text.includes(`'${op}'`), `${op} is also used in ${dir.name}`);
   }
 });
+
+test('review fix: consent withdrawn while Claude answers → no proposal appears afterwards',async()=>{
+ let s;
+ s=setup({talk:async()=>{await op(s.svc,'coach_consent',{consent:false,photos:false});return {ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}};}});
+ await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Schema',language:'nl'});
+ const doc=await s.store.load(A);
+ assert.equal(doc.ai.proposals.filter(p=>p.status==='open').length,0);
+ assert.deepEqual(s.spent,[]);
+});
+test('review fix: a proposal waiting for Youri expires when consent is withdrawn, and Youri cannot apply it',async()=>{
+ const s=setup({client:true,talk:async()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Schema',language:'nl'});
+ const id=r.proposals[0].id;
+ assert.equal((await op(s.svc,'coach_answer',{id,yes:true})).ok,true);
+ await op(s.svc,'coach_consent',{consent:false,photos:false});
+ assert.deepEqual((await op(s.svc,'owner_coach_waiting',{},OWNER)).items,[]);
+ assert.equal((await op(s.svc,'owner_coach_decide',{member:A,id,yes:true},OWNER)).code,'not_found');
+ assert.equal((await s.store.load(A)).plans.training,null);
+});
+test('review fix: allergies from the intake (personFor.excluded) block a nutrition proposal',async()=>{
+ const s=setup();
+ const svc=Svc.create({store:s.store,coach:{talk:async input=>{s.answers.push(input);return {ok:true,text:'x',proposals:[],usage:{input:0,output:0}};}},mode:'sim',slugs:new Set(),ownerActor:OWNER,now:()=>T,
+  check:async()=>({ok:true}),spend:async()=>({ok:true}),isClient:async()=>false,personFor:async()=>({age:40,height:160,weight:50,excluded:['pinda']})});
+ await op(svc,'coach_consent',{consent:true,photos:false});
+ await op(svc,'coach_send',{text:'Hoi',language:'nl'});
+ assert.deepEqual(s.answers[0].person.excluded,['pinda']);
+});

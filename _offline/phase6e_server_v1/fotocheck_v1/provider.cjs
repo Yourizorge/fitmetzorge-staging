@@ -41,9 +41,14 @@ function claude({client,model,effort='low',onUsage=async()=>{}}){
  }
  return Object.freeze({kind:'claude',model,review});
 }
-function choose({claude:real,photosAllowed}){
+// With Claude the review costs fotocheck_review (5 actions) from the AI credit: checked before,
+// spent only after a valid answer. Credit empty: the fixed rules, and nothing goes to Claude.
+function choose({claude:real,photosAllowed,check=async()=>({ok:true}),spend=async()=>({ok:true})}){
  return Object.freeze({kind:real?'claude':'deterministic',async review(args){
-  if(real&&args.actor&&await photosAllowed(args.actor))return real.review(args);
+  if(real&&args.actor&&await photosAllowed(args.actor)&&(await check(args.actor,'fotocheck_review').catch(()=>({ok:false}))).ok){
+   const r=await real.review(args);
+   if(R.checkReview(r).ok){const paid=await spend(args.actor,'fotocheck_review').catch(()=>({ok:false}));if(!paid?.ok)throw Error('ai_credit_empty');}
+   return r;}
   return deterministic.review(args);}});
 }
 module.exports=Object.freeze({deterministic,claude,choose,SYSTEM,SCHEMA});
