@@ -5,8 +5,9 @@
 // the owner operations only show proposals that wait for his yes (PT clients).
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
 const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
-const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile']);
-const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide']);
+const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
+const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
+const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
 const CONSENT_VERSION='2026-12-19',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
@@ -41,7 +42,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   return {available:c.ok||c.code==='ai_credit_empty',credit:c.ok?{ok:true}:{ok:false,code:c.code}};
  }
  async function view(actor,doc){
-  const d=doc||await store.load(actor),a=await available(actor);
+  let d=doc||await store.load(actor);const a=await available(actor);
+  // Chats are kept 30 days (spec): older messages go when the member opens Youri AI.
+  const before=now()-KEEP_DAYS*864e5;
+  if(d.ai.chat.some(m=>m.at<before))d=await change(actor,()=>[{op:'ai_prune',before}]);
   return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},
    left:R.left(d,now()),profile:d.profile,month:R.monthKey(now())};
  }
@@ -155,10 +159,46 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   });
   return result||ownerWaiting();
  }
+ // Youri and his PT clients: he can always read and change the schema in the client's app, also one the
+ // client accepted, and spar privately with Youri AI about it. Nothing of the sparring is stored.
+ async function client(member){if(!S.KEY.test(String(member)))return refused('request_invalid');return await isClient(member).catch(()=>false)?null:refused('not_client');}
+ async function ownerPlans(input){
+  if(!exact(input,['member']))return refused('request_invalid');const no=await client(input.member);if(no)return no;
+  const d=await store.load(input.member);
+  return {ok:true,member:input.member,plans:{training:d.plans.training,nutrition:d.plans.nutrition},profile:d.profile,consent:!!d.ai.consent};
+ }
+ const KIND_NL={training:'trainingsschema',nutrition:'voedingsschema'};
+ async function ownerPlanSave(input){
+  if(!exact(input,['member','kind','plan'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
+  const no=await client(input.member);if(no)return no;
+  const plan={...(input.plan||{}),id:idOf('yo-',now())};
+  const d0=await store.load(input.member);
+  const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):R.checkNutrition(plan,await person(input.member,d0));
+  if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
+  const at=now();
+  await change(input.member,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer'},
+   {op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:'Youri heeft je '+KIND_NL[input.kind]+' aangepast. Je ziet het bij Mijn schema\'s.',at}}]);
+  return ownerPlans({member:input.member});
+ }
+ async function ownerSpar(input){
+  if(!exact(input,['member','text','history'])||typeof input.text!=='string'||!input.text.trim()||input.text.length>ASK_MAX||!Array.isArray(input.history)||input.history.length>40
+   ||!input.history.every(m=>m&&['youri','ai'].includes(m.from)&&typeof m.text==='string'&&m.text.length<=4000))return refused('request_invalid');
+  if(mode==='off'||!coach)return refused('ai_off');
+  const no=await client(input.member);if(no)return no;
+  const d=await store.load(input.member),ok=!!d.ai.consent,p=ok?await person(input.member,d):{};
+  const history=[...input.history.map(m=>({from:m.from==='youri'?'lid':'ai',text:m.text})),{from:'lid',text:input.text.trim()}];
+  // Client data goes to Claude only with the client's own Youri AI consent; otherwise only what Youri types.
+  const sum=ok?await summary(input.member,d,p):JSON.stringify({note:'The client has not given consent to share app data with Youri AI. Use only what Youri tells you.'});
+  const out=await coach.talk({history,summary:sum,language:'nl',limits:{...SPAR_LIMITS},person:p,
+   current:ok?{training:d.plans.training,nutrition:d.plans.nutrition}:null,now:now(),audience:'trainer'}).catch(()=>({ok:false}));
+  if(!out.ok)return refused('claude_unavailable');
+  onUsage(ownerActor,out.usage).catch(()=>{});
+  return {ok:true,text:(out.text||'').slice(0,4000),proposals:(out.proposals||[]).filter(q=>q.kind!=='tracker')};
+ }
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};
   try{
-   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)return refused('owner_only');return op==='owner_coach_waiting'?await ownerWaiting():await ownerDecide(input);}
+   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)return refused('owner_only');return op==='owner_coach_waiting'?await ownerWaiting():op==='owner_coach_decide'?await ownerDecide(input):op==='owner_coach_plans'?await ownerPlans(input):op==='owner_coach_plan_save'?await ownerPlanSave(input):await ownerSpar(input);}
    if(!OPS.includes(op)||!S.KEY.test(String(actor)))return refused('request_invalid');
    switch(op){
     case 'coach_read':return await view(actor);
@@ -178,6 +218,12 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     case 'coach_own_stop':{
      if(!exact(input,['kind'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
      return await view(actor,await change(actor,()=>[{op:'plan_clear',kind:input.kind}]));}
+    case 'coach_allergies':{
+     const code=x=>typeof x==='string'&&/^[a-z_]{1,20}$/.test(x);
+     if(!exact(input,['codes','other'])||!Array.isArray(input.codes)||input.codes.length>15||!input.codes.every(code)||typeof input.other!=='string'||input.other.length>300)return refused('request_invalid');
+     const d=await store.load(actor),pr=d.profile||{};
+     const words=[...new Set([...(pr.excluded||[]),...R.allergyWords(input.codes),...input.other.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)].map(x=>x.slice(0,40)))].slice(0,20);
+     return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:pr.sex??null,age:pr.age??null,height:pr.height??null,excluded:words}}]));}
     case 'coach_profile':{
      if(!exact(input,['sex','age','height','excluded']))return refused('request_invalid');
      return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:input.sex,age:input.age,height:input.height,excluded:input.excluded}}]));}

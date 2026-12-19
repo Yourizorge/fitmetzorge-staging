@@ -688,3 +688,11 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .ow-libhint{display:block;font-size:12.5px;color:#4E626C;margin-top:-2px;min-height:1em;text-align:left}
 .ow-exrow .ow-libhint{grid-column:1/-1;order:99}
 .ow-libhint.ow-ok{color:#2F6B4F}
+
+/* Youri AI tab: app schema editor + private sparring */
+.ow-appschema,.ow-spar{margin-bottom:28px}
+.ow-day{border:1px solid var(--ow-line,#d5dee2);border-radius:10px;padding:10px 12px;margin:10px 0}
+.ow-exrow{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:8px 0;border-top:1px solid var(--ow-line,#e3e9ec)}
+.ow-exrow>strong{flex:1 1 100%}
+.ow-num{width:5.5em}
+.ow-editor .ow-chips{margin:6px 0}

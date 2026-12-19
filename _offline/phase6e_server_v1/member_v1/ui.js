@@ -195,6 +195,9 @@
    const nav=parts.nav===false?null:navBar(c);
    const col=h('div',{class:'lm-col'+(parts.footer?' lm-chat':'')},main,...(parts.footer||[]),nav);
    root.replaceChildren(col);
+   // First-time tour (member_v1/tour.js): the choice card, or the current tour step above the menu.
+   const tour=globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
+   if(tour){col.append(tour);if(tour.classList.contains('rondleiding-scherm'))setTimeout(()=>{try{tour.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});}catch{}}
@@ -224,7 +227,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
+   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

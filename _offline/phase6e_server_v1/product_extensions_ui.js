@@ -252,6 +252,7 @@
     read:()=>request(view,epoch,'youri_onboarding_read'),
     propose:input=>request(view,epoch,'youri_onboarding_propose',input),
     adjust:input=>request(view,epoch,'youri_onboarding_adjust',input),
+    allergies:input=>request(view,epoch,'coach_allergies',input),
     save:async data=>{const first=await act('intake',data);if(first!=='confirmed')return first||'busy';return (await act('build'))||'busy';},
     build:async()=>(await act('build'))||'busy',
     openReview:()=>requestNavigation(()=>{tab='review';render();$('#tab-review')?.focus();}),

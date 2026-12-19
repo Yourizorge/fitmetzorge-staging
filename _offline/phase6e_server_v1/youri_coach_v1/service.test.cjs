@@ -165,3 +165,52 @@ test('review fix: allergies from the intake (personFor.excluded) block a nutriti
  await op(svc,'coach_send',{text:'Hoi',language:'nl'});
  assert.deepEqual(s.answers[0].person.excluded,['pinda']);
 });
+
+// ---- Round 2 (Youri 19 dec): 30-day chat, intake allergies, owner edits and sparring ----
+test('chat messages older than 30 days are removed when the chat is read',async()=>{
+ const s=setup();await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'ai_msg',record:{id:'old1',from:'lid',text:'oud',at:T-31*864e5}},{op:'ai_msg',record:{id:'new1',from:'lid',text:'nieuw',at:T-864e5}}]);
+ const r=await op(s.svc,'coach_read');
+ assert.deepEqual(r.chat.map(m=>m.text),['nieuw']);
+ assert.deepEqual((await s.store.load(A)).ai.chat.map(m=>m.id),['new1']);
+});
+test('coach_allergies stores allergy codes as food words in the profile, keeping other words',async()=>{
+ const s=setup();
+ await op(s.svc,'coach_profile',{sex:'v',age:30,height:170,excluded:['spruitjes']});
+ const r=await op(s.svc,'coach_allergies',{codes:['peanut','milk'],other:'koriander'});
+ assert.equal(r.ok,true);
+ const ex=(await s.store.load(A)).profile.excluded;
+ for(const w of ['spruitjes','pinda','kaas','koriander'])assert.ok(ex.includes(w),w);
+ assert.equal((await op(s.svc,'coach_allergies',{codes:['x'.repeat(50)],other:''})).ok,false);
+});
+test('owner can read and change the app schema of a PT client, not of an app member; member sees a note',async()=>{
+ const s=setup({client:true});await consent(s.svc);
+ assert.equal((await op(s.svc,'owner_coach_plans',{member:A})).code,'owner_only');
+ const r=await op(s.svc,'owner_coach_plans',{member:A},OWNER);
+ assert.equal(r.ok,true);assert.equal(r.plans.training,null);
+ const plan={name:'Van Youri',days:[{day:'tue',exercises:[ex('plank')]}]};
+ const w=await op(s.svc,'owner_coach_plan_save',{member:A,kind:'training',plan},OWNER);
+ assert.equal(w.ok,true);assert.equal(w.plans.training.source,'trainer');
+ const doc=await s.store.load(A);
+ assert.equal(doc.plans.training.name,'Van Youri');
+ assert.match(doc.ai.chat.at(-1).text,/Youri heeft je trainingsschema aangepast/);
+ assert.equal((await op(s.svc,'owner_coach_plan_save',{member:A,kind:'training',plan:{name:'x',days:[{day:'tue',exercises:[ex('magic')]}]}},OWNER)).code,'plan_invalid');
+ const n=setup({client:false});
+ assert.equal((await op(n.svc,'owner_coach_plans',{member:A},OWNER)).code,'not_client');
+});
+test('owner sparring with Youri AI: proposals come back to Youri only, nothing stored or charged',async()=>{
+ const s=setup({client:true,talk:async()=>({ok:true,text:'Zo dan?',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ const r=await op(s.svc,'owner_coach_spar',{member:A,text:'Maak 2 dagen met push-ups en plank',history:[]},OWNER);
+ assert.equal(r.ok,true);assert.equal(r.text,'Zo dan?');assert.equal(r.proposals.length,1);
+ assert.equal(s.answers[0].audience,'trainer');assert.equal(s.answers[0].limits.training,9);
+ assert.deepEqual(s.spent,[]);
+ const doc=await s.store.load(A);assert.equal(doc.ai.chat.length,0);assert.equal(doc.ai.proposals.length,0);
+ assert.equal((await op(s.svc,'owner_coach_spar',{member:A,text:'x',history:[]})).code,'owner_only');
+});
+test('owner sparring without the client\'s AI consent sends no client data to Claude',async()=>{
+ const s=setup({client:true,talk:async()=>({ok:true,text:'ok',proposals:[],usage:{input:1,output:1}})});
+ await op(s.svc,'coach_profile',{sex:'v',age:30,height:170,excluded:['pinda']});
+ const r=await op(s.svc,'owner_coach_spar',{member:A,text:'Wat vind je ervan?',history:[]},OWNER);
+ assert.equal(r.ok,true);
+ assert.doesNotMatch(s.answers[0].summary,/pinda|170/);assert.deepEqual(s.answers[0].person,{});
+});

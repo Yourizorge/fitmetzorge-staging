@@ -22,6 +22,8 @@ const SYSTEM=[
  'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
  'After a proposal, summarise it in one to three sentences and say they can tap "Ja, gebruiken" (in their language) to use it.'
 ].join('\n');
+// Youri himself, privately, about one of his PT clients. The client never sees this conversation.
+const TRAINER='In this conversation you talk with Youri, the personal trainer and owner, NOT with the member. Youri asks about his PT client whose data is above. Talk to him as a colleague: direct and concrete. When he says exactly what he wants (days, exercises, sets, reps, kcal, meals), build that schema with the propose tools and follow his choices, as long as the safety rules allow. Do not log trackers. Youri reviews every proposal before anything reaches the member.';
 
 const repsSchema={type:'object',additionalProperties:false,required:['min','max'],properties:{min:{type:'integer'},max:{type:'integer'}}};
 const exerciseSchema={type:'object',additionalProperties:false,required:['slug','sets','reps','rest','load'],
@@ -96,12 +98,13 @@ function create({client,model,catalog,effort='low'}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now()}){
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member'}){
   const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:SYSTEM,cache_control:{type:'ephemeral'}},
-   {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary}];
+   {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
+   ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[])];
   const proposals=[],usage={input:0,output:0};let bad=0;
   for(let step=0;step<MAX_REQUESTS;step++){
    let res;

@@ -27,6 +27,7 @@
    equipment:['Waar en waarmee train je?','Where and with what do you train?','Wo und womit trainierst du?'],
    preferences:['Zijn er oefeningen die je graag of juist liever niet doet?','Are there exercises you like or would rather not do?','Gibt es Übungen, die du gern oder lieber nicht machst?'],
    limits:['Zijn er bewegingen die je wilt vermijden?','Are there movements you want to avoid?','Gibt es Bewegungen, die du vermeiden möchtest?'],
+   allergies:['Heb je een voedselallergie of iets dat je niet mag eten?','Do you have a food allergy or something you must not eat?','Hast du eine Lebensmittelallergie oder etwas, das du nicht essen darfst?'],
    health:['Heb je op dit moment klachten, pijn of een blessure?','Do you currently have symptoms, pain or an injury?','Hast du derzeit Beschwerden, Schmerzen oder eine Verletzung?'],
    body:['Hoe oud ben je? Lengte en gewicht mag je ook invullen.','How old are you? You may also enter your height and weight.','Wie alt bist du? Größe und Gewicht kannst du auch angeben.'],
    summary:['Klopt dit?','Is this right?','Stimmt das?']
@@ -40,6 +41,7 @@
    equipment:['Kies een startpunt en vink aan wat je hebt.','Pick a starting point and tick what you have.','Wähle einen Ausgangspunkt und hake an, was du hast.'],
    preferences:['Optioneel. Voorkeuren gaan voor; "liever niet" wordt overgeslagen.','Optional. Preferences go first; "rather not" is skipped.','Optional. Vorlieben gehen vor; "lieber nicht" wird übersprungen.'],
    limits:['Optioneel. Oefeningen met deze bewegingen worden overgeslagen. Dit is geen medische beoordeling.','Optional. Exercises with these movements are skipped. This is not a medical assessment.','Optional. Übungen mit diesen Bewegungen werden übersprungen. Das ist keine medizinische Beurteilung.'],
+   allergies:['Optioneel. Youri AI houdt hier direct rekening mee bij voedingsschema\'s. Je kunt het later aanpassen bij Mijn schema\'s.','Optional. Youri AI takes this into account straight away in nutrition schemas. You can change it later under My schemas.','Optional. Youri AI berücksichtigt das sofort bei Ernährungsplänen. Du kannst es später unter Meine Pläne ändern.'],
    health:['Bij klachten wordt er geen trainingsschema gemaakt. Er wordt geen diagnose gesteld en niets automatisch gedeeld.','With symptoms no training schema is made. No diagnosis is made and nothing is shared automatically.','Bei Beschwerden wird kein Trainingsplan erstellt. Es wird keine Diagnose gestellt und nichts automatisch geteilt.'],
    body:['Je leeftijd is nodig: deze intake is alleen voor volwassenen (18+). Lengte en gewicht zijn optioneel en alleen voor het voedingsdeel; leeg laten mag, dan blijven je bewaarde gegevens staan.','Your age is needed: this intake is for adults only (18+). Height and weight are optional and only for the nutrition part; leaving them empty is fine, your saved data then stays as it is.','Dein Alter wird gebraucht: diese Angaben sind nur für Erwachsene (18+). Größe und Gewicht sind optional und nur für den Ernährungsteil; leer lassen ist okay, deine gespeicherten Daten bleiben dann bestehen.'],
    summary:['Controleer je antwoorden. Met "Wijzig" ga je terug naar die vraag.','Check your answers. "Change" takes you back to that question.','Prüfe deine Antworten. Mit "Ändern" gehst du zu der Frage zurück.']
@@ -53,6 +55,7 @@
    equipment:['Geen spullen? Geen excuus. We vinden wat past.','No equipment? No excuse. We find what fits.','Keine Geräte? Keine Ausrede. Wir finden, was passt.'],
    preferences:['Wat je leuk vindt, hou je langer vol.','What you enjoy, you keep up longer.','Was dir Spaß macht, hältst du länger durch.'],
    limits:['Slim trainen is ook weten wat je laat.','Training smart also means knowing what to leave out.','Klug trainieren heißt auch wissen, was man weglässt.'],
+   allergies:['Wat je niet verdraagt, komt niet op je bord.','What does not agree with you stays off your plate.','Was du nicht verträgst, kommt nicht auf deinen Teller.'],
    health:['Veiligheid eerst. Altijd.','Safety first. Always.','Sicherheit zuerst. Immer.'],
    body:['Je leeftijd vraag ik voor je veiligheid. De rest alleen als je wilt.','I ask your age for your safety. The rest only if you want to.','Dein Alter frage ich für deine Sicherheit. Der Rest nur, wenn du willst.'],
    summary:['Ziet er goed uit. Zal ik een voorstel maken?','Looks good. Shall I make a proposal?','Sieht gut aus. Soll ich einen Vorschlag machen?']
@@ -67,8 +70,11 @@
   avoid:{deep_knee:['Diep door de knieën zakken','Deep knee bending','Tiefe Kniebeugung'],overhead:['Gewicht boven je hoofd drukken','Pressing weight overhead','Gewicht über Kopf drücken']},
   health:{none:['Nee, geen klachten','No, no symptoms','Nein, keine Beschwerden'],current:['Ja, ik heb nu klachten of pijn','Yes, I have symptoms or pain now','Ja, ich habe jetzt Beschwerden oder Schmerzen'],recurring:['Ik heb terugkerende klachten','I have recurring symptoms','Ich habe wiederkehrende Beschwerden'],unclassified:['Weet ik niet / iets anders','Not sure / something else','Weiß nicht / etwas anderes']},
   body:{age:['Leeftijd (jaren)','Age (years)','Alter (Jahre)'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],weight:['Gewicht (kg)','Weight (kg)','Gewicht (kg)']},
-  summaryLabels:{goal:['Doel','Goal','Ziel'],experience:['Ervaring','Experience','Erfahrung'],frequency:['Trainingen per week','Workouts per week','Trainings pro Woche'],days:['Dagen','Days','Tage'],minutes:['Minuten','Minutes','Minuten'],equipment:['Materiaal','Equipment','Ausrüstung'],preferences:['Voorkeuren','Preferences','Vorlieben'],limits:['Vermijden','Avoid','Vermeiden'],health:['Klachten','Symptoms','Beschwerden'],body:['Lichaam','Body','Körper']},
+  summaryLabels:{allergies:['Allergieën','Allergies','Allergien'],goal:['Doel','Goal','Ziel'],experience:['Ervaring','Experience','Erfahrung'],frequency:['Trainingen per week','Workouts per week','Trainings pro Woche'],days:['Dagen','Days','Tage'],minutes:['Minuten','Minutes','Minuten'],equipment:['Materiaal','Equipment','Ausrüstung'],preferences:['Voorkeuren','Preferences','Vorlieben'],limits:['Vermijden','Avoid','Vermeiden'],health:['Klachten','Symptoms','Beschwerden'],body:['Lichaam','Body','Körper']},
   change:['Wijzig','Change','Ändern'],none:['Geen','None','Keine'],
+  allergy:{peanut:['Pinda','Peanut','Erdnuss'],nuts:['Noten','Tree nuts','Nüsse'],milk:['Melk / zuivel','Milk / dairy','Milch / Milchprodukte'],lactose:['Lactose','Lactose','Laktose'],
+   gluten:['Gluten','Gluten','Gluten'],egg:['Ei','Egg','Ei'],fish:['Vis','Fish','Fisch'],shellfish:['Schaaldieren','Shellfish','Schalentiere'],soy:['Soja','Soy','Soja'],sesame:['Sesam','Sesame','Sesam']},
+  allergyOther:['Iets anders (met komma\'s)','Something else (commas)','Etwas anderes (mit Kommas)'],
   makeAi:['Laat Youri een voorstel maken','Let Youri make a proposal','Youri einen Vorschlag machen lassen'],makeStd:['Maak mijn voorstel','Make my proposal','Meinen Vorschlag erstellen'],
   proposalAi:['Youri\'s voorstel voor jou','Youri\'s proposal for you','Youris Vorschlag für dich'],proposalStd:['Je standaardschema (voorstel)','Your standard schema (proposal)','Dein Standardplan (Vorschlag)'],
   why:['Waarom dit schema','Why this schema','Warum dieser Plan'],whyExercise:['Waarom deze oefening','Why this exercise','Warum diese Übung'],
@@ -118,7 +124,8 @@
  // does not really need. The catalogue data and plan logic are unchanged.
  const SHOWN_EQUIPMENT={wallpress:null};
  const statusTitleKey=p=>p.status==='safety'?null:p.status==='audience'?'audience':['needs_input','conflict','goal_link'].includes(p.status)?'fix':'none';
- const QUESTIONS=['goal','experience','frequency','days','minutes','equipment','preferences','limits','health','body'];
+ const QUESTIONS=['goal','experience','frequency','days','minutes','equipment','preferences','limits','health','allergies','body'];
+ const ALLERGIES=['peanut','nuts','milk','lactose','gluten','egg','fish','shellfish','soy','sesame'];
  const STEPS=['welcome',...QUESTIONS,'summary','proposal'];
  // Days: at least as many available days as chosen workouts (the help text says so).
  // Age is required (18+ check must not be bypassed by leaving it empty).
@@ -131,7 +138,7 @@
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>String(v[k]));
  const clone=x=>JSON.parse(JSON.stringify(x));
 
- function create({document,host,key,language,read,propose,adjust,save,build,openReview,welcomeExtra=null}){
+ function create({document,host,key,language,read,propose,adjust,save,build,openReview,welcomeExtra=null,allergies=null}){
   let alive=true,data=null;
   const lang=L(language()),code=LANGS[lang],t=x=>x[lang];
   if(!sessions.has(key)){for(const k of [...sessions.keys()])if(k.split('|')[0]===key.split('|')[0])sessions.delete(k);sessions.set(key,{step:'welcome',answers:null,proposal:null,chips:[],change:null,history:[],dismissed:false,savedHash:null,lang:code,offer:false,error:null});}
@@ -152,7 +159,10 @@
    return head;
   }
   function focusTitle(){const h=root.querySelector('#yo-title');if(h){h.setAttribute('tabindex','-1');try{h.focus({preventScroll:false});}catch{}}}
-  function go(step){S.step=step;S.error=null;paint();focusTitle();}
+  // Allergies are kept apart from the plan answers: they go straight to Youri AI's profile when the member moves on.
+  const allergy=()=>S.allergy||(S.allergy={codes:[],other:''});
+  function go(step){if(S.step==='allergies'&&step!=='allergies'&&allergies){const x=allergy();Promise.resolve(allergies({codes:[...x.codes],other:x.other.slice(0,300)})).catch(()=>{});}
+   S.step=step;S.error=null;paint();focusTitle();}
   function questionFrame(step){
    root.replaceChildren();header();
    const i=QUESTIONS.indexOf(step);
@@ -168,7 +178,7 @@
    const ok=REQUIRED[step]?REQUIRED[step](S.answers):true;
    const next=btn(t(w.next),'yo-primary',row,()=>{if(!REQUIRED[step]||REQUIRED[step](S.answers))go(STEPS[STEPS.indexOf(step)+1]);});
    next.disabled=!ok;
-   if(canSkip)btn(t(w.skip),null,row,()=>{SKIP[step]?.(S.answers);go(STEPS[STEPS.indexOf(step)+1]);});
+   if(canSkip)btn(t(w.skip),null,row,()=>{SKIP[step]?.(S.answers);if(step==='allergies')S.allergy={codes:[],other:''};go(STEPS[STEPS.indexOf(step)+1]);});
    btn(t(w.later),'yo-later',row,()=>{S.dismissed=true;paint();});
    return next;
   }
@@ -209,6 +219,10 @@
      sel.addEventListener('change',()=>{a.favorites=o.exercises.map(x=>x.id).filter(id=>id===e.id?sel.value==='favorite':a.favorites.includes(id));a.excluded=o.exercises.map(x=>x.id).filter(id=>id===e.id?sel.value==='excluded':a.excluded.includes(id));});
     }
    }
+   if(step==='allergies'){const x=allergy();
+    checks(body,'allergies',ALLERGIES,v=>t(w.allergy[v]),x.codes,(v,on)=>x.codes=ALLERGIES.filter(c=>toggle(x.codes,v,on).includes(c)));
+    const lab=el('label',null,'yo-other',body);el('span',t(w.allergyOther),null,lab);
+    const inp=el('input',null,null,lab,{type:'text',maxlength:'300',name:'yo-allergy-other'});inp.value=x.other;inp.addEventListener('input',()=>{x.other=inp.value;});}
    if(step==='limits')checks(body,'avoid',o.avoid,v=>t(w.avoid[v]||[v,v,v]),a.avoid,(v,on)=>a.avoid=o.avoid.filter(x=>toggle(a.avoid,v,on).includes(x)),t(w.q.limits));
    if(step==='health')radios(body,'health',o.health,v=>t(w.health[v]),a.health,v=>a.health=v);
    let next=null;
@@ -221,11 +235,12 @@
      const input=el('input',null,null,lab,attrs);input.value=a.body[k]===null?'':String(a.body[k]);
      input.addEventListener('input',()=>{const raw=input.value.trim();const n=Number(raw);a.body[k]=raw===''||!Number.isFinite(n)?null:n;if(next)next.disabled=!REQUIRED.body(a);});}
    }
-   next=nav(body,step,{canSkip:['preferences','limits'].includes(step)});
+   next=nav(body,step,{canSkip:['preferences','limits','allergies'].includes(step)});
    status();
   }
   function answerText(k){
    const a=S.answers,list=(xs,map)=>xs.length?xs.map(x=>t(map[x])).join(', '):t(w.none);
+   if(k==='allergies'){const x=allergy(),parts=[...x.codes.map(c=>t(w.allergy[c])),...x.other.split(',').map(y=>y.trim()).filter(Boolean)];return parts.length?parts.join(', '):t(w.none);}
    if(k==='goal')return a.goal?t(w.goal[a.goal]):'—';
    if(k==='experience')return a.experience?t(w.experience[a.experience]):'—';
    if(k==='frequency')return a.frequency?fill(t(w.perWeek),{n:a.frequency}):'—';

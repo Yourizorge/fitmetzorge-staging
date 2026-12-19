@@ -81,6 +81,7 @@ function check(m){
    &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
   case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
   case 'ai_clear':return exact(m,['op']);
+  case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
   case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
    &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
   case 'ai_proposal_status':return exact(m,['op','id','from','to'])&&id(m.id)&&PROPOSAL_STATES.includes(m.from)&&PROPOSAL_STATES.includes(m.to);
@@ -128,6 +129,7 @@ function apply(doc,key,mutations){
    case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
    case 'ai_clear':coach(s).chat=[];break;
+   case 'ai_prune':{const a=coach(s);a.chat=a.chat.filter(x=>x.at>=m.before);break;}
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));
     if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}
    case 'ai_proposal_status':{const p=coach(s).proposals.find(x=>x.id===m.id);if(!p||p.status!==m.from)fail('store_conflict');p.status=m.to;break;}

@@ -101,3 +101,11 @@ test('review fix: with 1 training slot left, a second new schema in the same tur
  assert.equal(r.proposals.length,1);
  assert.match(JSON.stringify(client.calls[2].messages.at(-1)),/monthly limit reached/);
 });
+test('trainer audience adds the private trainer instruction to the system prompt',async()=>{
+ const seen=[];const client={beta:{messages:{create:async req=>{seen.push(req);return {stop_reason:'end_turn',content:[{type:'text',text:'ok'}],usage:{}};}}}};
+ const c=C.create({client,model:'m',catalog:CATALOG});
+ await c.talk({history:[{from:'lid',text:'hoi'}],summary:'{}',language:'nl',limits:{training:9,nutrition:9},person:{},audience:'trainer'});
+ assert.ok(seen[0].system.some(b=>/talk with Youri, the personal trainer/.test(b.text)));
+ await c.talk({history:[{from:'lid',text:'hoi'}],summary:'{}',language:'nl',limits:{training:1,nutrition:1},person:{}});
+ assert.ok(!seen[1].system.some(b=>/talk with Youri, the personal trainer/.test(b.text)));
+});

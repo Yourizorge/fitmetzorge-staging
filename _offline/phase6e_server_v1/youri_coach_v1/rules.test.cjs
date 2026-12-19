@@ -60,3 +60,11 @@ test('intake allergy codes become Dutch food words; unknown codes stay as they a
  const plan={id:'x',name:'x',kcal:1800,meals:[{name:'Lunch',moment:'12:00',items:[{name:'Pindakaas op brood',grams:100,kcal:1800,protein:10,carbs:10,fat:10}]}]};
  assert.ok(R.checkNutrition(plan,{sex:'v',age:40,height:160,weight:50,excluded:w}).problems.includes('excluded:pinda'));
 });
+test('excluded words: groups expand (noten → amandel), short words match whole words only (ei ≠ eiwit), meal names count',()=>{
+ const meal=(name,item)=>({id:'x',name:'x',kcal:1800,meals:[{name,moment:'12:00',items:[{name:item,grams:100,kcal:1800,protein:10,carbs:10,fat:10}]}]});
+ const p={sex:'v',age:40,height:160,weight:50};
+ assert.ok(R.checkNutrition(meal('Lunch','Yoghurt met amandelen'),{...p,excluded:['noten']}).problems.includes('excluded:noten'));
+ assert.ok(!(R.checkNutrition(meal('Lunch','Eiwitshake'),{...p,excluded:['ei']}).problems||[]).some(x=>x.startsWith('excluded')));
+ assert.ok(R.checkNutrition(meal('Lunch','Gekookt ei'),{...p,excluded:['ei']}).problems.includes('excluded:ei'));
+ assert.ok(R.checkNutrition(meal('Pindasaus-bowl','Rijst'),{...p,excluded:['pinda']}).problems.includes('excluded:pinda'));
+});

@@ -235,13 +235,13 @@ class FakeNode{
  querySelector(sel){const m=/^#(.+)$/.exec(sel),c=/^\.(.+)$/.exec(sel);return this.all().slice(1).find(n=>m?n.id===m[1]:c?n.className.split(' ').includes(c[1]):false)||null;}
 }
 const tick=()=>new Promise(r=>setImmediate(r));
-async function mountUI({propose,adjust}={}){
+async function mountUI({propose,adjust,allergies}={}){
  const UI=require('./onboarding_ui.js');UI.reset();
  const st=fresh(),host=new FakeNode('div'),content=new FakeNode('div');
  const document={getElementById:id=>id==='content'?content:null,createElement:tag=>new FakeNode(tag)};
  const read=async()=>({eligible:true,phase:'intake',access:{ai:true,offer:null},options:O.options(st),answers:O.blankAnswers(),review:null});
  const h={host,st};
- h.ui=UI.create({document,host,key:'member3|ws|1',language:()=>0,read,
+ h.ui=UI.create({document,host,key:'member3|ws|1',language:()=>0,read,allergies,
   propose:propose||(async({answers,language})=>({proposal:O.propose(st,answers,language,{ai:true}),chips:O.chips(st,answers,language)})),
   adjust:adjust||(async({answers,chip,language})=>{const r=O.adjust(st,answers,chip,language,{ai:true});return {...r,chips:r.proposal.status==='proposal'?O.chips(st,r.answers,language):[]};}),
   save:async()=>'confirmed',build:async()=>'confirmed',openReview(){}});
@@ -268,7 +268,7 @@ test('bug 1 (UI): an adjust result that is no proposal keeps the current proposa
  pickRadio('minutes',10);h.button('Volgende').click();
  tickBox('equipment','mat');h.button('Volgende').click();
  h.button('Volgende').click();h.button('Volgende').click();
- pickRadio('health','none');h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();h.button('Volgende').click();
  const age=h.inputs('yo-age')[0];age.value='34';age.fire('input');h.button('Volgende').click();
  h.button('Laat Youri een voorstel maken').click();await tick();
  assert.equal(h.title(),'Youri\'s voorstel voor jou');
@@ -301,7 +301,7 @@ test('bug 4/5/3/6 (UI): skip clears the step, days need at least the frequency, 
  tickBox('avoid','deep_knee');h.button('Overslaan').click();h.button('Terug').click();
  assert.equal(h.inputs('yo-avoid').find(x=>x.getAttribute('value')==='deep_knee').checked,false);
  h.button('Volgende').click();
- pickRadio('health','none');h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();h.button('Volgende').click();
  // bug 3: ranges on the inputs; bug 6: age required (no skip, Next disabled without age)
  const age=h.inputs('yo-age')[0],height=h.inputs('yo-height')[0];
  assert.equal(age.getAttribute('min'),'18');assert.equal(age.getAttribute('max'),'120');
@@ -324,7 +324,7 @@ async function walkToBody(h,age){
  pickRadio('minutes',30);h.button('Volgende').click();
  tickBox('equipment','mat');h.button('Volgende').click();
  h.button('Volgende').click();h.button('Volgende').click();
- pickRadio('health','none');h.button('Volgende').click();
+ pickRadio('health','none');h.button('Volgende').click();h.button('Volgende').click();
  if(age!==undefined){const a=h.inputs('yo-age')[0];a.value=String(age);a.fire('input');h.button('Volgende').click();}
 }
 test('C: the age range is 18-120 (adults only); under 18 keeps the clear 18+ message',()=>{
@@ -349,7 +349,7 @@ test('C (UI): an error result is not headed "Klopt dit?" but gets a fitting head
 });
 test('D (UI): the preferences step shows no mat for wall push-ups',async()=>{
  const h=await mountUI();await walkToBody(h);
- for(let i=0;i<3;i++)h.button('Terug').click(); // body -> health -> limits -> preferences
+ for(let i=0;i<4;i++)h.button('Terug').click(); // body -> allergies -> health -> limits -> preferences
  const wall=h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-wallpress').parent;
  assert.doesNotMatch(wall.textContent,/Mat/);assert.match(wall.textContent,/Muurdrukken · Geen materiaal/);
  const bridge=h.find(n=>n.tagName==='SELECT'&&n.getAttribute('name')==='yo-pref-bridge').parent;
@@ -360,9 +360,24 @@ test('no network, keys or LLM calls in the onboarding files; UI module and asset
   const src=fs.readFileSync(path.join(__dirname,f),'utf8');
   assert.doesNotMatch(src,/https?:\/\/|OPENAI|api[_-]?key|require\(['"]node:(https?|net)['"]\)|\bfetch\(/i,f);
  }
- const ui=require('./onboarding_ui.js');assert.equal(typeof ui.create,'function');assert.equal(ui.QUESTIONS.length,10);
+ const ui=require('./onboarding_ui.js');assert.equal(typeof ui.create,'function');assert.equal(ui.QUESTIONS.length,11);assert.ok(ui.QUESTIONS.includes('allergies'));
  for(const [k,v] of Object.entries(ui.words.q))assert.equal(v.length,3,k);
  const X=require('../product_extensions.cjs');
  assert.ok(X.ASSETS.indexOf('youri_ai_v1/onboarding_ui.js')<X.ASSETS.indexOf('product_extensions_ui.js'));
  assert.ok(X.ASSETS.includes('youri_ai_v1/onboarding.css'));
+});
+
+test('intake: the allergy step passes the chosen allergies to Youri AI when moving on',async()=>{
+ const got=[];const h=await mountUI({allergies:async x=>{got.push(x);return {ok:true};}});
+ const pickRadio=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ const tickBox=(name,v)=>{const i=h.inputs('yo-'+name).find(x=>x.getAttribute('value')===String(v));i.checked=true;i.fire('change');};
+ h.button('Start').click();
+ pickRadio('goal','fitness');h.button('Volgende').click();pickRadio('experience','beginner');h.button('Volgende').click();
+ pickRadio('frequency',2);h.button('Volgende').click();tickBox('days','mon');tickBox('days','thu');h.button('Volgende').click();
+ pickRadio('minutes',30);h.button('Volgende').click();tickBox('equipment','mat');h.button('Volgende').click();
+ h.button('Volgende').click();h.button('Volgende').click();pickRadio('health','none');h.button('Volgende').click();
+ tickBox('allergies','peanut');tickBox('allergies','milk');
+ const other=h.inputs('yo-allergy-other')[0];other.value='koriander';other.fire('input');
+ h.button('Volgende').click();
+ assert.deepEqual(got,[{codes:['peanut','milk'],other:'koriander'}]);
 });

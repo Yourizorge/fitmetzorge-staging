@@ -100,7 +100,7 @@
   const SVG='http://www.w3.org/2000/svg';
   const icon=(d,parent)=>{const s=doc.createElementNS(SVG,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','ow-icon');
    const p=doc.createElementNS(SVG,'path');p.setAttribute('d',d);s.append(p);parent.append(s);return s;};
-  const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code});return r;};
+  const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code,problems:r?.problems});return r;};
   const errText=e=>ERR[e?.code]||T.failed;
   const win=doc.defaultView;
   let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null;const agendaState={view:'dag',anchor:null}; // lists: PT page lists, kept while only the dossier/tab changes
@@ -199,6 +199,9 @@
   }
   async function dashboard(page,my){
    const d=await call('coach_dashboard');if(my!==token)return;
+   // New AI schemas of PT clients that wait for Youri: shown first in "Te doen", linked to the inbox.
+   try{const w=await call('owner_coach_waiting');const n=(w?.items||[]).length;if(my!==token)return;
+    if(n)d.tasks=[{kind:'ai_waiting',key:null,text:n===1?'1 nieuw schema van Youri AI wacht op je goedkeuring':n+' nieuwe schema\'s van Youri AI wachten op je goedkeuring'},...d.tasks];}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
@@ -206,7 +209,8 @@
    const t=card(grid,T.cards.tasks,'ow-tasks');
    if(!d.tasks.length)el('p',T.noTasks,'ow-empty',t.s);
    else{const ul=el('ul',null,'ow-list',t.s);
-    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=taskHref(x);
+    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='ai_waiting'?href('inbox'):taskHref(x);
+     if(x.kind==='ai_waiting')continue;
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
      b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht
@@ -337,6 +341,9 @@
     el('h3',T.achievements,null,panel);
     if(!p.achievements.length)el('p',T.noAch,'ow-empty',panel);
     else{const ul=el('ul',null,'ow-list ow-plain',panel);for(const a of p.achievements){const li=el('li',null,'ow-row',ul);el('span',a.title||a.id,null,li);el('span',dayText(a.at),'ow-sub',li);}}
+   }else if(r.tab==='youri'&&typeof FMZOwnerAppSchema==='object'){
+    if(!d.active)return;
+    FMZOwnerAppSchema.mount(panel,{call,member:r.member,name:d.name,errText});
    }else if(WORK.includes(r.tab)){
     if(!d.active)return;
     if(typeof FMZOwnerWork!=='object'){el('p',T.failed,'ow-error',panel);return;}

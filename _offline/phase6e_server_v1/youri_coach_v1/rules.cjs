@@ -34,6 +34,19 @@ function floorKcal(p){
  return known(p)?Math.max(f,Math.round(bmr(p))):f;
 }
 const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0);
+// A group word also catches its members (noten → amandel); short words (ei, vis) match whole words
+// only, so "ei" does not block "eiwit". Coarse by design: Claude is told the list too.
+const GROUPS=Object.freeze({noten:['noot','noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache','macadamia','paranoot'],
+ pinda:['pinda'],melk:['melk','kaas','yoghurt','kwark','room','boter','skyr','karnemelk'],lactose:['melk','kaas','yoghurt','kwark','room','skyr','karnemelk'],
+ zuivel:['melk','kaas','yoghurt','kwark','room','boter','skyr'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap'],
+ ei:['ei','eieren','omelet','roerei','spiegelei'],vis:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel'],
+ schaaldieren:['garnaal','garnalen','kreeft','krab'],soja:['soja','tofu','tempeh','edamame'],sesam:['sesam','tahin','hummus'],vlees:['vlees','kip','rund','varken','gehakt','ham','spek','kalkoen','worst']});
+const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function matcher(w){
+ const words=GROUPS[w]||[w];
+ const tests=words.map(x=>x.length<=3?(n=>new RegExp('(^|[^\\p{L}])'+esc(x)+'($|[^\\p{L}])','u').test(n)):(n=>n.includes(x)));
+ return n=>tests.some(t=>t(n));
+}
 function checkNutrition(plan,person){
  if(!S.planOf('nutrition',plan))return {ok:false,problems:['shape']};
  const problems=[];
@@ -46,7 +59,8 @@ function checkNutrition(plan,person){
  const total=plan.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);
  if(Math.abs(total-plan.kcal)>Math.max(100,plan.kcal*0.1))problems.push('kcal_total');
  for(const word of person?.excluded||[]){const w=String(word).trim().toLowerCase();if(!w)continue;
-  if(plan.meals.some(m=>m.items.some(i=>i.name.toLowerCase().includes(w))))problems.push('excluded:'+w);}
+  const hit=matcher(w),names=plan.meals.flatMap(m=>[m.name,...m.items.map(i=>i.name)]);
+  if(names.some(n=>hit(String(n).toLowerCase())))problems.push('excluded:'+w);}
  return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan)};
 }
 const AMS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit'});

@@ -372,3 +372,18 @@ body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,
 .lm .veld.klein{flex:none;width:auto;height:40px;padding:0 8px;font-size:15px;border-radius:10px}
 .lm .oefrij label.label{display:inline-flex;align-items:center;gap:4px}
 .lm .kaart h3{font-family:var(--kop);font-size:18px}
+
+/* Vandaag: Youri AI credit left */
+.aitegoed{margin-top:12px;padding-top:10px;border-top:1px solid var(--lijn)}
+.aitegoed .label{margin-bottom:6px}
+.aitegoed .laag{color:var(--diep);font-weight:700}
+
+/* First-time tour */
+.rondleiding-scherm{position:fixed;inset:0;z-index:60;background:rgb(35 65 79 / .55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.rondleiding{background:var(--sneeuw);color:var(--diep);border-radius:18px;padding:18px 18px 16px;max-width:480px;width:100%;box-shadow:0 10px 30px rgb(35 65 79 / .25)}
+.rondleiding h2{font-size:20px;margin:4px 0 6px}
+.rondleiding .knoppen{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rondleiding.welkom{text-align:left;margin-bottom:max(16px,env(safe-area-inset-bottom))}
+.rondleiding .rl-foto{border-radius:50%;display:block;margin-bottom:8px}
+.lm-col>.rondleiding{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100% - 24px);z-index:55;border:2px solid var(--fjord)}
+@media (prefers-reduced-motion:no-preference){.rondleiding{animation:rl-in .2s ease-out}@keyframes rl-in{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
