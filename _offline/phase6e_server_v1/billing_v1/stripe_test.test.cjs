@@ -1,0 +1,136 @@
+'use strict';
+// Stripe 'test' driver (sandbox): request shapes, normalisation, event polling.
+// No network: a fake fetch records every request and answers from a route table.
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {createStripeTest,readKeyFile}=require('./stripe_test.cjs');
+const W=require('./webhooks.cjs'),S=require('./store.cjs');
+const KEY='sk_test_'+'x'.repeat(24);
+
+function fake(routes){
+ const calls=[];
+ const fetch=async(url,init={})=>{
+  const u=new URL(url),method=init.method||'GET';
+  calls.push({method,path:u.pathname,query:u.searchParams,body:new URLSearchParams(init.body||''),headers:init.headers||{}});
+  const r=routes(method,u.pathname,u.searchParams,new URLSearchParams(init.body||''),calls.length);
+  const status=typeof r?.status==='number'?r.status:200;
+  return {ok:status<300,status,json:async()=>(typeof r?.status==='number'?r.json:r)??{}};
+ };
+ return {fetch,calls};
+}
+const SUB={id:'sub_1',object:'subscription',customer:'cus_1',status:'active',current_period_start:1766000000,current_period_end:1768678400,
+ cancel_at_period_end:false,cancel_at:null,discount:null,
+ items:{data:[{price:{id:'price_ai_m',lookup_key:'fmz_ai_month',recurring:{interval:'month'},metadata:{fmz_plan:'ai'}}}]}};
+
+test('readKeyFile: only sk_test_ keys, never live, never empty',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fmzkey-')),f=path.join(dir,'k.env');
+ fs.writeFileSync(f,'STRIPE_SECRET_KEY='+KEY+'\n');assert.equal(readKeyFile(f),KEY);
+ fs.writeFileSync(f,'﻿STRIPE_SECRET_KEY= '+KEY+' \r\n');assert.equal(readKeyFile(f),KEY);
+ fs.writeFileSync(f,'STRIPE_SECRET_KEY=sk_live_abc');assert.throws(()=>readKeyFile(f),/stripe_live_key_refused/);
+ fs.writeFileSync(f,'STRIPE_SECRET_KEY=');assert.throws(()=>readKeyFile(f),/stripe_key_missing/);
+ assert.throws(()=>readKeyFile(path.join(dir,'nope')),/stripe_key_missing/);
+ assert.throws(()=>createStripeTest({secretKey:'sk_live_abc',fetch:async()=>{}}),/stripe_live_key_refused/);
+});
+
+test('checkout: price by lookup key, subscription mode, idempotency, auth and pinned version',async()=>{
+ const {fetch,calls}=fake((m,p,q)=>{
+  if(p==='/v1/prices')return {data:[{id:'price_ai_m',unit_amount:1999,lookup_key:q.get('lookup_keys[]')}]};
+  if(p==='/v1/promotion_codes')return {data:[{id:'promo_9',code:'ZOMER'}]};
+  if(p==='/v1/checkout/sessions')return {id:'cs_1',url:'https://checkout.stripe.com/c/pay/cs_1',status:'open',payment_status:'unpaid',customer:'cus_1',
+   subscription:null,amount_total:1499,amount_subtotal:1999,metadata:{fmz_plan:'ai',fmz_interval:'month',fmz_promo:'ZOMER'}};
+ });
+ const s=createStripeTest({secretKey:KEY,fetch});
+ const cs=await s.createCheckoutSession({customer:'cus_1',plan:'ai',interval:'month',promotionCode:'ZOMER',idempotencyKey:'co-1',
+  successUrl:'http://127.0.0.1:18781/billing/return',cancelUrl:'http://127.0.0.1:18781/'});
+ assert.equal(cs.url,'https://checkout.stripe.com/c/pay/cs_1');assert.equal(cs.amount_total,1499);assert.equal(cs.plan,'ai');assert.equal(cs.interval,'month');
+ assert.equal(cs.promotion_code,'ZOMER');
+ const price=calls.find(c=>c.path==='/v1/prices');assert.equal(price.query.get('lookup_keys[]'),'fmz_ai_month');
+ const promo=calls.find(c=>c.path==='/v1/promotion_codes');assert.equal(promo.query.get('code'),'ZOMER');
+ const post=calls.find(c=>c.path==='/v1/checkout/sessions');
+ assert.equal(post.method,'POST');assert.equal(post.body.get('mode'),'subscription');
+ assert.equal(post.body.get('line_items[0][price]'),'price_ai_m');assert.equal(post.body.get('line_items[0][quantity]'),'1');
+ assert.equal(post.body.get('customer'),'cus_1');assert.equal(post.body.get('discounts[0][promotion_code]'),'promo_9');
+ assert.equal(post.body.get('success_url'),'http://127.0.0.1:18781/billing/return');
+ assert.equal(post.body.get('subscription_data[metadata][fmz_plan]'),'ai');
+ assert.equal(post.headers['Idempotency-Key'],'co-1');
+ for(const c of calls){
+  assert.match(c.headers.Authorization,/^Basic /);assert.equal(c.headers['Stripe-Version'],'2024-06-20');
+  assert.ok(!String(c.query).includes(KEY)&&!String(c.body).includes(KEY));
+ }
+});
+
+test('getSubscription: sim-shaped record in ms with plan, first payment and promo',async()=>{
+ const {fetch}=fake((m,p)=>{
+  if(p==='/v1/subscriptions/sub_1')return {...SUB,discount:{promotion_code:{id:'promo_9',code:'ZOMER'}}};
+  if(p==='/v1/invoices')return {data:[
+   {id:'in_2',status:'paid',amount_paid:1999,status_transitions:{paid_at:1768678500}},
+   {id:'in_1',status:'paid',amount_paid:1499,status_transitions:{paid_at:1766000100}}]};
+ });
+ const rec=W.record(await createStripeTest({secretKey:KEY,fetch}).getSubscription('sub_1'));
+ assert.deepEqual(rec,{stripe_id:'sub_1',customer:'cus_1',plan:'ai',interval:'month',status:'active',period_start:1766000000000,period_end:1768678400000,
+  cancel_at_period_end:false,cancel_at:null,first_paid_at:1766000100000,promo:'ZOMER',amount_paid:1999});
+});
+
+test('getSubscription: nothing paid yet (iDEAL pending) gives empty payment fields, like sim',async()=>{
+ const {fetch}=fake((m,p)=>p==='/v1/invoices'?{data:[]}:{...SUB,status:'incomplete',cancel_at:1770000000});
+ const rec=W.record(await createStripeTest({secretKey:KEY,fetch}).getSubscription('sub_1'));
+ assert.equal(rec.first_paid_at,null);assert.equal(rec.amount_paid,null);assert.equal(rec.promo,null);assert.equal(rec.cancel_at,1770000000000);
+});
+
+test('refund, cancel-at, credit and errors',async()=>{
+ const {fetch,calls}=fake((m,p,q,b)=>{
+  if(p==='/v1/invoices')return {data:[{id:'in_2',status:'paid',amount_paid:1999,charge:'ch_2',status_transitions:{paid_at:2}}]};
+  if(p==='/v1/refunds')return {id:'re_1',amount:Number(b.get('amount'))};
+  if(p==='/v1/subscriptions/sub_1')return SUB;
+  if(p==='/v1/customers/cus_1/balance_transactions')return {id:'cbtxn_1',ending_balance:-500};
+  if(p==='/v1/customers/cus_1')return {id:'cus_1',balance:-500};
+  if(p==='/v1/coupons/bad')return {status:400,json:{error:{message:'No such coupon: '+KEY}}};
+ });
+ const s=createStripeTest({secretKey:KEY,fetch});
+ assert.deepEqual(await s.refundLatest('sub_1',{share:0.5}),{id:'re_1',amount:1000});
+ const ref=calls.find(c=>c.path==='/v1/refunds');assert.equal(ref.body.get('charge'),'ch_2');assert.equal(ref.body.get('amount'),'1000');
+ await s.setCancelAt('sub_1',1770000000000);
+ assert.equal(calls.filter(c=>c.path==='/v1/subscriptions/sub_1'&&c.method==='POST').at(-1).body.get('cancel_at'),'1770000000');
+ const credit=await s.addCredit({customer:'cus_1',cents:500,idempotencyKey:'credit-1'});assert.equal(credit.balance,500);
+ const bt=calls.find(c=>c.path==='/v1/customers/cus_1/balance_transactions');
+ assert.equal(bt.body.get('amount'),'-500');assert.equal(bt.body.get('currency'),'eur');assert.equal(bt.headers['Idempotency-Key'],'credit-1');
+ await assert.rejects(s.request('GET','/v1/coupons/bad'),e=>e.message==='stripe_request_failed'&&!e.message.includes(KEY)&&!String(e.stack).includes(KEY));
+});
+
+// ---- events ----
+const ev=(id,created,type,object)=>({id,created,type,data:{object}});
+test('pollEvents: oldest first, only new ones next time, unknown types skipped, handler errors isolated',async()=>{
+ let page=[ev('evt_2',20,'invoice.paid',{id:'in_1',customer:'cus_1',starting_balance:-500,ending_balance:0}),ev('evt_x',15,'product.created',{}),ev('evt_1',10,'checkout.session.completed',{id:'cs_1',customer:'cus_1'})];
+ const {fetch,calls}=fake(p=>({data:page,has_more:false}));
+ const s=createStripeTest({secretKey:KEY,fetch,now:()=>1000*1000000});
+ const seen=[];
+ let out=await s.pollEvents(async e=>{seen.push(e.id);if(e.id==='evt_1')throw Error('boom');});
+ assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(out.handled,1);
+ const first=calls.at(-1);assert.equal(first.query.get('created[gte]'),String(1000000-3*86400));
+ page=[ev('evt_3',30,'customer.subscription.updated',{id:'sub_1',customer:'cus_1'})];
+ seen.length=0;await s.pollEvents(async e=>{seen.push(e);});
+ assert.deepEqual(seen.map(e=>e.id),['evt_3']);assert.equal(calls.at(-1).query.get('ending_before'),'evt_2');
+});
+
+test('pollEvents: invoice credit_used, Stripe outage keeps the cursor',async()=>{
+ let fail=false;
+ const {fetch,calls}=fake(()=>fail?{status:500,json:{}}:{data:[ev('evt_1',10,'invoice.paid',{id:'in_1',customer:'cus_1',starting_balance:-500,ending_balance:-200})],has_more:false});
+ const s=createStripeTest({secretKey:KEY,fetch});
+ const got=[];await s.pollEvents(async e=>{got.push(e);});
+ assert.equal(got[0].data.object.credit_used,300);
+ fail=true;await assert.rejects(s.pollEvents(async()=>{}),/stripe_request_failed/);
+ fail=false;await s.pollEvents(async()=>{});assert.equal(calls.at(-1).query.get('ending_before'),'evt_1');
+});
+
+test('events end to end: unknown customer ignored, repeat event applied once',async()=>{
+ const store=S.memory();
+ const {fetch}=fake((m,p)=>p==='/v1/invoices'?{data:[]}:p==='/v1/subscriptions/sub_1'?SUB:{data:[],has_more:false});
+ const stripe=createStripeTest({secretKey:KEY,fetch});
+ const e=ev('evt_1',10,'customer.subscription.created',{id:'sub_1',customer:'cus_unknown'});
+ assert.deepEqual(await W.handleEvent({store,stripe},e),{applied:false,actor:null});
+ await store.apply('a1',0,[{op:'customer_put',customer:'cus_1'}]);
+ const e2=ev('evt_2',11,'customer.subscription.created',{id:'sub_1',customer:'cus_1'});
+ await W.handleEvent({store,stripe},e2);await W.handleEvent({store,stripe},e2);
+ const st=await store.load('a1');
+ assert.equal(st.subscriptions.length,1);assert.equal(st.subscriptions[0].plan,'ai');
+});
