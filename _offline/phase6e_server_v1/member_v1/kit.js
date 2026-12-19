@@ -3,7 +3,7 @@
 // new member app (FMZMember). Pure parts are exported for node tests.
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 (function(root,factory){const api=factory(root.FMZFoods||(typeof require==='function'?require('./foods.js'):[]));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,FOODS=>{
- const SCREENS=Object.freeze(['vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen']);
+ const SCREENS=Object.freeze(['vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas']);
  const W={
   today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
   ai:['Youri AI','Youri AI','Youri AI'],profile:['Profiel','Profile','Profil'],recovery:['Herstel','Recovery','Erholung'],back:['Terug','Back','Zurück'],

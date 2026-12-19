@@ -86,6 +86,9 @@
     h('button',{type:'button',class:'knop rand',style:'align-self:stretch',on:{click:()=>c.classic('settings')}},w(c,'seeSub'))].filter(Boolean));
    return {head,main:[log],nav:true};
   }
+  // Youri AI-coach (Claude): free chat + schemas once the member agreed; the fixed rules stay as fallback.
+  const Coach=globalThis.FMZMemberCoach;
+  if(Coach&&c.d.coach?.available&&!mem.classic)return Coach.chat(c,{head,typ});
   log.append(...mem.log.map(bubble));
   if(mem.busy)log.append(h('div','bubbel hij',w(c,'thinking')));
   const send=async text=>{

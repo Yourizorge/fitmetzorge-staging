@@ -114,10 +114,10 @@ test('declining, withdrawing consent and clearing',async()=>{
 test('own schema: saved for free, checked, and can be stopped',async()=>{
  const s=setup();
  const own={id:'x',name:'Mijn schema',days:[{day:'tue',exercises:[ex('push-ups')]}]};
- const r=await op(s.svc,'coach_plan_save',{kind:'training',plan:own});
+ const r=await op(s.svc,'coach_own_save',{kind:'training',plan:own});
  assert.equal(r.ok,true);assert.equal(r.plans.training.source,'zelf');assert.deepEqual(s.spent,[]);
- assert.deepEqual(await op(s.svc,'coach_plan_save',{kind:'training',plan:{...own,days:[{day:'tue',exercises:[ex('magic')]}]}}),{ok:false,code:'plan_invalid',problems:['unknown_exercise:magic']});
- assert.equal((await op(s.svc,'coach_plan_stop',{kind:'training'})).plans.training,null);
+ assert.deepEqual(await op(s.svc,'coach_own_save',{kind:'training',plan:{...own,days:[{day:'tue',exercises:[ex('magic')]}]}}),{ok:false,code:'plan_invalid',problems:['unknown_exercise:magic']});
+ assert.equal((await op(s.svc,'coach_own_stop',{kind:'training'})).plans.training,null);
  const p=await op(s.svc,'coach_profile',{sex:'v',age:40,height:160,excluded:['vis']});
  assert.deepEqual(p.profile,{sex:'v',age:40,height:160,excluded:['vis']});
 });
@@ -125,4 +125,14 @@ test('bad requests',async()=>{
  const {svc}=setup();
  for(const [o,i] of [['coach_send',{text:'',language:'nl'}],['coach_send',{text:'x'.repeat(2001),language:'nl'}],['coach_answer',{id:'x'}],['nope',{}]])
   assert.equal((await op(svc,o,i)).ok,false,o);
+});
+
+test('coach operation names never clash with another service (they would be routed elsewhere)', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const { OPS, OWNER_OPS } = require('./service.cjs');
+  for (const dir of fs.readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'youri_coach_v1')) {
+    const f = path.join(root, dir.name, 'service.cjs'); if (!fs.existsSync(f)) continue;
+    const text = fs.readFileSync(f, 'utf8');
+    for (const op of [...OPS, ...OWNER_OPS]) assert.ok(!text.includes(`'${op}'`), `${op} is also used in ${dir.name}`);
+  }
 });

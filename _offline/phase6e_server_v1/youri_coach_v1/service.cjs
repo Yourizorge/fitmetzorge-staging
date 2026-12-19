@@ -5,7 +5,7 @@
 // the owner operations only show proposals that wait for his yes (PT clients).
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
 const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
-const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_plan_save','coach_plan_stop','coach_profile']);
+const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile']);
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide']);
 const CONSENT_VERSION='2026-12-19',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
@@ -167,13 +167,13 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     case 'coach_send':return await send(actor,input);
     case 'coach_clear':return await view(actor,await change(actor,()=>[{op:'ai_clear'}]));
     case 'coach_answer':return await answer(actor,input);
-    case 'coach_plan_save':{
+    case 'coach_own_save':{
      if(!exact(input,['kind','plan'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
      const plan={...(input.plan||{}),id:idOf('own-',now())};
      const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):S.planOf('nutrition',plan)?{ok:true,plan}:{ok:false,problems:['shape']};
      if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
      return await view(actor,await change(actor,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'zelf'}]));}
-    case 'coach_plan_stop':{
+    case 'coach_own_stop':{
      if(!exact(input,['kind'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
      return await view(actor,await change(actor,()=>[{op:'plan_clear',kind:input.kind}]));}
     case 'coach_profile':{

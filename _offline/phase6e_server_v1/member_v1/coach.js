@@ -1,0 +1,245 @@
+'use strict';
+// member_v1 Youri AI-coach screens (spec 2026-12-19-ai-coach-design.md): consent, free chat with
+// Claude in Youri's voice, proposal cards the member confirms, and "Mijn schema's" (own training
+// and nutrition schemas, made by the member or by Youri AI). Every change goes through the server
+// (coach_* operations); nothing changes without the member's "Ja".
+(function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null),root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberCoach=api;})(globalThis,(K,root)=>{
+ const T={
+  consentTitle:['Youri AI met Claude','Youri AI with Claude','Youri AI mit Claude'],
+  consentText:['Youri AI gebruikt Claude van Anthropic om al je vragen over training, voeding en herstel te beantwoorden en schema\'s voor je te maken. Daarvoor gaan je vragen en een samenvatting van je gegevens (doel, trackers, schema, leeftijd, lengte en gewicht) naar Anthropic. Je naam en e-mailadres gaan niet mee. Youri leest je gesprekken niet. Je kunt dit altijd intrekken bij Mijn schema\'s.',
+   'Youri AI uses Claude by Anthropic to answer all your questions about training, nutrition and recovery and to make schemas for you. For that, your questions and a summary of your data (goal, trackers, schema, age, height and weight) go to Anthropic. Your name and email do not. Youri does not read your chats. You can withdraw this at any time in My schemas.',
+   'Youri AI nutzt Claude von Anthropic, um alle deine Fragen zu Training, Ernährung und Erholung zu beantworten und Pläne für dich zu erstellen. Dafür gehen deine Fragen und eine Zusammenfassung deiner Daten (Ziel, Tracker, Plan, Alter, Größe und Gewicht) an Anthropic. Name und E-Mail nicht. Youri liest deine Chats nicht. Du kannst das jederzeit unter Meine Pläne widerrufen.'],
+  consentMain:['Ik ga akkoord dat mijn vragen en gegevens hiervoor naar Claude (Anthropic) gaan.','I agree that my questions and data go to Claude (Anthropic) for this.','Ich stimme zu, dass meine Fragen und Daten dafür an Claude (Anthropic) gehen.'],
+  consentPhotos:['Ook mijn voortgangsfoto\'s laten beoordelen door Claude (kan ook later).','Also let Claude review my progress photos (can be done later).','Auch meine Fortschrittsfotos von Claude bewerten lassen (geht auch später).'],
+  consentVoice:['Inspreken gaat via de spraakherkenning van je browser. Geen medisch advies; alleen voor volwassenen.','Speaking uses your browser\'s speech recognition. Not medical advice; adults only.','Sprechen nutzt die Spracherkennung deines Browsers. Keine medizinische Beratung; nur für Erwachsene.'],
+  agree:['Akkoord, start Youri AI','Agree, start Youri AI','Einverstanden, Youri AI starten'],notNow:['Nu niet','Not now','Jetzt nicht'],
+  hello:['Hoi{name}! Vraag me alles over training, voeding, herstel en de app. Ik maak ook een trainings- of voedingsschema voor je, of pas je huidige schema aan. Jij beslist altijd.',
+   'Hi{name}! Ask me anything about training, nutrition, recovery and the app. I can also make a training or nutrition schema for you, or adjust your current one. You always decide.',
+   'Hi{name}! Frag mich alles über Training, Ernährung, Erholung und die App. Ich erstelle auch einen Trainings- oder Ernährungsplan oder passe deinen an. Du entscheidest immer.'],
+  chips:[['Maak een trainingsschema voor mij','Maak een voedingsschema','Ik heb vandaag maar 30 minuten','Leg mijn trackers uit'],['Make a training schema for me','Make a nutrition schema','I only have 30 minutes today','Explain my trackers'],['Erstelle mir einen Trainingsplan','Erstelle einen Ernährungsplan','Ich habe heute nur 30 Minuten','Erkläre meine Tracker']],
+  left:['Deze maand nog {t} van 2 trainingsschema\'s en {n} van 2 voedingsschema\'s','This month {t} of 2 training and {n} of 2 nutrition schemas left','Diesen Monat noch {t} von 2 Trainings- und {n} von 2 Ernährungsplänen'],
+  mySchemas:['Mijn schema\'s','My schemas','Meine Pläne'],clear:['Gesprek wissen','Clear chat','Chat löschen'],
+  clearAsk:['Het hele gesprek wissen? Je schema\'s blijven.','Clear the whole chat? Your schemas stay.','Den ganzen Chat löschen? Deine Pläne bleiben.'],
+  empty:['Je AI-tegoed is op. Kijk bij Instellingen → Abonnement, of wacht tot de 1e van de maand. Zelf je schema aanpassen blijft gratis.','Your AI credit is used up. See Settings → Subscription, or wait for the 1st of the month. Adjusting your schema yourself stays free.','Dein KI-Guthaben ist aufgebraucht. Siehe Einstellungen → Abo, oder warte bis zum 1. des Monats. Selbst anpassen bleibt kostenlos.'],
+  kinds:{training:['Nieuw trainingsschema','New training schema','Neuer Trainingsplan'],adjust_training:['Aanpassing van je training','Training adjustment','Trainingsanpassung'],
+   nutrition:['Nieuw voedingsschema','New nutrition schema','Neuer Ernährungsplan'],adjust_nutrition:['Aanpassing van je voeding','Nutrition adjustment','Ernährungsanpassung'],tracker:['Bijhouden','Log it','Eintragen']},
+  use:['Ja, gebruiken','Yes, use it','Ja, verwenden'],no:['Nee','No','Nein'],waiting:['Wacht op goedkeuring van Youri','Waiting for Youri\'s approval','Wartet auf Youris Freigabe'],
+  used:['Gebruikt','Used','Verwendet'],declined:['Niet gebruikt','Not used','Nicht verwendet'],
+  limit:['Je hebt deze maand al 2 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 2 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 2 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
+  invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
+  fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
+  thinking:['Youri AI denkt even na…','Youri AI is thinking…','Youri AI denkt nach…'],
+  note:['Youri AI (Claude) geeft voorstellen; jij beslist. Geen medisch advies.','Youri AI (Claude) makes proposals; you decide. Not medical advice.','Youri AI (Claude) macht Vorschläge; du entscheidest. Keine medizinische Beratung.'],
+  water:['Water: +{v} ml op {d}','Water: +{v} ml on {d}','Wasser: +{v} ml am {d}'],steps:['Stappen: {v} op {d}','Steps: {v} on {d}','Schritte: {v} am {d}'],weight:['Gewicht: {v} kg op {d}','Weight: {v} kg on {d}','Gewicht: {v} kg am {d}'],
+  // Mijn schema's
+  training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],
+  src:{zelf:['Zelf gemaakt','Made by you','Selbst erstellt'],ai:['Door Youri AI','By Youri AI','Von Youri AI'],trainer:['Van Youri','From Youri','Von Youri']},
+  followYouri:['Je volgt nu het schema uit je intake.','You now follow the schema from your intake.','Du folgst dem Plan aus deinem Intake.'],
+  makeOwn:['Zelf een schema maken','Make your own schema','Eigenen Plan erstellen'],askAi:['Laat Youri AI er een maken','Let Youri AI make one','Youri AI einen erstellen lassen'],
+  edit:['Aanpassen','Adjust','Anpassen'],stop:['Stoppen met dit schema','Stop this schema','Diesen Plan beenden'],
+  stopAsk:['Stoppen? Je gaat terug naar het schema uit je intake. Dit schema blijft bewaard in je geschiedenis.','Stop? You go back to the schema from your intake. This one stays in your history.','Beenden? Du kehrst zum Plan aus deinem Intake zurück. Dieser bleibt im Verlauf.'],
+  name:['Naam van je schema','Name of your schema','Name deines Plans'],days:['Trainingsdagen','Training days','Trainingstage'],
+  add:['Oefening toevoegen','Add exercise','Übung hinzufügen'],search:['Zoek een oefening (Engels)','Search an exercise (English)','Übung suchen (Englisch)'],
+  sets:['Sets','Sets','Sätze'],reps:['Herhalingen','Reps','Wdh.'],rest:['Rust','Rest','Pause'],remove:['Verwijderen','Remove','Entfernen'],
+  save:['Schema opslaan','Save schema','Plan speichern'],cancel:['Annuleren','Cancel','Abbrechen'],saved:['Opgeslagen. Je training toont nu dit schema.','Saved. Your training now shows this schema.','Gespeichert. Dein Training zeigt jetzt diesen Plan.'],
+  savedN:['Opgeslagen. Je voeding toont nu dit schema.','Saved. Your nutrition now shows this schema.','Gespeichert. Deine Ernährung zeigt jetzt diesen Plan.'],
+  needOne:['Kies minstens één dag met één oefening.','Choose at least one day with one exercise.','Wähle mindestens einen Tag mit einer Übung.'],
+  meals:['Maaltijden','Meals','Mahlzeiten'],addMeal:['Maaltijd toevoegen','Add meal','Mahlzeit hinzufügen'],addItem:['Product toevoegen','Add food','Lebensmittel hinzufügen'],
+  food:['Product','Food','Lebensmittel'],grams:['Gram','Grams','Gramm'],kcalDay:['kcal per dag','kcal per day','kcal pro Tag'],
+  profile:['Over jou (voor voedingsschema\'s)','About you (for nutrition schemas)','Über dich (für Ernährungspläne)'],
+  sex:['Geslacht','Sex','Geschlecht'],sexes:[['Man','Vrouw','Zeg ik liever niet'],['Man','Woman','Prefer not to say'],['Mann','Frau','Möchte ich nicht sagen']],
+  age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],excluded:['Dit eet ik niet / allergie (met komma\'s)','I do not eat / allergy (commas)','Esse ich nicht / Allergie (Kommas)'],
+  saveProfile:['Gegevens opslaan','Save details','Daten speichern'],profileSaved:['Opgeslagen.','Saved.','Gespeichert.'],
+  consentOn:['Youri AI met Claude staat aan.','Youri AI with Claude is on.','Youri AI mit Claude ist an.'],consentOff:['Youri AI met Claude staat uit.','Youri AI with Claude is off.','Youri AI mit Claude ist aus.'],
+  withdraw:['Toestemming intrekken','Withdraw consent','Zustimmung widerrufen'],photosOn:['Foto\'s laten beoordelen: aan','Photo reviews: on','Fotobewertung: an'],photosOff:['Foto\'s laten beoordelen: uit','Photo reviews: off','Fotobewertung: aus'],
+  privacy:['Toestemming en privacy','Consent and privacy','Zustimmung und Datenschutz']
+ };
+ const t=(c,k,vars)=>{let s=T[k][c.lang]??T[k][0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
+ const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+ const names=()=>root.FMZOefNames||null;
+ const exName=slug=>names()?.[slug]?.[0]||slug;
+ const dayName=(c,d)=>K.W.weekdaysLong[c.lang][DAYS.indexOf(d)];
+ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ async function call(c,op,input,{reload=false}={}){
+  let r;try{r=await c.req(op,input);}catch{r=null;}
+  if(r?.ok){c.d.coach=r;if(reload)await c.load(['member']);}
+  return r;
+ }
+ // ---------- Chat ----------
+ function chat(c,{head,typ}){
+  const {h}=c,co=c.d.coach,mem=c.mem('coach');
+  if(!co.consent)return {head,main:[consentCard(c)],nav:true};
+  const log=h('div',{class:'gesprek','aria-live':'polite'});
+  log.append(h('div','bubbel hij',t(c,'hello').replace('{name}',c.firstName?' '+c.firstName:'')));
+  let lastDay=null;
+  for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
+   log.append(h('div','bubbel '+(m.from==='lid'?'ik':'hij'),m.text));}
+  for(const p of co.proposals)log.append(card(c,p));
+  if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
+  if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
+  const send=async text=>{
+   text=String(text||'').trim();if(!text||mem.busy)return;
+   mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
+   const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang]});
+   if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};}else c.toast(t(c,'fail'),true);}
+   mem.busy=false;c.rerender(true);
+  };
+  const tools=h('div',{class:'rijtje',style:'justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px'},
+   h('a',{class:'pil',href:K.href('schemas')},c.icon('dumbbell'),t(c,'mySchemas')),
+   h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})),
+   co.chat.length?h('button',{type:'button',class:'link',on:{click:async()=>{if(!root.confirm||root.confirm(t(c,'clearAsk'))){await call(c,'coach_clear',{});c.rerender();}}}},t(c,'clear')):null);
+  const sugg=h('div','suggesties',...T.chips[c.lang].map(x=>h('button',{type:'button',on:{click:()=>send(x)}},x)));
+  return {head,main:[tools,log],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
+ }
+ function consentCard(c){
+  const {h}=c,mem=c.mem('coachConsent');
+  const main=h('input',{type:'checkbox',id:'cc-main',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
+  const photos=h('input',{type:'checkbox',id:'cc-photos',checked:!!mem.photos,on:{change:ev=>{mem.photos=ev.target.checked;}}});
+  const btn=h('button',{type:'button',class:'knop vol',disabled:!mem.main,on:{click:async()=>{btn.disabled=true;
+   const r=await call(c,'coach_consent',{consent:true,photos:!!mem.photos});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},c.icon('ster'),t(c,'agree'));
+  return h('div',{class:'gesprek'},h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 8px'},t(c,'consentTitle')),h('p',null,t(c,'consentText')),
+   h('label',{class:'vinkrij',for:'cc-main'},main,h('span',null,t(c,'consentMain'))),
+   h('label',{class:'vinkrij',for:'cc-photos'},photos,h('span',null,t(c,'consentPhotos'))),
+   h('p','label',t(c,'consentVoice')),btn,
+   h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{c.mem('ai').classic=true;c.rerender();}}},t(c,'notNow'))));
+ }
+ function planLines(c,p){
+  if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
+  return [p.kcal+' kcal'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
+ }
+ function card(c,p){
+  const {h}=c,mem=c.mem('coachCard');
+  let lines;
+  if(p.kind==='tracker'){const dd=K.dateText(p.data.day,c.lang,{weekday:false});lines=[t(c,p.data.kind,{v:p.data.value,d:dd})];}
+  else lines=planLines(c,p.data.plan);
+  const answer=async yes=>{
+   if(mem[p.id])return;mem[p.id]='busy';c.rerender();
+   const r=await call(c,'coach_answer',{id:p.id,yes},{reload:yes});
+   delete mem[p.id];
+   if(!r?.ok)c.toast(r?.code==='limit_reached'?t(c,'limit'):r?.code==='plan_invalid'?t(c,'invalid'):t(c,'fail'),true);
+   c.rerender(true);
+  };
+  return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]),
+   p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
+   p.data.explanation?h('p',{style:'margin-top:4px'},p.data.explanation):null,
+   h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
+   p.status==='waiting'?h('p','label',t(c,'waiting'))
+   :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
+     h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));
+ }
+
+ // ---------- Mijn schema's ----------
+ function schemas(c,{kop}){
+  const {h}=c,co=c.d.coach,mem=c.mem('schemas');
+  const out=[kop(c,{title:t(c,'mySchemas'),sub:co?t(c,'left',{t:co.left.training,n:co.left.nutrition}):'',back:K.href('training')})];
+  const wrap=h('div','wrap');out.push(wrap);
+  if(!co){wrap.append(h('p','leeg',K.W.loading?.[c.lang]||'…'));return out;}
+  if(mem.edit)return [...out.slice(0,1),editor(c,mem)];
+  for(const kind of ['training','nutrition']){
+   const p=co.plans[kind];
+   wrap.append(h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 6px'},t(c,kind)),
+    p?[h('p',{style:'font-weight:600'},p.name),h('p','label',T.src[p.source][c.lang]),h('ul',{style:'margin:6px 0 10px;padding-left:18px'},...planLines(c,p).slice(0,8).map(l=>h('li',null,l))),
+      h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>{mem.edit={kind,plan:structuredClone(p)};c.rerender();}}},t(c,'edit')),
+       h('button',{type:'button',class:'knop rand',on:{click:async()=>{if(root.confirm&&!root.confirm(t(c,'stopAsk')))return;const r=await call(c,'coach_own_stop',{kind},{reload:true});if(!r?.ok)c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'stop')))]
+     :[h('p',null,t(c,'followYouri')),h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>{mem.edit={kind,plan:blank(c,kind)};c.rerender();}}},t(c,'makeOwn')),
+       co.available?h('button',{type:'button',class:'knop rand',on:{click:()=>{c.mem('coach').draft=T.chips[c.lang][kind==='training'?0:1];c.go('ai');}}},t(c,'askAi')):null)]));
+  }
+  wrap.append(profileCard(c),consentStatus(c));
+  return out;
+ }
+ const blank=(c,kind)=>kind==='training'?{name:t(c,'makeOwn'),days:[{day:'mon',exercises:[]},{day:'thu',exercises:[]}]}
+  :{name:t(c,'makeOwn'),kcal:2000,meals:[{name:'Ontbijt',moment:'08:00',items:[]}]};
+ function num(v,min,max,int=true){const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=min&&n<=max&&(!int||Number.isInteger(n))?n:null;}
+ function editor(c,mem){
+  const {h}=c,e=mem.edit,p=e.plan;
+  const box=h('div','wrap');
+  box.append(h('label',{class:'veldlabel'},t(c,'name'),h('input',{class:'veld',type:'text',maxlength:'80',value:p.name,on:{input:ev=>{p.name=ev.target.value;}}})));
+  if(e.kind==='training'){
+   box.append(h('p','label',t(c,'days')),h('div','chips',...DAYS.map(d=>{const on=p.days.some(x=>x.day===d);
+    return h('button',{type:'button','aria-pressed':String(on),on:{click:()=>{if(on)p.days=p.days.filter(x=>x.day!==d);else{p.days.push({day:d,exercises:[]});p.days.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day));}c.rerender();}}},K.W.weekdaysLong[c.lang][DAYS.indexOf(d)].slice(0,2));})));
+   for(const d of p.days){
+    const sec=h('section','kaart',h('h3',{style:'margin:0 0 6px'},dayName(c,d.day)));
+    d.exercises.forEach((x,i)=>{
+     const sel=(vals,cur,set)=>{const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...vals.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
+     sec.append(h('div',{class:'oefrij',style:'display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-top:1px solid var(--lijn)'},
+      h('b',{lang:'en'},exName(x.slug)),
+      h('div',{class:'rijtje',style:'gap:6px;flex-wrap:wrap'},
+       h('label','label',t(c,'sets')+' ',sel([1,2,3,4,5,6],x.sets,v=>{x.sets=v;})),
+       h('label','label',t(c,'reps')+' ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.min,v=>{x.reps.min=v;if(x.reps.max<v)x.reps.max=v;}),' – ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.max,v=>{x.reps.max=v;if(x.reps.min>v)x.reps.min=v;})),
+       h('label','label',t(c,'rest')+' ',sel([15,30,45,60,90,120,180,240,300],x.rest,v=>{x.rest=v;}),' s'),
+       h('button',{type:'button',class:'link',on:{click:()=>{d.exercises.splice(i,1);c.rerender();}}},t(c,'remove')))));
+    });
+    const q=mem.q?.[d.day]||'';
+    const field=h('input',{class:'veld',type:'search',placeholder:t(c,'search'),'aria-label':t(c,'search')+' '+dayName(c,d.day),value:q,
+     on:{input:ev=>{mem.q={...(mem.q||{}),[d.day]:ev.target.value};mem.focus=d.day;c.rerender();}}});
+    sec.append(h('p',{class:'label',style:'margin-top:8px'},t(c,'add')),field);
+    if(q.trim().length>=2&&names()){
+     const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+     const hits=Object.entries(names()).filter(([slug,[n]])=>words.every(w=>(slug+' '+n.toLowerCase()).includes(w))).slice(0,8);
+     sec.append(h('div',{class:'chips',style:'margin-top:6px'},...hits.map(([slug,[n,gear]])=>h('button',{type:'button',lang:'en',on:{click:()=>{
+      d.exercises.push({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});mem.q={...mem.q,[d.day]:''};c.rerender();}}},n+' · '+gear))));
+    }
+    box.append(sec);
+    if(mem.focus===d.day)setTimeout(()=>{try{field.focus();field.setSelectionRange(q.length,q.length);}catch{}},0);
+   }
+  }else{
+   box.append(h('label',{class:'veldlabel'},t(c,'kcalDay'),h('input',{class:'veld',type:'number',inputmode:'numeric',value:String(p.kcal),on:{input:ev=>{p.kcal=Math.round(Number(ev.target.value)||0);}}})));
+   p.meals.forEach((m,i)=>{
+    const sec=h('section','kaart',h('div',{class:'rijtje',style:'gap:6px'},
+     h('input',{class:'veld',type:'text',maxlength:'80',value:m.name,'aria-label':t(c,'meals'),on:{input:ev=>{m.name=ev.target.value;}}}),
+     h('input',{class:'veld klein',type:'time',value:m.moment,'aria-label':'tijd',on:{input:ev=>{m.moment=ev.target.value;}}}),
+     h('button',{type:'button',class:'link',on:{click:()=>{p.meals.splice(i,1);c.rerender();}}},t(c,'remove'))));
+    m.items.forEach((it,j)=>sec.append(h('div',{class:'rijtje',style:'gap:6px;padding-top:6px;flex-wrap:wrap'},
+     h('span',{style:'flex:1;min-width:120px'},it.name+' · '+Math.round(it.grams)+' g · '+Math.round(it.kcal)+' kcal'),
+     h('button',{type:'button',class:'link',on:{click:()=>{m.items.splice(j,1);c.rerender();}}},t(c,'remove')))));
+    const add=mem.add?.[i]||{};
+    const fq=h('input',{class:'veld',type:'search',placeholder:t(c,'food'),value:add.q||'','aria-label':t(c,'addItem'),on:{input:ev=>{mem.add={...(mem.add||{}),[i]:{...add,q:ev.target.value}};mem.focus='m'+i;c.rerender();}}});
+    sec.append(h('p',{class:'label',style:'margin-top:8px'},t(c,'addItem')),fq);
+    if((add.q||'').trim().length>=2){
+     const hits=K.searchFoods(add.q,c.d.member?.products).slice(0,6);
+     sec.append(h('div',{class:'chips',style:'margin-top:6px'},...hits.map(f=>h('button',{type:'button',on:{click:()=>{
+      m.items.push({name:String(f.name).slice(0,80),grams:100,kcal:Math.round(f.kcal),protein:Math.round(f.protein||0),carbs:Math.round(f.carbs||0),fat:Math.round(f.fat||0)});
+      mem.add={...mem.add,[i]:{}};c.rerender();}}},f.name+' · 100 g'))));
+    }
+    box.append(sec);
+    if(mem.focus==='m'+i)setTimeout(()=>{try{fq.focus();}catch{}},0);
+   });
+   box.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{p.meals.push({name:t(c,'meals'),moment:'12:00',items:[]});c.rerender();}}},t(c,'addMeal')));
+  }
+  const save=async ev=>{
+   const plan=e.kind==='training'?{name:p.name.trim()||t(c,'makeOwn'),days:p.days.filter(d=>d.exercises.length)}
+    :{name:p.name.trim()||t(c,'makeOwn'),kcal:p.kcal,meals:p.meals.filter(m=>m.items.length&&m.name.trim()&&/^\d\d:\d\d$/.test(m.moment))};
+   if(e.kind==='training'?!plan.days.length:!plan.meals.length)return c.toast(t(c,'needOne'),true);
+   ev.currentTarget.disabled=true;
+   const r=await call(c,'coach_own_save',{kind:e.kind,plan},{reload:true});
+   if(r?.ok){mem.edit=null;mem.q=null;mem.add=null;c.toast(t(c,e.kind==='training'?'saved':'savedN'));}else c.toast(r?.problems?.length?t(c,'fail')+' ('+r.problems.join(', ')+')':t(c,'fail'),true);
+   c.rerender();
+  };
+  box.append(h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:save}},t(c,'save')),
+   h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.edit=null;c.rerender();}}},t(c,'cancel'))));
+  return box;
+ }
+ function profileCard(c){
+  const {h}=c,pr=c.d.coach.profile||{},mem=c.mem('coachProfile');
+  const f=mem.f||(mem.f={sex:pr.sex||'',age:pr.age??'',height:pr.height??'',excluded:(pr.excluded||[]).join(', ')});
+  const sex=h('select',{class:'veld',on:{change:ev=>{f.sex=ev.target.value;}}},h('option',{value:''},'—'),...['m','v','x'].map((v,i)=>h('option',{value:v},T.sexes[c.lang][i])));sex.value=f.sex;
+  return h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 6px'},t(c,'profile')),
+   h('label',{class:'veldlabel'},t(c,'sex'),sex),
+   h('label',{class:'veldlabel'},t(c,'age'),h('input',{class:'veld',type:'number',inputmode:'numeric',value:String(f.age),on:{input:ev=>{f.age=ev.target.value;}}})),
+   h('label',{class:'veldlabel'},t(c,'height'),h('input',{class:'veld',type:'number',inputmode:'numeric',value:String(f.height),on:{input:ev=>{f.height=ev.target.value;}}})),
+   h('label',{class:'veldlabel'},t(c,'excluded'),h('input',{class:'veld',type:'text',maxlength:'400',value:f.excluded,on:{input:ev=>{f.excluded=ev.target.value;}}})),
+   h('button',{type:'button',class:'knop rand',on:{click:async()=>{
+    const r=await call(c,'coach_profile',{sex:f.sex||null,age:f.age===''?null:num(f.age,12,120),height:f.height===''?null:num(f.height,100,250),
+     excluded:f.excluded.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20).map(x=>x.slice(0,40))});
+    if(r?.ok){mem.f=null;c.toast(t(c,'profileSaved'));}else c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'saveProfile')));
+ }
+ function consentStatus(c){
+  const {h}=c,co=c.d.coach,on=!!co.consent;
+  return h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 6px'},t(c,'privacy')),h('p',null,t(c,on?'consentOn':'consentOff')),
+   on?h('div','knoppen',
+    h('button',{type:'button',class:'knop rand',on:{click:async()=>{await call(c,'coach_consent',{consent:true,photos:!co.consent.photos});c.rerender();}}},t(c,co.consent.photos?'photosOn':'photosOff')),
+    h('button',{type:'button',class:'knop rand',on:{click:async()=>{await call(c,'coach_consent',{consent:false,photos:false});c.rerender();}}},t(c,'withdraw')))
+   :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')));
+ }
+ return Object.freeze({T,chat,schemas,card,planLines});
+});

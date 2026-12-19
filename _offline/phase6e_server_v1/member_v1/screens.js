@@ -5,6 +5,7 @@
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
   aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
+  mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
   howOpen:['Zo doe je het','How to do it','So geht es'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
@@ -114,8 +115,10 @@
  // ---------- Training ----------
  function training(c){
   const {h}=c,list=plan(c),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
-  const out=[kop(c,{title:t(c,'training'),sub:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
+  const own=c.d.member?.plans?.training;
+  const out=[kop(c,{title:t(c,'training'),sub:own?own.name:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
   const wrap=h('div','wrap');out.push(wrap);
+  wrap.append(h('a',{class:'pil',href:K.href('schemas'),style:'align-self:flex-start;margin-bottom:8px'},c.icon('dumbbell'),t(c,'mySchemas')));
   wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i]);
    const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');

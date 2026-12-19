@@ -364,3 +364,11 @@ body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,
 .lm .oef-stappen{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
 .lm .oef-let{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--zacht);border-left:4px solid var(--fjord);line-height:1.45}
 @media (prefers-reduced-motion:reduce){.lm .oef-speel{transition:none}}
+/* Youri AI-coach (member_v1/coach.js): consent ticks, labelled fields, schema editor */
+.lm .vinkrij{display:flex;gap:10px;align-items:flex-start;padding:10px 0;font-size:15.5px;line-height:1.4;cursor:pointer}
+.lm .vinkrij input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--fjord)}
+.lm .veldlabel{display:grid;gap:6px;margin:0 0 12px;font-size:14px;font-weight:600;color:var(--grijs)}
+.lm .veldlabel .veld{width:100%;color:var(--inkt);font-weight:400}
+.lm .veld.klein{flex:none;width:auto;height:40px;padding:0 8px;font-size:15px;border-radius:10px}
+.lm .oefrij label.label{display:inline-flex;align-items:center;gap:4px}
+.lm .kaart h3{font-family:var(--kop);font-size:18px}

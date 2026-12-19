@@ -7,9 +7,9 @@
  const CLASSIC='fmz-lid-klassiek';
  const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
  const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
- const NAV_OF={bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null};
+ const NAV_OF={schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
-  consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read']};
+  consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read']};
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -185,7 +185,7 @@
   let paintQueued=false;
   function paint(scrollEnd){
    if(!alive||!shown)return;
-   const c=ctx(),fn=route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:S[route.screen]||S.vandaag;
+   const c=ctx(),fn=route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:route.screen==='schemas'&&globalThis.FMZMemberCoach?(x=>globalThis.FMZMemberCoach.schemas(x,{kop:S.kop})):S[route.screen]||S.vandaag;
    let out;try{out=fn(c);}catch(e){out=[S.kop(c,{title:K.W.failed[c.lang],back:K.href('vandaag')})];if(win.console)win.console.error('member_v1',route.screen,e&&e.message);}
    const parts=Array.isArray(out)?{main:out,nav:true}:out;
    const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0;
@@ -224,7 +224,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={ai:['day','billing'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
+   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }
