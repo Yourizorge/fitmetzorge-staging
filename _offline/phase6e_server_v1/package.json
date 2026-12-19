@@ -1,0 +1,8 @@
+{
+  "name": "fmz-app-server",
+  "private": true,
+  "description": "FitMetZorge app server. Only dependency: the official Anthropic SDK for Youri AI (Claude only).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0"
+  }
+}

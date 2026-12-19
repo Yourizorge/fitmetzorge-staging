@@ -45,6 +45,16 @@ try {
         Remove-Item Env:FMZ_STRIPE_KEY_FILE -ErrorAction SilentlyContinue
         Write-Host '  Betalen: nagebootste Stripe, geen echt geld'
     }
+    # Youri AI: echte Claude als _lokaal\claude.env bestaat (ANTHROPIC_API_KEY=...), anders vaste regels.
+    $claudeKey = Join-Path $PSScriptRoot '..\..\_lokaal\claude.env'
+    if (Test-Path $claudeKey) {
+        $env:FMZ_CLAUDE_KEY_FILE = (Resolve-Path $claudeKey).Path
+        if (-not $env:FMZ_AI_PROVIDER) { $env:FMZ_AI_PROVIDER = 'claude' }
+        Write-Host '  Youri AI: echte Claude (kost geld per AI-actie, telt van het AI-tegoed)'
+    } else {
+        Remove-Item Env:FMZ_CLAUDE_KEY_FILE -ErrorAction SilentlyContinue
+        Write-Host '  Youri AI: vaste regels (geen Claude-sleutel in _lokaal\claude.env)'
+    }
     Write-Host '  Opslag: lokale PostgreSQL, database fmz_staging_lokaal (blijft bewaard na herstart)'
     Write-Host '  Stop:   Ctrl+C'
     Write-Host ''

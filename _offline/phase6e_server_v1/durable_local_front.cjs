@@ -173,10 +173,32 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const fotoTimer=setInterval(()=>{fotocheck.sweep().catch(()=>{});},3600000);fotoTimer.unref();
  // AI-tegoed: counts AI actions only when an AI provider is on (FMZ_AI_PROVIDER=sim locally; default off = fixed rules, free).
  const AiMeter=require('./ai_tegoed_v1/meter.cjs'),AiRules=require('./ai_tegoed_v1/rules.cjs');
- const aiMeter=AiMeter.create({mode:AiMeter.modeFrom(process.env),check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),
+ // Real Claude (FMZ_AI_PROVIDER=claude + key file outside git): it only rewords the
+ // rules' proposal texts in Youri's voice; numbers stay the rules' numbers.
+ let aiMode=AiMeter.modeFrom(process.env),claude=null;
+ if(aiMode==='claude'){
+  claude=process.env.FMZ_CLAUDE_KEY_FILE?require('./youri_ai_v1/claude.cjs').fromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{model:process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5'}):null;
+  if(!claude){aiMode='off';console.log('AI-tegoed: geen Claude-sleutel gevonden; Youri AI blijft op vaste regels (gratis).');}
+ }
+ const claudeWords=new Map(); // proposal id -> reworded result, so later reads show the same words without a new call
+ function withWords(r){
+  const p=r?.proposal,w=p&&claudeWords.get(p.id);
+  return w?{...r,proposal:{...p,result:w}}:r;
+ }
+ async function enrichAi(op,r,body){
+  const p=r?.proposal;
+  if(!claude||!p||p.status!=='pending'||p.result?.status!=='proposal')return {used:false};
+  if(claudeWords.has(p.id))return {used:false,result:withWords(r)};
+  const out=await claude.reword(p.result,body?.input?.language||'nl');
+  if(!out.ok)return {used:false};
+  claudeWords.set(p.id,out.result);if(claudeWords.size>500)claudeWords.delete(claudeWords.keys().next().value);
+  return {used:true,result:withWords(r)};
+ }
+ const aiMeter=AiMeter.create({mode:aiMode,enrich:enrichAi,check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),
   notify:a=>achieve.notice(a,{key:'ai-low-'+AiRules.monthKey(billing.now()),title:'Je AI-tegoed is bijna op',
    body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Instellingen → Abonnement.',category:'abonnement'})});
- if(aiMeter.mode!=='off')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
+ if(aiMeter.mode==='sim')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
+ if(aiMeter.mode==='claude')console.log('AI-tegoed: echte Claude actief ('+claude.model+'); kost geld per AI-actie.');
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
@@ -308,7 +330,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
     if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
-    if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body)));
+    if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
      // session's own cookie/CSRF, then read it back from the database.
@@ -324,7 +346,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
       try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets){await growth.record(actor,{sets});await achieve.touch(actor);}}catch{}
       return done.json;
      };
-     return counted(await aiMeter.run(actor,body.operation,()=>youriDay.read(actor,body,{execute:youriExecute})));
+     return counted(withWords(await aiMeter.run(actor,body.operation,()=>youriDay.read(actor,body,{execute:youriExecute}),body)));
     }
     if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>onboarding.read(actor,body))); // Youri AI onboarding
     if(typeof body?.operation==='string'&&YN.OPS.includes(body.operation)){ // Youri AI notifications

@@ -29,6 +29,21 @@ test('sim: the 80% warning is sent once the spend says so; a lost race pauses',a
  const g=fake({spend:{ok:false,code:'ai_credit_empty'}}),n=M.create({mode:'sim',...g});
  assert.deepEqual((await n.run('a','youri_day_propose',async()=>({ok:true}))).ai,{paused:true,code:'ai_credit_empty'});
 });
-test('mode from the environment: only sim switches it on',()=>{
- assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'sim'}),'sim');assert.equal(M.modeFrom({}),'off');assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'claude'}),'off');
+test('mode from the environment: sim or claude switches it on, anything else is off',()=>{
+ assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'sim'}),'sim');assert.equal(M.modeFrom({}),'off');assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'gpt'}),'off');
+});
+test('claude: mode from env; credit used only when Claude really reworded',async()=>{
+ assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'claude'}),'claude');
+ assert.equal(M.modeFrom({FMZ_AI_PROVIDER:'openai'}),'off');
+ const f=fake(),m=M.create({mode:'claude',...f,enrich:async(op,r,body)=>({used:true,result:{...r,text:'claude',lang:body.lang}})});
+ assert.deepEqual(await m.run('a','youri_day_propose',async()=>({ok:true,text:'rules'}),{lang:'nl'}),{ok:true,text:'claude',lang:'nl',ai:{provider:'claude',cost:1,left:9}});
+ assert.deepEqual(f.log,[['check','youri_day_propose'],['spend','youri_day_propose']]);
+ const g=fake(),n=M.create({mode:'claude',...g,enrich:async()=>({used:false})});
+ assert.deepEqual(await n.run('a','youri_day_propose',async()=>({ok:true,text:'rules'})),{ok:true,text:'rules',ai:{provider:'rules'}});
+ assert.deepEqual(g.log,[['check','youri_day_propose']]);
+ const h=fake(),o=M.create({mode:'claude',...h,enrich:async()=>{throw Error('x');}});
+ assert.deepEqual((await o.run('a','youri_day_propose',async()=>({ok:true}))).ai,{provider:'rules'});
+ const e=fake({check:{ok:false,code:'ai_credit_empty'}});let called=false;
+ const p=M.create({mode:'claude',...e,enrich:async()=>{called=true;return {used:true,result:{}};}});
+ assert.deepEqual((await p.run('a','youri_day_propose',async()=>({ok:true}))).ai,{paused:true,code:'ai_credit_empty'});assert.equal(called,false);
 });
