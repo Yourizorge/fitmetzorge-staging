@@ -45,3 +45,10 @@ test('review: roll purges codes and secrets without any new visit',()=>{
  assert.equal(d.prev,null);assert.ok(!JSON.stringify(d).includes(SEC));assert.ok(!JSON.stringify(d).includes(H('1')));
  d=S.apply(d,K,[mark('2026-12-21',SEC2,'open',H('2'))]);assert.equal(d.week.fresh,1);
 });
+test('limit_set stores Youri\'s Anthropic month limit in cents (or clears it)',()=>{
+ const S=require('./store.cjs');
+ let d=S.apply(S.empty(),S.OWNER_KEY,[{op:'limit_set',cents:5000}]);assert.equal(d.anthropic_limit,5000);
+ d=S.apply(d,S.OWNER_KEY,[{op:'limit_set',cents:null}]);assert.equal(d.anthropic_limit,null);
+ assert.throws(()=>S.apply(S.empty(),S.OWNER_KEY,[{op:'limit_set',cents:-1}]),/mutation_invalid/);
+ assert.throws(()=>S.apply(S.empty(),S.OWNER_KEY,[{op:'limit_set',cents:2.5}]),/mutation_invalid/);
+});

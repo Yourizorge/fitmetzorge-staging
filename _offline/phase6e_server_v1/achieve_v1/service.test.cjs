@@ -150,3 +150,10 @@ test('9C review: appointment notices are not held back by quiet hours (22:00-07:
  const r=await t.call(A,'achieve_read');
  assert.deepEqual(r.notifications.filter(x=>x.category==='afspraak').map(x=>x.title),['Herinnering: Personal training'],'visible right away, not at 07:00');
 });
+test('a gift notice (category beloning) still arrives on the day the credit-low notice (abonnement) came',async()=>{
+ const t=setup();await t.to(3,'12:00');await t.call(A,'achieve_read');
+ await t.achieve.notice(A,{key:'ai-low-x',title:'Je AI-tegoed is bijna op',body:'80%',category:'abonnement'});
+ await t.achieve.notice(A,{key:'ai-gift-x',title:'Cadeau van Youri: 100 extra AI-acties',body:'cadeau',category:'beloning'});
+ const r=await t.call(A,'achieve_read');
+ assert.deepEqual(r.notifications.map(x=>[x.category,x.title]).sort(),[['abonnement','Je AI-tegoed is bijna op'],['beloning','Cadeau van Youri: 100 extra AI-acties']]);
+});

@@ -696,3 +696,15 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .ow-exrow>strong{flex:1 1 100%}
 .ow-num{width:5.5em}
 .ow-editor .ow-chips{margin:6px 0}
+
+/* Cijfers: Anthropic month limit */
+.cf-limit{margin-top:16px;padding-top:14px;border-top:1px solid var(--nevel,#C9DAE1)}
+.cf-limit-kop{font-size:15px;margin:0 0 6px}
+.cf-limit-warn{background:#FFF4E5;border:1px solid #E8A33D;color:#5A3A00;border-radius:10px;padding:10px 12px;margin:6px 0 10px;font-weight:600}
+.cf-limit-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.cf-limit-form label{flex-basis:100%;font-size:14px}
+.cf-limit-in{width:110px;min-height:44px;padding:8px 10px;border:1px solid #9BB3BF;border-radius:10px;font:inherit}
+.cf-limit-btn{min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--fjord,#30566A);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.cf-limit-btn:focus-visible,.cf-limit-in:focus-visible{outline:3px solid #23414F;outline-offset:2px}
+.cf-forecast{font-size:15px;line-height:1.45;margin:10px 0 6px;color:var(--diep,#23414F)}
+.cf-forecast b{font-weight:700}

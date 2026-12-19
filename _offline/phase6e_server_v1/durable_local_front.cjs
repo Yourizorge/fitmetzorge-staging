@@ -196,7 +196,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   claudeWords.set(p.id,out.result);if(claudeWords.size>500)claudeWords.delete(claudeWords.keys().next().value);
   return {used:true,result:withWords(r)};
  }
- const aiMeter=AiMeter.create({mode:aiMode,enrich:enrichAi,check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),
+ // Every AI spend goes through here: when Youri's month gift (100 extra after the 300) starts, the member gets a notice once.
+ const spendAi=async(a,op)=>{const s=await billing.svc.spendAi(a,op);
+  if(s&&s.ok&&s.gift)Promise.resolve().then(()=>achieve.notice(a,{key:'ai-gift-'+AiRules.monthKey(billing.now()),title:'Cadeau van Youri: 100 extra AI-acties',
+   body:'Je AI-tegoed van deze maand was op. Youri geeft je er deze maand 100 AI-acties bij, cadeau. Volgende maand begin je weer met 300.',category:'beloning'})).catch(()=>{});
+  return s;};
+ const aiMeter=AiMeter.create({mode:aiMode,enrich:enrichAi,check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
   notify:a=>achieve.notice(a,{key:'ai-low-'+AiRules.monthKey(billing.now()),title:'Je AI-tegoed is bijna op',
    body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Instellingen → Abonnement.',category:'abonnement'})});
  if(aiMeter.mode==='sim')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
@@ -226,11 +231,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const FotoP=require('./fotocheck_v1/provider.cjs');
   const cost=(a,u)=>billing.svc.trackAiCost(a,u);
   fotoProvider=FotoP.choose({claude:aiMeter.mode==='claude'&&client?FotoP.claude({client,model,onUsage:cost}):null,
-   check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),
+   check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
    photosAllowed:async a=>{try{return (await member.store.load(a))?.ai?.consent?.photos===true;}catch{return false;}}});
   return require('./youri_coach_v1/service.cjs').create({store:member.store,mode:client?aiMeter.mode:'off',
    coach:client?ChatC.create({client,model,catalog}):null,slugs:new Set(catalog.map(c=>c.slug)),ownerActor:BillingFront.OWNER_ACTOR,
-   check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),isClient:m=>coach.isClient(m),now:()=>billing.now(),
+   check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,isClient:m=>coach.isClient(m),now:()=>billing.now(),
    onUsage:aiMeter.mode==='claude'?cost:async()=>{},
    personFor:async actor=>{const {n}=intake(actor);return {age:known(n?.age),height:known(n?.height)?.value??null,weight:known(n?.weight)?.value??null,
     excluded:require('./youri_coach_v1/rules.cjs').allergyWords(known(n?.allergies))};},

@@ -89,3 +89,16 @@ test('review: an actor not known as member yet is not counted',async()=>{
  const t=setup(6);const c2=require('./front.cjs').create({billing:t.billing,geld:t.geld,ownerActor:OWNER,members:()=>t.actors,isMember:()=>null});
  await c2.track(M(1),'member_water');assert.deepEqual((await c2.handle(OWNER,{operation:'cijfers_read'})).usage.current.active,{n:0});
 });
+test('Anthropic limit: owner sets it; the alert says when the month will pass it; members cannot',async()=>{
+ const t=setup(2),h=(op,x={},a=OWNER)=>t.cijfers.handle(a,{operation:op,...x});
+ assert.equal((await h('cijfers_limit_set',{cents:5000},M(1))).code,'owner_only');
+ assert.equal((await h('cijfers_limit_set',{cents:-5})).code,'request_invalid');
+ assert.equal((await h('cijfers_ai_alert')).alert,null,'no limit: no alert');
+ assert.equal((await h('cijfers_limit_set',{cents:5000})).ok,true);
+ const month=require('./rules.cjs').monthOf(t.billing.now());
+ const s0=await t.billing.store.load(M(1));
+ await t.billing.store.apply(M(1),s0.revision,[{op:'ai_use',month,from_month:300,packs:[],cents:300},{op:'ai_cost',month,micro:45000000}]);
+ const a=await h('cijfers_ai_alert');assert.equal(a.ok,true);assert.ok(['over','near','reached'].includes(a.alert.level));assert.equal(a.alert.limit,5000);
+ const r=await t.read();assert.equal(r.ai.limit.limit,5000);
+ assert.equal((await h('cijfers_ai_alert',{},M(1))).code,'owner_only');
+});

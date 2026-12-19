@@ -56,6 +56,13 @@ function aiForecast(ai,today){
  if(cost(prev)>0)return {cents:cost(prev),basis:'vorige',sofar};
  return null;
 }
+// Youri's month limit at Anthropic (cents) against the forecast: reached (already at the limit), over (the
+// month will pass it), near (80% used), ok. Nothing without a limit or a forecast.
+function aiLimit(forecast,limit){
+ if(!forecast||!Number.isSafeInteger(limit)||limit<=0)return null;
+ const level=forecast.sofar>=limit?'reached':forecast.cents>limit?'over':forecast.sofar>=limit*0.8?'near':'ok';
+ return {level,limit};
+}
 const LIVE=new Set(['active','trialing','past_due']);
 // ptActors: members with live Personal Coaching now; a client card of someone who stopped PT does not count.
 function fixedMonthly(subs,clients,ptActors=null){
@@ -88,4 +95,4 @@ function memberStats(list,now,months,actors=[]){
  return {counts,months:[...by.values()],trials:{done,paid},total:states.size};
 }
 const isPt=(state,now)=>B.grantsFor(state).some(g=>g.kind==='personal_coaching'&&!g.revoked&&g.start<=now&&now<g.end);
-module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast});
+module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast,aiLimit});

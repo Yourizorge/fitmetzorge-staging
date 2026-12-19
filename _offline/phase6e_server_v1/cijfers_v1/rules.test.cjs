@@ -84,3 +84,11 @@ test('aiForecast: extends this month\'s real cost to the whole month; early in t
  assert.equal(R.aiForecast({measured:false},'2026-12-15'),null);
  assert.equal(R.aiForecast({measured:true,months:[m('2026-12',0,0)]},'2026-12-02'),null);
 });
+test('aiLimit: warns when the month will pass Youri\'s Anthropic limit, or 80% is already used',()=>{
+ assert.equal(R.aiLimit(null,5000),null);
+ assert.equal(R.aiLimit({cents:3000,basis:'trend',sofar:1000},null),null);
+ assert.deepEqual(R.aiLimit({cents:3000,basis:'trend',sofar:1000},5000),{level:'ok',limit:5000});
+ assert.deepEqual(R.aiLimit({cents:8000,basis:'trend',sofar:4000},5000),{level:'over',limit:5000});
+ assert.deepEqual(R.aiLimit({cents:4500,basis:'vorige',sofar:4100},5000),{level:'near',limit:5000});
+ assert.deepEqual(R.aiLimit({cents:9000,basis:'trend',sofar:5000},5000),{level:'reached',limit:5000});
+});

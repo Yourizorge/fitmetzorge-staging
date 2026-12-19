@@ -8,6 +8,10 @@ const COST=Object.freeze({youri_little_time_propose:1,youri_day_propose:1,youri_
  coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5}); // coach_*: Youri AI-coach (spec 2026-12-19-ai-coach-design.md)
 const PACK=Object.freeze({actions:200,amount:499,validMs:365*86400000,lookupKey:'fmz_ai_pack'});
 const WARN=0.8,MAX_LIMIT=5000;
+// Youri's gift: when the month's 300 are used, 100 extra once per month (about € 1), with a notice.
+// Hard stop: once the real Claude cost of a member reaches € 4 in a month, the month credit stops
+// (gift included). Packs a member bought keep working: those are paid by the member.
+const GIFT=100,CAP_MICRO=4000000;
 // Estimated cost of one action for Youri's Cijfers (Claude Sonnet 5.5, ~3k in / 600 out tokens).
 const CENTS_PER_ACTION=1;
 const TZ='Europe/Amsterdam';
@@ -28,23 +32,29 @@ function allowance(summary,limit){
 }
 const usageFor=(state,month)=>(state.ai_usage||[]).find(u=>u.month===month)||{month,used:0,cents:0,notified:false};
 const livePacks=(state,now)=>(state.ai_packs||[]).filter(p=>p.expires_at>now&&p.used<p.actions).sort((a,b)=>a.expires_at-b.expires_at||a.at-b.at);
+const giftFor=(state,summary,monthly)=>summary?.tier==='ai'&&(state.ai_limit??null)===null&&monthly>=300?GIFT:0;
 function balance(state,summary,now){
- const month=monthKey(now),u=usageFor(state,month),monthly=allowance(summary,state.ai_limit??null);
- const leftMonth=Math.max(0,monthly-u.used),packs=livePacks(state,now).map(p=>({id:p.id,left:p.actions-p.used,expiresAt:p.expires_at}));
+ const month=monthKey(now),u=usageFor(state,month),monthly=allowance(summary,state.ai_limit??null),gift=giftFor(state,summary,monthly);
+ const capped=(u.real||0)>=CAP_MICRO,giftActive=gift>0&&u.used>=monthly;
+ const giftLeft=capped||!gift?0:Math.max(0,monthly+gift-Math.max(u.used,monthly));
+ const leftMonth=capped?0:Math.max(0,monthly-u.used),packs=livePacks(state,now).map(p=>({id:p.id,left:p.actions-p.used,expiresAt:p.expires_at}));
  const packLeft=packs.reduce((n,p)=>n+p.left,0);
- return {access:summary?.tier==='ai',month,monthly,usedMonth:Math.min(u.used,monthly),leftMonth,packs,packLeft,total:leftMonth+packLeft,
-  renewsAt:nextMonthStart(now),pct:monthly?Math.min(1,u.used/monthly):0,warn:monthly>0&&u.used>=monthly*WARN,limit:state.ai_limit??null};
+ return {access:summary?.tier==='ai',month,monthly,usedMonth:Math.min(u.used,monthly),leftMonth,packs,packLeft,total:leftMonth+giftLeft+packLeft,
+  gift,giftActive,giftLeft,capped,renewsAt:nextMonthStart(now),pct:monthly?Math.min(1,u.used/monthly):0,warn:monthly>0&&u.used>=monthly*WARN,limit:state.ai_limit??null};
 }
-// What one AI action of `cost` takes: month credit first, then the pack that expires first.
+// What one AI action of `cost` takes: month credit first, then Youri's gift, then the pack that expires first.
+// The gift counts on the month usage (used may run from 300 to 400).
 function plan(state,summary,now,cost){
  if(!summary||summary.tier!=='ai')return {ok:false,code:'ai_no_access'};
  const b=balance(state,summary,now);
  if(b.total<cost)return {ok:false,code:'ai_credit_empty'};
- const from_month=Math.min(b.leftMonth,cost);let rest=cost-from_month;const packs=[];
+ const from_month=Math.min(b.leftMonth+b.giftLeft,cost);let rest=cost-from_month;const packs=[];
  for(const p of b.packs){if(!rest)break;const n=Math.min(rest,p.left);packs.push({id:p.id,n});rest-=n;}
  const mutations=[{op:'ai_use',month:b.month,from_month,packs,cents:cost*CENTS_PER_ACTION}];
  const u=usageFor(state,b.month),notice=b.monthly>0&&!u.notified&&u.used+from_month>=b.monthly*WARN;
  if(notice)mutations.push({op:'ai_notice',month:b.month});
- return {ok:true,mutations,notice,left:b.total-cost};
+ const gift=b.gift>0&&!u.gifted&&from_month>0&&u.used+from_month>b.monthly;
+ if(gift)mutations.push({op:'ai_gift',month:b.month});
+ return {ok:true,mutations,notice,gift,left:b.total-cost};
 }
-module.exports=Object.freeze({MONTHLY,COST,PACK,WARN,MAX_LIMIT,CENTS_PER_ACTION,monthKey,nextMonthStart,costFor,allowance,balance,plan});
+module.exports=Object.freeze({GIFT,CAP_MICRO,MONTHLY,COST,PACK,WARN,MAX_LIMIT,CENTS_PER_ACTION,monthKey,nextMonthStart,costFor,allowance,balance,plan});

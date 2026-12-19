@@ -50,7 +50,7 @@ test('pack: consent required, paid once => 200 actions, Geld booked once, mail',
  assert.ok(st.consents.some(c=>c.text_version===C.PACK_CONSENT_VERSION&&c.session===id));
  const pays=s.money.filter(e=>e.kind==='payment'&&e.plan==='ai_pack');assert.equal(pays.length,1);assert.equal(pays[0].amount,499);
  assert.ok(s.money.some(e=>e.kind==='fee'&&e.plan==='ai_pack'));
- const read=await s.call(M,'billing_read');assert.equal(read.aiCredit.packLeft,200);assert.equal(read.aiCredit.total,500);
+ const read=await s.call(M,'billing_read');assert.equal(read.aiCredit.packLeft,200);assert.equal(read.aiCredit.total,600); // 300 month + 100 gift + 200 pack
 });
 test('pack paid later (iDEAL pending) counts only when it succeeds; a repeated event adds nothing',async()=>{
  const s=await setup();await s.subscribe();
@@ -89,4 +89,11 @@ test('trackAiCost stores the real Claude cost: 2 per million input tokens, 10 pe
  assert.equal(u.real,1004000);
  assert.deepEqual(await s.svc.trackAiCost(M,{input:0,output:0}),{ok:true,micro:0});
  assert.equal((await s.svc.trackAiCost(M,{input:-5,output:'x'})).ok,false);
+});
+test('spendAi tells the caller when Youri\'s gift starts (once a month), so the member gets a notice',async()=>{
+ const s=await setup();await s.subscribe();
+ const month=require('../ai_tegoed_v1/rules.cjs').monthKey(s.stripe.sim.now());
+ const st=await s.store.load(M);await s.store.apply(M,st.revision,[{op:'ai_use',month,from_month:300,packs:[],cents:300},{op:'ai_notice',month}]);
+ const first=await s.svc.spendAi(M,'coach_chat');assert.equal(first.ok,true);assert.equal(first.gift,true);
+ const second=await s.svc.spendAi(M,'coach_chat');assert.equal(second.ok,true);assert.equal(second.gift,false);
 });

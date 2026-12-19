@@ -202,6 +202,12 @@
    // New AI schemas of PT clients that wait for Youri: shown first in "Te doen", linked to the inbox.
    try{const w=await call('owner_coach_waiting');const n=(w?.items||[]).length;if(my!==token)return;
     if(n)d.tasks=[{kind:'ai_waiting',key:null,text:n===1?'1 nieuw schema van Youri AI wacht op je goedkeuring':n+' nieuwe schema\'s van Youri AI wachten op je goedkeuring'},...d.tasks];}catch{}
+   // Anthropic month limit: the month is expected to pass it (or already has). Links to Cijfers.
+   try{const a=(await call('cijfers_ai_alert'))?.alert;if(my!==token)return;
+    if(a){const e=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100);
+     d.tasks=[{kind:'ai_limit',key:null,text:a.level==='reached'?'Je AI-limiet bij Anthropic ('+e(a.limit)+') is bereikt. Verhoog hem in de Anthropic Console.'
+      :a.level==='over'?'AI-kosten worden deze maand ongeveer '+e(a.forecast)+', boven je limiet van '+e(a.limit)+'. Verhoog je limiet bij Anthropic.'
+      :'AI-kosten zitten al op '+e(a.sofar)+' van je limiet van '+e(a.limit)+'.'},...d.tasks];}}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
@@ -209,8 +215,8 @@
    const t=card(grid,T.cards.tasks,'ow-tasks');
    if(!d.tasks.length)el('p',T.noTasks,'ow-empty',t.s);
    else{const ul=el('ul',null,'ow-list',t.s);
-    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='ai_waiting'?href('inbox'):taskHref(x);
-     if(x.kind==='ai_waiting')continue;
+    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'?href('cijfers'):taskHref(x);
+     if(x.kind==='ai_waiting'||x.kind==='ai_limit')continue;
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
      b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht

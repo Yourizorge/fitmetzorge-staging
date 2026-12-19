@@ -36,7 +36,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
  }
 
  // One member, now: health week, achievements, notification candidates, placement.
- // extra: one-shot notices from other modules (coach_v1), placed as 'abonnement' under the same rules.
+ // extra: one-shot notices from other modules (coach_v1), placed as 'abonnement' (or 'beloning' for Youri's AI gift) under the same rules.
  async function touch(actor,extra=[]){
   if(skip(actor))return null;
   const t=now(),today=R.amsDay(t),week=R.weekOf(today),known=healthFor(actor); // true/false, or null when unknown
@@ -54,7 +54,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    for(const id of fresh)muts.push({op:'achievement_put',record:{id,at:t,silent}});
    const cand=[]; // {category,key,title,body}
    const once=(key,c)=>{if(done.has(key))return;done.add(key);muts.push({op:'done_add',key});if(c)cand.push({...c,key});};
-   for(const x of extra)once(x.key,{category:x.category==='afspraak'?'afspraak':'abonnement',title:x.title,body:x.body});
+   for(const x of extra)once(x.key,{category:x.category==='afspraak'||x.category==='beloning'?x.category:'abonnement',title:x.title,body:x.body});
    for(const r of g.rewardsUsed)once('rw-'+r.id,silent?null:{category:'beloning',title:r.id.startsWith('loy-')?'Je hebt loyaliteitskorting verdiend':'Je hebt een beloning gekregen',body:rewardText(r)});
    if(!silent&&fresh.length){const last=fresh.at(-1);cand.push({category:'prestatie',key:'ach-'+last,title:'Nieuwe prestatie: '+R.TITLES[last],body:'Mooi werk. Dit heb je zelf neergezet.'});}
    if(e.trialEnd!==null&&e.trialEnd>t&&e.trialEnd-t<=WARN_DAYS*DAY)once('trial-'+e.trialEnd,{category:'abonnement',title:'Je proefperiode loopt over 3 dagen af',body:'Wil je Youri AI houden? Kies een abonnement bij Instellingen.'});

@@ -18,6 +18,12 @@
   ai:'AI-kosten',aiNone:'Nog niet gemeten',aiActions:n=>n+(n===1?' AI-actie':' AI-acties'),aiShare:p=>p===null?'nog geen app-omzet':p+'% van de app-omzet',
   aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',
   aiMeasured:'Gemeten: wat Claude echt kostte (tokens × prijs van Sonnet 5.5, ongeveer in euro). Leden zien nooit kosten, alleen hun tegoed.',
+  limitTitle:'Je maandlimiet bij Anthropic',limitHelp:'Vul hier dezelfde maandlimiet in als in de Anthropic Console. De app waarschuwt je als de verwachte kosten erboven komen.',
+  limitLabel:'Maandlimiet in euro',limitSave:'Opslaan',limitSaved:'Opgeslagen',limitNone:'Nog geen limiet ingevuld.',limitBad:'Vul een heel bedrag in euro in, bijvoorbeeld 50.',
+  limitOver:(f,l)=>'Let op: verwacht deze maand ongeveer '+f+', boven je limiet van '+l+'. Verhoog je limiet in de Anthropic Console, anders stopt Youri AI als de limiet bereikt is.',
+  limitNear:(s,l)=>'Je zit al op '+s+' van je limiet van '+l+'. Houd het in de gaten of verhoog je limiet in de Anthropic Console.',
+  limitReached:l=>'Je limiet van '+l+' bij Anthropic is bereikt. Youri AI stopt tot je de limiet verhoogt in de Anthropic Console.',
+  limitOk:l=>'Binnen je limiet van '+l+'.',
   aiForecast:x=>'Verwachte AI-kosten deze maand: ongeveer '+x+'.',aiForecastTrend:'Op basis van het gebruik tot nu toe. Zo weet je ongeveer wat Anthropic deze maand bijvult.',aiForecastPrev:'Nog vroeg in de maand, dus op basis van vorige maand.',
   aiOver:n=>n+(n===1?' lid kostte':' leden kostten')+' deze maand meer dan € 4 aan AI. Kijk of hun tegoed klopt.',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
   reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
@@ -106,19 +112,36 @@
   }
 
   // AI-tegoed: estimated Claude costs per month next to the app revenue (never per member).
+  // Youri's month limit at Anthropic: he types the same amount as in the Console; the server compares it with the forecast.
+  function limiet(c,d){
+   const L=d.ai?.limit||null,f=d.ai?.forecast||null,box=el('div',null,'cf-limit',c);
+   el('h3',T.limitTitle,'cf-limit-kop',box);
+   if(L&&L.level!=='ok'){const w=el('p',L.level==='over'?T.limitOver(eur(f?.cents||0),eur(L.limit)):L.level==='near'?T.limitNear(eur(f?.sofar||0),eur(L.limit)):T.limitReached(eur(L.limit)),'cf-limit-warn',box);w.setAttribute('role','alert');}
+   else el('p',L?T.limitOk(eur(L.limit)):T.limitNone,'cf-small',box);
+   const form=el('form',null,'cf-limit-form',box),id='cf-limit-in';
+   const lab=el('label',T.limitLabel,null,form);lab.htmlFor=id;
+   const inp=el('input',null,'cf-limit-in',form);Object.assign(inp,{id,type:'number',inputMode:'numeric',min:'0',max:'10000',step:'1',value:L?String(Math.round(L.limit/100)):''});
+   const btn=el('button',T.limitSave,'cf-limit-btn',form);btn.type='submit';
+   const msg=el('p',null,'cf-small',box);msg.setAttribute('aria-live','polite');
+   el('p',T.limitHelp,'cf-small',box);
+   form.addEventListener('submit',async e=>{e.preventDefault();const v=inp.value.trim(),n=v===''?0:Number(v);
+    if(!Number.isInteger(n)||n<0||n>10000){msg.textContent=T.limitBad;return;}
+    btn.disabled=true;try{await call('cijfers_limit_set',{cents:n*100});msg.textContent=T.limitSaved;await rerender();}catch(err){msg.textContent=errText(err);}finally{btn.disabled=false;}});
+  }
   function kosten(grid,d){
    const c=card(grid,T.ai,'cf-ai');
-   if(!d.ai||!d.ai.measured){el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);return;}
+   if(!d.ai||!d.ai.measured){el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);limiet(c,d);return;}
    const cur=d.ai.months.at(-1);
    const cost=m=>m.real>0?m.real:m.cents,measured=d.ai.months.some(m=>m.real>0);
    const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cost(cur)),'cf-big',top);
    el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cost(cur)/cur.app):null):''),'cf-delta',top);
-   if(d.ai.forecast){const f=d.ai.forecast,box=el('p',null,'cf-mid cf-forecast',c);
+   if(d.ai.forecast){const f=d.ai.forecast,box=el('p',null,'cf-forecast',c);
     el('b',T.aiForecast(eur(f.cents)),null,box);el('span',' '+(f.basis==='trend'?T.aiForecastTrend:T.aiForecastPrev),null,box);}
    if(cur.over)el('p',T.aiOver(cur.over),'cf-mid',c);
    const ul=el('ul',null,'cf-reasonlist',c);
    for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(cost(m))+' · '+T.aiActions(m.actions),null,li);}
    el('p',measured?T.aiMeasured:T.aiEstimate,'cf-small',c);
+   limiet(c,d);
   }
 
   function redenen(grid,d){
@@ -130,8 +153,10 @@
    el('p',T.reasonsTip,'cf-small',c);
   }
 
+  let lastHost=null;
+  async function rerender(){if(!lastHost||!alive)return;const h=lastHost;while(h.firstChild)h.firstChild.remove();await page(h);}
   async function page(host){
-   head(host,T.title,T.lead);
+   lastHost=host;head(host,T.title,T.lead);
    const d=await call('cijfers_read');if(!alive)return;
    if(!d||d.ok===false){el('p',errText(d||{}),'ow-error',host);return;}
    const grid=el('div',null,'cf-grid',host);

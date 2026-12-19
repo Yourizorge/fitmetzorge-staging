@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
   howOpen:['Zo doe je het','How to do it','So geht es'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
@@ -113,9 +114,11 @@
      h('span',{class:'pil',style:'margin-top:8px'},t(c,'askAi'))))));
   // What is left of this month's Youri AI credit, so members always see it on the dashboard.
   const ac=c.d.billing?.aiCredit;
-  if(ac?.access){const left=Math.max(0,ac.total),all=Math.max(1,(ac.monthly||0)+(ac.packLeft||0)),low=left<=Math.round(all*0.1);
-   wrap.lastChild.append(h('div',{class:'aitegoed','data-ai-left':String(left)},
-    h('p',{class:'label'+(low?' laag':'')},left<=0?t(c,'aiCreditEmpty'):t(c,'aiLeftDash',{left,all})),bar(c,K.pct(left,all))));}
+  // After the 300 are used, Youri's gift (100 extra this month) gets its own line.
+  if(ac?.access){const pk=ac.packLeft||0,gift=!!(ac.giftActive&&ac.giftLeft>0);
+   const left=Math.max(0,gift?ac.giftLeft+pk:(ac.capped?0:ac.leftMonth)+pk),all=Math.max(1,gift?(ac.gift||100)+pk:(ac.monthly||0)+pk),low=left<=Math.round(all*0.1);
+   wrap.lastChild.append(h('div',{class:'aitegoed'+(gift?' cadeau':''),'data-ai-left':String(left)},
+    h('p',{class:'label'+(low?' laag':'')},left<=0?t(c,'aiCreditEmpty'):t(c,gift?'aiGiftDash':'aiLeftDash',{left,all})),bar(c,K.pct(left,all))));}
   return out;
  }
 

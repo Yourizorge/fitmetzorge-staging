@@ -20,6 +20,7 @@ function check(m){
  const ok=m&&typeof m==='object'&&(m.op==='use_mark'?exact(m,['op','week','secret','feature','code','prev_code'])&&monday(m.week)&&hex(m.secret,64)
   &&R.isFeature(m.feature)&&hex(m.code,32)&&(m.prev_code===null||hex(m.prev_code,32))
   :m.op==='roll'?exact(m,['op','week'])&&monday(m.week)
+  :m.op==='limit_set'?exact(m,['op','cents'])&&(m.cents===null||Number.isSafeInteger(m.cents)&&m.cents>=0&&m.cents<=1000000)
   :m.op==='reason_add'?exact(m,['op','month','reason'])&&month(m.month)&&R.isReason(m.reason):false);
  if(!ok)fail('mutation_invalid');
 }
@@ -37,6 +38,7 @@ function apply(doc,key,mutations){
   if(m.op==='roll'){ // purge without a visit (read/tick): never keeps codes longer than one extra week
    if(s.week&&s.week.id<m.week)finish(m.week);else if(!s.week)dropOldPrev(m.week);
    continue;}
+  if(m.op==='limit_set'){s.anthropic_limit=m.cents;continue;}
   if(m.op==='reason_add'){
    const r=s.reasons[m.month]||(s.reasons[m.month]={});r[m.reason]=(r[m.reason]||0)+1;
    const keys=Object.keys(s.reasons).sort();while(keys.length>LIMITS.months)delete s.reasons[keys.shift()];

@@ -4,7 +4,7 @@
 // counts of 1-4 never leave the server (R.masked); cancel reasons only from R.REASONS.
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs');
-const K=S.OWNER_KEY,OPS=Object.freeze(['cijfers_read']);
+const K=S.OWNER_KEY,OPS=Object.freeze(['cijfers_read','cijfers_limit_set','cijfers_ai_alert']);
 const hmac=(secret,actor)=>crypto.createHmac('sha256',Buffer.from(secret,'hex')).update(actor).digest('hex').slice(0,32);
 const seenOf=w=>Object.fromEntries(Object.entries(w.seen).map(([k,v])=>[k,v.length]));
 
@@ -57,6 +57,24 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   return serial(()=>retry(doc=>{const week=R.weekOf(R.amsDay(now())),prevWeek=S.addWeeks(week,-1);
    return doc.week&&doc.week.id<week||!doc.week&&doc.prev&&doc.prev.id!==prevWeek?[{op:'roll',week}]:null;})).catch(()=>{});
  }
+ // AI costs with this month's forecast and how it compares to Youri's limit at Anthropic.
+ function withLimit(a,doc){
+  const limit=doc.anthropic_limit??null;
+  if(!a.measured)return limit?{...a,limit:{level:'ok',limit}}:a;
+  const forecast=R.aiForecast(a,R.amsDay(now()));
+  return {...a,forecast,limit:R.aiLimit(forecast,limit)||(limit?{level:'ok',limit}:null)};
+ }
+ // Light check for the owner dashboard: only billing's AI usage, no revenue.
+ async function alert(){
+  const doc=await store.load(K);if(!doc.anthropic_limit)return {ok:true,alert:null};
+  const t=now(),list=(await billing.store.list()).filter(x=>x.actor!==ownerActor);
+  const a=withLimit(R.aiCosts(list,R.monthsBack(R.monthOf(t),2),null),doc);
+  return {ok:true,alert:a.limit&&a.limit.level!=='ok'?{...a.limit,forecast:a.forecast?.cents??null,sofar:a.forecast?.sofar??null}:null};
+ }
+ async function setLimit(b){
+  const c=b?.cents;if(!(c===null||Number.isSafeInteger(c)&&c>=0&&c<=1000000))return {ok:false,code:'request_invalid'};
+  await serial(()=>retry(()=>[{op:'limit_set',cents:c||null}]));return {ok:true,limit:c||null};
+ }
  async function read(){
   await tick();
   const t=now(),month=R.monthOf(t);
@@ -74,12 +92,13 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   // No exact total next to a hidden row: total minus the shown rows would reveal it (review I2).
   const rshown=rtotal<R.MIN_GROUP?R.masked(rtotal):rows.some(r=>r.n.few)?null:{n:rtotal};
   return {ok:true,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
-   ai:(a=>a.measured?{...a,forecast:R.aiForecast(a,R.amsDay(now()))}:a)(R.aiCosts(list,R.monthsBack(month,6),rev?.months)),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
+   ai:withLimit(R.aiCosts(list,R.monthsBack(month,6),rev?.months),doc),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
  }
  async function handle(actor,b){
-  if(b?.operation!=='cijfers_read')return {ok:false,code:'request_invalid'};
+  if(!OPS.includes(b?.operation))return {ok:false,code:'request_invalid'};
   if(actor!==ownerActor)return {ok:false,code:'owner_only'};
-  try{return await read();}catch{return {ok:false,code:'store_unavailable'};}
+  try{return b.operation==='cijfers_limit_set'?await setLimit(b):b.operation==='cijfers_ai_alert'?await alert():await read();}
+  catch{return {ok:false,code:'store_unavailable'};}
  }
  return Object.freeze({OPS,handle,track,reason,tick});
 }
