@@ -47,3 +47,10 @@ test('choose: Claude only for members who allowed photo reviews, otherwise the f
   const none=P.choose({claude:null,photosAllowed:async()=>true});
   assert.equal(R.checkReview(await none.review({prev:null,cur:set('b'),lang:'nl',actor:'yes'})).ok,true);
 });
+
+test('claude review reports its token use for the cost overview', async () => {
+  const seen=[];
+  const client=fake({...answer(good),usage:{input_tokens:3000,output_tokens:400,cache_read_input_tokens:100}});
+  await P.claude({client,model:'m',onUsage:async(a,u)=>{seen.push([a,u]);}}).review({prev:null,cur:set('b'),lang:'nl',actor:'x'});
+  assert.deepEqual(seen,[['x',{input:3100,output:400}]]);
+});

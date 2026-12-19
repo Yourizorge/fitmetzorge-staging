@@ -87,11 +87,11 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return view(actor,d);
   }
   const bill=await pay(actor,out.proposals);
+  onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
-  onUsage(actor,out.usage).catch(()=>{});
   const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||W.down[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);

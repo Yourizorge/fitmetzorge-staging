@@ -16,7 +16,9 @@
   few:'minder dan 5',quiet:'2 weken niets gedaan',quietFew:'minder dan 5 leden',quietN:n=>n===1?'1 lid':`${n} leden`,
   quietLink:'Bekijk je PT-klanten',privacy:'“< 5” betekent: minder dan 5 leden. Je ziet alleen aantallen; wie wat deed, wordt niet bewaard.',
   ai:'AI-kosten',aiNone:'Nog niet gemeten',aiActions:n=>n+(n===1?' AI-actie':' AI-acties'),aiShare:p=>p===null?'nog geen app-omzet':p+'% van de app-omzet',
-  aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
+  aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',
+  aiMeasured:'Gemeten: wat Claude echt kostte (tokens × prijs van Sonnet 5.5, ongeveer in euro). Leden zien nooit kosten, alleen hun tegoed.',
+  aiOver:n=>n+(n===1?' lid kostte':' leden kostten')+' deze maand meer dan € 4 aan AI. Kijk of hun tegoed klopt.',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
   reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
   reasonsMany:'5 of meer opzeggingen met een reden',quietHidden:'te weinig gegevens om te tonen',
   reasonsTip:'Tip: stuur wie opzegt een kort persoonlijk bericht en vraag waarom. Dat vertelt je meer dan een lijstje.',
@@ -107,11 +109,13 @@
    const c=card(grid,T.ai,'cf-ai');
    if(!d.ai||!d.ai.measured){el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);return;}
    const cur=d.ai.months.at(-1);
-   const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cur.cents),'cf-big',top);
-   el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cur.cents/cur.app):null):''),'cf-delta',top);
+   const cost=m=>m.real>0?m.real:m.cents,measured=d.ai.months.some(m=>m.real>0);
+   const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cost(cur)),'cf-big',top);
+   el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cost(cur)/cur.app):null):''),'cf-delta',top);
+   if(cur.over)el('p',T.aiOver(cur.over),'cf-mid',c);
    const ul=el('ul',null,'cf-reasonlist',c);
-   for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(m.cents)+' · '+T.aiActions(m.actions),null,li);}
-   el('p',T.aiEstimate,'cf-small',c);
+   for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(cost(m))+' · '+T.aiActions(m.actions),null,li);}
+   el('p',measured?T.aiMeasured:T.aiEstimate,'cf-small',c);
   }
 
   function redenen(grid,d){

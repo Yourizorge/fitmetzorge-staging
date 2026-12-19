@@ -27,14 +27,15 @@ Rules:
 - At most 3 items in grown and 3 in behind, each text at most 160 characters. Give 2 or 3 tips, each tied to one exercise from the list and at most 160 characters. The note is at most 200 characters.
 - With no previous set this is the starting point: grown and behind stay empty, composition "unclear", tips to start well.
 - Write in the language you are told. No medical advice.`;
-function claude({client,model,effort='low'}){
+function claude({client,model,effort='low',onUsage=async()=>{}}){
  if(!client||!model)throw Error('claude_config');
- async function review({prev,cur,lang}){
+ async function review({prev,cur,lang,actor}){
   const content=[{type:'text',text:'Language: '+(LANG[lang]||LANG.nl)+'. '+(prev?'Previous set first, then the new set.':'This is the first set (starting point).')}];
   for(const [label,s] of prev?[['Previous',prev],['New',cur]]:[['New',cur]])
    for(const ph of await s.photos()){content.push({type:'text',text:label+' set, '+ph.pose+':'});content.push({type:'image',source:{type:'base64',media_type:ph.mime,data:ph.data}});}
   const res=await client.beta.messages.create({model,max_tokens:2000,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
    output_config:{effort,format:{type:'json_schema',schema:SCHEMA}},system:SYSTEM,messages:[{role:'user',content}]});
+  const u=res?.usage||{};if(actor)onUsage(actor,{input:(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0),output:u.output_tokens||0}).catch(()=>{});
   if(res?.stop_reason!=='end_turn')throw Error('claude_'+(res?.stop_reason||'none'));
   return JSON.parse((res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')); // the service re-checks it
  }

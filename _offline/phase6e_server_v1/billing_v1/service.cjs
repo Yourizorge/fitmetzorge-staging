@@ -253,12 +253,21 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice}};});}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
+ // The real Claude cost of one answer (tokens; Sonnet 5.5: 2 per million in, 10 per million out),
+ // stored in millionths of a euro next to the month's actions. Cijfers shows it to Youri.
+ async function trackAiCost(actor,usage){
+  const ok=n=>Number.isSafeInteger(n)&&n>=0&&n<=50000000;
+  if(!usage||!ok(usage.input)||!ok(usage.output))return {ok:false,code:'request_invalid'};
+  const micro=Math.min(100000000,usage.input*2+usage.output*10);if(!micro)return {ok:true,micro:0};
+  try{return await change(actor,()=>({mutations:[{op:'ai_cost',month:T.monthKey(now()),micro}],result:{ok:true,micro}}));}
+  catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
+ }
  // Enough credit for this operation? Read only (the AI part runs only when ok).
  async function aiCheck(actor,op){
   const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
   const s=await store.load(actor),t=now(),r=T.plan(s,R.summary(s,t),t,cost);
   return r.ok?{ok:true,cost}:{ok:false,code:r.code};
  }
- return Object.freeze({OPS,handle,tick,spendAi,aiCheck});
+ return Object.freeze({OPS,handle,tick,spendAi,aiCheck,trackAiCost});
 }
 module.exports=Object.freeze({create,OPS});

@@ -81,3 +81,12 @@ test('aiCheck tells before the AI part runs, without spending',async()=>{
  assert.deepEqual(await s.svc.aiCheck(M,'youri_day_read'),{ok:true,cost:0});
  assert.equal((await s.store.load(M)).ai_usage.length,0);
 });
+test('trackAiCost stores the real Claude cost: 2 per million input tokens, 10 per million output tokens',async()=>{
+ const s=await setup();await s.subscribe();
+ assert.deepEqual(await s.svc.trackAiCost(M,{input:1000,output:200}),{ok:true,micro:4000});
+ await s.svc.trackAiCost(M,{input:500000,output:0});
+ const st=await s.store.load(M),u=st.ai_usage.at(-1);
+ assert.equal(u.real,1004000);
+ assert.deepEqual(await s.svc.trackAiCost(M,{input:0,output:0}),{ok:true,micro:0});
+ assert.equal((await s.svc.trackAiCost(M,{input:-5,output:'x'})).ok,false);
+});

@@ -224,11 +224,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const known=x=>x?.status==='known'?x.value:null;
   const intake=actor=>{const v=memberView(actor);return {t:v?.state?.pair?.training?.fixture?.intake||null,n:v?.state?.pair?.nutrition?.fixture?.intake||null};};
   const FotoP=require('./fotocheck_v1/provider.cjs');
-  fotoProvider=FotoP.choose({claude:aiMeter.mode==='claude'&&client?FotoP.claude({client,model}):null,
+  const cost=(a,u)=>billing.svc.trackAiCost(a,u);
+  fotoProvider=FotoP.choose({claude:aiMeter.mode==='claude'&&client?FotoP.claude({client,model,onUsage:cost}):null,
    photosAllowed:async a=>{try{return (await member.store.load(a))?.ai?.consent?.photos===true;}catch{return false;}}});
   return require('./youri_coach_v1/service.cjs').create({store:member.store,mode:client?aiMeter.mode:'off',
    coach:client?ChatC.create({client,model,catalog}):null,slugs:new Set(catalog.map(c=>c.slug)),ownerActor:BillingFront.OWNER_ACTOR,
    check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),isClient:m=>coach.isClient(m),now:()=>billing.now(),
+   onUsage:aiMeter.mode==='claude'?cost:async()=>{},
    personFor:async actor=>{const {n}=intake(actor);return {age:known(n?.age),height:known(n?.height)?.value??null,weight:known(n?.weight)?.value??null};},
    summaryExtra:async actor=>{const {t}=intake(actor);return t?{goal:t.goal,experience:t.experience,equipment:t.equipment,minutes_per_workout:t.minutes,workouts_per_week:t.frequency}:{};},
   });

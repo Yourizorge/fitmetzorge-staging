@@ -63,6 +63,13 @@ test('AI costs per month from the members\' AI-tegoed usage, next to app revenue
  const list=[{actor:'a',state:{ai_usage:[{month:'2026-11',used:10,actions:12,cents:12,notified:false},{month:'2026-12',used:3,actions:3,cents:3,notified:false}]}},
   {actor:'b',state:{ai_usage:[{month:'2026-12',used:5,actions:5,cents:5,notified:false}]}},{actor:'c',state:{}}];
  const rev=[{month:'2026-11',app:1999,pt:0,total:1999},{month:'2026-12',app:3998,pt:500,total:4498}];
- assert.deepEqual(R.aiCosts(list,['2026-11','2026-12'],rev),{measured:true,estimate:true,months:[{month:'2026-11',actions:12,cents:12,app:1999},{month:'2026-12',actions:8,cents:8,app:3998}]});
+ assert.deepEqual(R.aiCosts(list,['2026-11','2026-12'],rev),{measured:true,estimate:true,months:[{month:'2026-11',actions:12,cents:12,app:1999,real:0,over:0},{month:'2026-12',actions:8,cents:8,app:3998,real:0,over:0}]});
  assert.deepEqual(R.aiCosts([{actor:'c',state:{}}],['2026-12'],null),{measured:false});
+});
+test('AI costs: measured Claude cost per month, and how many members cost more than 4 euro',()=>{
+ const list=[{actor:'a',state:{ai_usage:[{month:'2026-12',used:3,actions:3,cents:3,notified:false,real:4500000}]}},
+  {actor:'b',state:{ai_usage:[{month:'2026-12',used:5,actions:5,cents:5,notified:false,real:120000}]}}];
+ const r=R.aiCosts(list,['2026-12'],null);
+ assert.equal(r.months[0].real,462);
+ assert.equal(r.months[0].over,1);
 });

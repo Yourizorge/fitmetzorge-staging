@@ -66,6 +66,8 @@ function check(m){
   case 'ai_use':return exact(m,['op','month','from_month','packs','cents'])&&MONTH.test(m.month)&&count(m.from_month,1000)&&count(m.cents,100000)
    &&Array.isArray(m.packs)&&m.packs.length<=20&&m.packs.every(p=>exact(p,['id','n'])&&id(p.id)&&count(p.n,1000)&&p.n>0)&&m.from_month+m.packs.reduce((n,p)=>n+p.n,0)>0;
   case 'ai_notice':return exact(m,['op','month'])&&MONTH.test(m.month);
+  // The real Claude cost of a month in millionths of a euro (tokens × price), next to the counted actions.
+  case 'ai_cost':return exact(m,['op','month','micro'])&&MONTH.test(m.month)&&count(m.micro,100000000);
   case 'ai_pack_put':return exact(m,['op','record'])&&exact(r,['id','actions','used','at','expires_at','amount'])&&id(r.id)&&count(r.actions,10000)&&r.actions>0&&r.used===0
    &&ms(r.at)&&ms(r.expires_at)&&r.expires_at>r.at&&count(r.amount,1000000);
   case 'ai_limit_set':return exact(m,['op','limit'])&&(m.limit===null||count(m.limit,5000));
@@ -109,9 +111,10 @@ function apply(state,mutations){
    case 'credit_put':s.credits=s.credits||[];if(s.credits.some(c=>c.id===r.id))fail('store_conflict');cap(s.credits,'credits');s.credits.push(r);break;
    case 'credit_used_add':s.credit_used=(s.credit_used||0)+m.cents;break;
    case 'extension_put':s.extensions=s.extensions||[];if(s.extensions.some(c=>c.id===r.id))fail('store_conflict');cap(s.extensions,'extensions');s.extensions.push(r);break;
-   case 'ai_use':case 'ai_notice':{s.ai_usage=s.ai_usage||[];let u=s.ai_usage.find(x=>x.month===m.month);
+   case 'ai_use':case 'ai_notice':case 'ai_cost':{s.ai_usage=s.ai_usage||[];let u=s.ai_usage.find(x=>x.month===m.month);
     if(!u){u={month:m.month,used:0,actions:0,cents:0,notified:false};s.ai_usage.push(u);s.ai_usage.sort((a,b)=>a.month<b.month?-1:1);if(s.ai_usage.length>LIMITS.ai_usage)s.ai_usage.splice(0,s.ai_usage.length-LIMITS.ai_usage);}
     if(m.op==='ai_notice'){u.notified=true;break;}
+    if(m.op==='ai_cost'){u.real=(u.real||0)+m.micro;break;}
     s.ai_packs=s.ai_packs||[];
     for(const p of m.packs){const k=s.ai_packs.find(x=>x.id===p.id);if(!k||k.used+p.n>k.actions)fail('store_conflict');k.used+=p.n;}
     u.used+=m.from_month;u.actions=(u.actions||0)+m.from_month+m.packs.reduce((n,p)=>n+p.n,0);u.cents=(u.cents||0)+m.cents;break;}

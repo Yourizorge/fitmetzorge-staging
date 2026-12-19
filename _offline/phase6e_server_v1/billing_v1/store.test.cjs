@@ -71,3 +71,13 @@ test('sim_shift ages packs too',async()=>{
  await m.apply('a',1,[{op:'sim_shift',ms:1000}]);
  const p=(await m.load('a')).ai_packs[0];assert.deepEqual([p.at,p.expires_at],[NOW-1000,NOW+86400000-1000]);
 });
+test('ai_cost: the real Claude cost (millionths of a euro) is added per month, next to the actions',async()=>{
+ const m=S.memory();
+ await m.apply('a',0,[{op:'ai_use',month:'2026-12',from_month:1,packs:[],cents:1},{op:'ai_cost',month:'2026-12',micro:2500}]);
+ await m.apply('a',1,[{op:'ai_cost',month:'2026-12',micro:500},{op:'ai_cost',month:'2027-01',micro:7}]);
+ const s=await m.load('a');
+ assert.equal(s.ai_usage.find(u=>u.month==='2026-12').real,3000);
+ assert.equal(s.ai_usage.find(u=>u.month==='2027-01').real,7);
+ for(const bad of [{op:'ai_cost',month:'2026-12',micro:-1},{op:'ai_cost',month:'2026-12',micro:1.5},{op:'ai_cost',month:'12-2026',micro:1},{op:'ai_cost',month:'2026-12',micro:100000001},{op:'ai_cost',month:'2026-12'}])
+  await assert.rejects(m.apply('a',2,[bad]),/request_invalid|store_invalid|invalid/,JSON.stringify(bad));
+});

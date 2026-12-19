@@ -38,10 +38,12 @@ function revenue(entries,months){
  return [...by.values()];
 }
 // AI-tegoed: estimated Claude costs per month (from each member's ai_usage) next to app revenue.
+// real: the measured Claude cost in cents (from millionths of a euro); over: members above 4 euro that month.
+const OVER_MICRO=4000000;
 function aiCosts(list,months,rev){
- const by=new Map(months.map(m=>[m,{month:m,actions:0,cents:0,app:(rev||[]).find(r=>r.month===m)?.app??null}]));
- for(const {state} of list)for(const u of state.ai_usage||[]){const r=by.get(u.month);if(r){r.actions+=u.actions||0;r.cents+=u.cents||0;}}
- const out=[...by.values()];
+ const by=new Map(months.map(m=>[m,{month:m,actions:0,cents:0,app:(rev||[]).find(r=>r.month===m)?.app??null,real:0,over:0}]));
+ for(const {state} of list)for(const u of state.ai_usage||[]){const r=by.get(u.month);if(r){r.actions+=u.actions||0;r.cents+=u.cents||0;r.real+=u.real||0;if((u.real||0)>OVER_MICRO)r.over++;}}
+ const out=[...by.values()].map(r=>({...r,real:Math.round(r.real/10000)}));
  return out.some(r=>r.actions>0)?{measured:true,estimate:true,months:out}:{measured:false};
 }
 const LIVE=new Set(['active','trialing','past_due']);
