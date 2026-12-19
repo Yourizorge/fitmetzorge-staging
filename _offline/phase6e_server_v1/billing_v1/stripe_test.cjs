@@ -10,6 +10,7 @@
 const fs=require('node:fs');
 const API='https://api.stripe.com',VERSION='2024-06-20',DAY_S=86400;
 const EVENT_TYPES=[/^checkout\.session\./,/^customer\.subscription\./,/^invoice\.paid$/,/^invoice\.payment_failed$/];
+const TRANSIENT=new Set(['stripe_request_failed','store_unavailable','store_conflict']);
 const fail=code=>{throw Error(code);};
 const sec=ms=>Math.floor(ms/1000);
 const ms=s=>s===null||s===undefined?null:s*1000;
@@ -92,20 +93,23 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
   }
   // Stripe lists newest first; handle oldest first.
   const ordered=all.map((e,i)=>({e,i})).sort((a,b)=>a.e.created-b.e.created||b.i-a.i).map(x=>x.e);
-  if(ordered.length)cursor=ordered.at(-1).id;
+  // The cursor moves per event. A temporary failure (Stripe or the store) stops
+  // here so the same event is read again next time; event_seen makes that safe.
   let handled=0;
   for(const e of ordered){
-   if(!EVENT_TYPES.some(r=>r.test(e.type)))continue;
+   if(!EVENT_TYPES.some(r=>r.test(e.type))){cursor=e.id;continue;}
    const o=e.data?.object;
    if(o&&e.type.startsWith('invoice.')&&Number.isFinite(o.starting_balance)&&Number.isFinite(o.ending_balance))o.credit_used=Math.max(0,o.ending_balance-o.starting_balance);
-   try{await handler(e);handled++;}catch{}
+   try{await handler(e);handled++;}
+   catch(err){if(TRANSIENT.has(err?.message))break;}
+   cursor=e.id;
   }
   return {handled};
  }
 
  const api={
   driver:'test',now,request,pollEvents,
-  async createCustomer({actor}){const c=await request('POST','/v1/customers',{'metadata[actor]':actor},{idempotencyKey:'fmz-cus-'+actor});
+  async createCustomer({actor,previous=null}){const c=await request('POST','/v1/customers',{'metadata[actor]':actor},{idempotencyKey:'fmz-cus-'+actor+'-'+(previous||'new')});
    return {id:c.id,object:'customer',metadata:{actor}};},
   async createCheckoutSession({customer,plan,interval,promotionCode=null,idempotencyKey,successUrl,cancelUrl}){
    if(typeof idempotencyKey!=='string'||!idempotencyKey)fail('idempotency_key');
@@ -119,15 +123,22 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
     p['discounts[0][promotion_code]']=pc.id;p['metadata[fmz_promo]']=promotionCode;}
    return sessionView(await request('POST','/v1/checkout/sessions',p,{idempotencyKey}));
   },
+  // A customer id left over from the simulator (or deleted in the dashboard).
+  async customerExists(id){
+   try{const c=await request('GET','/v1/customers/'+encodeURIComponent(id));return c.deleted!==true;}
+   catch(e){if(e.status===404)return false;throw e;}
+  },
   async getCheckoutSession(id){return sessionView(await request('GET','/v1/checkout/sessions/'+encodeURIComponent(id)));},
   async getSubscription(id){return subView(await getSub(id));},
   async cancelAtPeriodEnd(id,value){await request('POST','/v1/subscriptions/'+encodeURIComponent(id),value?{cancel_at_period_end:'true'}:{cancel_at_period_end:'false',cancel_at:''});return api.getSubscription(id);},
-  async setCancelAt(id,at){await request('POST','/v1/subscriptions/'+encodeURIComponent(id),{cancel_at:sec(at)});return api.getSubscription(id);},
+  async setCancelAt(id,at){await request('POST','/v1/subscriptions/'+encodeURIComponent(id),{cancel_at:sec(at),proration_behavior:'none'});return api.getSubscription(id);},
   async cancelNow(id){return subView(await request('DELETE','/v1/subscriptions/'+encodeURIComponent(id)));},
   // share: part of the newest paid invoice to refund (1 = everything).
   async refundLatest(id,{share=1}={}){
    const inv=(await paidInvoices(id)).sort((a,b)=>(b.status_transitions?.paid_at??0)-(a.status_transitions?.paid_at??0))[0];
-   if(!inv||!inv.charge)fail('invoice_unknown');
+   if(!inv)fail('invoice_unknown');
+   // Free invoice (100% promo or paid with reward credit): nothing to refund.
+   if(!inv.charge||!inv.amount_paid)return {id:null,amount:0};
    const amount=Math.round(inv.amount_paid*Math.min(1,Math.max(0,share)));
    if(amount<=0)return {id:null,amount:0};
    const r=await request('POST','/v1/refunds',{charge:typeof inv.charge==='string'?inv.charge:inv.charge.id,amount},{idempotencyKey:'fmz-refund-'+inv.id+'-'+amount});

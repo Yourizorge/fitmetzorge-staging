@@ -33,6 +33,8 @@ function check(m){
  const r=m.record;
  const ok=(()=>{switch(m.op){
   case 'customer_put':return exact(m,['op','customer'])&&id(m.customer);
+  // Stripe sandbox: replace a customer the payment provider does not know (simulator left-over).
+  case 'customer_replace':return exact(m,['op','customer','previous'])&&id(m.customer)&&id(m.previous)&&m.customer!==m.previous;
   case 'trial_put':return exact(m,['op','start'])&&ms(m.start);
   case 'subscription_put':return exact(m,['op','record'])&&exact(r,KEYS.subscription)&&id(r.stripe_id)&&id(r.customer)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)
    &&STATUSES.includes(r.status)&&ms(r.period_start)&&ms(r.period_end)&&typeof r.cancel_at_period_end==='boolean'&&(r.cancel_at===null||ms(r.cancel_at))&&(r.first_paid_at===null||ms(r.first_paid_at))&&(r.promo===null||/^[A-Z0-9]{3,20}$/.test(r.promo))&&(r.amount_paid===null||Number.isSafeInteger(r.amount_paid)&&r.amount_paid>=0);
@@ -81,6 +83,8 @@ function apply(state,mutations){
   check(m);const r=m.record?structuredClone(m.record):null;
   switch(m.op){
    case 'customer_put':if(s.customer&&s.customer!==m.customer)fail('store_conflict');if(!s.customer){s.customer=m.customer;customers.push(m.customer);}break;
+   case 'customer_replace':if(s.customer!==m.previous)fail('store_conflict');s.customer=m.customer;customers.push(m.customer);
+    for(const x of s.subscriptions)if(x.customer===m.previous&&x.status!=='canceled')x.status='canceled';break;
    case 'trial_put':if(s.trial)fail('store_conflict');s.trial={start:m.start};break;
    case 'subscription_put':{const i=s.subscriptions.findIndex(x=>x.stripe_id===r.stripe_id);if(i>=0)s.subscriptions[i]=r;else{cap(s.subscriptions,'subscriptions');s.subscriptions.push(r);}break;}
    case 'grant_put':if(s.grants.some(g=>g.id===r.id))fail('store_conflict');cap(s.grants,'grants');s.grants.push(r);break;

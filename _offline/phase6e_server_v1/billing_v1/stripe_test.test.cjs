@@ -134,3 +134,31 @@ test('events end to end: unknown customer ignored, repeat event applied once',as
  const st=await store.load('a1');
  assert.equal(st.subscriptions.length,1);assert.equal(st.subscriptions[0].plan,'ai');
 });
+
+// ---- review fixes ----
+test('withdraw on a free invoice (100% promo or credit): nothing to refund, no error',async()=>{
+ const {fetch,calls}=fake((m,p)=>p==='/v1/invoices'?{data:[{id:'in_0',status:'paid',amount_paid:0,charge:null,status_transitions:{paid_at:2}}]}:{});
+ assert.deepEqual(await createStripeTest({secretKey:KEY,fetch}).refundLatest('sub_1',{share:1}),{id:null,amount:0});
+ assert.ok(!calls.some(c=>c.path==='/v1/refunds'));
+});
+test('setCancelAt never creates prorations',async()=>{
+ const {fetch,calls}=fake((m,p)=>p==='/v1/invoices'?{data:[]}:SUB);
+ await createStripeTest({secretKey:KEY,fetch}).setCancelAt('sub_1',1770000000000);
+ assert.equal(calls.find(c=>c.method==='POST').body.get('proration_behavior'),'none');
+});
+test('customerExists: unknown or deleted customers (left over from the simulator) are false',async()=>{
+ const {fetch}=fake((m,p)=>p==='/v1/customers/cus_gone'?{status:404,json:{error:{code:'resource_missing'}}}:p==='/v1/customers/cus_del'?{id:'cus_del',deleted:true}:{id:'cus_ok'});
+ const s=createStripeTest({secretKey:KEY,fetch});
+ assert.equal(await s.customerExists('cus_gone'),false);assert.equal(await s.customerExists('cus_del'),false);assert.equal(await s.customerExists('cus_ok'),true);
+});
+test('pollEvents: a temporary failure while handling stops there and is retried next time',async()=>{
+ const page=[ev('evt_2',20,'invoice.paid',{id:'in_2',customer:'cus_1'}),ev('evt_1',10,'invoice.paid',{id:'in_1',customer:'cus_1'})];
+ const {fetch,calls}=fake(()=>({data:page,has_more:false}));
+ const s=createStripeTest({secretKey:KEY,fetch});
+ let flaky=true;const seen=[];
+ await s.pollEvents(async e=>{if(e.id==='evt_1'&&flaky)throw Error('stripe_request_failed');seen.push(e.id);});
+ assert.deepEqual(seen,[]);
+ flaky=false;await s.pollEvents(async e=>{seen.push(e.id);});
+ assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(calls.at(-1).query.get('created[gte]')!==null,true);
+ await s.pollEvents(async()=>{});assert.equal(calls.at(-1).query.get('ending_before'),'evt_2');
+});
