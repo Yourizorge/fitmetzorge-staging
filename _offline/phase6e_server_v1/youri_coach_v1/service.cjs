@@ -9,7 +9,7 @@ const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear'
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
 const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
-const CONSENT_VERSION='2026-12-19',SHOW_CHAT=100,ASK_MAX=2000;
+const CONSENT_VERSION='2026-12-20',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Instellingen → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Settings → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Einstellungen → Abo gibt es ein Zusatzpaket.'],
@@ -208,7 +208,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     case 'coach_read':return await view(actor);
     case 'coach_consent':{
      if(!exact(input,['consent','photos'])||typeof input.consent!=='boolean'||typeof input.photos!=='boolean')return refused('request_invalid');
-     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null}]);
+     // Withdrawing also wipes the chat: what was said about health stays only while there is consent.
+     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null},...(input.consent?[]:[{op:'ai_clear'}])]);
      return await view(actor,d);}
     case 'coach_send':return await send(actor,input);
     case 'coach_clear':return await view(actor,await change(actor,()=>[{op:'ai_clear'}]));

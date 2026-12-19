@@ -6,9 +6,9 @@
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null),root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberCoach=api;})(globalThis,(K,root)=>{
  const T={
   consentTitle:['Youri AI met Claude','Youri AI with Claude','Youri AI mit Claude'],
-  consentText:['Youri AI gebruikt Claude van Anthropic om al je vragen over training, voeding en herstel te beantwoorden en schema\'s voor je te maken. Daarvoor gaan je vragen en een samenvatting van je gegevens (doel, trackers zoals water, stappen en spierpijn, je schema, leeftijd, lengte, gewicht en omtrekmaten, allergieën, en of je PT-klant bent) naar Anthropic. Je naam en e-mailadres gaan niet mee. Youri leest je gesprekken niet. Je kunt dit altijd intrekken bij Mijn schema\'s.',
-   'Youri AI uses Claude by Anthropic to answer all your questions about training, nutrition and recovery and to make schemas for you. For that, your questions and a summary of your data (goal, trackers such as water, steps and soreness, your schema, age, height, weight and body measurements, allergies, and whether you are a PT client) go to Anthropic. Your name and email do not. Youri does not read your chats. You can withdraw this at any time in My schemas.',
-   'Youri AI nutzt Claude von Anthropic, um alle deine Fragen zu Training, Ernährung und Erholung zu beantworten und Pläne für dich zu erstellen. Dafür gehen deine Fragen und eine Zusammenfassung deiner Daten (Ziel, Tracker wie Wasser, Schritte und Muskelkater, dein Plan, Alter, Größe, Gewicht und Körpermaße, Allergien, und ob du PT-Kunde bist) an Anthropic. Name und E-Mail nicht. Youri liest deine Chats nicht. Du kannst das jederzeit unter Meine Pläne widerrufen.'],
+  consentText:['Youri AI gebruikt Claude van Anthropic om al je vragen over training, voeding en herstel te beantwoorden en schema\'s voor je te maken. Daarvoor gaan je vragen en een samenvatting van je gegevens (doel, trackers zoals water, stappen en spierpijn, je schema, leeftijd, lengte, gewicht en omtrekmaten, allergieën, en of je PT-klant bent) naar Anthropic. Je naam en e-mailadres gaan niet mee. Youri leest je gesprekken niet. Anthropic gebruikt je gegevens niet om zijn AI te trainen; de verwerking kan in de Verenigde Staten plaatsvinden. Je kunt dit altijd intrekken bij Mijn schema\'s; je gesprekken worden dan gewist.',
+   'Youri AI uses Claude by Anthropic to answer all your questions about training, nutrition and recovery and to make schemas for you. For that, your questions and a summary of your data (goal, trackers such as water, steps and soreness, your schema, age, height, weight and body measurements, allergies, and whether you are a PT client) go to Anthropic. Your name and email do not. Youri does not read your chats. Anthropic does not use your data to train its AI; processing may take place in the United States. You can withdraw this at any time in My schemas; your chats are then deleted.',
+   'Youri AI nutzt Claude von Anthropic, um alle deine Fragen zu Training, Ernährung und Erholung zu beantworten und Pläne für dich zu erstellen. Dafür gehen deine Fragen und eine Zusammenfassung deiner Daten (Ziel, Tracker wie Wasser, Schritte und Muskelkater, dein Plan, Alter, Größe, Gewicht und Körpermaße, Allergien, und ob du PT-Kunde bist) an Anthropic. Name und E-Mail nicht. Youri liest deine Chats nicht. Anthropic nutzt deine Daten nicht zum Trainieren seiner KI; die Verarbeitung kann in den USA stattfinden. Du kannst das jederzeit unter Meine Pläne widerrufen; deine Chats werden dann gelöscht.'],
   consentMain:['Ik ga akkoord dat mijn vragen en gegevens hiervoor naar Claude (Anthropic) gaan.','I agree that my questions and data go to Claude (Anthropic) for this.','Ich stimme zu, dass meine Fragen und Daten dafür an Claude (Anthropic) gehen.'],
   consentPhotos:['Ook mijn voortgangsfoto\'s laten beoordelen door Claude (kan ook later).','Also let Claude review my progress photos (can be done later).','Auch meine Fortschrittsfotos von Claude bewerten lassen (geht auch später).'],
   consentVoice:['Inspreken gaat via de spraakherkenning van je browser. Geen medisch advies; alleen voor volwassenen.','Speaking uses your browser\'s speech recognition. Not medical advice; adults only.','Sprechen nutzt die Spracherkennung deines Browsers. Keine medizinische Beratung; nur für Erwachsene.'],
@@ -52,7 +52,10 @@
   saveProfile:['Gegevens opslaan','Save details','Daten speichern'],profileSaved:['Opgeslagen.','Saved.','Gespeichert.'],
   consentOn:['Youri AI met Claude staat aan.','Youri AI with Claude is on.','Youri AI mit Claude ist an.'],consentOff:['Youri AI met Claude staat uit.','Youri AI with Claude is off.','Youri AI mit Claude ist aus.'],
   withdraw:['Toestemming intrekken','Withdraw consent','Zustimmung widerrufen'],photosOn:['Foto\'s laten beoordelen: aan','Photo reviews: on','Fotobewertung: an'],photosOff:['Foto\'s laten beoordelen: uit','Photo reviews: off','Fotobewertung: aus'],
-  privacy:['Toestemming en privacy','Consent and privacy','Zustimmung und Datenschutz']
+  privacy:['Toestemming en privacy','Consent and privacy','Zustimmung und Datenschutz'],
+  privacyLink:['Lees de privacyverklaring','Read the privacy statement','Datenschutzerklärung lesen'],
+  withdrawSure:['Weet je het zeker? Youri AI stopt en al je gesprekken met Youri AI worden direct gewist. Je schema\'s blijven staan.','Are you sure? Youri AI stops and all your chats with Youri AI are deleted right away. Your schemas stay.','Bist du sicher? Youri AI stoppt und alle deine Chats mit Youri AI werden sofort gelöscht. Deine Pläne bleiben.'],
+  withdrawYes:['Ja, intrekken en wissen','Yes, withdraw and delete','Ja, widerrufen und löschen'],withdrawNo:['Toch niet','Cancel','Abbrechen']
  };
  const t=(c,k,vars)=>{let s=T[k][c.lang]??T[k][0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
@@ -92,6 +95,7 @@
   const sugg=h('div','suggesties',...T.chips[c.lang].map(x=>h('button',{type:'button',on:{click:()=>send(x)}},x)));
   return {head,main:[tools,log],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
  }
+ const PRIVACY='https://www.fitmetzorge.com/privacy.html';
  function consentCard(c){
   const {h}=c,mem=c.mem('coachConsent');
   const main=h('input',{type:'checkbox',id:'cc-main',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
@@ -101,7 +105,7 @@
   return h('div',{class:'gesprek'},h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 8px'},t(c,'consentTitle')),h('p',null,t(c,'consentText')),
    h('label',{class:'vinkrij',for:'cc-main'},main,h('span',null,t(c,'consentMain'))),
    h('label',{class:'vinkrij',for:'cc-photos'},photos,h('span',null,t(c,'consentPhotos'))),
-   h('p','label',t(c,'consentVoice')),btn,
+   h('p','label',t(c,'consentVoice')),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
    h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{c.mem('ai').classic=true;c.rerender();}}},t(c,'notNow'))));
  }
  function planLines(c,p){
@@ -235,12 +239,17 @@
     if(r?.ok){mem.f=null;c.toast(t(c,'profileSaved'));}else c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'saveProfile')));
  }
  function consentStatus(c){
-  const {h}=c,co=c.d.coach,on=!!co.consent;
+  const {h}=c,co=c.d.coach,on=!!co.consent,mem=c.mem('coachWithdraw');
+  const link=h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink')));
+  if(on&&mem.ask)return h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 6px'},t(c,'privacy')),h('p',null,t(c,'withdrawSure')),
+   h('div','knoppen',
+    h('button',{type:'button',class:'knop vol',on:{click:async()=>{mem.ask=false;const r=await call(c,'coach_consent',{consent:false,photos:false});if(!r?.ok)c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'withdrawYes')),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=false;c.rerender();}}},t(c,'withdrawNo'))));
   return h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 6px'},t(c,'privacy')),h('p',null,t(c,on?'consentOn':'consentOff')),
    on?h('div','knoppen',
     h('button',{type:'button',class:'knop rand',on:{click:async()=>{await call(c,'coach_consent',{consent:true,photos:!co.consent.photos});c.rerender();}}},t(c,co.consent.photos?'photosOn':'photosOff')),
-    h('button',{type:'button',class:'knop rand',on:{click:async()=>{await call(c,'coach_consent',{consent:false,photos:false});c.rerender();}}},t(c,'withdraw')))
-   :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')));
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
+   :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
  return Object.freeze({T,chat,schemas,card,planLines});
 });

@@ -241,3 +241,13 @@ test('coach_send says gift:true only on the answer where Youri\'s gift starts, s
  const a=await op(svc,'coach_send',{text:'Hoi',language:'nl'});assert.equal(a.ok,true);assert.equal(a.gift,undefined);
  const b=await op(svc,'coach_send',{text:'Nog een',language:'nl'});assert.equal(b.ok,true);assert.equal(b.gift,true);
 });
+test('withdrawing consent wipes the chat at once (health data stays only with consent)',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Mijn knie doet pijn',language:'nl'});
+ assert.ok((await op(s.svc,'coach_read')).chat.length>0);
+ const w=await op(s.svc,'coach_consent',{consent:false,photos:false});
+ assert.equal(w.consent,null);assert.deepEqual(w.chat,[]);
+ assert.deepEqual((await s.store.load(A)).ai.chat,[]);
+ const again=await op(s.svc,'coach_consent',{consent:true,photos:true});
+ assert.equal(again.consent.version,Svc.CONSENT_VERSION);assert.deepEqual(again.chat,[]);
+});
