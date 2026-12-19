@@ -56,6 +56,21 @@ class BillingStore(unittest.TestCase):
         listed=json.loads(s.handle_line(json.dumps({'billing':1,'id':5,'op':'list'})))
         self.assertIn(a,[x['actor'] for x in listed['members']])
 
+    def test_customer_replaced_in_sandbox(self):
+        # Stripe sandbox: a simulator customer id is replaced by a real one (customer_replace).
+        s=B.BillingStore(dsn());a='probe-'+uuid.uuid4().hex[:8];old='cus_'+uuid.uuid4().hex[:8];new='cus_'+uuid.uuid4().hex[:8]
+        self.assertTrue(put(s,a,0,{'revision':1,'customer':old},customers=[old])['ok'])
+        self.assertTrue(put(s,a,1,{'revision':2,'customer':new},customers=[new])['ok'])
+        r=json.loads(s.handle_line(json.dumps({'billing':1,'id':6,'op':'actor_for_customer','customer':new})))
+        self.assertEqual(r['actor'],a)
+        loaded=json.loads(s.handle_line(json.dumps({'billing':1,'id':7,'op':'load','actor':a})))
+        self.assertEqual(loaded['state']['customer'],new)
+        # Never another member's customer, never without the document saying so.
+        o='probe-'+uuid.uuid4().hex[:8];theirs='cus_'+uuid.uuid4().hex[:8]
+        self.assertTrue(put(s,o,0,{'revision':1,'customer':theirs},customers=[theirs])['ok'])
+        self.assertEqual(put(s,a,2,{'revision':3,'customer':theirs},customers=[theirs])['code'],'store_conflict')
+        self.assertEqual(put(s,a,2,{'revision':3,'customer':new},customers=['cus_other1'])['code'],'store_conflict')
+
     def test_ignores_other_lines(self):
         s=B.BillingStore(dsn())
         self.assertIsNone(s.handle_line('{"youri":1,"id":1,"op":"load"}'))

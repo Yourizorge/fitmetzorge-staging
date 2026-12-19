@@ -162,3 +162,17 @@ test('pollEvents: a temporary failure while handling stops there and is retried 
  assert.deepEqual(seen,['evt_1','evt_2']);assert.equal(calls.at(-1).query.get('created[gte]')!==null,true);
  await s.pollEvents(async()=>{});assert.equal(calls.at(-1).query.get('ending_before'),'evt_2');
 });
+test('feeFor: the real Stripe fee of a paid invoice, from its balance transaction',async()=>{
+ const {fetch,calls}=fake((m,p)=>p==='/v1/charges/ch_9'?{id:'ch_9',balance_transaction:{fee:54}}:{});
+ const s=createStripeTest({secretKey:KEY,fetch});
+ assert.equal(await s.feeFor({id:'in_9',charge:'ch_9'}),54);
+ assert.equal(calls[0].query.get('expand[]'),'balance_transaction');
+ assert.equal(await s.feeFor({id:'in_0',charge:null}),0);
+});
+test('invoice.paid books the real Stripe fee in the sandbox',async()=>{
+ const store=S.memory();await store.apply('a1',0,[{op:'customer_put',customer:'cus_1'}]);
+ const {fetch}=fake((m,p)=>p==='/v1/invoices'?{data:[]}:p==='/v1/subscriptions/sub_1'?SUB:p==='/v1/charges/ch_9'?{id:'ch_9',balance_transaction:{fee:54}}:{});
+ const stripe=createStripeTest({secretKey:KEY,fetch});const money=[];
+ await W.handleEvent({store,stripe,onMoney:async e=>{money.push(e);}},ev('evt_9',10,'invoice.paid',{id:'in_9',customer:'cus_1',subscription:'sub_1',amount_paid:1999,charge:'ch_9'}));
+ assert.equal(money.find(e=>e.kind==='fee').amount,54);assert.equal(money.find(e=>e.kind==='payment').amount,1999);
+});

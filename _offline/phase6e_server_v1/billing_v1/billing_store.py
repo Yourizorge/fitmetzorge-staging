@@ -74,6 +74,13 @@ class BillingStore:
                 for e in events:
                     if db.execute('insert into fmz_billing_local.events(event_id,actor) values(%s,%s) on conflict do nothing',[e,actor]).rowcount!=1:raise Conflict('store_conflict')
                 for c in customers:
+                    # Stripe sandbox (customer_replace): the member's own customer id may change,
+                    # never to an id that belongs to someone else.
+                    old=db.execute('select customer from fmz_billing_local.customers where actor=%s',[actor]).fetchone()
+                    if old and old['customer']!=c:
+                        if doc.get('customer')!=c:raise Conflict('store_conflict')
+                        if db.execute('select 1 from fmz_billing_local.customers where customer=%s',[c]).fetchone():raise Conflict('store_conflict')
+                        db.execute('update fmz_billing_local.customers set customer=%s where actor=%s',[c,actor]);continue
                     if db.execute('insert into fmz_billing_local.customers(customer,actor) values(%s,%s) on conflict do nothing',[c,actor]).rowcount!=1:raise Conflict('store_conflict')
         return revision+1
 

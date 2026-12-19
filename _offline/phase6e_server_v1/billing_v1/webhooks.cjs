@@ -65,7 +65,7 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
    if(event.type==='invoice.paid'&&Number.isSafeInteger(o.amount_paid)&&o.amount_paid>0){
     const date=amsDay(at),plan=rec?.plan??null;
     await money(onMoney,{key:'pay-'+o.id,date,kind:'payment',amount:o.amount_paid,actor,plan});
-    await money(onMoney,{key:'fee-'+o.id,date,kind:'fee',amount:simFee(o.amount_paid),actor,plan});
+    await money(onMoney,{key:'fee-'+o.id,date,kind:'fee',amount:typeof stripe.feeFor==='function'?await stripe.feeFor(o).catch(()=>simFee(o.amount_paid)):simFee(o.amount_paid),actor,plan});
    }
    if(duplicate){try{const r=await stripe.refundLatest(rec.stripe_id);
      if(r.amount>0)await money(onMoney,{key:'ref-'+r.id,date:amsDay(at),kind:'refund',amount:-r.amount,actor,plan:rec.plan});}catch{}

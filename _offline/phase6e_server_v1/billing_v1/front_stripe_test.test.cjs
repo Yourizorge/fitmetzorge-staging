@@ -59,3 +59,27 @@ test('sandbox: a member with a customer left over from the simulator gets a fres
  assert.equal(st.customer,'cus_1');assert.equal(st.subscriptions[0].status,'canceled');
  assert.equal(stripe.calls.find(c=>c[0]==='checkout')[1].customer,'cus_1');
 });
+
+// ---- minors from the review ----
+test('sandbox: an action always reads events that arrive after it, even while a poll runs',async()=>{
+ const stripe=fakeDriver();let release;const order=[];
+ stripe.pollEvents=async()=>{order.push('poll');if(order.length===2)await new Promise(r=>{release=r;});return {handled:0};};
+ const b=F.create({stripe,origin:'http://127.0.0.1:18781'});await b.ready;
+ const slow=b.poll();await new Promise(r=>setImmediate(r));
+ const p=b.poll({fresh:true});release();await slow;await p;
+ assert.ok(order.length>=3,'a fresh poll ran after the one in flight: '+order.length);
+});
+test('sandbox: a slow Stripe never holds an action longer than a few seconds',async()=>{
+ const stripe=fakeDriver();stripe.pollEvents=()=>new Promise(()=>{});
+ const b=F.create({stripe,origin:'http://127.0.0.1:18781',pollWaitMs:50});
+ const t=Date.now();await b.ready;
+ const r=await b.handle(M,{operation:'billing_checkout_start',plan:'ai',interval:'month',consent});
+ assert.equal(r.ok,true);assert.ok(Date.now()-t<2000);
+});
+test('a broken key file does not stop the app: simulator plus a clear message',async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ const f=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'fmzkey-')),'k.env');fs.writeFileSync(f,'STRIPE_SECRET_KEY=sk_live_nope');
+ const logs=[];const orig=console.error;console.error=(...a)=>logs.push(a.join(' '));
+ try{const b=F.create({stripeKeyFile:f});assert.equal(b.stripe.driver,'sim');}finally{console.error=orig;}
+ assert.ok(logs.some(l=>l.includes('stripe_live_key_refused')));assert.ok(!logs.join().includes('sk_live_nope'));
+});

@@ -123,6 +123,12 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
     p['discounts[0][promotion_code]']=pc.id;p['metadata[fmz_promo]']=promotionCode;}
    return sessionView(await request('POST','/v1/checkout/sessions',p,{idempotencyKey}));
   },
+  // Stripe's real fee for a paid invoice (0 when nothing was charged).
+  async feeFor(invoice){
+   const ch=typeof invoice?.charge==='string'?invoice.charge:invoice?.charge?.id;if(!ch)return 0;
+   const c=await request('GET','/v1/charges/'+encodeURIComponent(ch),{'expand[]':'balance_transaction'});
+   return Number.isSafeInteger(c.balance_transaction?.fee)?c.balance_transaction.fee:0;
+  },
   // A customer id left over from the simulator (or deleted in the dashboard).
   async customerExists(id){
    try{const c=await request('GET','/v1/customers/'+encodeURIComponent(id));return c.deleted!==true;}

@@ -19,7 +19,7 @@ const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-00000000
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},
- stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin=''}){
+ stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin='',pollWaitMs=8000}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
@@ -29,13 +29,23 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
  const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:clock,onMoney},stripe.verify(raw,header));
  // Stripe sandbox ('test' driver): a key file in _lokaal selects it; events are read.
  if(givenStripe)stripe=givenStripe;
- else if(stripeKeyFile)stripe=createStripeTest({secretKey:readKeyFile(stripeKeyFile),now,portalReturnUrl:(origin||'http://127.0.0.1')+'/'});
- else stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
+ else if(stripeKeyFile){
+  // A broken key file never stops the app: the simulator is used and the reason logged (never the key).
+  try{stripe=createStripeTest({secretKey:readKeyFile(stripeKeyFile),now,portalReturnUrl:(origin||'http://127.0.0.1')+'/'});}
+  catch(e){console.error('Stripe-sandbox niet gebruikt ('+e.message+'): nagebootste Stripe actief.');}
+ }
+ if(!stripe)stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
  const sandbox=!stripe.sim;
- let polling=null;
- const poll=()=>{if(!sandbox)return Promise.resolve();
-  if(!polling)polling=stripe.pollEvents(e=>W.handleEvent({store,stripe,now:clock,onMoney},e)).catch(()=>{}).finally(()=>{polling=null;});
-  return polling;};
+ // One poll at a time. fresh: also read what arrived after a poll that was already
+ // running (an action just done). settle: never hold a request longer than pollWaitMs.
+ let polling=null,again=null;
+ const pollOnce=()=>stripe.pollEvents(e=>W.handleEvent({store,stripe,now:clock,onMoney},e)).catch(()=>{});
+ const poll=({fresh=false}={})=>{if(!sandbox)return Promise.resolve();
+  if(!polling){polling=pollOnce().finally(()=>{polling=null;});return polling;}
+  if(!fresh)return polling;
+  if(!again)again=polling.then(()=>{again=null;return poll();});
+  return again;};
+ const settle=p=>new Promise(r=>{const t=setTimeout(r,pollWaitMs);if(t.unref)t.unref();p.then(()=>{clearTimeout(t);r();},()=>{clearTimeout(t);r();});});
  const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
@@ -87,7 +97,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   }
   const out=await svc.handle(actor,body);
   // Sandbox: Stripe's answer to what was just done arrives as events; read them now.
-  if(sandbox&&op!=='billing_read')await poll();
+  if(sandbox&&op!=='billing_read')await settle(poll({fresh:true}));
   await refresh(actor);
   return out;
  }
@@ -123,7 +133,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   let m;
   if(req.method==='GET'&&url.pathname==='/billing/return'){
    // Sandbox: read Stripe's events first, so the app already shows the new state.
-   await poll();
+   await settle(poll({fresh:true}));
    const st=url.searchParams.get('status')==='pending'?'pending':'paid';
    return {status:302,headers:{Location:'/?billing='+st}};
   }
@@ -160,7 +170,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  // Rebuild the simulator's memory from the durable store (after a restart).
  // Sandbox instead: read Stripe's events now and every 5 seconds.
  const ready=(async()=>{
-  if(sandbox){await poll();const t=setInterval(()=>{poll();},5000);t.unref();return;}
+  if(sandbox){poll();const t=setInterval(()=>{poll();},5000);t.unref();return;}
   const members=await store.list(),own=await store.load(S.OWNER_DOC);
   stripe.sim.restore({customers:members.filter(m=>m.state.customer).map(m=>({id:m.state.customer,actor:m.actor})),
    subscriptions:members.flatMap(m=>m.state.subscriptions),coupons:own.coupons,
