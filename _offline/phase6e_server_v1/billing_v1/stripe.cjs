@@ -69,6 +69,16 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
    s.url=baseUrl+'/billing/checkout/'+s.id;
    sessions.set(s.id,s);keys.set(idempotencyKey,s.id);return structuredClone(s);
   },
+  // AI-tegoed: a one-off payment for an extra pack (Checkout mode 'payment').
+  async createPackSession({customer,actions,amount,idempotencyKey,successUrl,cancelUrl}){
+   if(!customers.has(customer))fail('customer_unknown');
+   if(typeof idempotencyKey!=='string'||!idempotencyKey)fail('idempotency_key');
+   if(keys.has(idempotencyKey))return structuredClone(sessions.get(keys.get(idempotencyKey)));
+   const s={id:rid('cs'),object:'checkout.session',mode:'payment',customer,plan:null,interval:null,status:'open',payment_status:'unpaid',url:'',amount_subtotal:amount,amount_total:amount,
+    promotion_code:null,success_url:successUrl,cancel_url:cancelUrl,subscription:null,payment_intent:null,metadata:{fmz_kind:'ai_pack',fmz_actions:String(actions)},created:clock()};
+   s.url=baseUrl+'/billing/checkout/'+s.id;
+   sessions.set(s.id,s);keys.set(idempotencyKey,s.id);return structuredClone(s);
+  },
   async getCheckoutSession(id){const s=sessions.get(id);if(!s)fail('session_unknown');return structuredClone(s);},
   async getSubscription(id){const s=subs.get(id);if(!s)fail('subscription_unknown');return subView(s);},
   async cancelAtPeriodEnd(id,value){const s=subs.get(id);if(!s||s.status==='canceled')fail('subscription_unknown');s.cancel_at_period_end=value===true;if(!value)s.cancel_at=null;await emit('customer.subscription.updated',subView(s));return subView(s);},
@@ -134,6 +144,10 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
    },
    async completeCheckout(id,{method='ideal',outcome='paid'}={}){
     const cs=sessions.get(id);if(!cs||cs.status!=='open')fail('session_unknown');
+    if(cs.mode==='payment'){ // AI pack: no subscription, no invoice
+     cs.status='complete';cs.payment_intent=rid('pi');cs.payment_status=outcome==='paid'?'paid':'unpaid';
+     await emit('checkout.session.completed',cs);return {subscription:null};
+    }
     const d=cs.promotion_code?promos.get(cs.promotion_code):null,coupon=d?coupons.get(d.coupon):null;
     if(d)d.redeemed++;
     const t=clock();
@@ -148,7 +162,12 @@ function createStripe({driver='sim',now=()=>Date.now(),secret,baseUrl='',onEvent
     return {subscription:s.id};
    },
    async settleAsync(id,result){
-    const cs=sessions.get(id);const s=cs&&subs.get(cs.subscription);if(!s||s.status!=='incomplete')fail('session_unknown');
+    const cs=sessions.get(id);
+    if(cs&&cs.mode==='payment'){if(cs.status!=='complete'||cs.payment_status!=='unpaid')fail('session_unknown');
+     if(result==='succeeded'){cs.payment_status='paid';await emit('checkout.session.async_payment_succeeded',cs);}
+     else{cs.payment_status='failed';await emit('checkout.session.async_payment_failed',cs);}
+     return;}
+    const s=cs&&subs.get(cs.subscription);if(!s||s.status!=='incomplete')fail('session_unknown');
     if(result==='succeeded'){s.status='active';s.first_paid_at=clock();cs.payment_status='paid';
      const inv=await invoice(s,'paid');await emit('checkout.session.async_payment_succeeded',cs);await emit('invoice.paid',inv);}
     else{s.status='incomplete_expired';await emit('checkout.session.async_payment_failed',cs);await emit('customer.subscription.updated',subView(s));}

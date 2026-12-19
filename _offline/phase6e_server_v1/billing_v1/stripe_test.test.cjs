@@ -199,3 +199,27 @@ test('invoice events arrive in the account\'s newest API version: the invoice is
  const got=[];await createStripeTest({secretKey:KEY,fetch}).pollEvents(async e=>{got.push(e.data.object);});
  assert.equal(got[0].subscription,'sub_1');assert.equal(got[0].charge,'ch_7');assert.equal(got[0].credit_used,0);
 });
+test('AI pack: one-off payment by lookup key fmz_ai_pack, price amount checked, session shape like sim',async()=>{
+ let amount=499;
+ const {fetch,calls}=fake((m,p,q)=>{
+  if(p==='/v1/prices')return {data:[{id:'price_pack',unit_amount:amount,lookup_key:q.get('lookup_keys[]')}]};
+  if(p==='/v1/checkout/sessions')return {id:'cs_p',url:'https://checkout.stripe.com/c/pay/cs_p',status:'open',payment_status:'unpaid',customer:'cus_1',mode:'payment',
+   subscription:null,payment_intent:null,amount_total:499,amount_subtotal:499,metadata:{fmz_kind:'ai_pack',fmz_actions:'200'}};
+ });
+ const s=createStripeTest({secretKey:KEY,fetch});
+ const cs=await s.createPackSession({customer:'cus_1',actions:200,amount:499,idempotencyKey:'pack-1',successUrl:'http://127.0.0.1:1/billing/return',cancelUrl:'http://127.0.0.1:1/'});
+ assert.deepEqual({mode:cs.mode,kind:cs.metadata.fmz_kind,actions:cs.metadata.fmz_actions,total:cs.amount_total,plan:cs.plan},{mode:'payment',kind:'ai_pack',actions:'200',total:499,plan:null});
+ assert.equal(calls.find(c=>c.path==='/v1/prices').query.get('lookup_keys[]'),'fmz_ai_pack');
+ const post=calls.find(c=>c.path==='/v1/checkout/sessions');
+ assert.equal(post.body.get('mode'),'payment');assert.equal(post.body.get('metadata[fmz_kind]'),'ai_pack');assert.equal(post.body.get('metadata[fmz_actions]'),'200');
+ assert.equal(post.headers['Idempotency-Key'],'pack-1');
+ amount=999;const s2=createStripeTest({secretKey:KEY,fetch});
+ await assert.rejects(s2.createPackSession({customer:'cus_1',actions:200,amount:499,idempotencyKey:'pack-2',successUrl:'http://a/',cancelUrl:'http://a/'}),/price_invalid/,'a price that differs from the app is refused');
+});
+test('feeForSession: real fee of a pack payment, from the payment intent',async()=>{
+ const {fetch,calls}=fake((m,p)=>p==='/v1/payment_intents/pi_7'?{id:'pi_7',latest_charge:{id:'ch_7',balance_transaction:{fee:32}}}:{});
+ const s=createStripeTest({secretKey:KEY,fetch});
+ assert.equal(await s.feeForSession({id:'cs_p',payment_intent:'pi_7'}),32);
+ assert.equal(calls[0].query.get('expand[]'),'latest_charge.balance_transaction');
+ assert.equal(await s.feeForSession({id:'cs_x',payment_intent:null}),0);
+});

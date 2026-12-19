@@ -7,6 +7,7 @@
 //   so a checkout with payment_status 'unpaid' (iDEAL -> SEPA pending) gives nothing.
 const C=require('./copy.cjs');
 const {PRICES}=require('./rules.cjs');
+const T=require('../ai_tegoed_v1/rules.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY;
 const GRANTING=new Set(['active','trialing','past_due']);
 
@@ -35,6 +36,9 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
  if(!actor)return {applied:false,actor:null};
  const subId=subscriptionId(event);
  const sub=subId?await stripe.getSubscription(subId):null;
+ // AI pack: read the Checkout session again (never trust the event payload's state).
+ const eo=event.data?.object||{};
+ const packSession=/^checkout\.session\./.test(event.type)&&eo.mode==='payment'&&eo.metadata?.fmz_kind==='ai_pack'?await stripe.getCheckoutSession(eo.id):null;
  for(let attempt=0;attempt<3;attempt++){
   const state=await store.load(actor);
   const muts=[{op:'event_seen',event_id:event.id}];
@@ -49,6 +53,12 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
   if(event.type==='invoice.paid'&&Number.isSafeInteger(o.credit_used)&&o.credit_used>0)muts.push({op:'credit_used_add',cents:o.credit_used});
   if(event.type.startsWith('checkout.session.')&&state.sessions.some(x=>x.id===o.id&&x.status==='open'))muts.push({op:'session_status',id:o.id,status:'complete'});
   const rec=sub?record(sub):null,mailed=new Set(state.mails.map(m=>m.id)),at=now();
+  // AI-tegoed: a paid extra pack (one per Checkout session, also when the event comes twice).
+  const ps=packSession;
+  const pack=ps&&ps.mode==='payment'&&ps.metadata?.fmz_kind==='ai_pack'&&ps.payment_status==='paid'&&ps.customer===customer&&!(state.ai_packs||[]).some(p=>p.id===ps.id)
+   ?{id:ps.id,actions:Number(ps.metadata.fmz_actions)||T.PACK.actions,used:0,at,expires_at:at+T.PACK.validMs,amount:ps.amount_total}:null;
+  if(pack){const m=C.mail('ai_pack_bought',{actions:pack.actions,amount:pack.amount,until:pack.expires_at});
+   muts.push({op:'ai_pack_put',record:pack},{op:'mail_put',record:{id:'m-pack-'+pack.id,kind:'ai_pack_bought',to:'member',subject:m.subject,body:m.body,at}});}
   if(event.type==='invoice.paid'&&rec&&rec.first_paid_at&&GRANTING.has(rec.status)&&!mailed.has('m-start-'+rec.stripe_id)){
    const consent=[...state.consents].sort((a,b)=>b.at-a.at)[0];
    const m=C.mail('subscription_started',{plan:rec.plan,interval:rec.interval,amount:PRICES[rec.plan][rec.interval],consentVersion:consent?.text_version,withdrawUntil:rec.first_paid_at+WITHDRAW_MS});
@@ -67,6 +77,9 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
     await money(onMoney,{key:'pay-'+o.id,date,kind:'payment',amount:o.amount_paid,actor,plan});
     await money(onMoney,{key:'fee-'+o.id,date,kind:'fee',amount:typeof stripe.feeFor==='function'?await stripe.feeFor(o).catch(()=>simFee(o.amount_paid)):simFee(o.amount_paid),actor,plan});
    }
+   if(pack&&pack.amount>0){const date=amsDay(at);
+    await money(onMoney,{key:'pay-'+pack.id,date,kind:'payment',amount:pack.amount,actor,plan:'ai_pack'});
+    await money(onMoney,{key:'fee-'+pack.id,date,kind:'fee',amount:typeof stripe.feeForSession==='function'?await stripe.feeForSession(ps).catch(()=>simFee(pack.amount)):simFee(pack.amount),actor,plan:'ai_pack'});}
    if(duplicate){try{const r=await stripe.refundLatest(rec.stripe_id);
      if(r.amount>0)await money(onMoney,{key:'ref-'+r.id,date:amsDay(at),kind:'refund',amount:-r.amount,actor,plan:rec.plan});}catch{}
     await stripe.cancelNow(rec.stripe_id);}

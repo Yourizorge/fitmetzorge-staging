@@ -57,7 +57,9 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
  }
  const sessionView=cs=>({id:cs.id,object:'checkout.session',customer:cs.customer,status:cs.status,payment_status:cs.payment_status,url:cs.url||'',
   amount_total:cs.amount_total,amount_subtotal:cs.amount_subtotal,plan:cs.metadata?.fmz_plan||null,interval:cs.metadata?.fmz_interval||null,
-  promotion_code:cs.metadata?.fmz_promo||null,subscription:typeof cs.subscription==='string'?cs.subscription:cs.subscription?.id||null,created:ms(cs.created)});
+  promotion_code:cs.metadata?.fmz_promo||null,subscription:typeof cs.subscription==='string'?cs.subscription:cs.subscription?.id||null,created:ms(cs.created),
+  mode:cs.mode||'subscription',payment_intent:typeof cs.payment_intent==='string'?cs.payment_intent:cs.payment_intent?.id||null,
+  metadata:{...(cs.metadata?.fmz_kind?{fmz_kind:cs.metadata.fmz_kind,fmz_actions:cs.metadata.fmz_actions||''}:{})},cancel_url:cs.cancel_url,success_url:cs.success_url});
  async function paidInvoices(subId){return ((await request('GET','/v1/invoices',{subscription:subId,status:'paid',limit:100})).data||[]).filter(i=>i.status==='paid');}
  async function subView(sub){
   const paid=await paidInvoices(sub.id);
@@ -128,6 +130,23 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
     if(!pc||plans.length&&!plans.includes(plan))fail('promo_invalid');
     p['discounts[0][promotion_code]']=pc.id;p['metadata[fmz_promo]']=promotionCode;}
    return sessionView(await request('POST','/v1/checkout/sessions',p,{idempotencyKey}));
+  },
+  // AI-tegoed: an extra pack, a one-off payment. The sandbox price must match the app's amount.
+  async createPackSession({customer,actions,amount,idempotencyKey,successUrl,cancelUrl}){
+   if(typeof idempotencyKey!=='string'||!idempotencyKey)fail('idempotency_key');
+   if(!/^https?:\/\//.test(successUrl||'')||!/^https?:\/\//.test(cancelUrl||''))fail('return_url_invalid');
+   const key='fmz_ai_pack';
+   if(!prices.has(key)){const p=(await request('GET','/v1/prices',{'lookup_keys[]':key,active:'true',limit:1})).data?.[0];if(!p)fail('price_invalid');prices.set(key,p);}
+   const price=prices.get(key);if(price.unit_amount!==amount)fail('price_invalid');
+   return sessionView(await request('POST','/v1/checkout/sessions',{mode:'payment',customer,'line_items[0][price]':price.id,'line_items[0][quantity]':1,
+    success_url:successUrl,cancel_url:cancelUrl,locale:'nl','metadata[fmz_kind]':'ai_pack','metadata[fmz_actions]':String(actions),
+    'payment_intent_data[metadata][fmz_kind]':'ai_pack'},{idempotencyKey}));
+  },
+  // Stripe's real fee for a pack payment (0 when nothing was charged).
+  async feeForSession(session){
+   const pi=typeof session?.payment_intent==='string'?session.payment_intent:session?.payment_intent?.id;if(!pi)return 0;
+   const p=await request('GET','/v1/payment_intents/'+encodeURIComponent(pi),{'expand[]':'latest_charge.balance_transaction'});
+   return Number.isSafeInteger(p.latest_charge?.balance_transaction?.fee)?p.latest_charge.balance_transaction.fee:0;
   },
   // Stripe's real fee for a paid invoice (0 when nothing was charged).
   async feeFor(invoice){

@@ -220,7 +220,7 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
  const queue=new Map();
  const ev=e=>({key:e.key,date:e.date,kind:e.kind,amount:e.amount,actor:typeof e.actor==='string'?e.actor:null,plan:typeof e.plan==='string'?e.plan:null});
  async function book(e){
-  const pay=e.kind!=='fee',who=nameFor(e.actor)||'lid',plan=e.plan==='ai'?'Youri AI':e.plan==='pro'?'Pro':'abonnement';
+  const pay=e.kind!=='fee',who=nameFor(e.actor)||'lid',plan=e.plan==='ai'?'Youri AI':e.plan==='ai_pack'?'AI-pakket':e.plan==='pro'?'Pro':'abonnement';
   const record={id:rid('e'),date:e.date,dir:pay?'in':'out',amount:e.amount,mode:pay?'nl21':'none',category:pay?'app_abonnement':'stripe',part:'app',share_app:100,
    text:(e.kind==='payment'?`${plan} – ${who}`:e.kind==='refund'?`Terugbetaling ${plan} – ${who}`:`Stripe-kosten ${plan} – ${who}`).slice(0,120),
    file:null,source:'app',source_key:e.key,at:now()};

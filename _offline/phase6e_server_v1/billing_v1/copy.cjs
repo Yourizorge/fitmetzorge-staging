@@ -7,6 +7,11 @@ const PLAN={pro:['Pro','Pro','Pro'],ai:['Youri AI','Youri AI','Youri AI']};
 const INTERVAL={month:['per maand','per month','pro Monat'],year:['per jaar','per year','pro Jahr']};
 const pick=(arr,lang)=>arr[Math.max(0,L.indexOf(lang))];
 const CONSENT_VERSION='consent-2026-12-17-v1';
+// AI-tegoed: an extra pack is digital content that starts at once (own consent text).
+const PACK_CONSENT_VERSION='pack-consent-2026-12-19-v1';
+const PACK_CONSENT=['Ik wil dat het pakket direct ingaat. Ik weet dat ik mijn herroepingsrecht verlies zodra ik AI-acties uit het pakket gebruik.',
+ 'I want the pack to start right away. I know I lose my right of withdrawal once I use AI actions from the pack.',
+ 'Ich möchte, dass das Paket sofort startet. Ich weiß, dass ich mein Widerrufsrecht verliere, sobald ich KI-Aktionen aus dem Paket nutze.'];
 const CONSENT=['Ik wil direct starten. Ik weet dat ik binnen 14 dagen kan herroepen en dan alleen betaal voor de dagen die ik heb gebruikt.',
  'I want to start right away. I know I can withdraw within 14 days and then only pay for the days I used.',
  'Ich möchte sofort starten. Ich weiß, dass ich innerhalb von 14 Tagen widerrufen kann und dann nur die genutzten Tage bezahle.'];
@@ -34,7 +39,12 @@ const MAIL={
   body:pick(['We proberen het de komende dagen opnieuw. Lukt het binnen 7 dagen niet, dan ga je terug naar Gratis. Je kunt je betaalmethode wijzigen in de app.','We will retry over the next days. If it does not succeed within 7 days, you go back to Free. You can change your payment method in the app.','Wir versuchen es in den nächsten Tagen erneut. Klappt es nicht innerhalb von 7 Tagen, wechselst du zurück zu Gratis. Du kannst deine Zahlungsmethode in der App ändern.'],lang)}),
  renewal_reminder:(d,lang)=>({subject:pick(['Je jaarabonnement wordt binnenkort verlengd','Your yearly subscription renews soon','Dein Jahresabo verlängert sich bald'],lang),
   body:pick(['Op {date} wordt je jaarabonnement verlengd voor {amount}. Wil je dat niet? Zeg dan vóór die datum op in de app.','On {date} your yearly subscription renews for {amount}. Don\'t want that? Cancel in the app before that date.','Am {date} verlängert sich dein Jahresabo für {amount}. Willst du das nicht? Kündige vorher in der App.'],lang).replace('{date}',date(d.at,lang)).replace('{amount}',eur(d.amount))}),
+ ai_pack_bought:(d,lang)=>({subject:pick(['Je extra AI-pakket staat klaar','Your extra AI pack is ready','Dein zusätzliches KI-Paket ist bereit'],lang),
+  body:pick(['Je hebt {n} extra AI-acties gekocht voor {amount} (incl. 21% btw). Ze zijn geldig tot {date} en worden pas gebruikt als je maandtegoed op is.','You bought {n} extra AI actions for {amount} (incl. 21% VAT). They are valid until {date} and are only used once your monthly credit is used up.','Du hast {n} zusätzliche KI-Aktionen für {amount} (inkl. 21% MwSt.) gekauft. Sie gelten bis {date} und werden erst genutzt, wenn dein Monatsguthaben aufgebraucht ist.'],lang)
+   .replace('{n}',d.actions).replace('{amount}',eur(d.amount)).replace('{date}',date(d.until,lang))}),
+ ai_credit_low:(d,lang)=>({subject:pick(['Je AI-tegoed is bijna op','Your AI credit is almost used up','Dein KI-Guthaben ist fast aufgebraucht'],lang),
+  body:pick(['Je hebt deze maand 80% van je AI-tegoed gebruikt. Op {date} krijg je weer nieuw tegoed. Is het eerder op, dan blijft je coaching gewoon werken en kun je in de app (Instellingen → Abonnement) een extra pakket kopen. Er wordt nooit automatisch iets afgeschreven.','You have used 80% of your AI credit this month. New credit arrives on {date}. If it runs out earlier, your coaching keeps working and you can buy an extra pack in the app (Settings → Subscription). Nothing is ever charged automatically.','Du hast diesen Monat 80% deines KI-Guthabens genutzt. Am {date} bekommst du neues Guthaben. Ist es früher aufgebraucht, funktioniert dein Coaching weiter und du kannst in der App (Einstellungen → Abo) ein Zusatzpaket kaufen. Es wird nie automatisch etwas abgebucht.'],lang).replace('{date}',date(d.renewsAt,lang))}),
  pt_request_owner:d=>({subject:'Nieuwe aanmelding Personal Coaching',body:['Een lid wil Personal Coaching.','Lid: '+d.member,'Doel: '+d.goal,'Voorkeursdagen: '+(d.days.join(', ')||'-'),'Toelichting: '+(d.note||'-'),'Bekijk en beantwoord de aanvraag in de app (Beheer → Personal Coaching).'].join('\n')})
 };
 function mail(kind,data,lang='nl'){const f=MAIL[kind];if(!f)throw Error('mail_kind');return f(data,lang);}
-module.exports=Object.freeze({LANGS:L,eur,date,CONSENT,CONSENT_VERSION,summaryLines,mail,pick});
+module.exports=Object.freeze({LANGS:L,eur,date,CONSENT,CONSENT_VERSION,PACK_CONSENT,PACK_CONSENT_VERSION,summaryLines,mail,pick});

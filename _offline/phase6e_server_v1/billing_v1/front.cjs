@@ -104,7 +104,9 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
  // Pages of the simulated Stripe (not part of the app, like the real hosted pages).
  function checkoutPage(id){
   return stripe.getCheckoutSession(id).then(cs=>{
-   const lines=C.summaryLines({plan:cs.plan,interval:cs.interval,amount:cs.amount_total,lang:'nl'});
+   // AI pack (one-off payment) or a subscription.
+   const lines=cs.mode==='payment'?['Extra AI-pakket · '+cs.metadata.fmz_actions+' AI-acties · '+C.eur(cs.amount_total)+' (incl. 21% btw)','Eenmalige betaling, wordt nooit automatisch herhaald.','12 maanden geldig. Wordt pas gebruikt als je maandtegoed op is.']
+    :C.summaryLines({plan:cs.plan,interval:cs.interval,amount:cs.amount_total,lang:'nl'});
    const discount=cs.amount_total!==cs.amount_subtotal?`<p class="d">Kortingscode ${esc(cs.promotion_code)}: ${C.eur(cs.amount_subtotal)} → ${C.eur(cs.amount_total)} (eerste periode)</p>`:'';
    return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Betalen – Fit Met Zorge (testomgeving)</title>
 <style>body{font-family:system-ui,sans-serif;background:#F7F8F6;color:#23414F;margin:0;padding:24px}main{max-width:420px;margin:0 auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 1px 3px #23414F22}
@@ -135,7 +137,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
    // Sandbox: read Stripe's events first, so the app already shows the new state.
    await settle(poll({fresh:true}));
    const st=url.searchParams.get('status')==='pending'?'pending':'paid';
-   return {status:302,headers:{Location:'/?billing='+st}};
+   return {status:302,headers:{Location:'/?billing='+(url.searchParams.get('kind')==='pack'?'pack_':'')+st}};
   }
   // Below: pages of the simulated Stripe only (the sandbox uses Stripe's own pages).
   if(sandbox)return null;
@@ -149,10 +151,10 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
     // Only the member's newest open session can be paid, and never on top of an
     // existing (or still pending) subscription.
     const owner=await store.actorForCustomer(cs.customer),st=owner?await store.load(owner):null;
-    if(cs.status==='open'&&(!st||st.sessions.find(x=>x.id===cs.id)?.status!=='open'||st.subscriptions.some(x=>['active','trialing','past_due','incomplete'].includes(x.status))))
+    if(cs.status==='open'&&cs.mode!=='payment'&&(!st||st.sessions.find(x=>x.id===cs.id)?.status!=='open'||st.subscriptions.some(x=>['active','trialing','past_due','incomplete'].includes(x.status))))
      return {status:409,json:{ok:false,code:'session_expired'}};
     if(cs.status==='open')await stripe.sim.completeCheckout(cs.id,{method:['apple_pay','google_pay','ideal','card'].includes(b.method)?b.method:'card',outcome:b.outcome==='async_pending'?'async_pending':'paid'});
-    return {status:200,json:{ok:true,redirect:cs.success_url+'?status='+(b.outcome==='async_pending'?'pending':'paid')}};
+    return {status:200,json:{ok:true,redirect:cs.success_url+(cs.success_url.includes('?')?'&':'?')+'status='+(b.outcome==='async_pending'?'pending':'paid')}};
    }catch{return {status:409,json:{ok:false}};}
   }
   if(req.method==='GET'&&(m=/^\/billing\/portal\/(cus_[A-Za-z0-9_]+)$/.exec(url.pathname))){

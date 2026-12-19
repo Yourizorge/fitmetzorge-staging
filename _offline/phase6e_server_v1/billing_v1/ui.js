@@ -53,7 +53,9 @@
   ptSent:['Je aanvraag is verstuurd. Youri neemt contact met je op.','Your request has been sent. Youri will contact you.','Deine Anfrage wurde gesendet. Youri meldet sich.'],
   ptStatus:{open:['Je aanvraag ligt bij Youri.','Your request is with Youri.','Deine Anfrage liegt bei Youri.'],accepted:['Youri heeft je aanvraag geaccepteerd.','Youri accepted your request.','Youri hat deine Anfrage angenommen.'],rejected:['Youri kan je aanvraag nu niet aannemen.','Youri cannot take your request right now.','Youri kann deine Anfrage gerade nicht annehmen.']},
   dayNames:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
-  errors:{consent_required:['Vink eerst het vakje aan om direct te starten.','Tick the box to start right away first.','Setze zuerst das Häkchen für den sofortigen Start.'],
+  errors:{ai_no_access:['Een extra pakket kan alleen met Youri AI.','An extra pack needs Youri AI.','Ein Zusatzpaket gibt es nur mit Youri AI.'],
+   ai_credit_empty:['Je AI-tegoed is op.','Your AI credit is used up.','Dein KI-Guthaben ist aufgebraucht.'],
+   consent_required:['Vink eerst het vakje aan om direct te starten.','Tick the box to start right away first.','Setze zuerst das Häkchen für den sofortigen Start.'],
    promo_invalid:['Deze kortingscode werkt niet (onbekend, verlopen of niet voor dit abonnement).','This discount code does not work (unknown, expired or not for this plan).','Dieser Rabattcode funktioniert nicht (unbekannt, abgelaufen oder nicht für dieses Abo).'],
    payment_pending:['Je vorige betaling wordt nog verwerkt (iDEAL kan even duren). Wacht tot die klaar is.','Your previous payment is still being processed (iDEAL can take a moment). Please wait until it is done.','Deine vorige Zahlung wird noch verarbeitet (iDEAL kann dauern). Bitte warte, bis sie fertig ist.'],
    already_subscribed:['Je hebt al een abonnement.','You already have a subscription.','Du hast bereits ein Abo.'],trial_used:['Je hebt de proefperiode al gebruikt.','You already used the trial.','Du hast die Testphase schon genutzt.'],
@@ -62,7 +64,20 @@
    request_invalid:['Vul je doel in.','Fill in your goal.','Gib dein Ziel ein.']},
   failed:['Dat lukte niet. Er is niets gewijzigd.','That did not work. Nothing was changed.','Das hat nicht geklappt. Es wurde nichts geändert.'],
   home:['Zet de app op je beginscherm','Add the app to your home screen','App auf den Home-Bildschirm'],
-  loading:['Abonnement laden…','Loading subscription…','Abo wird geladen…']
+  loading:['Abonnement laden…','Loading subscription…','Abo wird geladen…'],
+  // AI-tegoed (ai_tegoed_v1). Members see actions, never tokens or euros per action.
+  aiTitle:['AI-tegoed','AI credit','KI-Guthaben'],
+  aiLeft:['{left} van {monthly} AI-acties over deze maand','{left} of {monthly} AI actions left this month','{left} von {monthly} KI-Aktionen übrig diesen Monat'],
+  aiRenews:['Vernieuwt op {date}.','Renews on {date}.','Erneuert sich am {date}.'],
+  aiPacks:['Plus {n} acties uit je extra pakket (geldig tot {date}).','Plus {n} actions from your extra pack (valid until {date}).','Plus {n} Aktionen aus deinem Zusatzpaket (gültig bis {date}).'],
+  aiWarn:['Je tegoed is bijna op. Je coaching blijft gewoon werken; alleen de extra AI-hulp pauzeert als het op is.','Your credit is almost used up. Your coaching keeps working; only the extra AI help pauses when it runs out.','Dein Guthaben ist fast aufgebraucht. Dein Coaching läuft weiter; nur die zusätzliche KI-Hilfe pausiert, wenn es aufgebraucht ist.'],
+  aiEmpty:['Je AI-tegoed is op. Je coaching werkt gewoon door. Wil je de extra AI-hulp nu al terug? Koop dan een extra pakket.','Your AI credit is used up. Your coaching keeps working. Want the extra AI help back now? Buy an extra pack.','Dein KI-Guthaben ist aufgebraucht. Dein Coaching läuft weiter. Willst du die zusätzliche KI-Hilfe jetzt zurück? Kauf ein Zusatzpaket.'],
+  aiWhatIs:['Een AI-actie is één keer dat Youri AI iets voor je bedenkt, zoals een training inkorten of je dag aanpassen. Een fotocheck telt als 5.','An AI action is one time Youri AI works something out for you, like shortening a workout or adjusting your day. A photo check counts as 5.','Eine KI-Aktion ist einmal, dass Youri AI etwas für dich ausarbeitet, z. B. ein Training kürzen oder deinen Tag anpassen. Ein Fotocheck zählt als 5.'],
+  aiPackBtn:['Extra pakket kopen: {n} AI-acties voor {price}','Buy an extra pack: {n} AI actions for {price}','Zusatzpaket kaufen: {n} KI-Aktionen für {price}'],
+  aiPackNote:['Eenmalige betaling, nooit automatisch. {days} dagen geldig; wordt pas gebruikt als je maandtegoed op is.','One-off payment, never automatic. Valid {days} days; only used once your monthly credit is used up.','Einmalige Zahlung, nie automatisch. {days} Tage gültig; wird erst genutzt, wenn dein Monatsguthaben aufgebraucht ist.'],
+  aiPackPay:['Naar betalen','Go to payment','Zur Zahlung'],
+  packPaid:['Betaling gelukt! Je extra AI-pakket staat klaar.','Payment successful! Your extra AI pack is ready.','Zahlung erfolgreich! Dein KI-Zusatzpaket ist bereit.'],
+  packPending:['Je betaling wordt nog verwerkt. Je pakket komt erbij zodra hij binnen is.','Your payment is still being processed. Your pack is added as soon as it arrives.','Deine Zahlung wird noch verarbeitet. Dein Paket kommt dazu, sobald sie da ist.']
  };
  const L=x=>[0,1,2].includes(x)?x:0,CODES=['nl','en','de'];
  // A success message survives the app's re-render after a change (one time, 10 s).
@@ -73,7 +88,7 @@
  // Return from the (simulated) Stripe page: /?billing=paid|pending. Read once.
  function takeReturn(loc=globalThis.location,hist=globalThis.history){
   try{const p=new URLSearchParams(loc.search),v=p.get('billing');if(!v)return null;p.delete('billing');
-   hist.replaceState(null,'',loc.pathname+(p.toString()?'?'+p:'')+loc.hash);return v==='pending'?'pending':'paid';}catch{return null;}
+   hist.replaceState(null,'',loc.pathname+(p.toString()?'?'+p:'')+loc.hash);return ['pending','pack_paid','pack_pending'].includes(v)?v:'paid';}catch{return null;}
  }
 
  function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{}}){
@@ -152,6 +167,31 @@
      btn(t('withdraw'),'fb-danger',w,()=>call('billing_withdraw',{},r=>reload())).dataset.fbWithdrawYes='';btn(t('keep'),null,w,()=>paint(d));});b.dataset.fbWithdraw='';
    }
   }
+  // AI-tegoed: what is left this month, the extra pack, and buying one (one-off, own consent).
+  function credit(d,parent){
+   const c=d.aiCredit;if(!c||!c.access&&!c.packLeft)return;
+   const wrap=el('div',null,'fb-credit',parent);wrap.dataset.fbCredit='';el('h3',t('aiTitle'),null,wrap);
+   if(c.monthly>0){
+    const line=el('p',null,'fb-credit-line',wrap);line.append(Object.assign(document.createElement('strong'),{textContent:fill(t('aiLeft'),{left:c.leftMonth,monthly:c.monthly})}));
+    const bar=el('div',null,'fb-bar'+(c.warn?' fb-bar-low':''),wrap);bar.setAttribute('role','meter');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(c.monthly));bar.setAttribute('aria-valuenow',String(c.leftMonth));
+    bar.setAttribute('aria-label',t('aiTitle'));el('span',null,null,bar).style.width=Math.round(100*c.leftMonth/c.monthly)+'%';
+    el('p',fill(t('aiRenews'),{date:fmt(c.renewsAt,lang)}),'fb-note',wrap);
+   }
+   if(c.packLeft>0)el('p',fill(t('aiPacks'),{n:c.packLeft,date:fmt(Math.max(...c.packs.map(p=>p.expiresAt)),lang)}),'fb-note',wrap).dataset.fbPackLeft=String(c.packLeft);
+   if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
+   else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
+   el('p',t('aiWhatIs'),'fb-note fb-small',wrap);
+   if(!c.access)return;
+   const p=c.pack,open=btn(fill(t('aiPackBtn'),{n:p.actions,price:eur(p.amount)}),c.total<=0?'fb-primary':'',wrap,()=>{
+    open.remove();const f=el('form',null,'fb-form',wrap);
+    el('p',fill(t('aiPackNote'),{days:p.validDays}),'fb-note',f);
+    const cl=el('label',null,'fb-check',f),cb=el('input',null,null,cl);cb.type='checkbox';cb.name='fb_pack_consent';cb.dataset.fbPackConsent=p.consent.version;el('span',p.consent.text,null,cl);
+    el('p',t('leave'),'fb-note',f);
+    const go=el('button',t('aiPackPay'),'fb-primary',f);go.type='submit';go.dataset.fbPackPay='';
+    f.onsubmit=e=>{e.preventDefault();if(!cb.checked){say(W.errors.consent_required[lang],'error');cb.focus();return;}
+     call('billing_ai_pack_checkout',{consent:{immediateStart:true,textVersion:p.consent.version}},r=>navigate(r.url));};
+   });open.dataset.fbPackOpen='';
+  }
   function coaching(d,parent){
    const wrap=el('div',null,'fb-pt',parent);el('h3',t('pt'),null,wrap);
    const last=d.requests[d.requests.length-1];
@@ -171,8 +211,8 @@
   }
   function paint(d){
    box.replaceChildren();box.dataset.fbTier=d.tier;el('h2',t('title'),null,box);
-   if(returned){el('p',returned==='pending'?t('pending'):t('paid'),returned==='pending'?'fb-warn':'fb-ok',box).dataset.fbReturned=returned;}
-   status(d,box);
+   if(returned){const k={pending:'pending',pack_paid:'packPaid',pack_pending:'packPending'}[returned]||'paid';el('p',t(k),/pending/.test(returned)?'fb-warn':'fb-ok',box).dataset.fbReturned=returned;}
+   status(d,box);credit(d,box);
    if(d.trialAvailable&&!d.subscription){const tr=el('div',null,'fb-trial',box);btn(t('trialBtn'),'fb-primary',tr,()=>call('billing_trial_start',{},async()=>{await reload(t('trialDone'));offerInstall('trial');})).dataset.fbTrial='';el('p',t('trialNote'),'fb-note',tr);}
    if(d.subscription)manage(d,box);else if(d.tier!=='ai'||d.source==='trial')offers(d,box);
    coaching(d,box);

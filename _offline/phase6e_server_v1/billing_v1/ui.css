@@ -51,3 +51,12 @@
 .fmz-billing .fb-why select{font:inherit;font-weight:400;min-height:44px;padding:8px 10px;border:1px solid #C9DAE1;border-radius:10px;background:#fff;color:#23414F;max-width:100%}
 .fmz-billing .fb-why select:focus-visible{outline:3px solid #30566A;outline-offset:2px}
 .fmz-billing .fb-small{font-size:.85rem}
+/* AI-tegoed: what is left this month as a quiet fjord bar; amber only when it runs low. */
+.fmz-billing .fb-credit{margin-top:14px;border-top:1px solid var(--fb-mist);padding-top:4px}
+.fmz-billing .fb-credit-line{margin:4px 0 8px}
+.fmz-billing .fb-bar{height:10px;border-radius:999px;background:var(--fb-mist);overflow:hidden}
+.fmz-billing .fb-bar>span{display:block;height:100%;border-radius:999px;background:var(--fb-main);transition:width .4s ease}
+.fmz-billing .fb-bar-low>span{background:#B86E1F}
+.fmz-billing .fb-small{font-size:.85rem}
+.fmz-billing .fb-credit>button{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.fmz-billing .fb-bar>span{transition:none}}

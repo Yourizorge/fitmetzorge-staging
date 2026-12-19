@@ -3,14 +3,14 @@
 // results only; the server decides everything. Errors are returned as
 // {ok:false,code}, never thrown to the caller.
 const crypto=require('node:crypto');
-const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs');
+const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),T=require('../ai_tegoed_v1/rules.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
- 'no_subscription','withdraw_expired','pt_request_open','contact_required','request_invalid','not_found']);
+ 'no_subscription','withdraw_expired','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty']);
 const GRANTING=new Set(['active','trialing','past_due']);
-const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request'];
-const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause'];
+const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request','billing_ai_pack_checkout'];
+const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit'];
 const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
 const fail=code=>{throw Error(code);};
 const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
@@ -48,7 +48,9 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   known.add(c.id);
  }
  const known=new Set(); // customers Stripe confirmed (checked once per run)
- const HEAL_OPS=['billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal'];
+ const HEAL_OPS=['billing_ai_pack_checkout','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal'];
+ const aiCredit=(s,sum,t,l)=>({...T.balance(s,sum,t),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
+  consent:{version:C.PACK_CONSENT_VERSION,text:C.pick(C.PACK_CONSENT,l)}}});
  const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
 
  const member={
@@ -60,7 +62,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
     consent:{version:C.CONSENT_VERSION,text:C.pick(C.CONSENT,lang(b))},
     offers:PLANS.flatMap(plan=>INTERVALS.map(interval=>({plan,interval,amount:R.PRICES[plan][interval],lines:C.summaryLines({plan,interval,amount:R.PRICES[plan][interval],lang:lang(b)})}))),
     pendingSession:open?{id:open.id,plan:open.plan,interval:open.interval}:null,
-    requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at}))};
+    requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at})),aiCredit:aiCredit(s,sum,t,lang(b))};
   },
   async billing_trial_start(actor){
    return change(actor,s=>{const r=R.startTrial(s,now());if(!r.ok)fail(r.code);return {mutations:r.mutations,result:{ok:true,trialEnd:now()+R.TRIAL_MS}};});
@@ -121,6 +123,17 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const s=await store.load(actor);if(!s.customer)fail('no_subscription');
    return {ok:true,url:(await stripe.createPortalSession(s.customer)).url};
   },
+  // AI-tegoed: one extra pack as a one-off Stripe payment (never automatic).
+  async billing_ai_pack_checkout(actor,b){
+   if(b.consent?.immediateStart!==true||b.consent?.textVersion!==C.PACK_CONSENT_VERSION)fail('consent_required');
+   const s0=await store.load(actor),t=now();
+   if(R.summary(s0,t).tier!=='ai')fail('ai_no_access');
+   const customer=await ensureCustomer(actor);
+   const cs=await stripe.createPackSession({customer,actions:T.PACK.actions,amount:T.PACK.amount,idempotencyKey:'pack-'+actor+'-'+s0.revision,
+    successUrl:origin+'/billing/return?kind=pack',cancelUrl:origin+'/'});
+   await change(actor,st=>st.consents.some(c=>c.session===cs.id)?null:{mutations:[{op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.PACK_CONSENT_VERSION,at:t,session:cs.id}}]});
+   return {ok:true,url:cs.url,amount:cs.amount_total};
+  },
   async billing_pt_request(actor,b){
    if(b.contactOk!==true)fail('contact_required');
    const goal=typeof b.goal==='string'?b.goal.trim():'';if(!goal)fail('request_invalid');
@@ -139,7 +152,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   return {actor,name:nameFor(actor),...sum,
    grants:state.grants.filter(g=>!g.revoked&&(g.end===null||g.end>t)).map(g=>({id:g.id,kind:g.kind,tier:g.tier,end:g.end,reason:g.reason})),
    openRequests:state.requests.filter(r=>r.status==='open').length,
-   pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor)};
+   pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor),
+   aiCredit:(({monthly,usedMonth,leftMonth,packLeft,limit})=>({monthly,usedMonth,leftMonth,packLeft,limit}))(T.balance(state,sum,t))};
  };
  const target=b=>{if(typeof b.actor!=='string'||!b.actor||b.actor===S.OWNER_DOC)fail('request_invalid');return b.actor;};
  const owner={
@@ -195,6 +209,12 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    await change(S.OWNER_DOC,()=>({mutations:[{op:'coupon_put',record:{...record,stripe_coupon:coupon.id,stripe_promo:promo.id}}]}));
    return {ok:true,code};
   },
+  // AI-tegoed: Youri's own monthly number for one member (null = the standard for their access).
+  async owner_ai_limit(_,b){
+   const actor=target(b),limit=b.limit===null||b.limit===''||b.limit===undefined?null:Number(b.limit);
+   const mut={op:'ai_limit_set',limit};try{S.check(mut);}catch{fail('request_invalid');}
+   await change(actor,()=>({mutations:[mut]}));return {ok:true,limit};
+  },
   async owner_coupon_pause(_,b){
    const active=b.active===true;
    await change(S.OWNER_DOC,s=>{if(!s.coupons.some(c=>c.code===b.code))fail('not_found');return {mutations:[{op:'coupon_status',code:b.code,active}]};});
@@ -222,6 +242,17 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    try{await change(actor,s=>s.mails.some(x=>x.id===id)?null:{mutations:[mailRec('renewal_reminder','member',m,id)]});}catch{}
   }
  }
- return Object.freeze({OPS,handle,tick});
+ // AI-tegoed: take the credit for one AI action (server-side, before the Claude part runs).
+ // {ok:true,cost:0} for free operations; {ok:false,code} when empty or without Youri AI.
+ async function spendAi(actor,op){
+  const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
+  try{return await change(actor,s=>{const t=now(),sum=R.summary(s,t),r=T.plan(s,sum,t,cost);
+   if(!r.ok)return {result:{ok:false,code:r.code}};
+   const muts=[...r.mutations];
+   if(r.notice){const m=C.mail('ai_credit_low',{renewsAt:T.nextMonthStart(t)});muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t)));}
+   return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice}};});}
+  catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
+ }
+ return Object.freeze({OPS,handle,tick,spendAi});
 }
 module.exports=Object.freeze({create,OPS});
