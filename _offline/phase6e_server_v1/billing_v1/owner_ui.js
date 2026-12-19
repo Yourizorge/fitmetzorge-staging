@@ -19,7 +19,7 @@
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
   outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',noMail:'Nog geen e-mails.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
-  aiUse:'AI: {used} van {monthly} deze maand',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'standaard',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
+  aiUse:'AI: {used} van {monthly} deze maand',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'std.',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
   adv:'+{n} dagen',pending:'iDEAL-betaling wacht op bevestiging',settleOk:'iDEAL bevestigen (test)',settleFail:'iDEAL laten mislukken (test)',fail:'Volgende betaling laten mislukken',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',loading:'Beheer laden…',
   errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.'}

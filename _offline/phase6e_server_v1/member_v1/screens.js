@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   howOpen:['Zo doe je het','How to do it','So geht es'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
@@ -435,6 +436,8 @@
    h('div','r',h('span','ico',c.icon('lijn')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units')))));
   wrap.append(h('div','lijst',
    row('lint',t(c,'subscription'),tierText,{on:{click:()=>c.classic('settings')}}),
+   // AI-tegoed: what is left; details and the extra pack live in Abonnement.
+   b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?t(c,'aiCreditEmpty'):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.classic('settings')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
     sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.classic('settings')}}),
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today')}}),
