@@ -2210,7 +2210,7 @@ function showView(id) {
 function renderSelectors() {
   const selected = client();
   const options = state.clients.length
-    ? state.clients.map((item) => `<option value="${item.id}" ${item.id === selected.id ? "selected" : ""}>${item.name}</option>`).join("")
+    ? state.clients.map((item) => `<option value="${item.id}" ${item.id === selected.id ? "selected" : ""}>${escapeHTML(item.name)}</option>`).join("")
     : `<option value="">Geen leden</option>`;
   $("#clientSelect").innerHTML = options;
   $("#clientSelect").disabled = !state.clients.length;
@@ -2226,7 +2226,7 @@ function renderSelectors() {
     appointmentTypeSelect.innerHTML = `<option value="">Kies afspraaksoort</option>${appointmentTypeOptions()}`;
   }
   const copyOptions = state.clients.length
-    ? state.clients.map((item) => `<option value="${item.id}" ${item.id === selected.id ? "selected" : ""}>${item.name}${item.id === selected.id ? " (zelfde client)" : ""}</option>`).join("")
+    ? state.clients.map((item) => `<option value="${item.id}" ${item.id === selected.id ? "selected" : ""}>${escapeHTML(item.name)}${item.id === selected.id ? " (zelfde client)" : ""}</option>`).join("")
     : `<option value="">Geen leden</option>`;
   const trainingCopyTarget = $("#trainingCopyTarget");
   if (trainingCopyTarget) trainingCopyTarget.innerHTML = copyOptions;
@@ -2234,17 +2234,17 @@ function renderSelectors() {
   if (nutritionCopyTarget) nutritionCopyTarget.innerHTML = copyOptions;
   const financeClientFilter = $("#financeClientFilter");
   if (financeClientFilter) {
-    financeClientFilter.innerHTML = `<option value="">Alle clienten</option>${state.clients.map((item) => `<option value="${item.id}" ${item.id === state.ui.financeClientId ? "selected" : ""}>${item.name}</option>`).join("")}`;
+    financeClientFilter.innerHTML = `<option value="">Alle clienten</option>${state.clients.map((item) => `<option value="${item.id}" ${item.id === state.ui.financeClientId ? "selected" : ""}>${escapeHTML(item.name)}</option>`).join("")}`;
   }
   const adminClientFilter = $("#adminClientFilter");
   if (adminClientFilter) {
-    adminClientFilter.innerHTML = `<option value="">Alle clienten</option>${state.clients.map((item) => `<option value="${item.id}" ${item.id === state.ui.financeClientId ? "selected" : ""}>${item.name}</option>`).join("")}`;
+    adminClientFilter.innerHTML = `<option value="">Alle clienten</option>${state.clients.map((item) => `<option value="${item.id}" ${item.id === state.ui.financeClientId ? "selected" : ""}>${escapeHTML(item.name)}</option>`).join("")}`;
   }
   const financeAdminClient = $("#financeAdminClient");
   if (financeAdminClient) {
-    financeAdminClient.innerHTML = `<option value="">Geen client</option>${state.clients.map((item) => `<option value="${item.id}">${item.name}</option>`).join("")}`;
+    financeAdminClient.innerHTML = `<option value="">Geen client</option>${state.clients.map((item) => `<option value="${item.id}">${escapeHTML(item.name)}</option>`).join("")}`;
   }
-  const productOptions = PRODUCTS.map((item) => `<option value="${item.id}">${item.name}</option>`).join("");
+  const productOptions = PRODUCTS.map((item) => `<option value="${item.id}">${escapeHTML(item.name)}</option>`).join("");
   $("#productSelect").innerHTML = productOptions;
 }
 
@@ -2331,14 +2331,14 @@ function renderTrainerDashboard() {
       const appt = nextAppointment(item);
       return `
         <tr>
-          <td><strong>${item.name}</strong><br><span class="muted">${item.email}</span></td>
-          <td>${item.goal || "-"}</td>
-          <td>${item.goals.kcalTraining}/${item.goals.kcalRest}</td>
+          <td><strong>${escapeHTML(item.name)}</strong><br><span class="muted">${escapeHTML(item.email)}</span></td>
+          <td>${escapeHTML(item.goal || "-")}</td>
+          <td>${escapeHTML(item.goals.kcalTraining)}/${escapeHTML(item.goals.kcalRest)}</td>
           <td><span class="status ${statusClass(stepsAvg, item.goals.steps)}">${statusText(stepsAvg, item.goals.steps)} ${fmt(stepsAvg)}</span></td>
           <td><span class="status ${statusClass(sleepAvg, item.goals.sleep)}">${statusText(sleepAvg, item.goals.sleep)} ${fmt(sleepAvg, 1)}u</span></td>
           <td>${fmt(wellbeingAvg, 1)}</td>
           <td>${fmt(weekWater(item), 1)}L</td>
-          <td>${appt ? `${appt.date} ${appt.time}` : "-"}</td>
+          <td>${appt ? escapeHTML(`${appt.date} ${appt.time}`) : "-"}</td>
         </tr>
       `;
     })
@@ -2470,12 +2470,12 @@ function renderClients() {
     .map(
       (item) => `
         <div class="client-card ${item.id === state.ui.selectedClientId ? "active" : ""}">
-          <strong>${item.name}</strong>
-          <span>${item.email}</span>
-          <span>${item.profile?.phone || "Geen telefoon"}${item.profile?.city ? ` | ${escapeHTML(item.profile.city)}` : ""}</span>
+          <strong>${escapeHTML(item.name)}</strong>
+          <span>${escapeHTML(item.email)}</span>
+          <span>${escapeHTML(item.profile?.phone || "Geen telefoon")}${item.profile?.city ? ` | ${escapeHTML(item.profile.city)}` : ""}</span>
           <span>${item.profile?.package ? `Pakket: ${escapeHTML(clientPackageLabel(item))}` : "Geen pakket ingevuld"}</span>
           <span>${item.registered ? "Geregistreerd" : "Uitgenodigd, nog niet geregistreerd"}</span>
-          <span>${item.goal || "Geen doel ingevuld"}</span>
+          <span>${escapeHTML(item.goal || "Geen doel ingevuld")}</span>
           <div class="card-actions">
             <button class="secondary-btn" data-select-client="${item.id}" type="button">Selecteer</button>
             <button class="primary-btn" data-edit-goals="${item.id}" type="button">Doelen bewerken</button>
@@ -4227,8 +4227,8 @@ function renderFoodLogCards(selected, entries) {
               return `
                 <div class="food-log-card">
                   <div>
-                    <strong>${item.name}</strong>
-                    <span>${item.logType === "nutrition-log" ? `${mealTypeLabel(item.mealType)} | ${item.status || "Nog niet ingevuld"}` : `${fmt(item.amount ?? item.grams, item.unit === "l" ? 2 : 0)}${item.unit || "g"}`}${item.note ? ` | ${item.note}` : ""}</span>
+                    <strong>${escapeHTML(item.name)}</strong>
+                    <span>${item.logType === "nutrition-log" ? `${escapeHTML(mealTypeLabel(item.mealType))} | ${escapeHTML(item.status || "Nog niet ingevuld")}` : `${fmt(item.amount ?? item.grams, item.unit === "l" ? 2 : 0)}${escapeHTML(item.unit || "g")}`}${item.note ? ` | ${escapeHTML(item.note)}` : ""}</span>
                   </div>
                   <div class="food-log-macros">
                     <span>${fmt(item.kcal)} kcal</span>
@@ -4305,7 +4305,7 @@ function renderDailyFoodLogGrid(selected) {
               <select data-food-status="${activeDay.date}:${mealType}">
                 ${["", "Gegeten zoals plan", "Anders gegeten", "Niet gegeten"].map((value) => `<option value="${value}" ${value === (entry.status || "") ? "selected" : ""}>${value || "Nog niet ingevuld"}</option>`).join("")}
               </select>
-              <textarea data-food-note="${activeDay.date}:${mealType}" rows="2" placeholder="Opmerking">${entry.note || ""}</textarea>
+              <textarea data-food-note="${activeDay.date}:${mealType}" rows="2" placeholder="Opmerking">${escapeHTML(entry.note || "")}</textarea>
               <button class="primary-btn tracker-save-btn" data-save-food-log="${activeDay.date}:${mealType}" type="button">Opslaan</button>
               <span class="save-feedback" data-save-feedback="food-${activeDay.date}-${mealType}">${entry.savedAt ? "Opgeslagen" : ""}</span>
             </div>
