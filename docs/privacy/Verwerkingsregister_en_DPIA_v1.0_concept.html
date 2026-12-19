@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Verwerkingsregister en DPIA FitMetZorge · versie 1.0 (concept)</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--fjord:#30566A;--diep:#23414F;--nevel:#C9DAE1;--sneeuw:#F7F8F6;--inkt:#1d2a31}
+@page{size:A4 landscape;margin:14mm}
+body{font-family:Figtree,system-ui,'Segoe UI',sans-serif;color:var(--inkt);font-size:9.6pt;line-height:1.45;margin:0}
+main{max-width:265mm;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--fjord);padding-bottom:8px;margin-bottom:12px}
+header img{height:46px}
+h1{font-family:'Zilla Slab',Georgia,serif;color:var(--diep);font-size:21pt;margin:0}
+.meta{color:var(--fjord);font-size:9pt}
+h2{font-family:'Zilla Slab',Georgia,serif;color:var(--diep);font-size:14pt;margin:16px 0 6px;break-after:avoid}
+p{margin:0 0 6px}ul{margin:0 0 6px;padding-left:18px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:8.8pt}
+th{background:var(--diep);color:#fff;text-align:left;padding:5px 6px;vertical-align:bottom}
+td{border-bottom:1px solid var(--nevel);padding:5px 6px;vertical-align:top}tr{break-inside:avoid}
+td:first-child{font-weight:600;color:var(--diep)}
+.kader{background:var(--sneeuw);border-left:4px solid var(--fjord);padding:8px 12px;margin:8px 0;break-inside:avoid}
+.hoog{color:#9b2c2c;font-weight:600}.mid{color:#8a5a12;font-weight:600}.laag{color:#276749;font-weight:600}
+</style>
+</head>
+<body><main>
+<header><img src="logo-fjord.png" alt="FitMetZorge"><div><h1>Verwerkingsregister en DPIA</h1>
+<div class="meta">FitMetZorge · versie 1.0 · concept · 19 december 2026 · intern document (artikel 30 en 35 AVG), niet voor de website</div></div></header>
+
+<p>Verwerkingsverantwoordelijke: Youri Zorge, h.o.d.n. FitMetZorge, KvK 42111099, Stompe Torenlaan 1a, Hoogerheide · info@fitmetzorge.com. Geen functionaris gegevensbescherming verplicht (kleine onderneming, geen grootschalige verwerking als kernactiviteit); Youri is het aanspreekpunt.</p>
+
+<h2>Deel 1 · Verwerkingsregister (artikel 30 AVG)</h2>
+<table>
+<tr><th>Verwerking</th><th>Doel</th><th>Betrokkenen</th><th>Gegevens</th><th>Grondslag</th><th>Ontvangers / verwerkers</th><th>Buiten EER</th><th>Bewaartermijn</th></tr>
+<tr><td>Account en app</td><td>Toegang, schema’s, trackers</td><td>Leden, PT-klanten</td><td>Naam, e-mail, account-ID, schema’s, logs</td><td>Overeenkomst (6.1b)</td><td>Supabase (database, EU-Ierland), hosting, e-maildienst</td><td>Mogelijk (hosting/e-mail)</td><td>Looptijd + max. 3 mnd</td></tr>
+<tr><td>Gezondheid en voortgang</td><td>Begeleiding afstemmen</td><td>Leden, PT-klanten</td><td>Gewicht, maten, blessures, stappen, slaap, spierpijn, allergieën</td><td>Uitdrukkelijke toestemming (6.1a + 9.2a)</td><td>Supabase</td><td>Nee</td><td>Zolang toestemming + max. 3 mnd na einde</td></tr>
+<tr><td>Voortgangsfoto’s en fotocheck</td><td>Voortgang beoordelen</td><td>Leden die het vinkje zetten</td><td>Foto’s (versleuteld), datum</td><td>Uitdrukkelijke toestemming (9.2a)</td><td>Supabase; Anthropic alleen met foto-vinkje</td><td>Ja (Anthropic, VS)</td><td>Direct wissen bij intrekken</td></tr>
+<tr><td>Youri AI</td><td>Vragen beantwoorden, voorstellen doen</td><td>Leden met AI-toestemming (18+)</td><td>Vragen, samenvatting (doel, trackers 7 dgn, schema’s, geslacht, leeftijd, lengte, gewicht, maten, allergieën, PT-status); géén naam/e-mail</td><td>Uitdrukkelijke toestemming (6.1a + 9.2a)</td><td>Anthropic (verwerker)</td><td>Ja (VS)</td><td>Chat: tot wissen/intrekken (direct) of max. 3 mnd na einde; Anthropic: kort volgens DPA</td></tr>
+<tr><td>Abonnementen en AI-tegoed</td><td>Betalen, toegang, tegoed</td><td>Betalende leden</td><td>Naam, e-mail, pakket, bedragen, betaalstatus</td><td>Overeenkomst + wettelijke plicht (6.1b/c)</td><td>Stripe (deels zelfstandig verantwoordelijk)</td><td>Ja (VS)</td><td>Fiscaal 7 jaar</td></tr>
+<tr><td>PT, agenda en facturen</td><td>Coaching en administratie</td><td>PT-klanten</td><td>Afspraken, facturen, betalingen</td><td>Overeenkomst + wettelijke plicht</td><td>Bank, boekhouder</td><td>Nee</td><td>Fiscaal 7 jaar</td></tr>
+<tr><td>Gebruikstellingen (Cijfers)</td><td>App verbeteren</td><td>Alle leden</td><td>Weekcode (na 1 week weg), anonieme aantallen, opzegreden zonder naam</td><td>Gerechtvaardigd belang (6.1f)</td><td>Supabase</td><td>Nee</td><td>Codes 1 week; aantallen blijvend (anoniem)</td></tr>
+<tr><td>Laatst actief (PT)</td><td>Youri ziet of een PT-klant de app gebruikt</td><td>PT-klanten met toestemming</td><td>Datum laatst gebruikt</td><td>Toestemming (6.1a)</td><td>Supabase</td><td>Nee</td><td>Zolang toestemming</td></tr>
+<tr><td>Pushmeldingen</td><td>Service- en voortgangsmeldingen</td><td>Leden die ze aanzetten</td><td>Abonnementsadres, sleutels</td><td>Toestemming</td><td>Pushdienst browser</td><td>Mogelijk</td><td>Tot uitzetten</td></tr>
+<tr><td>Beveiliging en logs</td><td>Misbruik en fouten</td><td>Alle gebruikers</td><td>IP, browser, tijdstippen</td><td>Gerechtvaardigd belang</td><td>Hosting, Supabase</td><td>Mogelijk</td><td>Zo kort mogelijk (termijn vastleggen)</td></tr>
+</table>
+<p><strong>Beveiliging (algemeen):</strong> versleutelde verbindingen, toegang per lid tot alleen eigen gegevens (databasebeveiliging), foto’s versleuteld, API-sleutels alleen op de server, geen gesprekken leesbaar voor Youri, beveiligingsscan uitgevoerd (december 2026, hoge bevindingen opgelost).</p>
+
+<h2>Deel 2 · DPIA in het kort (artikel 35 AVG)</h2>
+<div class="kader">Waarom een DPIA? FitMetZorge verwerkt gezondheidsgegevens en gebruikt daarbij nieuwe technologie (AI). De Autoriteit Persoonsgegevens noemt dat een reden om een DPIA te doen. Deze korte DPIA gaat over Youri AI en de fotocheck.</div>
+<table>
+<tr><th>Risico voor het lid</th><th>Kans / ernst vóór maatregelen</th><th>Maatregelen</th><th>Rest-risico</th></tr>
+<tr><td>Gezondheidsgegevens komen bij een Amerikaans bedrijf terecht</td><td class="hoog">Hoog</td><td>Alleen met apart vinkje; geen naam of e-mail; alleen een samenvatting van de laatste 7 dagen; Anthropic traint er niet mee; DPA met standaardcontractbepalingen; intrekken kan altijd in de app</td><td class="mid">Middel</td></tr>
+<tr><td>Verkeerd of gevaarlijk advies (blessure, eetstoornis, zwangerschap)</td><td class="hoog">Hoog</td><td>Veiligheidsregel in de AI-instructie (bij pijn, medicijnen, zwangerschap, eetstoornis: geen schema, verwijzen naar Youri of huisarts); vaste ondergrens voor calorieën; schema’s worden door regels gecontroleerd; alles pas na “Ja”; bij PT-klanten keurt Youri; disclaimer “geen medisch advies”</td><td class="mid">Middel</td></tr>
+<tr><td>Lid denkt dat hij met Youri praat</td><td class="mid">Middel</td><td>Label “AI-coach, geen mens” in de chat; uitleg in het toestemmingsscherm en de voorwaarden (AI-verordening artikel 50)</td><td class="laag">Laag</td></tr>
+<tr><td>Minderjarige gebruikt Youri AI</td><td class="mid">Middel</td><td>Bevestiging “18 jaar of ouder” bij toestemming; dienst richt zich op volwassenen</td><td class="laag">Laag</td></tr>
+<tr><td>Gesprekken blijven te lang bewaard</td><td class="mid">Middel</td><td>Zelf wissen in de chat; direct wissen bij intrekken; max. 3 maanden na einde account</td><td class="laag">Laag</td></tr>
+<tr><td>Iemand anders leest gesprekken of foto’s</td><td class="mid">Middel</td><td>Toegang alleen tot eigen gegevens; Youri leest niet mee; foto’s versleuteld; sleutels alleen op de server</td><td class="laag">Laag</td></tr>
+<tr><td>Onverwachte kosten voor het lid</td><td class="mid">Middel</td><td>Nooit automatisch bijkopen; meldingen bij 80% en bij op; harde stop per lid</td><td class="laag">Laag</td></tr>
+</table>
+<p><strong>Conclusie (concept):</strong> met deze maatregelen is het rest-risico aanvaardbaar; voorafgaande raadpleging van de Autoriteit Persoonsgegevens is niet nodig. Opnieuw bekijken bij een nieuwe AI-functie, een ander AI-model of als er iets misgaat, en in elk geval eens per jaar.</p>
+
+<h2>Deel 3 · Verwerkersovereenkomsten</h2>
+<table>
+<tr><th>Partij</th><th>Rol</th><th>Afspraak</th><th>Status</th></tr>
+<tr><td>Anthropic</td><td>Verwerker (Youri AI, fotocheck)</td><td>DPA is onderdeel van de Commercial Terms van de Anthropic-console</td><td>Youri: bij het aanmaken van het account de voorwaarden lezen en bewaren (PDF)</td></tr>
+<tr><td>Supabase</td><td>Verwerker (database, inloggen)</td><td>DPA via het Supabase-dashboard</td><td>Youri: DPA aanvragen/ondertekenen in het dashboard en bewaren</td></tr>
+<tr><td>Stripe</td><td>Verwerker en deels zelfstandig verantwoordelijk</td><td>DPA is onderdeel van de Stripe Services Agreement</td><td>Youri: bij live gaan bewaren</td></tr>
+<tr><td>Hosting en e-maildienst</td><td>Verwerker</td><td>Afhankelijk van keuze bij de verhuizing</td><td>Nog kiezen</td></tr>
+</table>
+</main></body></html>

@@ -24,6 +24,7 @@
   month:['Per maand','Monthly','Monatlich'],year:['Per jaar','Yearly','Jährlich'],
   perMonth:['per maand','per month','pro Monat'],perYear:['per jaar','per year','pro Jahr'],
   promo:['Kortingscode (optioneel)','Discount code (optional)','Rabattcode (optional)'],
+  termsA:['Met betalen ga je akkoord met de ','By paying you agree to the ','Mit der Zahlung stimmst du den '],termsB:['algemene voorwaarden','terms and conditions','AGB'],termsC:['. Lees ook de ','. Also read the ','. Lies auch die '],termsD:['privacyverklaring','privacy statement','Datenschutzerklärung'],
   leave:['Je gaat zo naar de beveiligde betaalpagina van Stripe (Apple Pay, Google Pay, iDEAL of kaart). Na het betalen kom je automatisch terug in de app.','You will now go to Stripe\'s secure payment page (Apple Pay, Google Pay, iDEAL or card). After paying you return to the app automatically.','Du gehst jetzt zur sicheren Zahlungsseite von Stripe (Apple Pay, Google Pay, iDEAL oder Karte). Danach kommst du automatisch zurück in die App.'],
   pay:['Doorgaan naar betalen','Continue to payment','Weiter zur Zahlung'],
   cancel:['Abonnement opzeggen','Cancel subscription','Abo kündigen'],
@@ -93,6 +94,9 @@
 
  function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{}}){
   let alive=true,busy=false,interval='month';const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
+  // Terms and privacy are shown before paying (legal duty to give them before the contract).
+  const terms=parent=>{const p=el('p',null,'fb-note',parent);p.dataset.fbTerms='';const a=(txt,href)=>{const l=el('a',txt,null,p);l.href=href;l.target='_blank';l.rel='noopener';};
+   p.append(t('termsA'));a(t('termsB'),'https://www.fitmetzorge.com/voorwaarden.html');p.append(t('termsC'));a(t('termsD'),'https://www.fitmetzorge.com/privacy.html');p.append('.');};
   const el=(tag,text,cls,parent)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const btn=(text,cls,parent,fn)=>{const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b;};
   const box=el('section',null,'fmz-billing',host);box.dataset.billing='member';
@@ -143,6 +147,7 @@
    const pl=el('label',t('promo'),'fb-field',form),pi=el('input',null,null,pl);pi.name='fb_promo';pi.autocomplete='off';pi.maxLength=20;pi.dataset.fbPromo='';
    const sum=el('p',o2().lines.join(' '),'fb-summary',form);sum.dataset.fbSummary='';
    const cl=el('label',null,'fb-check',form),cb=el('input',null,null,cl);cb.type='checkbox';cb.name='fb_consent';cb.dataset.fbConsent=d.consent.version;el('span',d.consent.text,null,cl);
+   terms(form);
    el('p',t('leave'),'fb-note',form).dataset.fbLeave='';
    const go=el('button',t('pay'),'fb-primary',form);go.type='submit';go.dataset.fbPay='';
    form.onsubmit=e=>{e.preventDefault();
@@ -186,6 +191,7 @@
     open.remove();const f=el('form',null,'fb-form',wrap);
     el('p',fill(t('aiPackNote'),{days:p.validDays}),'fb-note',f);
     const cl=el('label',null,'fb-check',f),cb=el('input',null,null,cl);cb.type='checkbox';cb.name='fb_pack_consent';cb.dataset.fbPackConsent=p.consent.version;el('span',p.consent.text,null,cl);
+    terms(f);
     el('p',t('leave'),'fb-note',f);
     const go=el('button',t('aiPackPay'),'fb-primary',f);go.type='submit';go.dataset.fbPackPay='';
     f.onsubmit=e=>{e.preventDefault();if(!cb.checked){say(W.errors.consent_required[lang],'error');cb.focus();return;}

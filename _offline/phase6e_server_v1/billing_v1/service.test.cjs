@@ -138,3 +138,15 @@ test('unknown operation and bad input are reported, never thrown',async()=>{
  const s=await setup();
  assert.equal((await s.call(M,'billing_checkout_start',{plan:'gold',interval:'month',consent})).code,'request_invalid');
 });
+test('yearly after first year: cancelling refunds the prepaid months after the end date (art. 6:236 j BW)',async()=>{
+ const s=await setup();await s.pay(M,'ai','year');
+ await s.stripe.sim.advance(365*DAY+10*DAY);
+ const c=await s.call(M,'billing_cancel');
+ assert.equal(c.until,T0+395*DAY);
+ assert.equal(c.refund,Math.round(19990*335/365));
+ const mail=(await s.store.load(M)).mails.find(m=>m.kind==='subscription_cancelled');
+ assert.match(mail.body,/terug/);
+ // first year: no refund, ends at period end as before
+ const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
+ const c2=await s2.call(M,'billing_cancel');assert.equal(c2.refund,0);
+});

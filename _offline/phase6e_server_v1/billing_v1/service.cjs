@@ -95,16 +95,21 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   },
   async billing_cancel(actor,b){
    const s=await store.load(actor),sub=current(s),t=now();if(!sub)fail('no_subscription');
-   let until=sub.period_end;
+   let until=sub.period_end,refund=0;
    if(sub.interval==='year'&&sub.first_paid_at!==null&&t>=sub.first_paid_at+YEAR_MS){
+    // After the first year a renewed year may be cancelled monthly (art. 6:236 j BW): the prepaid
+    // months after the end date come back.
     until=sub.period_start;while(until<=t)until+=MONTH_MS;until=Math.min(until,sub.period_end);
     await stripe.setCancelAt(sub.stripe_id,until);
+    const share=(sub.period_end-until)/(sub.period_end-sub.period_start);
+    if(share>0){const r=await stripe.refundLatest(sub.stripe_id,{share});refund=r.amount;
+     if(r.amount>0)try{await onMoney({key:'ref-'+r.id,date:W.amsDay(t),kind:'refund',amount:-r.amount,actor,plan:sub.plan});}catch{}}
    }else await stripe.cancelAtPeriodEnd(sub.stripe_id,true);
-   const m=C.mail('subscription_cancelled',{until},lang(b));
+   const m=C.mail('subscription_cancelled',{until,refund},lang(b));
    await change(actor,()=>({mutations:[mailRec('subscription_cancelled','member',m)]}));
    // Fase 11: optional reason from a fixed list, counted without who; never blocks cancelling.
    if(typeof b.reason==='string'&&b.reason.length<=40)Promise.resolve().then(()=>onCancelReason(b.reason)).catch(()=>{}); // never delays the reply
-   return {ok:true,until};
+   return {ok:true,until,refund};
   },
   async billing_resume(actor){
    const sub=current(await store.load(actor));if(!sub)fail('no_subscription');

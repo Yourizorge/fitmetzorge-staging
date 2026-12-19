@@ -78,7 +78,7 @@
   chatEmpty:['Stel Youri hier je vraag. Hij leest mee en antwoordt zo snel als hij kan.','Ask Youri your question here. He reads along and replies as soon as he can.','Stell Youri hier deine Frage. Er antwortet so schnell er kann.'],
   chatNoPt:['Chatten met Youri hoort bij Personal Coaching. Youri AI helpt je altijd meteen.','Chatting with Youri is part of Personal Coaching. Youri AI always helps you right away.','Chatten mit Youri gehört zu Personal Coaching. Youri AI hilft dir sofort.'],
   yesterday:['Gisteren','Yesterday','Gestern'],
-  aiSub:['Je coach in de app · antwoordt meteen','Your coach in the app · replies instantly','Dein Coach in der App · antwortet sofort'],aiPlaceholder:['Vraag het Youri AI','Ask Youri AI','Frag Youri AI'],
+  aiSub:['AI-coach, geen mens · antwoordt meteen','AI coach, not a human · replies instantly','KI-Coach, kein Mensch · antwortet sofort'],aiPlaceholder:['Vraag het Youri AI','Ask Youri AI','Frag Youri AI'],
   meldEmpty:['Geen nieuwe meldingen.','No new notifications.','Keine neuen Mitteilungen.'],
   reply:['Beantwoorden','Reply','Antworten'],from:['Bericht van Youri','Message from Youri','Nachricht von Youri'],
   loading:['Laden…','Loading…','Wird geladen…'],
