@@ -19,6 +19,7 @@
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
   outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',noMail:'Nog geen e-mails.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
+  aiUse:'AI: {used} van {monthly} deze maand',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'standaard',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
   adv:'+{n} dagen',pending:'iDEAL-betaling wacht op bevestiging',settleOk:'iDEAL bevestigen (test)',settleFail:'iDEAL laten mislukken (test)',fail:'Volgende betaling laten mislukken',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',loading:'Beheer laden…',
   errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.'}
@@ -59,6 +60,13 @@
     if(m.pendingPayment){el('span',T.pending,'fb-flag',head).dataset.fbFlag='pending';
      btn(T.settleOk,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'succeeded'})).dataset.fbSettle='succeeded';
      btn(T.settleFail,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'failed'})).dataset.fbSettle='failed';}
+    // AI-tegoed: this month's use and Youri's own monthly number (empty = standard).
+    if(m.aiCredit){const a=m.aiCredit,ai=el('div',null,'fb-ai-row',li);ai.dataset.fbAi=m.actor;
+     el('span',(a.monthly>0?T.aiUse.replace('{used}',a.usedMonth).replace('{monthly}',a.monthly):T.aiNone)+(a.packLeft?T.aiPack.replace('{n}',a.packLeft):''),'fb-note',ai);
+     const f=el('form',null,'fb-ai-form',ai),lab=el('label',T.aiSet+' ',null,f),inp=el('input',null,null,lab);
+     inp.type='number';inp.min='0';inp.max='5000';inp.step='1';inp.inputMode='numeric';inp.placeholder=T.aiStd;inp.value=a.limit===null?'':String(a.limit);inp.dataset.fbAiLimit='';
+     const sv=el('button',T.aiSave,'fb-small',f);sv.type='submit';
+     f.onsubmit=ev=>{ev.preventDefault();call('owner_ai_limit',{actor:m.actor,limit:inp.value===''?null:Number(inp.value)});};}
     if(m.subscription&&m.subscription.status==='active')btn(T.fail,'fb-small fb-sim',row,()=>call('owner_sim_fail_renewal',{actor:m.actor})).dataset.fbSimFail='';
    }
   }

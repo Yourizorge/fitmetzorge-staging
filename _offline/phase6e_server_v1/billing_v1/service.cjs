@@ -253,6 +253,12 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice}};});}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
- return Object.freeze({OPS,handle,tick,spendAi});
+ // Enough credit for this operation? Read only (the AI part runs only when ok).
+ async function aiCheck(actor,op){
+  const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
+  const s=await store.load(actor),t=now(),r=T.plan(s,R.summary(s,t),t,cost);
+  return r.ok?{ok:true,cost}:{ok:false,code:r.code};
+ }
+ return Object.freeze({OPS,handle,tick,spendAi,aiCheck});
 }
 module.exports=Object.freeze({create,OPS});

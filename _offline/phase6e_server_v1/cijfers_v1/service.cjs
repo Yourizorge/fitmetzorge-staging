@@ -74,7 +74,7 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   // No exact total next to a hidden row: total minus the shown rows would reveal it (review I2).
   const rshown=rtotal<R.MIN_GROUP?R.masked(rtotal):rows.some(r=>r.n.few)?null:{n:rtotal};
   return {ok:true,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
-   ai:{measured:false},reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
+   ai:R.aiCosts(list,R.monthsBack(month,6),rev?.months),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
  }
  async function handle(actor,b){
   if(b?.operation!=='cijfers_read')return {ok:false,code:'request_invalid'};

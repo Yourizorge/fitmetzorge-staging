@@ -1,7 +1,7 @@
 'use strict';
 // Provider seam for later LLM enrichment of Youri AI explanations.
 //
-// Contract (stable, so a future server-side OpenAI adapter can be dropped in):
+// Contract (stable, so a future server-side Claude adapter can be dropped in):
 //   provider.kind            'deterministic' | 'disabled_llm'
 //   provider.external        boolean, true only for a real network provider
 //   provider.enrich(request) -> Promise<{ok:true, texts:{[exerciseId]:string}, summary:string}
@@ -14,10 +14,11 @@
 //
 // Rules a real adapter MUST keep (Decisions 0033-0038, PHASE6B):
 //  - server-only (Edge), never called from the browser; secrets never leave it;
-//  - OpenAI Responses API, exact routes gpt-5.6-luna (this purpose) or
-//    gpt-5.6-terra, store:false, no tools, strict JSON schema, no fallback;
+//  - Claude only (Youri's decision 2026-12-18), through the official Anthropic SDK,
+//    structured output with a strict JSON schema, no tools; never another provider;
 //  - only after separate versioned ai_processing consent, adult, AI entitlement,
-//    budget state not 'blocked', and the real-member privacy gate is open;
+//    AI-tegoed left (ai_tegoed_v1: checked before, taken after a good answer),
+//    and the real-member privacy gate is open;
 //  - it may only REWORD explanations. Sets/reps/load/rest/exercise choice come
 //    from the deterministic result and are re-checked with checkNoIncrease;
 //    any mismatch or failure falls back to the deterministic texts.

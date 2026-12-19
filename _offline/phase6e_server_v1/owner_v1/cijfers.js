@@ -15,7 +15,8 @@
   active:n=>`${n} leden actief deze week`,fewWeek:'Deze week minder dan 5 leden actief: te weinig om te tonen.',noneWeek:'Nog niemand actief deze week.',
   few:'minder dan 5',quiet:'2 weken niets gedaan',quietFew:'minder dan 5 leden',quietN:n=>n===1?'1 lid':`${n} leden`,
   quietLink:'Bekijk je PT-klanten',privacy:'“< 5” betekent: minder dan 5 leden. Je ziet alleen aantallen; wie wat deed, wordt niet bewaard.',
-  ai:'AI-kosten',aiNone:'Nog niet gemeten',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
+  ai:'AI-kosten',aiNone:'Nog niet gemeten',aiActions:n=>n+(n===1?' AI-actie':' AI-acties'),aiShare:p=>p===null?'nog geen app-omzet':p+'% van de app-omzet',
+  aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',aiSub:'Zodra Youri AI echt draait, zie je hier de kosten per maand naast de app-omzet.',
   reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
   reasonsMany:'5 of meer opzeggingen met een reden',quietHidden:'te weinig gegevens om te tonen',
   reasonsTip:'Tip: stuur wie opzegt een kort persoonlijk bericht en vraag waarom. Dat vertelt je meer dan een lijstje.',
@@ -101,8 +102,16 @@
    el('p',T.privacy,'cf-small',c);
   }
 
-  function kosten(grid){
-   const c=card(grid,T.ai,'cf-ai');el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);
+  // AI-tegoed: estimated Claude costs per month next to the app revenue (never per member).
+  function kosten(grid,d){
+   const c=card(grid,T.ai,'cf-ai');
+   if(!d.ai||!d.ai.measured){el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);return;}
+   const cur=d.ai.months.at(-1);
+   const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cur.cents),'cf-big',top);
+   el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cur.cents/cur.app):null):''),'cf-delta',top);
+   const ul=el('ul',null,'cf-reasonlist',c);
+   for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(m.cents)+' · '+T.aiActions(m.actions),null,li);}
+   el('p',T.aiEstimate,'cf-small',c);
   }
 
   function redenen(grid,d){
@@ -119,7 +128,7 @@
    const d=await call('cijfers_read');if(!alive)return;
    if(!d||d.ok===false){el('p',errText(d||{}),'ow-error',host);return;}
    const grid=el('div',null,'cf-grid',host);
-   omzet(grid,d);leden(grid,d);gebruik(grid,d);kosten(grid);redenen(grid,d);
+   omzet(grid,d);leden(grid,d);gebruik(grid,d);kosten(grid,d);redenen(grid,d);
   }
   return {page,destroy(){alive=false;}};
  }

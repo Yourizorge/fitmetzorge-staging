@@ -20,6 +20,8 @@
   noSession:['Ik zie vandaag geen training in je schema.','I see no workout in your plan today.','Ich sehe heute kein Training in deinem Plan.'],
   noTiming:['Je schema heeft geen tijden per oefening, dus inkorten lukt hier niet. Vraag Youri om hulp.','Your plan has no times per exercise, so I cannot shorten it. Ask Youri for help.','Dein Plan hat keine Zeiten pro Übung, daher kann ich nicht kürzen. Frag Youri.'],
   notMissed:['Die training staat nog open of is al gedaan, dus er valt niets in te halen.','That workout is still open or already done, so there is nothing to make up.','Dieses Training ist noch offen oder schon erledigt.'],
+  // AI-tegoed op: the rule-based answer still comes, the extra AI help pauses.
+  paused:['Je AI-tegoed is op, dus dit voorstel komt uit mijn vaste regels. Extra AI-hulp kun je bijkopen in Instellingen → Abonnement, of je krijgt op de 1e van de maand nieuw tegoed.','Your AI credit is used up, so this proposal comes from my fixed rules. You can buy extra AI help in Settings → Subscription, or get new credit on the 1st of the month.','Dein KI-Guthaben ist aufgebraucht, daher kommt dieser Vorschlag aus meinen festen Regeln. Zusätzliche KI-Hilfe kannst du unter Einstellungen → Abo kaufen, oder du bekommst am 1. des Monats neues Guthaben.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   locked:['Youri AI hoort bij het Youri AI-abonnement. Het pakt je training van vandaag aan als het even anders loopt.','Youri AI is part of the Youri AI subscription. It adjusts today\'s workout when things go differently.','Youri AI gehört zum Youri AI-Abo. Es passt dein heutiges Training an, wenn es anders läuft.'],
   trial:['Probeer 7 dagen gratis','Try 7 days free','7 Tage gratis testen'],seeSub:['Bekijk abonnementen','See subscriptions','Abos ansehen'],
@@ -112,6 +114,7 @@
   const code=r?.code;
   if(!r?.proposal){mem.log.push({who:'ai',text:code==='route_a_no_timing'?A.noTiming[c.lang]:code==='not_missed'?A.notMissed[c.lang]:A.fail[c.lang]});return;}
   const p=r.proposal;
+  if(r.ai?.paused&&r.ai.code==='ai_credit_empty')mem.log.push({who:'ai',text:A.paused[c.lang]});
   if(p.status==='pending')mem.log.push({who:'proposal',p});else mem.log.push({who:'ai',text:p.result?.summary||A.fail[c.lang]});
  }
  function proposalCard(c,m){

@@ -171,6 +171,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // No key file (FMZ_FOTO_KEY_FILE) = feature off, never stored unsealed.
  const fotocheck=FotocheckFront.create({fotocheckStore,billing,key:fotoKey,ownerActor:BillingFront.OWNER_ACTOR});
  const fotoTimer=setInterval(()=>{fotocheck.sweep().catch(()=>{});},3600000);fotoTimer.unref();
+ // AI-tegoed: counts AI actions only when an AI provider is on (FMZ_AI_PROVIDER=sim locally; default off = fixed rules, free).
+ const AiMeter=require('./ai_tegoed_v1/meter.cjs'),AiRules=require('./ai_tegoed_v1/rules.cjs');
+ const aiMeter=AiMeter.create({mode:AiMeter.modeFrom(process.env),check:(a,op)=>billing.svc.aiCheck(a,op),spend:(a,op)=>billing.svc.spendAi(a,op),
+  notify:a=>achieve.notice(a,{key:'ai-low-'+AiRules.monthKey(billing.now()),title:'Je AI-tegoed is bijna op',
+   body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Instellingen → Abonnement.',category:'abonnement'})});
+ if(aiMeter.mode!=='off')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
@@ -297,12 +303,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      const r=await billing.handle(actor,body);
      if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
      return reply(200,r);}
-    if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await fotocheck.handle(actor,body)); // fotocheck_v1 (member only)
+    if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,()=>fotocheck.handle(actor,body))); // fotocheck_v1 (member only)
     if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
     if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
-    if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(youri.read(actor,body));
+    if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body)));
     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
      // Youri AI day registration: forward the prepared workout12 action with this
      // session's own cookie/CSRF, then read it back from the database.
@@ -318,9 +324,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
       try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets){await growth.record(actor,{sets});await achieve.touch(actor);}}catch{}
       return done.json;
      };
-     return counted(await youriDay.read(actor,body,{execute:youriExecute}));
+     return counted(await aiMeter.run(actor,body.operation,()=>youriDay.read(actor,body,{execute:youriExecute})));
     }
-    if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return counted(onboarding.read(actor,body)); // Youri AI onboarding
+    if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>onboarding.read(actor,body))); // Youri AI onboarding
     if(typeof body?.operation==='string'&&YN.OPS.includes(body.operation)){ // Youri AI notifications
      if(!youriNotify)return reply(503,{code:'server_unavailable'});
      return reply(200,await youriNotify.handle(actor,body));

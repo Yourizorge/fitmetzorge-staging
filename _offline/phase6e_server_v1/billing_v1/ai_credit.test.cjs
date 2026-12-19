@@ -74,3 +74,10 @@ test('owner: number per member, shown in the overview; invalid numbers refused',
  await s.call(OWNER,'owner_ai_limit',{actor:M,limit:null});
  assert.equal((await s.call(M,'billing_read')).aiCredit.monthly,300);
 });
+test('aiCheck tells before the AI part runs, without spending',async()=>{
+ const s=await setup();await s.subscribe();await s.call(OWNER,'owner_ai_limit',{actor:M,limit:1});
+ assert.deepEqual(await s.svc.aiCheck(M,'fotocheck_review'),{ok:false,code:'ai_credit_empty'});
+ assert.deepEqual(await s.svc.aiCheck(M,'youri_day_propose'),{ok:true,cost:1});
+ assert.deepEqual(await s.svc.aiCheck(M,'youri_day_read'),{ok:true,cost:0});
+ assert.equal((await s.store.load(M)).ai_usage.length,0);
+});

@@ -59,3 +59,10 @@ test('review: a fully ended subscription counts as stopped; trialing and stopped
  assert.deepEqual(R.fixedMonthly([{plan:'ai',interval:'month',status:'trialing',cancel_at_period_end:false,cancel_at:null}],
   [{actor:'a',package:{price:100,cycle:'month'}},{actor:'b',package:{price:200,cycle:'month'}},{actor:null,package:{price:400,cycle:'month'}}],new Set(['a'])),{app:0,pt:500,total:500});
 });
+test('AI costs per month from the members\' AI-tegoed usage, next to app revenue',()=>{
+ const list=[{actor:'a',state:{ai_usage:[{month:'2026-11',used:10,actions:12,cents:12,notified:false},{month:'2026-12',used:3,actions:3,cents:3,notified:false}]}},
+  {actor:'b',state:{ai_usage:[{month:'2026-12',used:5,actions:5,cents:5,notified:false}]}},{actor:'c',state:{}}];
+ const rev=[{month:'2026-11',app:1999,pt:0,total:1999},{month:'2026-12',app:3998,pt:500,total:4498}];
+ assert.deepEqual(R.aiCosts(list,['2026-11','2026-12'],rev),{measured:true,estimate:true,months:[{month:'2026-11',actions:12,cents:12,app:1999},{month:'2026-12',actions:8,cents:8,app:3998}]});
+ assert.deepEqual(R.aiCosts([{actor:'c',state:{}}],['2026-12'],null),{measured:false});
+});

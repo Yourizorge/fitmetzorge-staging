@@ -60,3 +60,6 @@
 .fmz-billing .fb-small{font-size:.85rem}
 .fmz-billing .fb-credit>button{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.fmz-billing .fb-bar>span{transition:none}}
+.fmz-billing-owner .fb-ai-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 2px}
+.fmz-billing-owner .fb-ai-form{display:flex;align-items:center;gap:8px}
+.fmz-billing-owner .fb-ai-form input{width:6.5em;min-height:40px;padding:6px 8px;border:1px solid var(--fb-mist);border-radius:8px;font:inherit}
