@@ -47,13 +47,15 @@
  const FEEL=[3,6,9];
 
  // ---------- shared pieces ----------
- function kop(c,{title,sub,back,big,greeting}){
+ function kop(c,{title,sub,back,big,greeting,aside,cls}){
   const {h,icon}=c;
   const right=h('div','acties',
    h('a',{class:'rond',href:K.href('meldingen'),'aria-label':t(c,'notifications')},icon('bel'),c.d.badge?h('span','stip'):null),
    c.d.member?.client?h('a',{class:'rond',href:K.href('chat'),'aria-label':t(c,'chatYouri')},icon('chat'),c.d.member.unread?h('span','stip'):null):null,
    h('a',{class:'mini',href:K.href('profiel'),'aria-label':t(c,'profile')},c.initial));
   const left=back?h('a',{class:'terug',href:back},icon('terug'),t(c,'back')):h('img',{class:'logo',src:c.img.logo,alt:'FitMetZorge',width:'113',height:'30'});
+  if(aside)return h('header',(big?'kop':'kop klein')+(cls?' '+cls:''),h('div','rij',left,back?null:right),
+   h('div','titelrij',h('div','titeltekst',h('h1',null,title),sub?h('p','sub',sub):null),aside),greeting||null);
   return h('header',big?'kop':'kop klein',h('div','rij',left,back?null:right),h('h1',null,title),sub?h('p','sub',sub):null,greeting||null);
  }
  const card=(c,cls,...kids)=>c.h('section','kaart'+(cls?' '+cls:''),...kids);
@@ -151,7 +153,9 @@
   let i=c.route.b!==null?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
   if(!Number.isInteger(i)||i<0||i>=w.exercises.length)i=0;
   const e=w.exercises[i],mem=c.mem('bezig'),effort=mem.effort??1;
-  const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+t(c,'trainingX',{x:w.letter}),back:K.href('training')})];
+  const open0=mem.uitleg===e.exercise;
+  const anim=O&&O.mini?O.mini(c,e,{label:t(c,open0?'howClose':'howOpen'),onClick:()=>{mem.uitleg=open0?null:e.exercise;c.rerender();}}):null;
+  const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+t(c,'trainingX',{x:w.letter}),back:K.href('training'),aside:anim,cls:anim?'oefkop':null})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(h('div',{class:'chips',style:'margin-bottom:12px'},...w.exercises.map((x,j)=>{const all=x.sets.every(K.isDone);
    return h('button',{type:'button','aria-pressed':String(j===i),'aria-label':exName(c,x),on:{click:()=>c.go('bezig',w.id,j)}},all?c.icon('vink'):null,String(j+1));})));

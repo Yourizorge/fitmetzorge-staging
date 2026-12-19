@@ -56,5 +56,19 @@
   return h('section',{class:'kaart oef-kaart','data-still':reduced&&i.pose?'1':undefined,lang:'en'},
    stage,h('div','oef-tekst',h('h2',{class:'oef-naam',lang:'en'},i.name),g?h('span','pil',g):null,h('div',{lang:['nl','en','de'][lang]},...body)));
  }
- return Object.freeze({info,name,card});
+ // Small always-running animation for the workout header. Returns null when the exercise has no animation.
+ // Reduced motion: shows one still frame. opts.onClick: what a tap does (opens the explanation).
+ function mini(c,e,opts={}){
+  const {h}=c,lang=c.lang||0,i=info(e,lang),win=opts.win||(typeof window!=='undefined'?window:null);
+  if(!i.pose)return null;
+  const reduced=opts.reduced??!!(win&&win.matchMedia&&win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const T0=(i.pose.timing&&i.pose.timing.total)||3.4,frame=p=>R.frame(i.pose,p);
+  const pic=c.svg(frame(reduced?1:0),{viewBox:R.viewBox(i.pose),'aria-hidden':'true',class:'oef-anim'});
+  let start=null;
+  const tick=now=>{if(pic.isConnected===false&&start!==null)return;if(start===null)start=now;
+   pic.innerHTML=frame(R.phase(((now-start)/1000)%T0,i.pose.timing));win.requestAnimationFrame(tick);};
+  if(!reduced&&win&&win.requestAnimationFrame)win.requestAnimationFrame(tick);
+  return h('button',{type:'button',class:'oef-mini','aria-label':tr('anim',lang,{n:i.name})+(opts.label?' · '+opts.label:''),on:{click:()=>opts.onClick?.()}},pic);
+ }
+ return Object.freeze({info,name,card,mini});
 });
