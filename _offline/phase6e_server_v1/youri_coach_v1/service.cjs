@@ -56,7 +56,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name)});
   const known=R.known(p);
   return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
-   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),body_known:known,
+   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }

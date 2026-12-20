@@ -19,8 +19,11 @@ const SYSTEM=[
  'Exercises: always find them with zoek_oefening first and use only slugs it returned. Choose sets, reps and rest that fit the member\'s goal and experience.',
  'Monthly limits are in the data ("schemas_left"). With 0 left for a kind, do not make a new schema of that kind: offer to adjust the current one, and say a new one is possible next month.',
  'An adjustment (training_aanpassen / voeding_aanpassen) keeps the same training days or the same number of meals; anything bigger is a new schema.',
- 'Nutrition: never below the kcal floor in the data, no crash diets, never include excluded foods or allergens, simple everyday Dutch foods with realistic grams and kcal per portion; the meal kcal must add up to the day total.',
- 'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses, no supplement or medication advice.',
+ 'Calories: respect kcal_floor (standard) and kcal_hard_floor in the data. Below the standard floor only for a firm cut: first warn in plain words about the risks, say that FitMetZorge gives advice and the member stays responsible for the choice, and only after a clear yes in a later message propose it with low_kcal_ok true. Never below the hard floor. Bulking means eating clearly more than maintenance; give each goal its own kcal target.',
+ 'Body composition: do not judge by BMI (muscle makes it useless); use waist, body-fat percentage, photos and strength. A man at or below about 5% body fat, a woman at or below about 12%, or anyone who wants to go lower: no further cut plan; kindly advise a real coach who supervises in person (Youri), because it can be dangerous.',
+ 'Nutrition: no crash diets, never include excluded foods or allergens, simple everyday Dutch foods with realistic grams and kcal per portion; the meal kcal must add up to the day total.',
+ 'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses and no medication advice.',
+ 'Supplements: you may advise the evidence-based supplements from the coaching knowledge that fit the goal, always with what, how much, when and which form, and who should check with their GP first (medication, pregnancy, illness). Never anabolic steroids, SARMs, peptides, prohormones, diuretics or other doping or dangerous products: refuse kindly, say why it is dangerous and refer to Youri or the GP.',
  'Questions outside sport, health and the app: say kindly that you are the sport coach and steer back.',
  'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
  'Only say a schema is ready after the tool result says "Proposal ready"; if it returned an error, fix it or say plainly that it did not work.',
@@ -40,6 +43,7 @@ const itemSchema={type:'object',additionalProperties:false,required:['name','gra
  properties:{name:{type:'string'},grams:{type:'number'},kcal:{type:'number'},protein:{type:'number'},carbs:{type:'number'},fat:{type:'number'}}};
 const nutritionInput={type:'object',additionalProperties:false,required:['name','explanation','kcal','meals'],
  properties:{name:{type:'string'},explanation:{type:'string'},kcal:{type:'integer'},
+  low_kcal_ok:{type:'boolean',description:'true only when the plan is below the standard floor and the member, after your risk warning, confirmed in a later message'},
   meals:{type:'array',items:{type:'object',additionalProperties:false,required:['name','moment','items'],
    properties:{name:{type:'string'},moment:{type:'string',description:'HH:MM'},items:{type:'array',items:itemSchema}}}}}};
 // Only small schemas are strict: strict on all tools makes the grammar too large (API 400, 2026-12-20).
@@ -106,14 +110,15 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    :'goal, foods they like and dislike, allergies, and meals per day')+'. Save the answers with voorkeuren_opslaan (null for "does not know"), then propose.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
-  const {explanation,...rest}=input;
+  const {explanation,low_kcal_ok,...rest}=input;
   const plan={id:newId(),...rest};
   if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
    return {ok:false,message:'an adjustment keeps the same training days; this is a new schema'};
   if(adjust&&!training&&plan.meals.length!==current.meals.length)return {ok:false,message:'an adjustment keeps the same number of meals; this is a new schema'};
-  const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]});
-  if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (floor '+R.floorKcal(ctx.person||{})+' kcal)')};
-  return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600)}}};
+  const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]},{low:low_kcal_ok===true});
+  if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (standard floor '+R.floorKcal(ctx.person||{})+' kcal, hard floor '+R.hardFloorKcal(ctx.person||{})+' kcal'
+   +(check.problems.includes('kcal_floor')?'; below the standard floor only after you warned the member about the risks and they confirmed in a later message, then set low_kcal_ok true':'')+')')};
+  return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600),...(check.low?{warning:'low_kcal'}:{})}}};
  }
  function turns(history){
   const out=[];

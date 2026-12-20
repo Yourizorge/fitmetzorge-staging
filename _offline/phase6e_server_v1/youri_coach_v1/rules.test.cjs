@@ -29,13 +29,15 @@ const food=(kcal,itemName='Havermout')=>({id:'v1',name:'Afvallen',kcal,meals:[{n
 const woman={sex:'v',age:40,height:160,weight:50,excluded:[]},man={sex:'m',age:30,height:180,weight:80,excluded:[]};
 test('nutrition: BMR (Mifflin-St Jeor) and floors',()=>{
  assert.equal(Math.round(R.bmr(woman)),1139);assert.equal(Math.round(R.bmr(man)),1780);
- assert.equal(R.floorKcal(woman),1200);assert.equal(R.floorKcal(man),1780);
- assert.equal(R.floorKcal({...man,sex:'x'}),Math.max(1500,Math.round(R.bmr({...man,sex:'x'}))));
+ assert.equal(R.floorKcal(woman),1400);assert.equal(R.floorKcal(man),1780);
+ assert.equal(R.floorKcal({...man,sex:'x'}),Math.max(1550,Math.round(R.bmr({...man,sex:'x'}))));
+ assert.deepEqual([R.hardFloorKcal(woman),R.hardFloorKcal(man),R.hardFloorKcal({})],[1200,1500,1500]);
 });
 test('nutrition: limits',()=>{
- assert.equal(R.checkNutrition(food(1200),woman).ok,true);
- assert.ok(R.checkNutrition(food(1400),man).problems.includes('kcal_floor'));
- assert.ok(R.checkNutrition(food(1100),woman).problems.includes('kcal_floor'));
+ assert.equal(R.checkNutrition(food(1400),woman).ok,true);assert.equal(R.checkNutrition(food(1400),woman).low,false);
+ assert.ok(R.checkNutrition(food(1200),woman).problems.includes('kcal_floor'));
+ assert.ok(R.checkNutrition(food(1600),man).problems.includes('kcal_floor'));assert.ok(R.checkNutrition(food(1400),man).problems.includes('kcal_hard_floor'));
+ assert.ok(R.checkNutrition(food(1100),woman).problems.includes('kcal_hard_floor'));
  // man maintenance 1780*1.375=2448 -> more than 750 below is too much
  assert.ok(R.checkNutrition(food(1600),{...man,weight:110}).problems.some(p=>p==='kcal_floor'||p==='deficit'));
  assert.ok(R.checkNutrition(food(1800,'Gerookte vis'),{...woman,excluded:['vis']}).problems.includes('excluded:vis'));
@@ -73,4 +75,16 @@ test('review: compound words are caught (visfilet, kipfilet) and known exception
  const p={sex:'v',age:40,height:160,weight:50},bad=(item,w)=>(R.checkNutrition(meal(item),{...p,excluded:[w]}).problems||[]).includes('excluded:'+w);
  assert.ok(bad('Visfilet','vis'));assert.ok(bad('Vissticks','vis'));assert.ok(bad('Kipfilet','vlees'));
  assert.ok(!bad('Pindakaas','melk'));assert.ok(!bad('Kokosnoot','noten'));assert.ok(!bad('Eiwitshake','ei'));
+});
+
+test('nutrition: a firm cut below the standard floor only after the member accepted the warning, never below the hard floor',()=>{
+ const low={low:true};
+ const ok=R.checkNutrition(food(1250),woman,low);assert.equal(ok.ok,true);assert.equal(ok.low,true);
+ assert.ok(R.checkNutrition(food(1150),woman,low).problems.includes('kcal_hard_floor'));
+ const big={...man,weight:110};// maintenance about 2.9k
+ assert.equal(R.checkNutrition(food(1600),big).ok,false);
+ assert.ok(R.checkNutrition(food(1800),big,low).problems.includes('deficit')); // more than 1000 below
+ assert.equal(R.checkNutrition(food(2000),big,low).ok,true);
+ assert.equal(R.checkNutrition(food(1500),man,low).ok,true);assert.ok(R.checkNutrition(food(1450),man,low).problems.includes('kcal_hard_floor'));
+ assert.equal(R.checkNutrition(food(2000),man,low).low,false); // above the standard floor no warning is needed
 });

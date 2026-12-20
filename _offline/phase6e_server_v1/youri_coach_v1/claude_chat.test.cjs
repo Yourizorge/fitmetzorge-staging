@@ -197,3 +197,20 @@ test('words written next to a proposal that failed are not shown as if it worked
  const r=await coach(client).talk(base);
  assert.equal(r.proposals.length,0);assert.equal(r.text,'Dat lukte niet; ik probeer het opnieuw.');
 });
+
+test('a firm cut: refused without the accepted warning, allowed with it and marked for the warning on the card',async()=>{
+ const woman={sex:'v',age:40,height:160,weight:50,excluded:[]};
+ const day=kcal=>({name:'Cut',explanation:'x',kcal,meals:[{name:'Avond',moment:'18:00',items:[{name:'Kip met rijst',grams:400,kcal,protein:60,carbs:100,fat:20}]}]});
+ let client=fake([tool('voeding_voorstel',day(1250)),text('Eerst de waarschuwing.')]);
+ let r=await coach(client).talk({...base,person:woman});
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/low_kcal_ok/);
+ client=fake([tool('voeding_voorstel',{...day(1250),low_kcal_ok:true}),text('Klaar.')]);
+ r=await coach(client).talk({...base,person:woman});
+ assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].data.warning,'low_kcal');assert.equal('low_kcal_ok' in r.proposals[0].data.plan,false);
+ client=fake([tool('voeding_voorstel',{...day(1150),low_kcal_ok:true}),text('Nee.')]);
+ r=await coach(client).talk({...base,person:woman});
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/kcal_hard_floor/);
+ client=fake([tool('voeding_voorstel',{...day(1600),low_kcal_ok:true}),text('Ok.')]);
+ r=await coach(client).talk({...base,person:woman});
+ assert.equal(r.proposals[0].data.warning,undefined);
+});

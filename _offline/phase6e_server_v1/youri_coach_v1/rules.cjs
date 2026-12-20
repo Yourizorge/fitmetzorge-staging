@@ -5,8 +5,11 @@ const S=require('../member_v1/store.cjs');
 const LIMIT=Object.freeze({training:2,nutrition:2});
 const COST=Object.freeze({chat:1,adjust:1,training:5,nutrition:5,tracker:1});
 const T=Object.freeze({sets:[1,6],reps:[1,30],rest:[15,300],days:[2,6],ownDays:[1,7],exercises:10});
+// Standard floor (also never below BMR); a firm cut may go lower only after the member accepted the warning,
+// down to the hard floor and at most LOW_DEFICIT below maintenance. Below the hard floor only with medical care.
+const STANDARD=Object.freeze({m:1700,v:1400,x:1550});
 const FLOOR=Object.freeze({m:1500,v:1200,x:1500});
-const ACTIVITY=1.375,MAX_DEFICIT=750;
+const ACTIVITY=1.375,MAX_DEFICIT=750,LOW_DEFICIT=1000;
 const inRange=(x,[a,b])=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 
 function checkTraining(plan,slugs,{own=false}={}){
@@ -30,9 +33,10 @@ function bmr(p){
  return base+({m:5,v:-161,x:-78})[sexOf(p)];
 }
 function floorKcal(p){
- const f=FLOOR[sexOf(p)];
+ const f=STANDARD[sexOf(p)];
  return known(p)?Math.max(f,Math.round(bmr(p))):f;
 }
+const hardFloorKcal=p=>FLOOR[sexOf(p)];
 const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0);
 // A group word also catches its members (noten → amandel); short words (ei, vis) match whole words
 // only, so "ei" does not block "eiwit". Coarse by design: Claude is told the list too.
@@ -49,21 +53,22 @@ function matcher(w){
  const tests=words.map(x=>x.length<=3?(n=>new RegExp('(^|[^\\p{L}])'+esc(x)+'($|[^\\p{L}])','u').test(n)):(n=>{let m=n;for(const e of EXCEPT[x]||[])m=m.split(e).join(' ');return m.includes(x);}));
  return n=>tests.some(t=>t(n));
 }
-function checkNutrition(plan,person){
+function checkNutrition(plan,person,{low=false}={}){
  if(!S.planOf('nutrition',plan))return {ok:false,problems:['shape']};
  const problems=[];
  if(!known(person))problems.push('body_unknown');
  else{
   if(person.age<18)problems.push('under_18');
-  if(plan.kcal<floorKcal(person))problems.push('kcal_floor');
-  else if(plan.kcal<Math.round(bmr(person)*ACTIVITY)-MAX_DEFICIT)problems.push('deficit');
+  if(plan.kcal<hardFloorKcal(person))problems.push('kcal_hard_floor');
+  else if(!low&&plan.kcal<floorKcal(person))problems.push('kcal_floor');
+  else if(plan.kcal<Math.round(bmr(person)*ACTIVITY)-(low?LOW_DEFICIT:MAX_DEFICIT))problems.push('deficit');
  }
  const total=plan.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);
  if(Math.abs(total-plan.kcal)>Math.max(100,plan.kcal*0.1))problems.push('kcal_total');
  for(const word of person?.excluded||[]){const w=String(word).trim().toLowerCase();if(!w)continue;
   const hit=matcher(w),names=plan.meals.flatMap(m=>[m.name,...m.items.map(i=>i.name)]);
   if(names.some(n=>hit(String(n).toLowerCase())))problems.push('excluded:'+w);}
- return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan)};
+ return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan),low:known(person)&&plan.kcal<floorKcal(person)};
 }
 const AMS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit'});
 const monthKey=ms=>AMS.format(new Date(ms)).slice(0,7);
@@ -79,4 +84,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,checkTraining,checkNutrition,bmr,floorKcal,monthKey,left,known});
+module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,monthKey,left,known});

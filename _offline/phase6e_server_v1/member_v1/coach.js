@@ -24,6 +24,9 @@
   kinds:{training:['Nieuw trainingsschema','New training schema','Neuer Trainingsplan'],adjust_training:['Aanpassing van je training','Training adjustment','Trainingsanpassung'],
    nutrition:['Nieuw voedingsschema','New nutrition schema','Neuer Ernährungsplan'],adjust_nutrition:['Aanpassing van je voeding','Nutrition adjustment','Ernährungsanpassung'],tracker:['Bijhouden','Log it','Eintragen']},
   use:['Ja, gebruiken','Yes, use it','Ja, verwenden'],no:['Nee','No','Nein'],waiting:['Wacht op goedkeuring van Youri','Waiting for Youri\'s approval','Wartet auf Youris Freigabe'],
+  lowKcal:['Let op: dit is een stevig tekort. Mogelijke risico\'s: spierverlies, minder kracht en energie, slecht slapen, prikkelbaarheid, hormonale klachten (zoals een verstoorde cyclus) en eetbuien. Houd het kort, eet genoeg eiwit en stop bij klachten. Je kiest hier zelf voor: FitMetZorge geeft advies, geen medische begeleiding. Twijfel je of voel je je niet goed? Overleg met Youri of je huisarts.',
+   'Note: this is a large deficit. Possible risks: muscle loss, less strength and energy, poor sleep, irritability, hormonal problems (such as a disturbed cycle) and binge eating. Keep it short, eat enough protein and stop if you have complaints. This is your own choice: FitMetZorge gives advice, not medical supervision. In doubt or not feeling well? Talk to Youri or your GP.',
+   'Achtung: Das ist ein großes Defizit. Mögliche Risiken: Muskelverlust, weniger Kraft und Energie, schlechter Schlaf, Reizbarkeit, hormonelle Beschwerden (etwa ein gestörter Zyklus) und Essanfälle. Halte es kurz, iss genug Eiweiß und hör bei Beschwerden auf. Das ist deine eigene Entscheidung: FitMetZorge berät, ohne medizinische Betreuung. Im Zweifel oder wenn es dir nicht gut geht: Sprich mit Youri oder deinem Hausarzt.'],
   used:['Gebruikt','Used','Verwendet'],declined:['Niet gebruikt','Not used','Nicht verwendet'],
   limit:['Je hebt deze maand al 2 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 2 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 2 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
@@ -128,6 +131,8 @@
    p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
    p.data.explanation?h('p',{style:'margin-top:4px'},p.data.explanation):null,
    h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
+   // A firm cut always shows the app's own warning, whatever Claude wrote.
+   p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
    p.status==='waiting'?h('p','label',t(c,'waiting'))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
      h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));
