@@ -50,7 +50,7 @@
   stepsNote:['Kijk op je telefoon of horloge en typ het getal over.','Check your phone or watch and type the number.','Schau auf Handy oder Uhr und gib die Zahl ein.'],
   sinceStart:['Je ontwikkeling','Your progress','Deine Entwicklung'],streak:['Streak','Streak','Serie'],weeksInRow:['weken op rij getraind','weeks in a row','Wochen in Folge'],
   weekInRow:['week getraind','week trained','Woche trainiert'],noStreak:['Train deze week om je streak te starten','Train this week to start your streak','Trainiere diese Woche, um deine Serie zu starten'],
-  weight:['Gewicht','Weight','Gewicht'],measures:['Metingen','Measurements','Maße'],strength:['Kracht','Strength','Kraft'],waist:['Taille','Waist','Taille'],chest:['Borst','Chest','Brust'],hips:['Heup','Hips','Hüfte'],
+  weight:['Gewicht','Weight','Gewicht'],measures:['Metingen','Measurements','Maße'],strength:['Records','Records','Rekorde'],waist:['Taille','Waist','Taille'],chest:['Borst','Chest','Brust'],hips:['Heup','Hips','Hüfte'],
   addMeasure:['Meting toevoegen','Add measurement','Messung hinzufügen'],noMeasure:['Nog geen metingen. Voeg je eerste toe.','No measurements yet. Add your first one.','Noch keine Messungen. Füge deine erste hinzu.'],
   photos:["Voortgangsfoto's","Progress photos",'Fortschrittsfotos'],addPhoto:['Foto toevoegen','Add photo','Foto hinzufügen'],
   photosPt:["Foto's deel je met Youri als je Personal Coaching hebt.","You share photos with Youri when you have Personal Coaching.",'Fotos teilst du mit Youri, wenn du Personal Coaching hast.'],

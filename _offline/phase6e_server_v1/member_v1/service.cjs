@@ -34,7 +34,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   const d=await store.load(actor);
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
-   plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null};
+   plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
+   progress:d.progress||{lifts:{},prs:[],count:0}};
  }
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){
@@ -48,9 +49,17 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_body':need(['day','weight','waist','chest','hips']);if(!okDay(input.day))bad();
     await change(actor,()=>[{op:'body_put',record:{day:input.day,weight:input.weight,waist:input.waist,chest:input.chest,hips:input.hips}}]);return read(actor);
    case 'member_body_remove':need(['day']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'body_remove',day:input.day}]);return read(actor);
-   case 'member_set':need(['day','key','load','reps','rpe']);if(!logDay(input.day))bad();
-    await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe}]);return read(actor);
-   case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'set_remove',day:input.day,key:input.key}]);return read(actor);
+   case 'member_set':{const ex='exercise' in input;need(['day','key','load','reps','rpe',...(ex?['exercise']:[])]);if(!logDay(input.day))bad();
+    // With the exercise the set also counts for records (PR's); saving the same set again is undone first, so it counts once.
+    const counts=ex&&Number.isSafeInteger(input.reps)&&input.reps>=1;
+    const same=p=>p.day===input.day&&p.key===input.key;
+    const old=((await store.load(actor)).progress?.prs||[]).find(same)||null;
+    const doc=await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe},{op:'lift_undo',day:input.day,key:input.key},
+     ...(counts?[{op:'lift',day:input.day,key:input.key,exercise:input.exercise,load:input.load,reps:input.reps}]:[])]);
+    const pr=(doc.progress?.prs||[]).find(same)||null;
+    // Only a new record (or a set changed into a bigger one) is celebrated; the same set saved again is not.
+    return {...await read(actor),pr:pr&&!(old&&old.load===pr.load&&old.reps===pr.reps)?pr:null};}
+   case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'set_remove',day:input.day,key:input.key},{op:'lift_undo',day:input.day,key:input.key}]);return read(actor);
    case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
     // A workout finished today goes into the training log (week streak, achievements), like finish_workout did.
     if(onWorkoutDone&&input.day===dayOf(now())){

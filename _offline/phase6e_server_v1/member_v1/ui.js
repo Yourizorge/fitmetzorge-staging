@@ -55,10 +55,16 @@
   async function record(id,actual){
    const r=row(id);if(!r)return false;
    if(r.kind==='training')return actual===null?(async()=>{const on=K.setDayOf(d.member?.log,id,day());return on?quiet('member_set_remove',{day:on,key:id}):true;})()
-    :quiet('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null});
+    :saveSet(r,id,actual);
    return quiet('member_meal',{day:day(),key:id,state:actual.state,grams:actual.grams});
   }
   async function finish(workout){return quiet('member_workout_done',{day:day(),workout});}
+  // A ticked-off set also counts for records (PR's): a new record jumps on screen (member_v1/records.js).
+  async function saveSet(r,id,actual){
+   const before=d.member?.progress||null,ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
+   try{const res=await R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex});if(!res?.ok)return false;
+    if(res.pr)globalThis.FMZMemberRecords?.trigger(res.pr,before,res.progress);d.member=res;paint();return true;}catch{return false;}
+  }
   async function quiet(op,data){
    try{const r=await R(op,data);if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
   }
@@ -201,6 +207,9 @@
    // Youri's gift (member_v1/cadeau.js): jumps on screen once, the moment the 300 AI actions are used up.
    const gift=tour?null:globalThis.FMZMemberGift?.layer(c,{img:IMG.ai});
    if(gift){col.append(gift);setTimeout(()=>{try{gift.querySelector('button')?.focus();}catch{}},0);}
+   // A new record (member_v1/records.js): pop-up with its badge.
+   const rec=tour||gift?null:globalThis.FMZMemberRecords?.layer(c);
+   if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});}catch{}}

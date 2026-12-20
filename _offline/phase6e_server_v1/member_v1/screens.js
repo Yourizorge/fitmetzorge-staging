@@ -371,6 +371,9 @@
    const rows=body.slice().reverse().slice(0,12);
    wrap.append(card(c,'',!rows.length?h('p','leeg',t(c,'noMeasure')):null,...rows.map(b=>h('div','meting',h('b',null,K.dateText(b.day,c.lang,{weekday:false})),
     h('span','label',[b.weight!==null?K.decimal(b.weight,1)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
+  }else if(globalThis.FMZMemberRecords&&Object.keys(m.progress?.lifts||{}).length){
+   // Records (PR's) kept by the server: they stay when the schema changes (member_v1/records.js).
+   wrap.append(...globalThis.FMZMemberRecords.tab(c,m.progress,{card,shortDate:K.shortDate}));
   }else{
    const best=K.bestLifts(c.view.state.records,m.log).map(b=>({name:label(c,b.label),load:b.load,reps:b.reps,unit:b.unit,day:b.day}));
    wrap.append(card(c,'',!best.length?h('p','leeg',t(c,'noStrength')):null,...best.map(b=>h('div','meting',h('b',null,b.name),h('span','label',t(c,'bestSet')+': '+b.load+' '+b.unit+' × '+b.reps+' · '+K.shortDate(b.day,c.lang))))));
@@ -387,6 +390,8 @@
   // (a PT client sees it only when old Youri AI photos are left, to delete them)
   const FC=globalThis.FMZMemberFotocheck;if(FC){const n=FC.card(c);if(n)wrap.append(n);}
   // prestaties
+  // record badges: one per record plus milestones (member_v1/records.js)
+  if(globalThis.FMZMemberRecords)wrap.append(globalThis.FMZMemberRecords.badgeCard(c,m.progress,{card}));
   const bs=K.badges(a);
   if(bs.length){
    const got=bs.filter(b=>b.earned).length,ico={train:'dumbbell',streak:'vuur',month:'cal'};

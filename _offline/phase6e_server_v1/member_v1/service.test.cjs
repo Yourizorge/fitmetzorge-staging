@@ -109,3 +109,18 @@ test('training afgerond vandaag telt mee voor reeks en badges (trainingslogboek)
  const broken=Svc.create({store:S.memory(),ownerActor:O,now:()=>t,onWorkoutDone:async()=>{throw Error('down');}});
  assert.equal((await broken.handle(A,{operation:'member_workout_done',day,workout:'workout-1'})).ok,true);
 });
+test('records: a set with its exercise is remembered; a new record is reported once; undo takes it back',async()=>{
+ const {call}=make();
+ const set=(key,load,reps,day='2026-12-18')=>call(A,'member_set',{day,key,load,reps,rpe:null,exercise:'barbell-bench-press'});
+ let r=await set('w:0:1',60,8,'2026-12-16');assert.equal(r.ok,true);assert.equal(r.pr,null);
+ r=await set('w:0:2',60,7);assert.equal(r.pr,null);
+ r=await set('w:0:3',62.5,6);assert.deepEqual(r.pr,{exercise:'barbell-bench-press',day:'2026-12-18',key:'w:0:3',load:62.5,reps:6,prev:{load:60,reps:8,day:'2026-12-16'}});
+ assert.equal(r.progress.count,1);assert.deepEqual(r.progress.lifts['barbell-bench-press'].best,{load:62.5,reps:6,day:'2026-12-18'});
+ r=await set('w:0:3',62.5,6);assert.equal(r.pr,null,'saving the same set again is not a second record');assert.equal(r.progress.count,1);
+ r=await call(A,'member_set_remove',{day:'2026-12-18',key:'w:0:3'});assert.equal(r.progress.count,0);
+ // without exercise (old app) still works, no record
+ r=await call(A,'member_set',{day:'2026-12-18',key:'w:0:4',load:100,reps:1,rpe:null});assert.equal(r.ok,true);assert.equal(r.progress.count,0);
+ assert.equal((await call(A,'member_set',{day:'2026-12-18',key:'w:0:5',load:1,reps:1,rpe:null,exercise:'bad slug!'})).code,'request_invalid');
+ // a set without reps or with 0 reps counts nowhere
+ r=await call(A,'member_set',{day:'2026-12-18',key:'w:0:6',load:200,reps:null,rpe:null,exercise:'barbell-bench-press'});assert.equal(r.ok,true);assert.equal(r.pr,null);
+});

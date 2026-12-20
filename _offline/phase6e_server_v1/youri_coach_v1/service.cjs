@@ -71,6 +71,16 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     const o=own(key),name=o?.exercise||'oefening';
     if(!by.has(name))by.set(name,[]);by.get(name).push(v.load!=null?v.load+' kg x '+v.reps:v.reps+' reps');}
    return [...by].slice(0,15).map(([n,l])=>n+': '+l.join(', '));};
+  // Progress over the whole time (records stay when a schema changes), so Youri AI can motivate with real numbers.
+  const progressOf=()=>{const pg=d.progress||{lifts:{},prs:[],count:0},st=x=>x.load!=null?x.load+' kg x '+x.reps:x.reps+' reps';
+   const lastAi=[...(d.ai?.chat||[])].reverse().find(m=>m.from==='ai'),from=lastAi?dayOf(lastAi.at):'';
+   const body=(d.body||[]).filter(b=>b.weight!==null||b.waist!==null),b0=body[0],b1=body.at(-1);
+   const trend=k=>{const a=body.find(b=>b[k]!==null),z=[...body].reverse().find(b=>b[k]!==null);return a&&z&&a!==z?a[k]+' -> '+z[k]:null;};
+   return {records_total:pg.count,
+    lifts:Object.entries(pg.lifts).map(([ex,l])=>({exercise:ex,start:st(l.first)+' ('+l.first.day+')',best:st(l.best)+' ('+l.best.day+')',records:pg.prs.filter(p=>p.exercise===ex).length}))
+     .sort((a,b)=>b.records-a.records).slice(0,25),
+    new_records_since_last_answer:pg.prs.filter(p=>p.day>=from).slice(-10).map(p=>({exercise:p.exercise,day:p.day,now:st(p),before:st(p.prev)})),
+    body_since_start:b0&&b1&&b0!==b1?Object.fromEntries(Object.entries({from:b0.day,to:b1.day,weight_kg:trend('weight'),waist_cm:trend('waist')}).filter(([,v])=>v!==null)):null};};
   // Counted here so Youri AI does not have to add up numbers itself.
   const weekTotals=()=>{const w=Object.entries(recent(d.water)),st=Object.entries(recent(d.steps)),g=d.goals||{};
    return {workouts_done:Object.entries(d.log||{}).filter(([k])=>k>=since).reduce((a,[,e])=>a+(e.done||[]).length,0),
@@ -81,7 +91,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
-   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),goals:d.goals,
+   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
  // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.

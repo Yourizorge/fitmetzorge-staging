@@ -289,6 +289,29 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 .lm .badge{--a:#4A7A91;--b:#30566A;--c:#23414F;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lm .badge.k-streak{--a:#F4B860;--b:#E08A3C;--c:#B4602A}
 .lm .badge.k-month{--a:#6FB38D;--b:#2F6B4F;--c:#1F4C38}
+/* records (PR's): goud voor elk record, brons/zilver/goud-mijlpalen, fjord voor kg-groei */
+.lm .badge.k-pr{--a:#FFE69A;--b:#E0AE1E;--c:#9C700C}
+.lm .badge.k-kg{--a:#9CC6D6;--b:#30566A;--c:#1B3442}
+.lm .badge.n-pr-1{--a:#E9B48A;--b:#B86E3C;--c:#7E4723}
+.lm .badge.n-pr-5{--a:#E8EEF1;--b:#93A4AE;--c:#5F707A}
+.lm .badge.n-pr-50,.lm .badge.n-pr-100{--a:#C9A6EE;--b:#7B4FC0;--c:#52318A}
+.lm .badge.n-kg-25{--a:#7CCFC2;--b:#2E8A7E;--c:#1F5F57}
+.lm .badge.k-pr .medaille b,.lm .badge.k-kg .medaille b{position:absolute;bottom:7px;font-size:12px;letter-spacing:-.02em;white-space:nowrap;padding:1px 6px;border-radius:7px;background:rgba(35,65,79,.82);color:#fff;text-shadow:none}
+.lm .record-lijst .naam{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.lm .record-rij{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lm .record-rij>div:first-child{display:flex;flex-direction:column;min-width:0}
+.lm .rec-rechts{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.lm .pil.groei{background:#FFF3C9;color:#7A5806;font-weight:700}
+.lm .record-pop{text-align:center;border-top:6px solid #E0AE1E}
+.lm .record-pop .record-groot{display:flex;justify-content:center;margin:0 0 4px}
+.lm .record-pop .record-groot .rozet{transform:scale(1.35);margin:14px 0 22px}
+.lm .record-pop .record-groot .medaille::after{animation:glim 1.6s .3s ease-out}
+.lm .record-pop h2{font-family:var(--kop);font-size:26px;margin:6px 0 2px;color:var(--diep)}
+.lm .record-pop .rec-oef{font-weight:700;margin:0}
+.lm .record-pop .rec-set{font:800 30px/1.1 var(--kop);margin:4px 0;color:var(--fjord)}
+.lm .record-pop .rec-badge{display:inline-block;margin:8px 0 0;padding:6px 12px;border-radius:999px;background:#FFF3C9;color:#7A5806;font-weight:700}
+@keyframes glim{to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){.lm .record-pop .record-groot .medaille::after{animation:none}}
 /* elke mijlpaal zijn eigen kleur: van fjord via brons en zilver naar goud */
 .lm .badge.n-train-10{--a:#7CCFC2;--b:#2E8A7E;--c:#1F5F57}
 .lm .badge.n-train-25{--a:#E9B48A;--b:#B86E3C;--c:#7E4723}
@@ -451,3 +474,6 @@ body[data-theme=dark] .lm .vraagkaart-kop h3{color:var(--nevel)}
 .schema-pop .sp-later{display:block;margin:10px auto 0;min-height:44px}
 body[data-theme=dark] .schema-pop .rondleiding{background:var(--wit);color:var(--inkt)}
 body[data-theme=dark] .schema-pop h2{color:var(--nevel)}
+body[data-theme=dark] .lm .pil.groei,body[data-theme=dark] .lm .record-pop .rec-badge{background:#4A3B0E;color:#FFE69A}
+body[data-theme=dark] .lm .record-pop h2{color:var(--sneeuw,#F7F8F6)}
+body[data-theme=dark] .lm .record-pop .rec-set{color:var(--nevel)}

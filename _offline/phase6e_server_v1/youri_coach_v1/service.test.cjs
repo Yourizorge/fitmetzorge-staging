@@ -375,3 +375,22 @@ test('the week totals are counted for Claude (workouts, water and steps against 
  assert.equal(w.workouts_done,2);assert.equal(w.water_days_logged,2);assert.equal(w.water_avg_ml,1550);
  assert.deepEqual(w.water_days_at_goal,[day(0)]);assert.deepEqual(w.steps_days_at_goal,[day(1)]);
 });
+test('Claude knows the progress over the whole time: records per exercise, new records since the last answer, body trend',async()=>{
+ const s=setup();await consent(s.svc);
+ const day=n=>new Date(T-n*864e5).toISOString().slice(0,10);
+ const L=(d,k,load,reps)=>({op:'lift',day:d,key:k,exercise:'barbell-squat',load,reps});
+ await s.store.apply(A,(await s.store.load(A)).revision,[L(day(60),'a',60,8),L(day(30),'b',70,6),L(day(1),'c',80,5),
+  {op:'body_put',record:{day:day(60),weight:84,waist:92,chest:null,hips:null}},{op:'body_put',record:{day:day(2),weight:81.5,waist:88,chest:null,hips:null}}]);
+ await op(s.svc,'coach_send',{text:'Hoe gaat het met mijn vooruitgang?',language:'nl'});
+ const p=JSON.parse(s.answers[0].summary).progress;
+ assert.equal(p.records_total,2);
+ assert.deepEqual(p.lifts,[{exercise:'barbell-squat',start:'60 kg x 8 ('+day(60)+')',best:'80 kg x 5 ('+day(1)+')',records:2}]);
+ assert.deepEqual(p.new_records_since_last_answer.map(r=>r.now),['70 kg x 6','80 kg x 5']);
+ assert.deepEqual(p.body_since_start,{from:day(60),to:day(2),weight_kg:'84 -> 81.5',waist_cm:'92 -> 88'});
+ // after Youri AI answered, only records after that answer are new
+ s.answers.length=0;await op(s.svc,'coach_send',{text:'En nu?',language:'nl'});
+ assert.deepEqual(JSON.parse(s.answers[0].summary).progress.new_records_since_last_answer,[]);
+});
+test('the system prompt asks to motivate with real progress and to celebrate new records',()=>{
+ const C=require('./claude_chat.cjs');assert.match(C.SYSTEM,/new_records_since_last_answer/);assert.match(C.SYSTEM,/never invent/i);
+});

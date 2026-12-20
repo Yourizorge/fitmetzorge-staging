@@ -6,7 +6,7 @@
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LIMITS=Object.freeze({days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
+const LIMITS=Object.freeze({prs:300,lifts:200,days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
 const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000],kcal:[0,900],macro:[0,100]});
 const MEAL_STATES=Object.freeze(['eaten','not_eaten','missing']);
 const SENDERS=Object.freeze(['lid','youri']);
@@ -68,6 +68,8 @@ function check(m){
   case 'msg_put':return exact(m,['op','record'])&&exact(r,MSG)&&id(r.id)&&SENDERS.includes(r.from)&&typeof r.text==='string'
    &&r.text.trim().length>0&&r.text.length<=LIMITS.text&&ms(r.at)&&r.seen===false;
   case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
+  case 'lift':return exact(m,['op','day','key','exercise','load','reps'])&&day(m.day)&&id(m.key)&&id(m.exercise)&&opt(m.load,RANGE.load)&&int(m.reps,[1,RANGE.reps[1]]);
+  case 'lift_undo':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
   case 'set_put':return exact(m,['op','day','key','load','reps','rpe'])&&day(m.day)&&id(m.key)&&opt(m.load,RANGE.load)&&(m.reps===null||int(m.reps,RANGE.reps))
    &&(m.load!==null||m.reps!==null)&&(m.rpe===null||typeof m.rpe==='number'&&m.rpe>=1&&m.rpe<=10&&Number.isInteger(m.rpe*2));
   case 'set_remove':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
@@ -106,6 +108,26 @@ const PREFS=Object.freeze({training:['goal','level','days','place','likes','disl
 const coach=s=>{if(!s.ai)s.ai=empty().ai;return s.ai;};
 const plans=s=>{if(!s.plans)s.plans=empty().plans;return s.plans;};
 function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
+// progress: records (PR's) that stay when a schema changes or the diary gets old.
+// lifts {exercise:{first:{load,reps,day},best:{load,reps,day},from:{day,key}}}, prs [{exercise,day,key,load,reps,prev}], count.
+// A record: heavier than ever, or more reps at the heaviest weight; without weight: more reps than ever.
+const progress=s=>{if(!s.progress)s.progress={lifts:{},prs:[],count:0};return s.progress;};
+const better=(a,b)=>a.load===null||b.load===null?(a.load===null&&b.load===null?a.reps>b.reps:a.load!==null):a.load>b.load||a.load===b.load&&a.reps>b.reps;
+function lift(s,m){
+ const pg=progress(s),cur=pg.lifts[m.exercise],now={load:m.load,reps:m.reps,day:m.day};
+ if(!cur){if(Object.keys(pg.lifts).length>=LIMITS.lifts)return;pg.lifts[m.exercise]={first:now,best:now,from:{day:m.day,key:m.key}};return;}
+ if(!better(now,cur.best))return;
+ pg.prs.push({exercise:m.exercise,day:m.day,key:m.key,load:m.load,reps:m.reps,prev:{load:cur.best.load,reps:cur.best.reps,day:cur.best.day}});
+ if(pg.prs.length>LIMITS.prs)pg.prs.splice(0,pg.prs.length-LIMITS.prs);
+ pg.count++;cur.best=now;
+}
+function liftUndo(s,m){
+ const pg=progress(s),i=pg.prs.findIndex(p=>p.day===m.day&&p.key===m.key);
+ if(i>=0){const p=pg.prs[i],cur=pg.lifts[p.exercise],next=pg.prs.slice(i+1).find(x=>x.exercise===p.exercise);
+  pg.prs.splice(i,1);pg.count=Math.max(0,pg.count-1);
+  if(next)next.prev=p.prev;else if(cur)cur.best={...p.prev};return;}
+ for(const [ex,l] of Object.entries(pg.lifts))if(l.from?.day===m.day&&l.from?.key===m.key&&!pg.prs.some(p=>p.exercise===ex))delete pg.lifts[ex];
+}
 function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');
  if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
@@ -123,6 +145,8 @@ function apply(doc,key,mutations){
    case 'msg_put':if(s.messages.some(x=>x.id===m.record.id))fail('store_conflict');
     if(s.messages.length>=LIMITS.messages)s.messages.shift();s.messages.push({...m.record});break;
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
+   case 'lift':lift(s,m);break;
+   case 'lift_undo':liftUndo(s,m);break;
    case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe};break;}
    case 'set_remove':delete entry(s,m.day).sets[m.key];break;
    case 'food_add':{const e=entry(s,m.day);e.extra||=[];if(e.extra.some(x=>x.id===m.record.id))fail('store_conflict');if(e.extra.length>=LIMITS.extra)fail('store_capacity');e.extra.push({...m.record,name:m.record.name.trim()});break;}
