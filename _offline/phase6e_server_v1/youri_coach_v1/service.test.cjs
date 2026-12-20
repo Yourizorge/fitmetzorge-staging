@@ -262,3 +262,12 @@ test('preferences Youri AI saved are kept (without extra cost), shown to Claude 
  assert.deepEqual(s.answers[1].prefs.training,TP);assert.match(s.answers[1].summary,/member_prefs/);
  await op(s.svc,'coach_clear');assert.deepEqual((await s.store.load(A)).ai.prefs,{training:null,nutrition:null});
 });
+
+test('Claude sees which proposals are still waiting for the member, so it does not claim they are missing',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Hier is je schema.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Maak een schema',language:'nl'});
+ await op(s.svc,'coach_send',{text:'Staat het klaar?',language:'nl'});
+ const sum=JSON.parse(s.answers[1].summary);
+ assert.deepEqual(sum.open_proposals,[{kind:'training',name:'Thuis',status:'open'}]);
+});
