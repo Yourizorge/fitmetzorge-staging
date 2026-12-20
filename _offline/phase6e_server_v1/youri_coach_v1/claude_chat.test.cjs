@@ -163,3 +163,13 @@ test('adjustments and Youri\'s own trainer conversation do not need preferences'
  const r=await coach(client).talk({...NOPREFS,audience:'trainer'});
  assert.equal(r.proposals.length,1);
 });
+
+test('the coaching knowledge rides along in the cached instructions, and its absence breaks nothing',async()=>{
+ for(const [knowledge,want] of [['KNOWLEDGE-TEST',true],['',false]]){
+  const client=fake([text('Ok.')]);
+  await C.create({client,model:'m',catalog:CATALOG,knowledge}).talk(base);
+  const s=client.calls[0].system[0];
+  assert.equal(s.cache_control.type,'ephemeral');assert.ok(s.text.startsWith(C.SYSTEM));assert.equal(s.text.includes('KNOWLEDGE-TEST'),want);
+ }
+ assert.equal(typeof C.KNOWLEDGE,'string');
+});

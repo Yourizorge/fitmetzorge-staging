@@ -73,11 +73,14 @@ function prefsOf(input){
 }
 // Foods the member does not like are kept out exactly like allergens.
 const dislikeWords=n=>String(n?.dislikes||'').toLowerCase().split(/[,;\/\n]|\s+en\s+|\s+and\s+/).map(w=>w.trim()).filter(w=>w.length>=2&&w.length<=40).slice(0,20);
+// Researched coaching guidelines Youri checked (kennis.txt; see docs/youri_ai/kennisbank_onderzoek.md). Missing file: none.
+const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,20000);}catch{return '';}})();
 const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
 const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 
-function create({client,model,catalog,effort='low'}){
+function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
+ const instructions=knowledge?SYSTEM+'\n\n'+knowledge:SYSTEM;
  if(!client||!model||!Array.isArray(catalog))throw Error('coach_config');
  const slugs=new Set(catalog.map(c=>c.slug)),toolList=tools(catalog);
  function search({text,muscle,equipment}){
@@ -125,7 +128,7 @@ function create({client,model,catalog,effort='low'}){
   const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
-  const system=[{type:'text',text:SYSTEM,cache_control:{type:'ephemeral'}},
+  const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
    ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[])];
   const proposals=[],saved=[],usage={input:0,output:0};let bad=0;
@@ -168,4 +171,4 @@ function create({client,model,catalog,effort='low'}){
  }
  return Object.freeze({talk,search,propose});
 }
-module.exports=Object.freeze({create,SYSTEM,tools});
+module.exports=Object.freeze({create,SYSTEM,KNOWLEDGE,tools});
