@@ -23,6 +23,7 @@ const SYSTEM=[
  'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses, no supplement or medication advice.',
  'Questions outside sport, health and the app: say kindly that you are the sport coach and steer back.',
  'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
+ 'Only say a schema is ready after the tool result says "Proposal ready"; if it returned an error, fix it or say plainly that it did not work.',
  'After a proposal, summarise it in one to three sentences and say they can tap "Ja, gebruiken" (in their language) to use it.'
 ].join('\n');
 // Youri himself, privately, about one of his PT clients. The client never sees this conversation.
@@ -151,9 +152,13 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
    messages.push({role:'assistant',content:res.content});
    // Text written before a tool step (often the questions) belongs to the answer too.
-   const before=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(before)said.push(before);
+   // ...but not words written next to a proposal: those may claim a result the checks have not given yet.
+   const proposing=(res.content||[]).some(b=>b.type==='tool_use'&&!['zoek_oefening','voorkeuren_opslaan'].includes(b.name));
+   const before=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(before&&!proposing)said.push(before);
    const results=[];
-   for(const b of res.content.filter(x=>x.type==='tool_use')){
+   // Preferences first, so a schema in the same reply sees them.
+   const uses=res.content.filter(x=>x.type==='tool_use'),order=[...uses.filter(x=>x.name==='voorkeuren_opslaan'),...uses.filter(x=>x.name!=='voorkeuren_opslaan')];
+   for(const b of order){
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
     if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input);
      if(pr){ctx.prefs[b.input.kind]=pr;saved.push({kind:b.input.kind,prefs:pr});results.push({type:'tool_result',tool_use_id:b.id,content:'Saved.'});}

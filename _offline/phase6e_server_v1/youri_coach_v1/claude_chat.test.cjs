@@ -179,3 +179,16 @@ test('text Claude writes before a tool step is shown too, not only the last part
  const r=await coach(client).talk(base);
  assert.equal(r.text,'Wat is je doel?\n\nLaat het me weten.');
 });
+
+test('saving preferences and a schema in the same reply works whatever their order',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'s',name:'schema_voorstel',input:GOOD},
+  {type:'tool_use',id:'p',name:'voorkeuren_opslaan',input:{kind:'training',...TP}}],usage:{}},text('Klaar.')]);
+ const r=await coach(client).talk(NOPREFS);
+ assert.equal(r.proposals.length,1);
+});
+test('words written next to a proposal that failed are not shown as if it worked',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'text',text:'Je schema staat klaar, tik op Ja, gebruiken.'},{type:'tool_use',id:'s',name:'schema_voorstel',input:BAD}],usage:{}},
+  text('Dat lukte niet; ik probeer het opnieuw.')]);
+ const r=await coach(client).talk(base);
+ assert.equal(r.proposals.length,0);assert.equal(r.text,'Dat lukte niet; ik probeer het opnieuw.');
+});
