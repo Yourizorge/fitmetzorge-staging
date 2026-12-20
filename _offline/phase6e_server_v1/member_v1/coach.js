@@ -120,9 +120,9 @@
   return r;
  }
  // An answer of Youri AI: short titles with a small piste slope under them, real lists, paragraphs (all as text).
- function aiBubble(c,text){
+ function aiBubble(c,text,cls='bubbel hij ai'){
   const {h}=c;
-  return h('div','bubbel hij ai',...K.chatBlocks(text).map(b=>b.type==='h'?h('p','ai-kop',b.text)
+  return h('div',cls,...K.chatBlocks(text).map(b=>b.type==='h'?h('p','ai-kop',b.text)
    :b.type==='p'?h('p',null,b.text):h(b.type,null,...b.items.map(i=>h('li',null,i)))));
  }
  // The form card in the chat. Prefilled with what the member answered last time.
@@ -165,7 +165,7 @@
   log.append(h('div','bubbel hij',t(c,'hello').replace('{name}',c.firstName?' '+c.firstName:'')));
   let lastDay=null;
   for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
-   log.append(m.from==='lid'?h('div','bubbel ik',m.text):aiBubble(c,m.text));}
+   log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));}
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
