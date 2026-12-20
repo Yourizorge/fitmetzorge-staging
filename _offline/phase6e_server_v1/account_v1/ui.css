@@ -1,0 +1,10 @@
+/* account_v1 (online only): sign-up / forgot-password next to the login form. */
+.account-form{max-width:380px;margin:30px auto;display:grid;gap:18px}
+.account-form[hidden]{display:none}
+.account-links{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
+.account-link{background:none;border:0;padding:8px 0;color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.account-link:hover{border:0;text-decoration-thickness:2px}
+.account-dialog{box-sizing:border-box;width:min(26rem,calc(100% - 24px));padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}
+.account-dialog::backdrop{background:rgb(0 0 0 / .55)}
+.account-dialog form{display:grid;gap:14px}
+.account-dialog h2{margin-top:0}

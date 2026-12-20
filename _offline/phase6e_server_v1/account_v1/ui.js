@@ -1,0 +1,98 @@
+'use strict';
+// account_v1: online only (the page has <html data-fmz-hosted="1">). Adds "Account maken" and
+// "Wachtwoord vergeten" to the login screen, and handles the two places a mail link can land:
+// /#nieuw-wachtwoord (choose a new password) and /#link-verlopen (expired or used link).
+// Locally there is no Supabase, so the page has no data-fmz-hosted and this script does nothing.
+(function(){
+ if(document.documentElement.dataset.fmzHosted!=='1')return;
+ const WORDS={
+  nl:{signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
+   save:'Opslaan',send:'Link sturen',back:'Terug naar inloggen',hint:'Minstens 8 tekens.',
+   checkMail:'Kijk in je mail om je e-mailadres te bevestigen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
+   expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
+   invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
+   limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
+  en:{signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
+   save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
+   checkMail:'Check your e-mail to confirm your address.',recoverSent:'If we know this address, you will get an e-mail with a link.',
+   expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
+   invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
+   limited:'Too many attempts. Try again in 10 minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
+  de:{signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
+   save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
+   checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
+   expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
+   invalid:'Prüfe Name, E-Mail und Passwort (8 bis 128 Zeichen).',passwordInvalid:'Wähle ein Passwort mit 8 bis 128 Zeichen.',
+   limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
+ const t=k=>(WORDS[document.documentElement.lang]||WORDS.nl)[k];
+ const $=s=>document.querySelector(s);
+ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
+ const say=(text,error=false)=>{const m=$('#message');if(!m)return;m.textContent=text;m.classList.toggle('error',error);m.focus?.();};
+ const post=async(path,body,headers={})=>{
+  const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+  let j={};try{j=await r.json();}catch{}
+  return {ok:r.ok,code:j.code||null};
+ };
+ const field=(key,name,type,auto)=>{const span=el('span',{textContent:t(key)});span.dataset.accountWord=key;
+  return el('label',{},span,el('input',{name,type,required:true,autocomplete:auto,...(type==='password'?{minLength:8,maxLength:128}:{}),...(name==='name'?{maxLength:80}:{})}));};
+ const button=(key,props={})=>{const b=el('button',{type:'button',textContent:t(key),...props});b.dataset.accountWord=key;return b;};
+ const login=$('#login');if(!login)return;
+ const forms={};
+ function show(which){
+  login.hidden=which!=='login';
+  for(const [k,f] of Object.entries(forms))f.hidden=k!==which;
+  (which==='login'?login:forms[which]).querySelector('input')?.focus();
+ }
+ function form(id,titleKey,fields,submitKey,onSubmit){
+  const h=el('h1',{textContent:t(titleKey)});h.dataset.accountWord=titleKey;
+  const submit=el('button',{type:'submit',textContent:t(submitKey)});submit.dataset.accountWord=submitKey;
+  const f=el('form',{id,hidden:true,className:'account-form'},h,...fields,submit,button('back',{className:'account-link',onclick:()=>show('login')}));
+  f.onsubmit=async e=>{e.preventDefault();if(f.dataset.busy)return;f.dataset.busy='1';submit.disabled=true;
+   try{await onSubmit(new FormData(f),f);}catch{say(t('failed'),true);}finally{delete f.dataset.busy;submit.disabled=false;}};
+  login.after(f);forms[id.replace('fmz-','')]=f;return f;
+ }
+ const errorFor=code=>code==='rate_limited'?t('limited'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
+ form('fmz-signup','signup',[field('name','name','text','name'),field('email','email','email','username'),field('password','password','password','new-password'),
+  el('p',{className:'small',textContent:t('hint')})],'signup',async(data,f)=>{
+  const r=await post('/api/signup',{name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password'))});
+  if(!r.ok)return say(errorFor(r.code),true);
+  f.reset();show('login');say(t('checkMail'));
+ });
+ form('fmz-recover','forgot',[field('email','email','email','username')],'send',async(data,f)=>{
+  const r=await post('/api/recover',{email:String(data.get('email'))});
+  if(!r.ok)return say(errorFor(r.code),true);
+  f.reset();show('login');say(t('recoverSent'));
+ });
+ login.append(el('div',{className:'account-links'},button('signup',{className:'account-link',onclick:()=>show('signup')}),
+  button('forgot',{className:'account-link',onclick:()=>show('recover')})));
+ // New password after a recovery link: the link already signed the member in (server-side cookie).
+ const dialog=el('dialog',{id:'fmz-new-password',className:'account-dialog'});
+ const pwForm=el('form',{method:'dialog'});
+ const pwTitle=el('h2',{textContent:t('newPassword')});pwTitle.dataset.accountWord='newPassword';
+ const pwSave=el('button',{type:'submit',textContent:t('save')});pwSave.dataset.accountWord='save';
+ pwForm.append(pwTitle,field('newPassword','password','password','new-password'),el('p',{className:'small',textContent:t('hint')}),pwSave);
+ dialog.append(pwForm);document.body.append(dialog);
+ pwForm.onsubmit=async e=>{
+  e.preventDefault();const password=String(new FormData(pwForm).get('password'));
+  if(password.length<8||password.length>128)return say(t('passwordInvalid'),true);
+  pwSave.disabled=true;
+  try{
+   const today=await fetch('/api/today',{credentials:'same-origin'});const j=today.ok?await today.json():{};
+   if(!j.csrf){dialog.close();return say(t('again'),true);}
+   const r=await post('/api/password',{password},{'X-CSRF':j.csrf});
+   if(!r.ok)return say(r.code==='password_invalid'?t('passwordInvalid'):errorFor(r.code),true);
+   pwForm.reset();dialog.close();say(t('changed'));
+  }catch{say(t('failed'),true);}finally{pwSave.disabled=false;}
+ };
+ function fromHash(){
+  const h=location.hash;if(h!=='#nieuw-wachtwoord'&&h!=='#link-verlopen')return;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(h==='#link-verlopen'){show('recover');say(t('expired'),true);}
+  else if(typeof dialog.showModal==='function')dialog.showModal();
+ }
+ // Words follow the language menu.
+ new MutationObserver(()=>{for(const n of document.querySelectorAll('[data-account-word]'))n.textContent=t(n.dataset.accountWord);
+  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');})
+  .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ window.addEventListener('hashchange',fromHash);fromHash();
+})();

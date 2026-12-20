@@ -4,7 +4,13 @@
 const crypto=require('node:crypto'),fs=require('node:fs');
 function loadKey(file){
  if(!file)return null;
- let raw;try{raw=fs.readFileSync(file,'utf8').trim();}catch{return null;}
+ let raw;try{raw=fs.readFileSync(file,'utf8');}catch{return null;}
+ return parseKey(raw);
+}
+// Same rules as loadKey, for the online environment value FMZ_FOTO_KEY (64 hex or base64 of 32 bytes).
+function parseKey(text){
+ if(typeof text!=='string')return null;
+ const raw=text.trim();if(!raw)return null;
  const k=/^[0-9a-f]{64}$/i.test(raw)?Buffer.from(raw,'hex'):Buffer.from(raw,'base64');
  return k.length===32?k:null;
 }
@@ -20,4 +26,4 @@ function open(key,member,blob){
  const d=crypto.createDecipheriv('aes-256-gcm',memberKey(key,member),blob.subarray(2,14));d.setAAD(Buffer.from(member));d.setAuthTag(blob.subarray(14,30));
  return Buffer.concat([d.update(blob.subarray(30)),d.final()]);
 }
-module.exports=Object.freeze({loadKey,seal,open});
+module.exports=Object.freeze({loadKey,seal,open,parseKey});

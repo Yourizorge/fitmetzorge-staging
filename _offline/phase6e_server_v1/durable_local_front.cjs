@@ -10,6 +10,11 @@ const {FILES,previewHtml}=require('./trainer_directory_preview.cjs');
 const extensions=require('./product_extensions.cjs');
 const root=path.resolve(__dirname,'../..');
 const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
+// Online only (FMZ_MODE=hosted): sign-up, forgot password, mail links, new password (Supabase Auth via the backend).
+const HOSTED_PROXIED=new Set(['/api/signup','/api/recover','/api/verify','/api/password']);
+// Online: at most 10 requests per 10 minutes per client address, per route.
+const LIMITED=new Set(['/api/login','/api/signup','/api/recover','/api/verify','/auth/bevestig']);
+const LINK_TYPES=new Set(['signup','recovery','invite','email']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
 const GrowthFront=require('./growth_v1/front.cjs');
@@ -33,6 +38,8 @@ function assets(){
  for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'pwa_v1/icons/icon-'+s+'.png'));
  for(const f of ['icon-192.png','icon-512.png','icon-512-maskable.png'])map.set('/pwa/icons/'+f,path.join(__dirname,'pwa_v1/icons/'+f));
  map.set('/favicon.ico',path.join(__dirname,'pwa_v1/icons/favicon-32.png'));
+ // account_v1 (online only, does nothing without data-fmz-hosted): sign-up and forgot password.
+ for(const f of ['account_v1/ui.js','account_v1/ui.css'])map.set('/'+f,path.join(__dirname,f));
  return map;
 }
 // Exercise animations: rig, equipment, names and every muscle group that has both its moves and its texts.
@@ -64,9 +71,16 @@ const BANNER=[
  ['HTTP und Anmeldung sind simuliert. Keine echten Mitgliederdaten.','Anmeldung ist ein lokaler Testlogin, kein echtes Supabase Auth. Keine echten Mitgliederdaten.'],
  ['trainer@example.invalid / fixture-only','member@example.invalid / fixture-only'],
 ];
-function html(raw){
+function html(raw,{hosted=false}={}){
  let out=previewHtml(raw);
  for(const [from,to] of BANNER){if(!out.includes(from))throw Error('durable_banner_template');out=out.replace(from,to);}
+ if(hosted){ // online: no local test-login banner; account_v1 adds sign-up and forgot password
+  out=out.replace(/<aside class="trainer-preview-banner"[\s\S]*?<\/aside>/,'');
+  if(out.includes('trainer-preview-banner" role'))throw Error('durable_banner_template');
+  out=out.replace('<html lang="nl">','<html lang="nl" data-fmz-hosted="1">').replace('</head>','<link rel="stylesheet" href="/account_v1/ui.css"></head>')
+   .replace('</body>','<script src="/account_v1/ui.js"></script></body>');
+  if(!out.includes('data-fmz-hosted="1"')||!out.includes('/account_v1/ui.js'))throw Error('durable_hosted_template');
+ }
  out=extensions.html(out);
  for(const [from,to] of HEAD_FIXES){if(!out.includes(from))throw Error('durable_head_template');out=out.replace(from,to);}
  // billing scripts load before product_extensions_ui.js mounts (it checks FMZBilling).
@@ -133,7 +147,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const geld=require('./geld_v1/front.cjs').create({geldStore,ownerActor:BillingFront.OWNER_ACTOR,nameFor,emailFor});
  let cijfers=null; // fase 11 (created after billing; cancel reasons arrive through this hook)
  const knownMembers=directory?directory.actors:()=>[...Object.keys(YOURI_FIXTURE_NAMES),...Object.keys(LOCAL)];
- const billing=BillingFront.create({billingStore,origin:publicOrigin,onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
+ if(hosted&&!stripe)throw Error('hosted_stripe_required'); // online: only the Stripe sandbox driver, never the simulator
+ const billing=BillingFront.create({billingStore,origin:publicOrigin,...(stripe?{stripe}:{}),onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
   nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp});
  geld.useBilling(billing);
@@ -182,7 +197,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // rules' proposal texts in Youri's voice; numbers stay the rules' numbers.
  let aiMode=AiMeter.modeFrom(process.env),claude=null;
  if(aiMode==='claude'){
-  claude=process.env.FMZ_CLAUDE_KEY_FILE?require('./youri_ai_v1/claude.cjs').fromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{model:process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5'}):null;
+  const C=require('./youri_ai_v1/claude.cjs'),cmodel={model:process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5'};
+  claude=hosted?C.fromKey(hosted.claudeKey,cmodel):process.env.FMZ_CLAUDE_KEY_FILE?C.fromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,cmodel):null;
   if(!claude){aiMode='off';console.log('AI-tegoed: geen Claude-sleutel gevonden; Youri AI blijft op vaste regels (gratis).');}
  }
  const claudeWords=new Map(); // proposal id -> reworded result, so later reads show the same words without a new call
@@ -228,7 +244,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const catalog=require('./oefeningen_v1/catalog.json'),ChatC=require('./youri_coach_v1/claude_chat.cjs');
   let client=null,model='sim';
   if(aiMeter.mode==='sim')client=require('./youri_coach_v1/sim.cjs').create({catalog});
-  if(aiMeter.mode==='claude'){client=require('./youri_ai_v1/claude.cjs').clientFromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{timeout:60000});model=process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5';}
+  if(aiMeter.mode==='claude'){const C=require('./youri_ai_v1/claude.cjs');client=hosted?C.clientFromKey(hosted.claudeKey,{timeout:60000}):C.clientFromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{timeout:60000});model=process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5';}
   const known=x=>x?.status==='known'?x.value:null;
   const intake=actor=>{const v=memberView(actor);return {t:v?.state?.pair?.training?.fixture?.intake||null,n:v?.state?.pair?.nutrition?.fixture?.intake||null};};
   const FotoP=require('./fotocheck_v1/provider.cjs');
@@ -295,17 +311,42 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    req.on('error',()=>{if(!refused)refuse();});
   });
  }
+ // Online: requests per client address (first X-Forwarded-For value behind Render's proxy).
+ const limitHits=new Map();
+ const clientAddress=req=>hosted?String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?':req.socket.remoteAddress||'?';
+ const allow=(route,address)=>{
+  const now=Date.now(),key=route+'|'+address,list=(limitHits.get(key)||[]).filter(t=>now-t<600000);
+  if(list.length>=10){limitHits.set(key,list);return false;}
+  list.push(now);limitHits.set(key,list);
+  if(limitHits.size>20000)for(const k of limitHits.keys()){limitHits.delete(k);if(limitHits.size<=10000)break;}
+  return true;
+ };
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(typeof value==='string'?value:JSON.stringify(value));};
   try{
-   const host='127.0.0.1:'+server.address().port;
-   if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!=='http://'+host)return reply(403,{code:'origin'});
+   if(hosted)res.setHeader('Strict-Transport-Security','max-age=31536000');
+   const route=req.url.split('?')[0];
+   // Health check for the hosting platform: no Host check, no session, nothing else.
+   if(req.method==='GET'&&route==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});return res.end('ok');}
+   const host=hosted?hosted.host:'127.0.0.1:'+server.address().port,origin=hosted?hosted.publicOrigin:'http://'+host;
+   if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
+   if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
+   // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
+   if(hosted&&req.method==='GET'&&route==='/auth/bevestig'){
+    const q=new URL(req.url,'http://link').searchParams,token_hash=q.get('token_hash')||'',type=q.get('type')||'';
+    const go=(location,extra={})=>{res.writeHead(303,{Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer',...extra});res.end();};
+    if(!LINK_TYPES.has(type)||!token_hash||token_hash.length>512)return go('/#link-verlopen');
+    sharedToday.clear();
+    const r=await backend('POST','/api/verify',{'Content-Type':'application/json'},JSON.stringify({token_hash,type}));
+    if(r.status!==200||r.json?.ok!==true)return go('/#link-verlopen');
+    return go(r.json.next==='/#nieuw-wachtwoord'?'/#nieuw-wachtwoord':'/',r.headers['set-cookie']?{'Set-Cookie':r.headers['set-cookie']}:{});
+   }
    let raw;
    // Every body is at most 128 KB, except receipts (geld_file_put, max 5 MB as base64 = 7 MB):
    // past 128 KB we only read on after checking that this is the logged-in owner with a valid csrf.
    if(req.method==='POST'){raw=await readBody(req);if(raw===null)return reply(400,{code:'request_size'},{Connection:'close'});}
    const cookie=req.headers.cookie;
-   if(PROXIED.has(req.url)){
+   if(PROXIED.has(req.url)||hosted&&HOSTED_PROXIED.has(req.url)){
     if(req.method==='POST')sharedToday.clear();
     const headers={};if(cookie)headers.Cookie=cookie;
     if(req.method==='POST'){headers['Content-Type']=req.headers['content-type']||'';if(req.headers['x-csrf'])headers['X-CSRF']=String(req.headers['x-csrf']);}
@@ -396,7 +437,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    }
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
-   let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString()));
+   let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString(),{hosted:!!hosted}));
    const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
    // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
    // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
@@ -447,15 +488,24 @@ const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coa
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
 module.exports={createServer,startBackend,html,replyTag};
 if(require.main===module){
- const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=arg?Number(arg[1]):NaN;
- if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('explicit_loopback_port_required');
+ // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
+ const hosted=require('./hosted_config.cjs').load(process.env);
+ const arg=process.argv.slice(2).map(x=>/^--port=(\d+)$/.exec(x)).find(Boolean),port=hosted?hosted.port:arg?Number(arg[1]):NaN;
+ if(!hosted&&(!Number.isSafeInteger(port)||port<1024||port>65535))throw Error('explicit_loopback_port_required');
+ // Online the platform routes the public address to this port; the proef stays on this laptop.
+ const bind=hosted&&!hosted.proef?'0.0.0.0':'127.0.0.1';
+ const publicOrigin=hosted?hosted.publicOrigin:'http://127.0.0.1:'+port;
+ const stripe=hosted?require('./billing_v1/stripe_test.cjs').createStripeTest({secretKey:hosted.stripeKey,portalReturnUrl:publicOrigin+'/'}):null;
+ const fotoKey=hosted?FotoCrypto.parseKey(hosted.fotoKey):FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null);
  const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,publicOrigin:'http://127.0.0.1:'+port});server.requestTimeout=30000;server.headersTimeout=30000;
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,
+   fotoKey,publicOrigin,hosted,stripe});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
-  server.listen(port,'127.0.0.1',()=>console.log(JSON.stringify({url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
+  server.listen(port,bind,()=>console.log(JSON.stringify(hosted?{url:publicOrigin,durable:true,auth:'supabase',hosted:true,proef:hosted.proef}
+   :{url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));
   const shutdown=()=>{server.closeAllConnections();server.close();stop();};process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
   child.once('exit',()=>{console.error('durable_backend_stopped');server.closeAllConnections();server.close();});
