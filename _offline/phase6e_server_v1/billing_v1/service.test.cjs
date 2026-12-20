@@ -150,3 +150,15 @@ test('yearly after first year: cancelling refunds the prepaid months after the e
  const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
  const c2=await s2.call(M,'billing_cancel');assert.equal(c2.refund,0);
 });
+test('yearly refund is final: no resume and no second refund after a monthly cancel',async()=>{
+ const s=await setup();await s.pay(M,'ai','year');
+ await s.stripe.sim.advance(365*DAY+10*DAY);
+ const c=await s.call(M,'billing_cancel');assert.ok(c.refund>0);
+ assert.equal((await s.call(M,'billing_resume')).code,'cancel_final');
+ assert.equal((await s.call(M,'billing_cancel')).code,'already_cancelled');
+ const sub=(await s.store.load(M)).subscriptions[0];
+ assert.equal(sub.cancel_at,c.until);
+ // first year: resume still works as before
+ const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
+ await s2.call(M,'billing_cancel');assert.equal((await s2.call(M,'billing_resume')).ok,true);
+});

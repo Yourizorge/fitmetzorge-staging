@@ -7,7 +7,7 @@ const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
- 'no_subscription','withdraw_expired','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty']);
+ 'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty']);
 const GRANTING=new Set(['active','trialing','past_due']);
 const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request','billing_ai_pack_checkout'];
 const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit'];
@@ -29,6 +29,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   }
   fail('store_conflict');
  }
+ // Cancelled before the period end with the rest refunded (renewed year, art. 6:236 j BW).
+ const refundedCancel=sub=>sub.cancel_at!==null&&sub.cancel_at<sub.period_end;
  const current=s=>[...s.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(x=>GRANTING.has(x.status))||null;
  const withdrawable=(sub,t)=>!!sub&&sub.first_paid_at!==null&&t<sub.first_paid_at+WITHDRAW_MS;
  async function ensureCustomer(actor){
@@ -95,24 +97,30 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   },
   async billing_cancel(actor,b){
    const s=await store.load(actor),sub=current(s),t=now();if(!sub)fail('no_subscription');
-   let until=sub.period_end,refund=0;
+   // A monthly cancel of a renewed year paid its refund already: never twice.
+   if(refundedCancel(sub))fail('already_cancelled');
+   let until=sub.period_end,refund=0,keep=[];
    if(sub.interval==='year'&&sub.first_paid_at!==null&&t>=sub.first_paid_at+YEAR_MS){
     // After the first year a renewed year may be cancelled monthly (art. 6:236 j BW): the prepaid
     // months after the end date come back.
     until=sub.period_start;while(until<=t)until+=MONTH_MS;until=Math.min(until,sub.period_end);
     await stripe.setCancelAt(sub.stripe_id,until);
+    // Record the end date at once (the webhook may come later), so resume and a second cancel see it.
+    keep=[{op:'subscription_put',record:{...sub,cancel_at:until}}];
     const share=(sub.period_end-until)/(sub.period_end-sub.period_start);
     if(share>0){const r=await stripe.refundLatest(sub.stripe_id,{share});refund=r.amount;
      if(r.amount>0)try{await onMoney({key:'ref-'+r.id,date:W.amsDay(t),kind:'refund',amount:-r.amount,actor,plan:sub.plan});}catch{}}
    }else await stripe.cancelAtPeriodEnd(sub.stripe_id,true);
    const m=C.mail('subscription_cancelled',{until,refund},lang(b));
-   await change(actor,()=>({mutations:[mailRec('subscription_cancelled','member',m)]}));
+   await change(actor,()=>({mutations:[...keep,mailRec('subscription_cancelled','member',m)]}));
    // Fase 11: optional reason from a fixed list, counted without who; never blocks cancelling.
    if(typeof b.reason==='string'&&b.reason.length<=40)Promise.resolve().then(()=>onCancelReason(b.reason)).catch(()=>{}); // never delays the reply
    return {ok:true,until,refund};
   },
   async billing_resume(actor){
    const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
+   // The prepaid months were refunded: this cancellation cannot be undone (scan F1, 2026-12-20).
+   if(refundedCancel(sub))fail('cancel_final');
    await stripe.cancelAtPeriodEnd(sub.stripe_id,false);return {ok:true};
   },
   async billing_withdraw(actor,b){
