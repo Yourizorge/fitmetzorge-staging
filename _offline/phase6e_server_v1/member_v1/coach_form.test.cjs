@@ -53,3 +53,9 @@ test('training form with an injury: the message and payload carry it',()=>{
  assert.deepEqual(f.form.answers.injury,{area:'Schouder',severe:false,seen:true,advice:'geen druk boven het hoofd',consent:true});
  assert.match(f.text,/Pijn of blessure: ja, Schouder/);assert.match(f.text,/fysio of huisarts: ja/);assert.match(f.text,/Advies: geen druk boven het hoofd/);
 });
+test('a schema built around an injury says to follow the GP or physio first and that FitMetZorge is not liable',()=>{
+ const f=fakeC();
+ const p={id:'p2',kind:'training',status:'open',data:{explanation:'Uitleg',injury:'Schouder',plan:{name:'Thuis 3',days:[{day:'mon',exercises:[{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:60,load:null}]}]}}};
+ const t=f.text(C.schemaPopup(f.c,p));
+ assert.match(t,/altijd eerst het advies van je huisarts of fysio/);assert.match(t,/niet aansprakelijk/);
+});
