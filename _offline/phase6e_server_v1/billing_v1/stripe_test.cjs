@@ -210,4 +210,4 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
  };
  return Object.freeze(api);
 }
-module.exports=Object.freeze({createStripeTest,readKeyFile,VERSION});
+module.exports=Object.freeze({createStripeTest,readKeyFile,checkKey,VERSION});
