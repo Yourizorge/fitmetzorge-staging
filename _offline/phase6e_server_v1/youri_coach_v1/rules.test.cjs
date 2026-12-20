@@ -83,8 +83,15 @@ test('nutrition: a firm cut below the standard floor only after the member accep
  assert.ok(R.checkNutrition(food(1150),woman,low).problems.includes('kcal_hard_floor'));
  const big={...man,weight:110};// maintenance about 2.9k
  assert.equal(R.checkNutrition(food(1600),big).ok,false);
- assert.ok(R.checkNutrition(food(1800),big,low).problems.includes('deficit')); // more than 1000 below
- assert.equal(R.checkNutrition(food(2000),big,low).ok,true);
- assert.equal(R.checkNutrition(food(1500),man,low).ok,true);assert.ok(R.checkNutrition(food(1450),man,low).problems.includes('kcal_hard_floor'));
+ assert.ok(R.checkNutrition(food(1800),big,low).problems.includes('deficit')); // more than 1000 and 25% below
+ assert.ok(R.checkNutrition(food(2000),big,low).problems.includes('deficit')); // more than 25% below
+ assert.equal(R.checkNutrition(food(2150),big,low).ok,true);
+ assert.equal(R.checkNutrition(food(1850),man,low).ok,true);assert.ok(R.checkNutrition(food(1450),man,low).problems.includes('kcal_hard_floor'));
  assert.equal(R.checkNutrition(food(2000),man,low).low,false); // above the standard floor no warning is needed
+});
+test('nutrition: a firm cut also stays within 25% below maintenance',()=>{
+ const small={sex:'v',age:30,height:165,weight:60,excluded:[]};// maintenance about 1.84k: 25% = about 460
+ const m=Math.round(R.bmr(small)*1.375);
+ assert.ok(R.checkNutrition(food(Math.round(m*0.75)-30),small,{low:true}).problems.includes('deficit'));
+ assert.equal(R.checkNutrition(food(Math.round(m*0.75)+10),small,{low:true}).ok,true);
 });

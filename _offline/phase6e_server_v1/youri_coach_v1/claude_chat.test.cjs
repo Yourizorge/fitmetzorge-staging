@@ -214,3 +214,8 @@ test('a firm cut: refused without the accepted warning, allowed with it and mark
  r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals[0].data.warning,undefined);
 });
+
+test('the whole knowledge file reaches Claude (nothing cut off)',()=>{
+ const full=require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim();
+ assert.equal(C.KNOWLEDGE,full);assert.match(C.KNOWLEDGE,/SUPPLEMENTS/);assert.match(C.KNOWLEDGE,/AGGRESSIVE CUT/);
+});

@@ -20,7 +20,7 @@ const SYSTEM=[
  'Monthly limits are in the data ("schemas_left"). With 0 left for a kind, do not make a new schema of that kind: offer to adjust the current one, and say a new one is possible next month.',
  'An adjustment (training_aanpassen / voeding_aanpassen) keeps the same training days or the same number of meals; anything bigger is a new schema.',
  'Calories: respect kcal_floor (standard) and kcal_hard_floor in the data. Below the standard floor only for a firm cut: first warn in plain words about the risks, say that FitMetZorge gives advice and the member stays responsible for the choice, and only after a clear yes in a later message propose it with low_kcal_ok true. Never below the hard floor. Bulking means eating clearly more than maintenance; give each goal its own kcal target.',
- 'Body composition: do not judge by BMI (muscle makes it useless); use waist, body-fat percentage, photos and strength. A man at or below about 5% body fat, a woman at or below about 12%, or anyone who wants to go lower: no further cut plan; kindly advise a real coach who supervises in person (Youri), because it can be dangerous.',
+ 'Body composition: do not judge by BMI (muscle makes it useless); use waist, body-fat percentage, photos and strength. Measurements are 3-5 points off, so: a man at or below about 8% body fat, a woman at or below about 17%, a woman whose period stays away, or anyone who wants to go below 5% (men) or 13% (women): no further cut plan, go to maintenance; kindly advise a real coach who supervises in person (Youri), because it can be dangerous.',
  'Nutrition: no crash diets, never include excluded foods or allergens, simple everyday Dutch foods with realistic grams and kcal per portion; the meal kcal must add up to the day total.',
  'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses and no medication advice.',
  'Supplements: you may advise the evidence-based supplements from the coaching knowledge that fit the goal, always with what, how much, when and which form, and who should check with their GP first (medication, pregnancy, illness). Never anabolic steroids, SARMs, peptides, prohormones, diuretics or other doping or dangerous products: refuse kindly, say why it is dangerous and refer to Youri or the GP.',
@@ -79,7 +79,7 @@ function prefsOf(input){
 // Foods the member does not like are kept out exactly like allergens.
 const dislikeWords=n=>String(n?.dislikes||'').toLowerCase().split(/[,;\/\n]|\s+en\s+|\s+and\s+/).map(w=>w.trim()).filter(w=>w.length>=2&&w.length<=40).slice(0,20);
 // Researched coaching guidelines Youri checked (kennis.txt; see docs/youri_ai/kennisbank_onderzoek.md). Missing file: none.
-const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,20000);}catch{return '';}})();
+const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,40000);}catch{return '';}})();
 const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
 const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);

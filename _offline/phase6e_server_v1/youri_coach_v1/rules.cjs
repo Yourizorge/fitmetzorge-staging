@@ -61,7 +61,8 @@ function checkNutrition(plan,person,{low=false}={}){
   if(person.age<18)problems.push('under_18');
   if(plan.kcal<hardFloorKcal(person))problems.push('kcal_hard_floor');
   else if(!low&&plan.kcal<floorKcal(person))problems.push('kcal_floor');
-  else if(plan.kcal<Math.round(bmr(person)*ACTIVITY)-(low?LOW_DEFICIT:MAX_DEFICIT))problems.push('deficit');
+  else{const keep=Math.round(bmr(person)*ACTIVITY);// estimated maintenance
+   if(plan.kcal<keep-(low?Math.min(LOW_DEFICIT,Math.round(keep*0.25)):MAX_DEFICIT))problems.push('deficit');}
  }
  const total=plan.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);
  if(Math.abs(total-plan.kcal)>Math.max(100,plan.kcal*0.1))problems.push('kcal_total');

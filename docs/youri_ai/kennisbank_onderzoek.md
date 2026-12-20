@@ -106,7 +106,7 @@ Belangrijk vooraf:
 ### Minimumgrenzen kcal
 - [R] NICE/NHLBI: ≤800 kcal/dag alleen onder medisch toezicht. Bron: https://www.nice.org.uk/guidance/cg189/ifp/chapter/Do-you-need-to-go-on-a-special-diet
 - [R] NHLBI noemde vroeger 1.000–1.200 (vrouwen) en 1.200–1.600 (mannen); nu 1.500–1.800 voor mannen en zwaardere/actieve vrouwen. Bron: https://www.nhlbi.nih.gov/health/educational/lose_wt/eat/calories
-- **Geen harde officiële ondergrens.** [P] Eigen veiligheidskeuze voor de app: nooit onder **1.400 kcal (vrouwen) / 1.700 kcal (mannen)** en nooit onder geschatte BMR; lager → doorverwijzen.
+- **Geen harde officiële ondergrens.** [P] Eigen veiligheidskeuze voor de app: standaard nooit onder **1.400 kcal (vrouwen) / 1.700 kcal (mannen)** en nooit onder geschatte BMR. Alleen via de route "stevige cut" (hoofdstuk 11) lager, tot een harde bodem van 1.200 / 1.500 kcal.
 
 ### Spieropbouw (overschot)
 - [W] Beginner/gemiddeld ~10–20% boven onderhoud, +0,25–0,5% lichaamsgewicht per week; ervaren voorzichtiger. Bron: Iraki e.a. 2019 – https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/
@@ -150,7 +150,7 @@ Belangrijk vooraf:
 - [R] Nieuw (december 2025), Gezondheidsraad eiwitbronnen: minder rood vlees (hooguit ~200 g/week volgens berichtgeving), ~250 g bereide peulvruchten/week, meer plantaardig (richting 60/40). Schijf van Vijf wordt bijgewerkt. \* Bronnen: NOS – https://nos.nl/l/2593165 ; Gezonde eiwittransitie (2023) – https://www.gezondheidsraad.nl/binaries/gezondheidsraad/documenten/adviezen/2023/12/13/samenvatting-gezonde-eiwittransitie/19_Samenvatting_Gezonde-eiwittransitie.pdf
 - [P] Porties (afgerond, controleren in NEVO): snee volkorenbrood 35 g ~85 kcal/3–4 g eiwit; ei 6–7 g; 150 g magere kwark 15–18 g; 100 g kipfilet rauw 22–24 g; 100 g tofu 12–15 g; 100 g gekookte linzen 7–9 g; 30 g havermout 4 g.
 - [P] Voorbeeldmaaltijden: havermout met kwark en fruit; volkorenboterhammen met ei/hüttenkäse; wrap met kip of hummus + rauwkost; aardappelen/rijst/pasta + 200–250 g groente + vis/kip/tofu/peulvruchten; tussendoor fruit, kwark, handje ongezouten noten.
-- [P] Vegetarisch/veganistisch: peulvruchten, tofu/tempeh, zuivel/ei, sojadrink met calcium; ~10% hoger eiwit, granen + peulvruchten combineren. B12 bij veganisten → "bespreek met huisarts/diëtist" (geen supplementadvies).
+- [P] Vegetarisch/veganistisch: peulvruchten, tofu/tempeh, zuivel/ei, sojadrink met calcium; ~10% hoger eiwit, granen + peulvruchten combineren. B12 bij veganisten: altijd een supplement of verrijkte producten (zie hoofdstuk 8).
 - [P] Afkeer: vervangen binnen dezelfde groep (geen kwark → skyr, Griekse/soja-yoghurt, hüttenkäse; geen vis → kip, ei, tofu + walnoten/lijnzaad; geen broccoli → sperziebonen, spinazie, paprika). Afgewezen product nooit terugzetten.
 
 ---
@@ -187,11 +187,123 @@ Belangrijk vooraf:
 - [R] PAR-Q+ 2025: zeven vragen (hartaandoening/hoge bloeddruk; pijn op de borst; duizeligheid/bewustzijnsverlies laatste 12 mnd; andere chronische aandoening; medicatie daarvoor; bot-/gewrichtsprobleem dat erger kan worden; arts zei alleen onder toezicht bewegen). Eén "ja" → geen zelf gemaakt schema zonder Youri/arts. Bron: https://eparmedx.com/ (voorbeeld: https://vancouver.ca/files/cov/parq-plus.pdf)
 - [R] Zwangerschap/net bevallen → doorverwijzen (WHO 2020 heeft aparte richtlijnen).
 - [P] Te snel afvallen (>1%/week of >1 kg/week, 2+ weken) → tekort verkleinen. Verzoek <1.400/1.700 kcal of <800 → weigeren, doorverwijzen.
-- [R/P] Eetstoornis-signalen: ondergewicht (BMI <18,5) of willen afvallen terwijl al ondergewicht; maaltijden overslaan als doel; braken/laxeermiddelen/compenserend sporten; extreme angst om aan te komen; eetbuien/controleverlies; uitblijven menstruatie; snel gewichtsverlies; verborgen eten; dwangmatig sporten ondanks blessure. → voedingsschema stoppen, vriendelijk doorverwijzen. Bronnen: Thuisarts – https://www.thuisarts.nl/eetstoornis-0 \*; GGZ Zorgstandaard Eetstoornissen (cliëntversie) – https://www.zorginzicht.nl/static/prozin_bijlage/1e42e5ba-815a-4f46-973e-944aec85b7a4-clientinformatie-ggz-zorgstandaard-eetstoornissen.pdf \*
+- [R/P] Eetstoornis-signalen: willen afvallen terwijl al heel slank (lage taille/lengte-verhouding, dicht bij de vetgrenzen uit hoofdstuk 12, of BMI <18,5 zonder veel spier); maaltijden overslaan als doel; braken/laxeermiddelen/compenserend sporten; extreme angst om aan te komen; eetbuien/controleverlies; uitblijven menstruatie; snel gewichtsverlies; verborgen eten; dwangmatig sporten ondanks blessure. → voedingsschema stoppen, vriendelijk doorverwijzen. Bronnen: Thuisarts – https://www.thuisarts.nl/eetstoornis-0 \*; GGZ Zorgstandaard Eetstoornissen (cliëntversie) – https://www.zorginzicht.nl/static/prozin_bijlage/1e42e5ba-815a-4f46-973e-944aec85b7a4-clientinformatie-ggz-zorgstandaard-eetstoornissen.pdf \*
 - [R/W] Ouderen (65+): wel krachttrainen + balans ≥3×/week, langzamere progressie, eiwit ≥1,2 g/kg (Examine, Morton: ouderen reageren minder op eiwit). Valgeschiedenis, osteoporose, hartklachten → eerst Youri/arts.
-- [P] Beginners met fors overgewicht: lage impact (wandelen, fietsen, zwemmen, machines), eiwit op streefgewicht, tekort max 500–600 kcal. BMI ≥35 met klachten/diabetes/hoge bloeddruk → PAR-Q-route.
+- [P] Beginners met fors overgewicht: lage impact (wandelen, fietsen, zwemmen, machines), eiwit op streefgewicht, tekort max 500–600 kcal. Fors overgewicht (taille/lengte ≥0,6 of taille ≥102 cm M / ≥88 cm V) met klachten/diabetes/hoge bloeddruk → PAR-Q-route.
 - [P] Insuline/diabetes, nierziekte, hart-/vaatziekte → geen kcal-/eiwitschema zonder Youri/arts.
-- [P] Geen supplement-, medicijn- of PED-advies. Examine is alleen achtergrondkennis.
+- [P] Geen medicijn- of PED-advies. Supplementen alleen volgens hoofdstuk 8 (bewezen, met dosis, eerst huisarts bij medicatie/zwangerschap/ziekte).
+
+---
+
+## 8. Supplementen passend bij het doel
+
+Uitgangspunt: eerst voeding, supplementen zijn een aanvulling. Alleen wat bewezen werkt en veilig is voor gezonde volwassenen.
+
+### Algemeen
+- [W] IOC-consensus 2018: van alle supplementen die prestaties beloven hebben er maar weinig goed bewijs (o.a. cafeïne, creatine, buffers zoals beta-alanine, nitraat); vervuiling met verboden of schadelijke stoffen is een bekend risico; eerst een voedingsanalyse. Bron: Maughan e.a. 2018, "IOC consensus statement: dietary supplements and the high-performance athlete" – https://pubmed.ncbi.nlm.nih.gov/29540367/
+- [R] AIS Sports Supplement Framework, groep A (sterk bewijs bij gebruik volgens protocol): cafeïne, creatine, beta-alanine, nitraat/bietensap, natriumbicarbonaat, glycerol; daarnaast medische supplementen (zoals vitamine D, ijzer, multivitamine bij tekort) en sportvoeding (zoals eiwitpoeder). Bron: AIS, "ABCD classification system" – https://www.ais.gov.au/__data/assets/pdf_file/0006/1082517/AIS-Supplement-Framework-ABCD-System_v5.pdf
+- [R] Dopingautoriteit / NZVT: het NZVT-keurmerk betekent dat een productiebatch getest is op dopingstoffen; het is géén gezondheidskeuring. In een Nederlands onderzoek (2015) naar "risicovolle" supplementen zat in 38% een dopingstof en gaf 12% gezondheidsklachten. \* Bronnen: https://www.dopingautoriteit.nl/nzvt/nzvt-english ; https://www.doping.nl/media/kb/3552/Bovengrens_dopingrisico_sportvoedingssupplementen_20151120_DEF.pdf
+- [P] Advies: alleen voorstellen wat bij het doel past, altijd met dosis, moment, vorm en duur; geen merknamen; kopen met NZVT- of Informed Sport-keurmerk. Standaardzin: eerst huisarts/apotheker bij medicijnen, zwangerschap/borstvoeding of ziekte (nier, lever, hart, hoge bloeddruk).
+
+### Per supplement
+- **Creatine monohydraat** – kracht, spieropbouw, behoud van kracht in een cut.
+  - [W] ISSN 2017: veiligste en best onderzochte vorm is monohydraat; 3–5 g/dag (of laden 0,3 g/kg/dag gedurende 5–7 dagen, verdeeld over 4 porties); bij gezonde mensen veilig, ook langdurig. Gewichtstoename door vocht in de spier (~0,5–2 kg) in het begin. Andere vormen (HCl, "buffered") hebben geen bewezen voordeel. Bron: Kreider e.a. 2017 – https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049/
+  - [P] Wie niet: nierziekte of nierbelastende medicatie → huisarts eerst. Bijwerking: maagklachten bij grote porties → verdelen.
+- **Eiwitpoeder** – alleen om het eiwitdoel te halen (hoofdstuk 3).
+  - [W] ISSN 2017: whey is snel opneembaar en rijk aan leucine; 20–40 g per portie. Plantaardig (soja, erwt/rijst-mix) werkt bij voldoende dosis ook. Bron: Jäger e.a. 2017 (zie hoofdstuk 3).
+  - [P] Melkallergie → plantaardig; lactose-intolerantie → whey-isolaat of plantaardig; nierziekte → geen eiwitadvies.
+- **Cafeïne** – prestaties, focus.
+  - [W] ISSN 2021: 3–6 mg/kg werkt, ook ~2 mg/kg mogelijk; meestal 60 min vooraf; 9 mg/kg geeft veel bijwerkingen zonder extra winst. Bron: Guest e.a. 2021 – https://pmc.ncbi.nlm.nih.gov/articles/PMC7777221/
+  - [R] EFSA 2015: tot 400 mg/dag (alle bronnen samen) en tot 200 mg per keer geen bezwaar voor gezonde volwassenen; zwanger max 200 mg/dag. Bron: https://www.efsa.europa.eu/en/topics/topic/caffeine
+  - [P] Advies: 3 mg/kg, 30–60 min vooraf, laag beginnen; niet binnen 6–8 uur voor het slapen; niet bij hartritmestoornissen, hoge bloeddruk, angst/paniek.
+- **Vitamine D**
+  - [R] Gezondheidsraad 2012: 10 µg/dag voor mensen met weinig zon of donkere huid, vrouwen met hoofddoek/bedekkende kleding, vrouwen 50–70 en zwangeren; 20 µg/dag voor 70+. Lichte huid met genoeg zon en gevarieerd eten: niet nodig. \* Bron: Gezondheidsraad, "Evaluatie van de voedingsnormen voor vitamine D" (2012), samengevat in Voedingscentrum, Factsheet suppletieadviezen – https://voedingscentrum.nl/nl/pers/factsheets/factsheet-suppletieadviezen-vitamines-mineralen-en-spoorelementen.aspx
+  - [R] EFSA: bovengrens volwassenen 100 µg/dag.
+  - [P] Wintersuppletie (oktober–maart, 10 µg) voor de overige leden is een keuze, geen officieel advies.
+- **Omega-3 / visolie**
+  - [R] EFSA 2012: 250 mg EPA+DHA per dag is voldoende inname; tot 5 g/dag extra geeft bij volwassenen geen veiligheidsbezwaar. Bron: https://www.efsa.europa.eu/en/press/news/120727
+  - [R] Gezondheidsraad 2015: wekelijks een portie (bij voorkeur vette) vis.
+  - [P] Advies: alleen als het lid geen vette vis eet; 250–500 mg EPA+DHA bij een maaltijd; veganisten algenolie. Bloedverdunners of operatie op komst → huisarts.
+- **Vitamine B12 (veganisten)**
+  - [R] Voedingscentrum: veganisten dagelijks een B12-supplement of voldoende verrijkte producten; aanbevolen hoeveelheid volwassenen 2,8 µg. De meeste tabletten bevatten veel meer (25–500 µg); dat is niet schadelijk en compenseert de slechtere opname. Bron: zelfde factsheet Voedingscentrum (zie boven).
+- **Beta-alanine** – inspanningen van ~1–4 minuten.
+  - [W] ISSN 2015: 4–6 g/dag, verdeeld over porties van ≤1,6–2 g, minimaal 2–4 weken; enige bijwerking is onschuldige tinteling. Bron: Trexler e.a. 2015 – https://pmc.ncbi.nlm.nih.gov/articles/PMC4501114/
+  - [P] Voor gewone krachttraining weinig meerwaarde; laag op de lijst.
+- **Nitraat (bietensap)** – duursport.
+  - [R/W] AIS groep A. Gangbaar protocol ~6–8 mmol nitraat 2–3 uur vooraf (ongeveer 500 ml sap of een shotje concentraat); effect bij getrainde duursporters kleiner. \* (dosis uit AIS-factsheets, niet volledig gelezen)
+  - [P] Niet bij bloeddrukmedicatie of nitraten voor het hart; rode urine is onschuldig.
+- **Citrulline(-malaat)**
+  - [P/W] Geen AIS-groep A; studies wisselend, kleine effecten. Examine: 6–8 g citrullinemalaat vooraf. Hooguit noemen als "mag, maar bewijs zwak".
+- **Multivitamine**
+  - [P] Geen vervanging voor goed eten; redelijk bij een streng dieet, veganisme of stevige cut; max ~100% ADH per stof.
+
+### Wat we niet adviseren
+- [W/R] "Fat burners" en pre-workouts met hoge doses of "proprietary blends": vaak hoge of verborgen stimulantia, soms verboden stoffen (bijv. DMAA, DMHA, efedra-achtigen), meldingen van hartritmestoornissen, leverschade en hoge bloeddruk; vervuiling komt vaker voor in deze categorie (IOC 2018; Dopingautoriteit).
+- [P] BCAA's bij voldoende eiwit, "testosteron-boosters", ontgiftingsproducten: geen nut.
+- [R/W] Rode vlaggen (weigeren, uitleggen, doorverwijzen): anabolen/AAS/testosteron, SARMs, peptiden en groeihormoon, prohormonen, DNP (dodelijk ook in lage dosis), clenbuterol, efedrine, schildklierhormoon, insuline, diuretica, laxeermiddelen. Risico's o.a. hart en vaten, lever, hormonen en vruchtbaarheid, psychische klachten, plotselinge dood; illegale producten zijn vaak vervuild of verkeerd gedoseerd.
+
+---
+
+## 9. Vochtinname per persoon
+
+- [R] EFSA 2010: voldoende inname totaal water (eten + drinken) 2,0 l/dag vrouwen, 2,5 l/dag mannen, bij gematigde temperatuur en activiteit; +300 ml zwanger, +700 ml borstvoeding. Bron: EFSA, "Scientific Opinion on Dietary reference values for water" – https://www.efsa.europa.eu/en/efsajournal/pub/1459 \*
+- [R] Voedingscentrum: 1,5–2 l drinken per dag (zie hoofdstuk 3).
+- [W] ACSM 2007: zweetverlies verschilt sterk per persoon (ruwweg 0,5–2 l/uur); doel tijdens inspanning is niet meer dan ~2% lichaamsgewicht verliezen; persoonlijk drinkplan via wegen voor en na; natrium in sportdrank bij lange inspanning. Na afloop ~1,25–1,5 l per kg verlies. Bron: Sawka e.a. 2007, "Exercise and fluid replacement" – https://pubmed.ncbi.nlm.nih.gov/17277604/
+- [W] Hyponatriëmie-consensus 2015: te veel drinken (meer dan je zweet) is de hoofdoorzaak van gevaarlijk laag natrium; advies "drink op dorst". Bron: Hew-Butler e.a. 2015 – https://bjsm.bmj.com/content/49/22/1432
+- [P] Advies app: basis 30–35 ml/kg/dag aan drinken; +0,5–1 l per trainingsuur; warmte +0,5–1 l; veel eiwit of creatine +~0,5 l (geen hard bewijs, wel gangbaar); lichtgele urine als richtpunt; zout/elektrolyten alleen bij >60–90 min, veel zweten of hitte; niet meer dan ~1 l/uur drinken.
+
+---
+
+## 10. Cardio per doel
+
+- [R] Basis blijft WHO/Gezondheidsraad (hoofdstuk 2): 150–300 min matig per week + ≥2× kracht.
+- [W] Interferentie: Wilson e.a. 2012 vond minder spiergroei en kracht bij veel en lang duurtraining, vooral hardlopen (minder bij fietsen). Bron: https://pubmed.ncbi.nlm.nih.gov/22002517/
+- [W] Schumann e.a. 2022 (nieuwere meta-analyse): gecombineerde training remt spiergroei en maximale kracht níet aantoonbaar, wel explosieve kracht, vooral als beide in dezelfde sessie zitten. **Licht tegenstrijdig met Wilson.** Bron: https://link.springer.com/article/10.1007/s40279-021-01587-7
+- [P] Helms/Stronger By Science/RP: in een cut eerst stappen (NEAT) verhogen, daarna LISS; HIIT beperkt houden omdat het herstel van benen kost; cardio stapsgewijs opbouwen als het gewicht 2–3 weken stilstaat in plaats van direct veel cardio.
+- [P] Advies app:
+  - Cut: stappen eerst, dan 2–3× LISS 20–40 min, HIIT max 1–2× 10–20 min; per stap +1.000–2.000 stappen/dag of +1 sessie; totaal max ~3–4 uur per week.
+  - Bulk: gezondheidsminimum ~150 min matig/week (bijv. 3×30 min rustig + 7.000+ stappen); liever iets meer eten dan cardio schrappen.
+  - Recomp/onderhoud: gezondheidsbasis, 1–2 intervaltrainingen mag.
+  - Interferentie beperken: andere dag of ≥6 uur ertussen, of cardio ná kracht; liever fietsen/hellend lopen/roeien dan veel hardlopen; geen zware intervallen vlak voor beendag.
+
+---
+
+## 11. Stevige cut ("echt laag gaan")
+
+### Risico's van een groot tekort
+- [W] Spier- en krachtverlies: hoe sneller en slanker, hoe groter; 0,5–1%/week beschermt spiermassa beter. Bron: Helms e.a. 2014 – https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/
+- [W] Hormonen en stemming: bij een natuurlijke bodybuilder daalde testosteron van 9,2 naar 2,3 ng/ml bij ~4,5% vet; stemming en hormonen herstelden pas maanden later, kracht na 6 maanden nog niet helemaal. Bron: Rossow e.a. 2013 – https://pubmed.ncbi.nlm.nih.gov/23412685/
+- [W] IOC REDs-consensus 2023: langdurig te weinig energie t.o.v. training schaadt cyclus, botten, immuniteit, stofwisseling, prestaties en psyche, bij vrouwen én mannen. Vaak gebruikte drempel voor "lage energiebeschikbaarheid": <30 kcal per kg vetvrije massa per dag (na aftrek van trainingsverbruik); de consensus noemt die grens indicatief. Bron: Mountjoy e.a. 2023 – https://pubmed.ncbi.nlm.nih.gov/37752011/ \*
+- [W] Galstenen: risico stijgt sterk bij >1,5 kg/week en bij zeer laag-calorische diëten (3× hoger dan laag-calorisch). Bron: Weinsier e.a. 1995 – https://pubmed.ncbi.nlm.nih.gov/7847427/ ; NIDDK – https://www.niddk.nih.gov/health-information/digestive-diseases/gallstones/dieting
+- [W/P] Verder: tekorten (ijzer, calcium, vitamines) bij weinig eten; eetbuien en een groter risico op eetstoornis in esthetische sporten (Helms 2014); terugval/rebound na een harde cut.
+
+### Hoe snel en hoe lang
+- [W] Helms 2014: 0,5–1%/week; slankere mensen langzamer; ruim de tijd nemen in plaats van een groot tekort.
+- [W] MATADOR (Byrne e.a. 2018): 2 weken dieet / 2 weken onderhoud gaf bij mannen met obesitas meer vetverlies dan doorlopend diëten, met minder daling van de stofwisseling. Kleine studie, alleen mannen. Bron: https://pmc.ncbi.nlm.nih.gov/articles/PMC5803575/
+- [P] Refeeds (1–2 dagen per week op onderhoud, extra koolhydraten): vooral voor energie en volhouden; weinig hard bewijs.
+- [P] Advies: stevige cut max 8 weken aaneen, daarna 1–2 weken onderhoud (diet break); verlies max 1%/week.
+
+### Controle van de app-grenzen
+- [R] NICE CG189: laag-calorisch dieet 800–1.600 kcal mag zonder medisch toezicht; ≤800 kcal alleen met toezicht. NHLBI noemt 1.000–1.200 (vrouwen) en 1.200–1.600 (mannen) als oude gangbare afvalniveaus (hoofdstuk 3).
+- [P] Oordeel: de standaardbodem 1.400/1.700 en ≥BMR is ruim veilig. De harde bodem 1.200/1.500 valt binnen wat NICE/NHLBI zonder toezicht accepteren, dus is verdedigbaar **mits** (a) alleen bij leden die nog duidelijk vet te verliezen hebben, (b) max 1%/week, (c) max 8 weken, (d) tekort max 1.000 kcal én max ~25% van onderhoud. Zonder die laatste grens kan een kleine, actieve vrouw (bijv. 58 kg, onderhoud 2.000) op 1.200 kcal onder 30 kcal/kg vetvrije massa uitkomen (REDs-gebied). Daarom in kennis.txt ook: niet onder BMR −10%.
+
+### Voorgestelde waarschuwingstekst (AI, in eigen woorden)
+> "Even eerlijk: zo'n groot tekort kan je spieren en kracht kosten, je energie, slaap en humeur drukken, je hormonen (en bij vrouwen je cyclus) verstoren, je botten verzwakken en je kans op tekorten, galstenen en eetbuien vergroten. Veel mensen komen daarna ook sneller weer aan. FitMetZorge geeft je advies; de keuze en de verantwoordelijkheid blijven bij jou. Heb je klachten of gebruik je medicijnen, overleg dan eerst met je huisarts. Weet je zeker dat je dit wilt? Antwoord met 'ja' als je door wilt gaan."
+
+Pas na een duidelijke "ja" in een volgend bericht maakt de AI het schema, met `low_kcal_ok=true` in de tool.
+
+---
+
+## 12. Lichaamssamenstelling in plaats van BMI
+
+- [W/P] BMI ziet spier en vet niet uit elkaar: gespierde mensen vallen vaak in "overgewicht", droge sporters soms in "ondergewicht". Voor fitnessleden dus niet bruikbaar als oordeel.
+- [R] NICE NG246 (2022, bijgewerkt 2025): taille/lengte-verhouding 0,40–0,49 gezond, 0,50–0,59 verhoogd, ≥0,60 hoog risico; "houd je taille onder de helft van je lengte". Bron: https://www.nice.org.uk/guidance/NG246/chapter/identifying-and-assessing-overweight-obesity-and-central-adiposity
+- [R] Tailleomtrek (WHO/Voedingscentrum): mannen ≥94 cm verhoogd, ≥102 cm sterk verhoogd; vrouwen ≥80 / ≥88 cm. \*
+- [W] Vetpercentage-metingen zijn onnauwkeurig: BIA (weegschaal, handapparaat), huidplooien en formules wijken bij sporters systematisch af van DXA, vaak enkele procentpunten, en BIA reageert op vocht. Ook DXA is geen echte gouden standaard. Bronnen: https://pubmed.ncbi.nlm.nih.gov/35067750/ ; https://pmc.ncbi.nlm.nih.gov/articles/PMC8065383/
+- [P] Advies: één methode, zelfde omstandigheden, trend volgen; aanvullen met taille, foto's, krachtcijfers en weekgemiddeld gewicht.
+- [W/P] Essentieel vet: mannen ~2–5%, vrouwen ~10–13% (ACE; ACSM-handboek). Amenorroe komt vaak voor onder ~15–17% vet bij vrouwen (drempel wisselt per persoon). Bronnen (secundair): ACE-tabel via https://www.acefitness.org/about-ace/press-room/in-the-news/8602/ \*; Rossow 2013 en IOC REDs 2023 (zie hoofdstuk 11).
+- [P] Regel app: mannen nooit onder 5%, vrouwen nooit onder 13% zonder echte coach. Door de meetfout van ~3–5 punten stopt de AI al eerder: mannen ≈8% of lager, vrouwen ≈17% of lager, of uitblijvende menstruatie → geen verder cut-schema, onderhoud, advies om een coach met toezicht te nemen (Youri).
+- [P] BMI alleen als ruwe aanwijzing bij heel hoog gewicht zonder veel spier, altijd samen met tailleomtrek. Eiwit bij fors overgewicht blijft op een realistisch streefgewicht (ruwweg gewicht bij BMI 25).
 
 ---
 
@@ -205,9 +317,22 @@ Belangrijk vooraf:
 - Eiwit: 0,83 / 1,6 (Morton, Henselmans) / 1,4–2,0 (ISSN) / 1,6–2,4 (Examine, cut) / 2,3–3,1 VVM → 1,2–2,2 naar doel, op streefgewicht.
 - Vet: EFSA 20–35% vs. Helms 15–30% → 25–35%.
 - Deload: coaches 4–6 wk; weinig bewijs bij beginners → beginners op gevoel, anders 6–8 wk.
+- Stevige cut: NICE staat 800–1.600 kcal zonder toezicht toe vs. REDs-risico bij slanke actieve vrouwen → bodem 1.200 V / 1.500 M, ≥BMR −10%, tekort ≤1.000 kcal én ≤25%, max 8 weken, alleen bij genoeg vet.
+- Interferentie cardio: Wilson 2012 (vooral hardlopen remt) vs. Schumann 2022 (geen remming spiergroei) → gescheiden plannen en matig volume als veilige middenweg.
+- Water: EFSA 2,0/2,5 l totaal vs. IOM hoger (2,7/3,7 l) vs. Voedingscentrum 1,5–2 l drinken → 30–35 ml/kg drinken + extra bij training.
+- Vitamine D: Gezondheidsraad alleen voor risicogroepen vs. veel praktijkadvies "iedereen in de winter" → risicogroepen volgens GR, overigen optioneel.
+- Vrouwen-vetgrens: essentieel vet 10–13% vs. cyclusproblemen vaak al <15–17% → harde grens 13%, AI stopt bij ≈17%.
+- Creatine laden: sneller verzadigd vs. 3–5 g/dag geeft na ~4 weken hetzelfde → laden optioneel.
 
 ## Nog na te lopen door Youri
 - Volledige ACSM 2026-tekst (alleen persbericht gelezen; ACSM-site blokkeerde ophalen).
 - Exacte getallen Gezondheidsraad december 2025 en de nieuwe Schijf van Vijf.
 - RP-tabellen per spiergroep (alleen definities/methode van RP zelf gelezen; per-spiergroepgetallen uit secundaire bronnen).
 - De kcal-ondergrens 1.400/1.700 is een eigen veiligheidskeuze, geen officiële norm.
+- Stevige cut: akkoord met bodem 1.200/1.500, max 8 weken, alleen bij taille/lengte ≥0,45 of vet M ≥15% / V ≥23%? En de waarschuwingstekst (hoofdstuk 11) juridisch laten checken: "het lid blijft zelf verantwoordelijk" sluit aansprakelijkheid niet automatisch uit.
+- Vetgrenzen: akkoord met harde grens M 5% / V 13% en stopzone M ≈8% / V ≈17%?
+- Supplementdoseringen nitraat (AIS-factsheet) en citrulline (Examine) alleen via samenvattingen gecontroleerd.
+- Huidige NZVT-status (laatste bron die ik vond is uit 2020) en of Informed Sport in Nederland goed verkrijgbaar is.
+- REDs-drempel 30 kcal/kg vetvrije massa niet in de volledige IOC-tekst gelezen.
+- Gezondheidsraad vitamine D-advies is uit 2012; controleren of er een nieuwer advies is.
+- Vochtadvies 30–35 ml/kg en +0,5 l bij creatine/hoog eiwit zijn praktijkkeuzes, geen richtlijn.

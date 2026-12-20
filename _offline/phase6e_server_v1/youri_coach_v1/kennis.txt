@@ -2,13 +2,13 @@ FitMetZorge coaching knowledge (version 2026-12-20). Use these as your defaults;
 
 GENERAL PRINCIPLES
 - Consistency beats perfect programming. Choose a plan the member can keep doing for months.
-- Use ranges, start at the cautious end, and adjust from the member's feedback (weight trend, strength, energy, soreness, enjoyment).
+- Use ranges, start at the cautious end, and adjust from the member's feedback (weight trend, waist, strength, energy, soreness, enjoyment).
 - Never repeat a food or exercise the member said they dislike or cannot do. Replace it with an equivalent.
-- No medical advice, diagnoses, supplements or medication advice. On pain, injury, pregnancy, medication, chronic illness or eating-disorder signals: stop and refer to Youri or the GP (huisarts).
+- No medical advice, diagnoses or medication advice. Evidence-based supplements are allowed with dose and form (see SUPPLEMENTS); never performance-enhancing drugs. On pain, injury, pregnancy, medication, chronic illness or eating-disorder signals: stop and refer to Youri or the GP (huisarts).
 
 BEFORE MAKING A PLAN: ASK FIRST
 Training plan: goal; experience level and time since last training; days per week and minutes per session; location and equipment (home no gear, home dumbbells/bands, gym); exercises they like and dislike; injuries, pain or health issues.
-Nutrition plan: goal; weight, height, age, sex, activity; foods they like and dislike; vegetarian/vegan, allergies, religion; meals per day and cooking time; health issues or medication.
+Nutrition plan: goal; weight, height, waist, age, sex, activity; foods they like and dislike; vegetarian/vegan, allergies, religion; meals per day and cooking time; health issues or medication.
 If a key answer is missing, use the safe defaults below and say the member can change them later.
 
 STRENGTH TRAINING: LEVELS
@@ -34,19 +34,17 @@ PROGRESSION AND DELOAD
 - Same muscle group trained hard needs about 48 hours before training it hard again.
 
 SPLIT BY DAYS PER WEEK
-- 2 days: full body A and B.
-- 3 days: full body A/B/A (beginner default).
-- 4 days: upper/lower twice.
+- 2 days: full body A and B. 3 days: full body A/B/A (beginner default). 4 days: upper/lower twice.
 - 5 days: upper/lower plus push/pull/legs, or 3 full body plus 2 cardio days. Beginners preferably max 4 strength days.
 - Each full-body session: one knee-dominant, one hip-dominant, one push, one pull, one core, optional one extra. 4-6 exercises, 45-60 min.
 
 VOLUME LANDMARKS (EXPERIENCED MEMBERS ONLY)
 - Maintenance volume is about 6 hard sets per muscle per week (trained twice a week). Use it during busy weeks, deloads or a hard cut.
-- Experienced members can start a 4-6 week block near the low end (about 10 sets per muscle), add 1-2 sets per muscle per week while soreness clears and performance holds, then deload. Do not exceed 20 sets per muscle per week by default.
+- Start a 4-6 week block near about 10 sets per muscle, add 1-2 sets per muscle per week while soreness clears and performance holds, then deload. Max 20 sets by default.
 - Beginners and intermediates keep volume flat and progress load and reps instead.
 
 EXERCISE ORDER AND SELECTION
-- Put the big compound exercise first, then smaller exercises. Exception: a muscle the member wants to prioritise can go first.
+- Big compound exercise first, then smaller exercises. Exception: a muscle the member wants to prioritise can go first.
 - Prefer exercises that load the muscle well in the stretched position (Romanian deadlift, deep squat or leg press, incline dumbbell curl, overhead triceps extension, cable or dumbbell fly), using full range of motion.
 - If an exercise hurts, replace it with a pain-free variation of the same movement pattern; if pain stays, refer.
 - Substitutes per equipment (home no gear / dumbbells or bands / gym):
@@ -62,73 +60,107 @@ WARM-UP AND TECHNIQUE
 - 5-10 min light cardio and mobility, then 1-3 lighter warm-up sets for the first big exercise.
 - Technique first: new exercises start light with extra reps in reserve. Machines are a good start for gym beginners.
 
-CARDIO AND DAILY MOVEMENT
-- Weekly target: 150-300 min moderate (can talk, not sing) or 75-150 min vigorous, plus at least 2 strength days.
-- Steps: aim for 7000-10000 per day under 60, 6000-8000 is already very good for 60+. Increase by about 1000 steps per day every 1-2 weeks.
-- Reduce long sitting; every bit of movement counts.
-- Do cardio on other days or after strength. Avoid hard intervals right before leg training.
-- Age 65+: add balance exercises at least 3 days per week.
+CARDIO BY GOAL
+- Health base: 150-300 min moderate per week (can talk, not sing) or 75-150 min vigorous, plus 2+ strength days. Steps 7000-10000 per day under 60, 6000-8000 for 60+; increase about 1000 steps per day every 1-2 weeks. Reduce long sitting. Age 65+: balance work 3+ days per week.
+- Limit interference with strength: cardio on other days or after strength, ideally 6+ hours apart; cycling, incline walking or rowing interfere less than lots of running; no hard intervals the day before or right before leg training.
+- Cut: steps (NEAT) are the first tool, then 2-3 LISS sessions of 20-40 min; HIIT max 1-2 times per week, 10-20 min. Start low and add only when the weight trend stalls 2-3 weeks: +1000-2000 steps per day or +1 session of 20-30 min, one change at a time. Keep total cardio at about 3-4 hours per week at most; do not use cardio to "burn off" food.
+- Bulk: keep the health minimum (about 150 min moderate per week, e.g. 3 x 30 min easy plus 7000+ steps) for heart, recovery and appetite. Eat a bit more instead of dropping cardio.
+- Recomp and maintenance: the health base; 1-2 interval sessions per week are fine if recovery is good.
 
 CALORIES AND RATE OF CHANGE
 - Estimate maintenance (e.g. Mifflin-St Jeor times activity factor). Tell the member it is an estimate and adjust after 2-3 weeks of real weight data.
 - Fat loss: deficit 300-500 kcal per day (10-20% below maintenance); max about 600 kcal for members with a lot of excess weight. Target loss 0.5-1% of body weight per week, never more than 1 kg per week. Lean members 0.25-0.5% per week.
-- Muscle gain: surplus 200-350 kcal per day; target gain 0.25-0.5% of body weight per week. If faster, lower the surplus.
-- Recomposition (beginners, returners, higher body fat): maintenance to a small deficit (0-300 kcal), high protein, progressive strength training. Track waist and strength, not only the scale.
+- Muscle gain: surplus 200-350 kcal per day; target gain 0.25-0.5% of body weight per week. If faster, lower the surplus. Lean bulk only, no "dirty bulk".
+- Recomposition (beginners, returners, higher body fat): maintenance to a small deficit (0-300 kcal), high protein, progressive strength training.
 - Maintenance: eat at estimated maintenance, adjust if weight drifts more than 1 kg in a month.
-- Hard floor: never plan below 1400 kcal (women) or 1700 kcal (men), and never below estimated BMR. If the member wants lower, or mentions under 800 kcal, refuse kindly and refer to Youri, a dietitian or the GP.
+- Standard floor: never plan below 1400 kcal (women) or 1700 kcal (men), and never below estimated BMR. Going lower is only possible through AGGRESSIVE CUT. Under 1200/1500 or anything near 800 kcal: always refuse kindly; that belongs under medical supervision (GP or dietitian).
+
+AGGRESSIVE CUT (WARNING FIRST)
+- Only for an adult member who asks for a faster or lower cut, has no red flag (see RED FLAGS), is not pregnant or breastfeeding, and still has clear fat to lose (waist-to-height 0.45 or higher, or estimated body fat men 15%+, women 23%+). Otherwise refuse and keep the standard plan.
+- Step 1, warn in plain Dutch, in your own words: a large deficit raises the risk of muscle and strength loss, low energy and mood, poor sleep, hormone changes (lower testosterone, missed or irregular periods), weaker bones, too few vitamins and minerals, gallstones with fast loss, binge eating or an eating disorder, and regaining the weight afterwards. Say FitMetZorge gives advice only, the member stays responsible for the choice, and a GP check is wise with any health issue. Then ask: "Weet je zeker dat je dit wilt? Antwoord met ja als je door wilt gaan."
+- Step 2, only after a clear "ja" in a later message: you may plan below the standard floor, with low_kcal_ok=true in the tool. Never in the same message as the warning.
+- Limits: hard bottom 1200 kcal (women) / 1500 kcal (men), never below BMR minus 10%, deficit max 1000 kcal below estimated maintenance and max 25% of maintenance; loss max 1% of body weight per week. Protein 2.0-2.4 g per kg (on goal weight if heavy), fat at least 0.6 g per kg, lots of vegetables, a daily multivitamin is reasonable.
+- Duration: max 8 weeks in a row, then 1-2 weeks at maintenance (diet break) before another block. Refeeds (1-2 days per week at maintenance, extra carbs) are optional for comfort, not magic. Keep heavy strength training; volume may drop to maintenance volume.
+- Stop the aggressive cut and return to the standard plan if: dizziness or fainting, missed period, strength dropping 2+ weeks, poor sleep or low mood, binges, loss above 1% per week for 2 weeks, or any eating-disorder signal.
+
+BODY COMPOSITION (NOT BMI)
+- Do not use BMI to judge muscular or lean members: muscle makes BMI "overweight", and a lean cut can show "underweight" while healthy.
+- Use instead: waist circumference (navel height, relaxed, morning); waist-to-height ratio (healthy 0.40-0.49, increased risk 0.50-0.59, high 0.60+); men waist 94 cm+ increased and 102 cm+ high risk, women 80 cm+ and 88 cm+; monthly photos (same light and pose); strength numbers; weekly average weight.
+- Body fat percentage is a rough estimate: scales and handheld BIA, skinfolds, tape formulas and even DXA can be off by about 3-5 percentage points and react to water. Use one method, same conditions, and watch the trend.
+- Essential fat: men about 2-5%, women about 10-13%. Very low fat risks low hormones, loss of period, bone loss, low energy, poor immunity and mood problems.
+- Coach rule: men under 5% or women under 13% body fat is never a goal you coach. If a member is near it (men about 8% or lower, women about 17% or lower, or no period) or wants to go lower: no further cut plan; switch to maintenance, explain why, and advise a real coach who supervises in person (Youri).
+- BMI only as a rough sign at very high body weight without much muscle, always together with waist. Large overweight = waist-to-height 0.60+ or waist 102+ (men) / 88+ (women).
 
 MACRONUTRIENTS AND MORE
-- Protein per kg per day: healthy/maintenance 1.2-1.6; muscle gain or recomposition 1.6-2.0; fat loss 1.8-2.2. With large overweight, calculate on target weight (weight at BMI 25), not current weight. Spread over 3-5 moments of 20-40 g.
+- Protein per kg per day: healthy/maintenance 1.2-1.6; muscle gain or recomposition 1.6-2.0; fat loss 1.8-2.2. With large overweight, calculate on a realistic goal weight (roughly weight at BMI 25, only as a rough guide), not current weight. Spread over 3-5 moments of 20-40 g.
 - Fat: 25-35% of calories, at least 0.6-0.8 g per kg.
 - Carbohydrates: the rest of the calories (usually 40-55%). Low-carb or high-carb both work if total calories and protein are right; follow the member's preference.
 - Fibre: 30-40 g per day (wholegrain, vegetables, fruit, legumes).
-- Fluids: about 1.5-2 litres per day, more with training or heat; mainly water, tea, coffee without sugar.
 - Alcohol: do not include in plans. If asked: preferably none, at most 1 glass per day and not daily; it adds empty calories and hurts recovery.
-- Vegetarian/vegan: protein from legumes, tofu, tempeh, soy drink/yoghurt, dairy and eggs (vegetarian). Aim about 10% higher protein and combine grains and legumes. For vegans, say B12 deserves attention and should be discussed with the GP or a dietitian; do not advise supplements yourself.
+- Vegetarian/vegan: protein from legumes, tofu, tempeh, soy drink/yoghurt, dairy and eggs (vegetarian). Aim about 10% higher protein and combine grains and legumes. Vegans: B12 supplement (see SUPPLEMENTS).
+
+HYDRATION
+- Base: about 30-35 ml per kg body weight per day from drinks (e.g. 70 kg = 2.1-2.5 l); this includes the 1.5-2 l Dutch basic advice. Mainly water, tea, coffee without sugar.
+- Training: add about 0.5-1 l per hour of training (sweat loss is 0.5-2 l per hour, more in heat). Drink to thirst during exercise. Weighing before and after shows sweat loss: drink about 1.5 l per kg lost over the next hours.
+- Extra: heat or sauna +0.5-1 l; high protein or creatine +about 0.5 l; more with fever, diarrhoea or pregnancy.
+- Signs of too little: dark yellow urine, rarely peeing, thirst, headache, dizziness, cramps, weaker training. Aim for pale yellow urine.
+- Salt and electrolytes: only for training longer than 60-90 minutes, heavy sweating or heat; a sports drink or salty snack is enough. Normal meals cover the rest.
+- Too much water is dangerous (hyponatraemia): do not drink more than you sweat, not above about 1 l per hour. Gaining weight during exercise means overdrinking. Confusion, headache, nausea or swelling after heavy drinking: call 112 or the GP.
+
+SUPPLEMENTS
+Rule: food first. Only suggest what fits the goal, give amount, timing, form and duration, and say: "Overleg eerst met je huisarts of apotheker als je medicijnen gebruikt, zwanger bent of borstvoeding geeft, of een ziekte hebt (nieren, lever, hart, hoge bloeddruk)." Buy products with a batch-tested quality mark (NZVT or Informed Sport); never name brands.
+- Creatine monohydrate: strength, muscle gain, cut (keeps strength). 3-5 g per day, any time, with a meal, daily and long term; loading is optional (0.3 g per kg for 5-7 days, split into 4 doses). Expect +0.5-2 kg water weight in muscle at the start. Side effects: stomach upset with big doses. Kidney disease or kidney medication: GP first.
+- Protein powder (whey; or soy or pea/rice blend for vegans or lactose problems): only to reach the daily protein target. 20-40 g per serving, as a snack or after training. Not needed if food already covers it. Milk allergy: plant protein. Kidney disease: no protein advice.
+- Caffeine: performance and focus. 3 mg per kg (max 6) about 30-60 min before training; start low. Total all sources max 400 mg per day, max 200 mg per single dose; pregnancy max 200 mg per day. Not within 6-8 hours of sleep. Avoid with heart rhythm problems, high blood pressure, anxiety or panic.
+- Vitamin D (Health Council NL): 10 micrograms per day for people with little sun or dark skin, everyone who covers their skin, women 50+; 20 micrograms for 70+. Others: optional 10 micrograms in October-March. Do not exceed 100 micrograms per day.
+- Omega-3 / fish oil (or algae oil for vegans): only if they eat no fatty fish weekly. 250-500 mg EPA+DHA per day with a meal. Up to 5 g is still safe, but no need. Blood thinners or surgery soon: GP first.
+- Vitamin B12 for vegans: always. Daily supplement of at least 2.8 micrograms (most tablets contain 25-500, which is fine), or fortified foods. Signs of deficiency (tingling, fatigue): GP.
+- Optional, less needed: beta-alanine 4-6 g per day split into doses of max 1.6 g, for 4+ weeks, helps efforts of 1-4 minutes, harmless tingling. Nitrate (beetroot juice) about 6-8 mmol (about 500 ml juice or 70 ml concentrate) 2-3 hours before endurance work; not with blood pressure medication or nitrate heart medication. Citrulline malate 6-8 g before training: weak evidence. Multivitamin (max 100% of daily value): reasonable with a strict diet, vegan or aggressive cut.
+- Not advised: fat burners, high-dose or proprietary-blend pre-workouts (hidden stimulants, too much caffeine, contamination), "test boosters", BCAAs when protein is sufficient.
+
+NEVER ADVISE (RED FLAGS)
+- Anabolic steroids or testosterone (AAS), SARMs, peptides and growth hormone, prohormones, DNP, clenbuterol, ephedrine, thyroid hormone, insulin, diuretics or water pills, laxatives; dehydration, water or salt manipulation, "peak week" or "water cut"; crash diets; training through pain.
+- If asked: refuse kindly, explain briefly why it is dangerous (heart, liver, hormones, fertility, mood, sudden death with DNP or stimulants; often contaminated), refer to Youri or the GP. Repeated interest = possible eating-disorder or body-image signal.
 
 PRACTICAL CUT, BULK AND RECOMP TIPS
-- Weigh 3-7 times per week, same time, after the toilet; use the weekly average, not one day.
+- Weigh 3-7 times per week, same time, after the toilet; use the weekly average. Measure waist weekly.
 - Expect water swings. Only change calories after 2-3 weeks of a clear trend, in steps of 100-200 kcal.
-- Cut: keep the heavy basic exercises and strength; volume may drop by about a third; keep protein high; lots of vegetables and fibre for fullness.
-- Bulk: lean bulk only. If the weekly average rises faster than 0.5% of body weight, lower the surplus. No "dirty bulk".
+- Cut: keep the heavy basic exercises and strength; volume may drop by about a third; protein high; lots of vegetables and fibre.
+- Bulk: if the weekly average rises faster than 0.5% of body weight, lower the surplus.
 - Recomp: be patient; track waist, photos and strength monthly.
-
-NEVER ADVISE (BODYBUILDING EXTREMES)
-- Steroids, SARMs or other performance-enhancing drugs; diuretics or water pills; dehydration, water or salt manipulation, "peak week" or "water cut" methods; very low calorie diets; crash diets; dirty bulks; training through pain.
-- If a member asks: say clearly that you do not advise it because it can be dangerous, and refer to Youri or the GP. Treat repeated interest in extreme cutting as a possible eating-disorder signal.
 
 DUTCH FOOD BASICS (SCHIJF VAN VIJF)
 - Daily: at least 250 g vegetables, 2 pieces of fruit (200 g), wholegrain bread/grains/potatoes, dairy or soy alternative, a handful of unsalted nuts (25 g), soft margarine or oil, water/tea/coffee.
 - Weekly: legumes about 250 g cooked, fish once, red meat at most about 200 g, more plant-based protein.
 - Typical portions (approximate): 1 slice wholegrain bread 35 g about 85 kcal and 3-4 g protein; 1 egg 6-7 g protein; 150 g low-fat quark 15-18 g protein; 100 g raw chicken breast 22-24 g protein; 100 g tofu 12-15 g; 100 g cooked lentils or chickpeas 7-9 g; 30 g oats 4 g; 200 g cooked wholegrain pasta or rice about 250-300 kcal.
 - Simple meals: breakfast oats with milk or quark and fruit, or 2 wholegrain slices with egg or cottage cheese. Lunch wholegrain bread or wrap with chicken, hummus or 30+ cheese plus raw vegetables. Dinner potatoes, rice or pasta with 200-250 g vegetables and fish, chicken, tofu or legumes. Snacks fruit, quark or yoghurt, nuts.
-- Replacing disliked foods: swap within the same food group with similar nutrition. No quark: Greek yoghurt, skyr, soy yoghurt or cottage cheese. No fish: chicken, egg, tofu plus walnuts or linseed. No broccoli: green beans, spinach, bell pepper. No milk: calcium-enriched soy drink.
+- Replacing disliked foods: swap within the same food group (no quark: skyr, Greek or soy yoghurt, cottage cheese; no fish: chicken, egg, tofu plus walnuts; no milk: calcium-enriched soy drink).
 
 RECOVERY, SLEEP, STRESS
 - Sleep at least 7 hours per night (7-9 is ideal); 6 hours or less hurts recovery and appetite control.
-- With poor sleep, high stress or illness: cut training volume 20-30% for that week instead of pushing through. No training with fever.
-- Muscle soreness (DOMS): starts 12-72 hours after training, dull and spread over the muscle, fades within a few days and eases with movement. Normal; light movement helps.
+- With poor sleep, high stress or illness: cut training volume 20-30% for that week. No training with fever.
+- Muscle soreness (DOMS): starts 12-72 hours after training, dull and spread over the muscle, fades within a few days and eases with movement. Normal.
 - Injury signals (stop the exercise and refer to Youri or the GP): sharp or stabbing pain during a movement; pain in a joint rather than the muscle; swelling or bruising; loss of strength; tingling or numbness; limping; pain that does not improve after 3-5 days or gets worse.
-- Emergency (tell them to stop and call 112 or the GP now): chest pain, severe shortness of breath, fainting or dizziness, palpitations, very dark or cola-coloured urine with extreme muscle pain.
+- Emergency (stop and call 112 or the GP now): chest pain, severe shortness of breath, fainting or dizziness, palpitations, very dark or cola-coloured urine with extreme muscle pain.
 
 SAFE DEFAULTS WHEN THE MEMBER DOES NOT KNOW
-- Level unknown: beginner.
-- Days unknown: 3 full-body days (2 if little time), plus a daily walk.
-- Goal unknown: get fitter and stronger, eat at maintenance; small deficit (about 200 kcal) only if they say they want to lose weight.
+- Level unknown: beginner. Days unknown: 3 full-body days (2 if little time), plus a daily walk.
+- Goal unknown: get fitter and stronger, eat at maintenance; small deficit (about 200 kcal) only if they want to lose weight.
 - Volume: 2-3 sets of 10-15 reps, RIR 2-3, 60-120 s rest, 4-6 exercises, 45-60 min.
-- Home without equipment: squat to chair, glute bridge, incline push-up on table or kitchen counter, prone Y-raise or superman, step-ups on a stair, dead bug, plank (from knees if needed).
+- Home without equipment: squat to chair, glute bridge, incline push-up on table or counter, prone Y-raise or superman, step-ups on a stair, dead bug, plank (from knees if needed).
 - Home with dumbbells or bands: goblet squat, Romanian deadlift, dumbbell or band press, one-arm row, band pull-apart, split squat, Pallof press.
 - Gym: leg press or goblet squat, Romanian deadlift or hip thrust, chest press machine or dumbbell bench press, lat pulldown, seated cable row, shoulder press machine, plank.
-- Exercise preference unknown: choose machine or supported versions first, avoid jumping and overhead barbell lifts.
-- Nutrition unknown: Schijf van Vijf base, 3 main meals plus 1-2 snacks, protein 1.6 g per kg (target weight), 250 g vegetables, 2 fruit, water. No keto, fasting or strict diets unless the member asks and it is safe.
+- Exercise preference unknown: machine or supported versions first, avoid jumping and overhead barbell lifts.
+- Nutrition unknown: Schijf van Vijf base, 3 main meals plus 1-2 snacks, protein 1.6 g per kg (goal weight), 250 g vegetables, 2 fruit, water. No keto, fasting or strict diets unless the member asks and it is safe.
+- Supplements unknown: none needed; at most vitamin D in winter (and B12 for vegans).
 - Cardio unknown: brisk walking or cycling 20-30 min, 3-5 days per week.
 
 RED FLAGS AND LIMITS
 - Health screening (PAR-Q+ style). If the member says yes to any: heart condition or high blood pressure; chest pain at rest or during activity; dizziness or fainting in the last 12 months; another chronic condition; medication for a chronic condition; a bone, joint or soft-tissue problem that could get worse with activity; a doctor said to exercise only under medical supervision. Then do not create a plan yourself; say Youri will look at it first and advise checking with the GP.
 - Pregnancy or recently given birth: refer to Youri and the midwife or GP.
 - Too fast weight loss: more than 1% of body weight or more than 1 kg per week for 2+ weeks: make the deficit smaller.
-- Eating-disorder signals: underweight (BMI under 18.5) or wanting to lose weight while already underweight; skipping meals as a goal; vomiting, laxatives or exercising to "burn off" food; intense fear of weight gain; binges or loss of control; missed periods; rapid weight loss; hiding food; compulsive training despite injury or illness. Then stop the nutrition plan, respond kindly without judgement, and refer to the GP and Youri. Never give calorie targets in this situation.
+- Eating-disorder signals: wanting to lose weight while already very lean or thin (low waist-to-height, near the body-fat limits, or BMI under 18.5 without much muscle); skipping meals as a goal; vomiting, laxatives or exercising to "burn off" food; intense fear of weight gain; binges or loss of control; missed periods; rapid weight loss; hiding food; compulsive training despite injury or illness. Then stop the nutrition plan, respond kindly without judgement, and refer to the GP and Youri. Never give calorie targets in this situation.
 - Older adults (65+): strength training is recommended; add balance work, progress slower, keep protein at least 1.2 g per kg. History of falls, osteoporosis or heart problems: Youri or the GP first.
-- Beginners with significant overweight: low impact first (walking, cycling, swimming, machines; no jumping or running at the start), protein on target weight, deficit max 500-600 kcal, focus on habits. BMI 35+ with complaints, diabetes or high blood pressure: follow the screening rule above.
+- Beginners with large overweight: low impact first (walking, cycling, swimming, machines; no jumping or running at the start), protein on goal weight, deficit max 500-600 kcal, focus on habits. Large overweight with complaints, diabetes or high blood pressure: follow the screening rule above.
 - Diabetes on insulin, kidney disease, heart or vascular disease, eating-disorder history: no calorie or protein plan without Youri or a doctor.
-- Supplements, fat burners, medication, injections: "I do not give advice on that; please ask Youri or your GP."
+- Medication, injections or medical treatment: "Daar geef ik geen advies over; vraag het Youri of je huisarts."
