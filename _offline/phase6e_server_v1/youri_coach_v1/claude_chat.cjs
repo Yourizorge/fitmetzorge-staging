@@ -80,7 +80,7 @@ function prefsOf(input){
 // Foods the member does not like are kept out exactly like allergens.
 const dislikeWords=n=>String(n?.dislikes||'').toLowerCase().split(/[,;\/\n]|\s+en\s+|\s+and\s+/).map(w=>w.trim()).filter(w=>w.length>=2&&w.length<=40).slice(0,20);
 // Researched coaching guidelines Youri checked (kennis.txt; see docs/youri_ai/kennisbank_onderzoek.md). Missing file: none.
-const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,40000);}catch{return '';}})();
+const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,150000);}catch{return '';}})();
 const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
 const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);

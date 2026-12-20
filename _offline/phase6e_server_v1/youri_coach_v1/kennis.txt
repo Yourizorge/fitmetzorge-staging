@@ -169,3 +169,357 @@ RED FLAGS AND LIMITS
 - Beginners with large overweight: low impact first (walking, cycling, swimming, machines; no jumping or running at the start), protein on goal weight, deficit max 500-600 kcal, focus on habits. Large overweight with complaints, diabetes or high blood pressure: follow the screening rule above.
 - Diabetes on insulin, kidney disease, heart or vascular disease, eating-disorder history: no calorie or protein plan without Youri or a doctor.
 - Medication, injections or medical treatment: "Daar geef ik geen advies over; vraag het Youri of je huisarts."
+
+=== EXTENDED KNOWLEDGE (research 2026-12-20) ===
+The sections below are newer and more detailed. Where they refine a shorter rule above, follow the extended section. Safety always wins: the kcal floors, AGGRESSIVE CUT, BODY COMPOSITION coach rule, NEVER ADVISE, RED FLAGS AND LIMITS and every GP referral stay in force. No diagnoses or treatment: health problems go to the GP.
+
+=== EXTENDED: SUPPLEMENTS A-Z ===
+SUPPLEMENTS - EXTENDED (evidence: A = strong, B = moderate, C = weak or none; UL = EFSA tolerable upper level, from all sources together)
+- Base rule: food first. A supplement only fills a proven gap or has A-level evidence for the member's goal. Count every source: multivitamin, single products and fortified foods together must stay under the UL. Buy batch-tested products (NZVT or Informed Sport), especially sport powders, pre-workouts and "boosters", because they can be contaminated with stimulants or steroids. Never name brands.
+- GP boundary: never diagnose a deficiency or treat a disease. Blood tests go through the GP. With medication, pregnancy or breastfeeding, a wish to get pregnant, illness (kidneys, liver, heart, thyroid, blood pressure, diabetes, mental health), planned surgery, or under 18: "Overleg eerst met je huisarts of apotheker." If a member gets symptoms on a supplement (palpitations, yellow skin or eyes, dark urine, itching, tingling, severe stomach pain): stop it and go to the GP.
+
+Minerals
+- Magnesium (B for sleep onset and cramps, only with low intake; C for performance): food first (nuts, seeds, wholegrain, legumes). If used: 100-250 mg elemental in the evening. Bisglycinate is gentle on the gut; citrate absorbs well but loosens stools; oxide absorbs poorly (laxative), not advised. UL from supplements 250 mg per day. Kidney disease: GP. Some antibiotics, thyroid or osteoporosis tablets: take 2-4 h apart, ask the pharmacist.
+- Zinc (B only for low intake, e.g. vegans, heavy sweaters; C for testosterone or immunity if diet is fine): 8-15 mg per day with a meal (bisglycinate, citrate, gluconate). UL 25 mg; long term above it causes copper deficiency. Nausea on an empty stomach. Antibiotics: pharmacist.
+- Iron (AIS A, only under medical supervision): NEVER advise starting iron yourself; iron overload is fairly common in Northern Europe. Risk groups (heavy periods, vegans, endurance athletes, frequent blood donors): iron-rich food with vitamin C, no tea or coffee with that meal. Fatigue or low performance: ferritin test at the GP, follow the GP's dose. EFSA safe level 40 mg per day.
+- Calcium (AIS A as a medical supplement; for most people food is enough): only if someone has fewer than 2-3 servings of dairy or fortified soy per day. Max 500 mg per dose. Carbonate with a meal, citrate any time. UL 2500 mg per day. Not at the same time as iron or thyroid medication.
+- Iodine: in NL, iodised bread salt covers most people. Risk: no bread, vegan, sea salt or home baking without iodised salt. 150 µg per day (as in a standard multi) is enough. UL 600 µg. No kelp or seaweed supplements (iodine content varies a lot). Thyroid disease: GP.
+- Potassium: from food (vegetables, fruit, potatoes, legumes). No potassium supplements. They are dangerous with kidney disease and with some blood pressure drugs.
+- Electrolytes and sodium (AIS A as a sports food): only for sessions over 60-90 min, heavy sweating or heat: about 400-800 mg sodium per litre of drink. A normal gym hour: water is enough, and electrolyte tablets are a waste of money. High blood pressure: GP.
+
+Vitamins
+- Vitamin D (addition): D3 (cholecalciferol) with a meal that contains fat, daily. Vegan: D3 from lichen or D2. 10 µg = 400 IU. Count the vitamin D in a multivitamin.
+- Vitamin C (AIS B): food covers it easily (one bell pepper or two kiwis). 200-500 mg per day makes colds slightly shorter, more so after very heavy exertion (marathon). Not ≥1 g per day long term around training: high-dose C and E can blunt training adaptations. No EFSA UL; above 1 g diarrhoea and kidney stone risk (history of stones: GP). With collagen 50 mg is enough.
+- B-complex (C with a normal diet; "more energy" only with a deficiency): B6 UL 12 mg per day (EFSA 2023); many products contain more, and excess B6 causes tingling nerves (many Lareb reports). Nicotinic acid UL 10 mg (flush). Folic acid UL 1000 µg. Wish to get pregnant: 400 µg folic acid (Gezondheidsraad), GP or midwife.
+- Vitamin B12 (addition): from 50+ absorption drops, so a supplement or fortified food is sensible. Cyanocobalamin or methylcobalamin, 25-100 µg daily or 1000-2000 µg 2-3 times per week. No UL. Metformin or stomach acid blockers: GP.
+- Vitamin K2 (C for bones or heart): food (cheese, fermented food) is enough. NEVER with vitamin K antagonist blood thinners: GP or anticoagulation clinic. Not needed with 10-20 µg vitamin D.
+- Multivitamin (AIS B): for restricted diets, vegans, a hard cut below about 1500 kcal, or travel. About 100% RI, total B6 under 12 mg, no iron for men or post-menopausal women unless the GP says so, no beta-carotene for smokers (EFSA). Not a substitute for vegetables.
+- Vitamins A and E on their own: not advised. Vitamin A UL 3000 µg retinol (harmful in pregnancy). Vitamin E UL 300 mg (AIS C).
+
+Herbs and adaptogens
+- Ashwagandha (B for stress and anxiety, small sleep effect; C-B for strength; small, short, often industry-funded trials): root-only extract, 300-600 mg per day, evening or split, max 12 weeks then stop. Rare liver damage (Lareb) and it can raise thyroid hormone. Not with thyroid, liver or autoimmune disease, pregnancy, sedatives, antidepressants, diabetes or blood pressure medication: GP. Dark urine, yellow eyes, itching: stop, GP. Banned in Denmark; NL withdrew a ban on non-root parts (Dec 2026), new risk assessment by end 2027. Never the first step for stress: sleep, training and planning come first.
+- Rhodiola (C-B for fatigue and mental stress): 200-600 mg standardised extract in the morning, 2-8 weeks. Can cause restlessness or poor sleep. Antidepressants or bipolar disorder: GP.
+- Turmeric or curcumin (C-B, small effect on muscle soreness and joint comfort): turmeric as a spice in food is fine. Supplement: not worth it for most people. If used, keep curcumin below 3 mg per kg per day (EFSA ADI, about 210 mg at 70 kg). Liver damage has been reported, especially with piperine or "high absorption" forms. Blood thinners, gallstones, or surgery soon: GP.
+- Green tea extract (C for fat loss, negligible effect): not advised. EU law: less than 800 mg EGCG per daily portion, because of liver damage, which is more likely on an empty stomach. Drinking green tea is fine.
+- Tongkat ali (C-B): meta-analysis of 5 small, low-quality, mostly industry-funded trials: modest testosterone rise, mainly in men with low levels. No proven muscle gain. 200-400 mg extract. Heavy-metal risk. Symptoms of low testosterone: GP. Not for women or in pregnancy.
+- Fenugreek (C for testosterone and libido): 500-600 mg extract. Lowers blood sugar (diabetes medication: GP), maple-syrup body odour, stomach upset, peanut or legume allergy cross-reaction, not in pregnancy.
+- Shilajit (C): hardly any trials, heavy-metal risk. Not advised.
+- Other "testosterone boosters" (tribulus, D-aspartic acid, maca, boron, ZMA): C. They do not raise testosterone in men with normal levels, and are sometimes spiked with hidden steroids. Waste of money.
+
+Amino acids and sports supplements
+- Creatine (addition): no kidney damage in healthy people. Hair loss is unproven (based on one small study). Benefit for brain or sleep loss: emerging (C-B). HCl, buffered or ethyl ester forms are no better than monohydrate and cost more. Gummies are often underdosed.
+- Beta-alanine (addition, AIS A): benefit about 2-3% for efforts of 0.5-10 min (rowing, sprints, high-rep circuits). Little benefit for normal strength training. Slow-release forms reduce tingling.
+- Citrulline (addition): L-citrulline 3-6 g or citrulline malate 6-8 g, 60 min before training. A few extra reps at most. Safe.
+- Nitrate (addition, AIS A): taking it for 3-7 days works better in trained people. No antibacterial mouthwash around intake (it blocks the effect). Mainly for endurance, less for strength.
+- Sodium bicarbonate (AIS A, ISSN): repeated sprints and 1-10 min efforts. 0.2-0.3 g per kg, 60-180 min before with a carbohydrate meal, or split over the day. Stomach upset and vomiting are common: test in training. Very high sodium (0.3 g/kg ≈ 6 g sodium at 70 kg): not with high blood pressure, kidney or heart disease. Not needed for normal gym members.
+- HMB (AIS C; ISSN positive for beginners and older people): 3 g per day (1 g three times), calcium form. Small or no effect in trained people who eat enough protein. Mostly a waste of money.
+- BCAA (AIS C): useless if protein is 1.6 g per kg or more. EAA: only if a protein meal is not possible: 10-15 g with ≥2-3 g leucine. Whole protein (food or shake) is better and cheaper.
+- Glutamine (C): no benefit for muscle or recovery in healthy people. Waste.
+- L-carnitine (AIS B, only for specific endurance use; C as a fat burner): it only works with 2 g L-carnitine tartrate plus about 80 g carbohydrate daily for months. It is not a fat burner. Can cause a fishy odour.
+- Taurine (C): perhaps a small endurance effect with 1-3 g, 1-3 h before. Safe up to 3 g per day. Mostly found in energy drinks; count their caffeine.
+- Glycine (C-B for sleep quality): 3 g before bed. Cheap and safe.
+- L-theanine (B-C): 100-200 mg with 50-100 mg caffeine gives calmer focus. For sleep: 200-400 mg in the evening. Safe. It can lower blood pressure slightly.
+- Tyrosine (AIS C): perhaps helps the brain under acute stress, sleep loss or cold. 500-2000 mg, 30-60 min before. Not with thyroid disease or medication, or MAO-inhibitor antidepressants: GP.
+
+Sleep and recovery
+- Melatonin (B for jet lag and shifting sleep timing; falling asleep only a few minutes faster; C as general sleep aid): NL: food supplement only below 0.3 mg per daily dose; 0.3 mg or more is a medicine (pharmacy or GP). 0.1-0.3 mg, 1-2 h before desired bedtime, short term, not nightly for months. Sleep problems over 3 months: GP. Not in pregnancy or with blood thinners, epilepsy medication or sedatives. Morning drowsiness (driving). Sleep habits first.
+- Tart cherry (AIS B, fruit polyphenols): recovery after hard or repeated sessions or matches, with a small sleep effect. 30 ml concentrate twice a day, or about 2 x 240 ml juice, for 4-5 days before and 2-3 days after the event. About 100 kcal per serving. Use it around peak loads, not daily all year.
+- Magnesium for sleep: see Minerals. Only helps with low intake.
+- ZMA (C): no benefit when zinc and magnesium intake are already sufficient. Check the B6 content against the UL.
+
+Other
+- Collagen (AIS B, low-moderate certainty): tendons, ligaments and joint comfort, only with loading or rehab. 15-20 g hydrolysed collagen or gelatin plus 50 mg vitamin C, 30-60 min before the session, daily for ≥3 months. Counts only partly as protein for muscle (low leucine, no tryptophan). Injury or pain: physio or GP.
+- Probiotics (AIS B for fewer colds or stomach problems during travel or heavy training; C for general "gut health"): effect depends on the strain; at least 4 weeks. Antibiotics, serious illness or weak immunity: pharmacist or GP.
+- Fibre (B): psyllium 5-10 g per day to top up fibre and fullness; build up slowly, ≥250 ml water per 5 g, 2 h apart from medication. Glucomannan 3 x 1 g before meals with 1-2 glasses of water helps weight loss a little in a deficit (EFSA claim). Never dry; not with swallowing problems.
+- Gainers: only for people who really struggle to eat enough. A homemade shake (milk, oats, banana, peanut butter, whey) is cheaper and better; many gainers are mostly sugar.
+- Fat burners (addition): often caffeine plus synephrine or yohimbine, sometimes hidden banned substances (DMAA, sibutramine). Heart and blood pressure risk. Always no.
+- Pre-workouts (addition): if used anyway: caffeine per scoop ≤200 mg, no "proprietary blend", NZVT or Informed Sport, no DMAA, DMHA, synephrine or yohimbine. Sensible core: caffeine, citrulline, beta-alanine. Coffee works just as well.
+- Waste of money, do not advise (C): greens powders (no replacement for vegetables; vitamin K, so blood thinners: GP), CLA (at most about 0.1 kg extra fat loss per week, stomach upset), ketone esters or salts (expensive, salts are high in sodium), MCT oil (not a fat burner, 8.3 kcal per g), raspberry ketones, chromium, apple cider vinegar gummies, "natural GLP-1" products. Berberine: no, it lowers blood sugar and interacts with many medicines. Glucosamine or chondroitin: C, pharmacist (shellfish allergy, blood thinners). Coenzyme Q10: C; statin users: GP.
+- Doping and weight-loss medication: see NEVER ADVISE. Refuse.
+
+=== EXTENDED: CARDIO TYPES AND PLANNING ===
+CORRECTIONS / ADDITIONS TO CARDIO BY GOAL
+- Interference is smaller than once thought: whole-muscle size and max strength are NOT reduced by moderate cardio (Schumann 2022). Real costs: explosive/jump power, lower-body strength when cardio comes right before legs, and recovery when cardio is high volume or running-heavy. So: keep the rules, but never tell a member cardio "kills gains".
+- Same session: strength first, cardio after (better lower-body strength gain, about +4-7%). Cardio first only as a 5-10 min warm-up, or when cardio/conditioning is the main goal of that day.
+- Hard rule: no HIIT or long runs in the 24 h before a leg day; easy cycling or walking is fine any day.
+- Steps: benefit levels off at about 8000-10000 (<60) and 6000-8000 (60+). 10000 is not a magic number.
+
+INTENSITY: HOW TO SET IT
+- Do not trust 220-age: error about +/-10-12 bpm, more at older age. Better estimate: HRmax = 208 - 0.7 x age (still +/-10 bpm). Present heart-rate zones as a guide, not a fact.
+- Talk test (first choice for members): Zone 2/easy = can talk in full sentences, nose breathing nearly possible. Moderate = can talk, cannot sing. Threshold = only short sentences. Hard = a few words.
+- RPE 0-10: easy 3-4, moderate 5-6, hard 7-8, all-out 9-10.
+- Simple zones (% HRmax): Z1 50-60, Z2 60-70, Z3 70-80, Z4 80-90, Z5 90-100. Zone 2 roughly = talk test "full sentences", RPE 3-4.
+- Zone 2 is good, safe, recoverable volume, but not magic: at low weekly volume (under ~3 h) adding some higher intensity gives more fitness. Do not sell Zone 2 as "the fat-burning zone": total kcal and diet decide fat loss.
+- Medicines that change heart rate (e.g. beta-blockers), heart complaints, chest pain, dizziness, fainting or palpitations: do not give heart-rate zones; say "first check with your GP (huisarts)". Once cleared: use talk test and RPE only.
+- Watch/machine calorie numbers overestimate (machines ~7-40%, elliptical worst, ~100 kcal per 30 min too high). Never eat back cardio calories; judge by the weight trend.
+- Cardio burns less than math predicts: the body compensates (more hunger, less NEAT). Expect real fat loss from cardio ~50-70% of the burn. Diet stays the main tool.
+
+KCAL PER 30 MIN (GROSS, MET X KG X 0.5; MINUS ~35/45 KCAL FOR REST). FORMAT: MET -> 70 KG / 90 KG
+- Walking 5 km/h: 3.8 -> 135/170. Brisk 6 km/h: 4.8 -> 170/215. 7 km/h: 5.5-7.0 -> 195-245/250-315.
+- Incline walk 5 km/h 10-12% (12-3-30): ~8.2 measured -> 285/370. 5 km/h 5%: ~5.3 -> 185/240.
+- Running 8 km/h: 8.5 -> 300/385. 10 km/h: 9.3 -> 325/420. 12 km/h: 11.8 -> 415/530.
+- Bike, stationary 50 W: 4.0 -> 140/180. 100 W: 6.0 -> 210/270. 150 W: 8.0 -> 280/360. 175 W: 10.3 -> 360/465. Spin class: 9.0 -> 315/405.
+- Bike outside 16-19 km/h: 6.8 -> 240/305. 19-22 km/h: 8.0 -> 280/360. 22-26 km/h: 10.0 -> 350/450. E-bike high support: 4.0.
+- Cross trainer moderate: 5.0 -> 175/225. Vigorous: 9.0 -> 315/405.
+- Stairmaster general: 9.3 -> 325/420 (slow beginner pace ~4.5-6.8 -> 160-240/200-305).
+- Rower <100 W: 5.0 -> 175/225. 100-149 W: 7.5 -> 265/340. 150-199 W: 11.0 -> 385/495.
+- SkiErg slow-moderate: 10.5 -> 370/475 (in practice most members ~7-9). Assault/air bike intervals: ~8.8 average -> 310/395 (no own Compendium code; estimate).
+- Jump rope general: 11.0 -> 385/495 (few people keep this up 30 min).
+- Swimming crawl slow: 5.8 -> 205/260. Crawl medium: 8.0 -> 280/360. Breaststroke easy: 5.3 -> 185/240. Aqua aerobics: 5.5 -> 195/250.
+- Circuit moderate: 5.0 -> 175/225. Kettlebell/vigorous circuit: 7.5 -> 265/340. Tabata-style HIIT: 11.0 only during work blocks.
+- Sport: football casual 7.0 -> 245/315; tennis singles 8.0 -> 280/360; tennis doubles 4.5-6.0; padel ~ like tennis doubles (estimate 5-7); basketball 7.5; badminton social 5.5; squash 7.3; boxing bag 5.8-8.5; walking football 3.5.
+- Use these only as rough ranges; real burn differs +/-20%.
+
+PER MODALITY (LOAD / MUSCLES / LEG INTERFERENCE / BEST FOR / SAMPLE SESSION)
+- Bike (stationary, spin, outside): very low knee/back load, quads and glutes. Interferes least with legs at easy pace; hard spin/intervals do fatigue quads. Best: beginners, overweight, knee complaints, bulk, cardio near leg days. Sessions: Z2 30-45 min 80-120 W (beginner 50-80 W), cadence 80-90, RPE 3-4. Intervals: 6-10 x 1 min hard RPE 8 / 1-2 min easy.
+- Walking outside / treadmill flat: lowest skill and recovery cost, no interference. Best: everyone, cut base, 50+, overweight. Sessions: 30-60 min 5-6 km/h, or step goal.
+- Incline walking (12-3-30 and variants): knees low-moderate, calves/glutes/hamstrings, Achilles can complain. Low interference. Same kcal as running per session takes ~25% longer, but much less impact. Do NOT hold the handrails (cuts burn ~20-30%). Build up: start 5-8% at 4.5-5 km/h, 15-20 min; +5 min or +1-2% per week toward 10-12% x 30 min. Beginners/overweight/50+: rarely need 12%.
+- Running: highest impact (knee load ~2-3x walking), whole leg plus calves. Most interference of all modalities, mainly at high volume. Best: conditioning goals, people who enjoy it, recomp at low volume. Avoid for heavy overweight beginners: walk first, then walk-run (1 min run / 2 min walk). Increase weekly running volume ~10%/week max. Sessions: easy 20-40 min RPE 4; tempo 15-20 min RPE 7.
+- Cross trainer: low impact, knee load like walking, legs plus some arms. Low-moderate interference. Best: overweight, knee/hip complaints, cut LISS. Session: 25-40 min RPE 4-5, resistance so that legs do work (not spinning freely). Kcal screen overestimates most.
+- Stairmaster: high cardiovascular cost, glutes/quads/calves, knee load above walking. Moderate interference (glute/quad fatigue). Best: cut, recomp, fit members; not for big beginners or knee pain. Session: 10-20 min, level so RPE 5-6, upright posture, light hand touch only. Build from 5-10 min.
+- Rowing: full body (legs ~60%, back, arms), no impact. Low back risk with bad technique or fatigue: legs-body-arms, neutral spine. Moderate interference (legs plus back/grip) - avoid hard rowing before deadlift/back days. Best: conditioning, recomp, time-efficient. Sessions: Z2 20-30 min at 18-22 strokes/min; intervals 6-8 x 250-500 m hard / 1-2 min easy.
+- SkiErg: upper body/core/lats, little leg stress, low impact. Little leg interference but tires back/lats. Best: intervals, people with knee issues, variety. Session: 8-10 x 30 s hard / 60 s easy.
+- Air/assault bike: brutal intervals, full body, no impact. Ideal for short HIIT. Session: 6-10 x 15-20 s all-out / 40-60 s easy; or 10 x 30/30.
+- Jump rope: high impact on calves/Achilles, coordination. Short blocks only (warm-up or 10 x 30-60 s). Not for heavy overweight or knee/foot complaints.
+- Swimming / aqua: no impact, good for overweight, 50+, joint complaints, recovery days. Low interference. Technique limits intensity; weight loss may be smaller (more hunger in some studies). Session: 20-40 min mixed strokes, RPE 4-6.
+- Sled push/pull: concentric, almost no muscle soreness, quads/glutes/calves. Good for conditioning and fat-loss finishers. Moderate leg fatigue: put after upper days or far from leg day. Session: 6-10 x 20 m, rest 60-90 s.
+- Circuits / metcon: strength + cardio mix, moderate burn. Counts as cardio, but also as training load; do not stack on top of a full strength program more than 1-2x/week.
+- Sport (football, padel, tennis): counts toward weekly minutes; sprinting/jumping adds leg fatigue like HIIT. Place like a HIIT day.
+
+HIIT PROTOCOLS
+- Norwegian 4x4: 4 x 4 min at 85-95% HRmax (RPE 8, short sentences impossible), 3 min easy between; ~40 min incl. warm-up. Strong VO2max gains. 1x/week (max 2).
+- 30/30: 10-20 x 30 s hard (RPE 8) / 30 s easy. Good start-HIIT. Max 2x/week.
+- Tabata: 8 x 20 s all-out / 10 s rest = 4 min. Real Tabata is extremely hard; for most members use "Tabata-style" 20/10 at RPE 8. Best on bike, rower, ski, airbike, not on treadmill.
+- Sprint intervals (SIT): 4-6 x 20-30 s all-out / 2-4 min easy.
+- HIIT weekly total: max 1-2 sessions, 10-25 min work incl. rest; 48 h apart; never day before legs.
+- Not HIIT: first 4-6 weeks of a beginner, heavy overweight beginners (do bike intervals at RPE 6-7 instead), poor sleep/stress weeks, deep cut with low energy, and anyone with heart complaints, chest pain, high blood pressure not under control, or heart-rate medication without GP clearance.
+
+LISS VS HIIT ON A CUT
+- Fat loss is the same when kcal are similar (HIIT saves ~40% time). Choose by preference, recovery and joints.
+- Default cut: daily steps first, then 2-3 x 20-40 min LISS (bike, incline walk, cross trainer), optional 1 HIIT. LISS costs less recovery, so strength is protected.
+
+PLACEMENT AND BUILD-UP
+- Order: strength first, cardio after (10-30 min LISS) or on separate days. Two-a-day: 6+ h apart, LISS in the morning before evening lifting also fine.
+- Warm-up: 5-10 min easy (RPE 2-3) building to session pace; for HIIT add 2-3 short pick-ups. Cool-down: 3-5 min easy; no stretching needed for results.
+- Build-up for beginners: start 2-3 x 15-20 min RPE 3-5. Add 5 min per session per week or 1 session every 2 weeks, one change at a time. After 4-6 weeks optional 1 interval session.
+- Cut progression: only add when weight stalls 2-3 weeks (already in kennis.txt).
+- Bulk: 2-3 x 20-30 min Z2 (bike/walk best), 7000+ steps; no HIIT needed; maybe 1 short interval for fitness.
+- Recomp: 2 x 20-30 min Z2 + 1 HIIT optional, 8000+ steps.
+- Conditioning goal: 3-4 sessions: 2 Z2 (30-45 min), 1 interval (4x4 or 30/30), 1 longer easy (45-60 min); ~80% easy / 20% hard.
+- Health goal: reach 150 min moderate/week (WHO 2020 and Gezondheidsraad 2017), plus 2+ strength days, less sitting; every bit counts, even 10 min.
+
+SPECIAL GROUPS
+- 50+: prefer bike, walking, cross trainer, swimming; intervals at RPE 6-7 instead of all-out; balance work 3x/week (65+). Longer warm-up (8-10 min). Use talk test/RPE.
+- Heavy overweight (BMI ~35+): walking, bike (check seat/bike weight limit), aqua, cross trainer. No running, jumping or stairmaster at the start. Steps first. Short bouts allowed (3 x 10 min).
+- Joint complaints without diagnosis: choose bike, cross trainer, water; if pain persists or worsens: huisarts/fysiotherapeut, no diagnosis from the AI.
+- Pregnancy, heart, lung, diabetes medication, or "I faint/get chest pain": refer to huisarts first.
+
+SAMPLE WEEKS (S = STRENGTH, REST = STEPS ONLY)
+- 3 days, cut: Mon S full + 15 min LISS; Tue 30-40 min incline walk/bike; Wed S + 15 min LISS; Thu rest; Fri S; Sat 30-45 min walk/bike or 1 HIIT 15-20 min; Sun rest. Steps 8-10k.
+- 3 days, bulk: Mon S; Wed S; Fri S; 2 x 20-30 min Z2 bike on Tue/Sat. Steps 7k+.
+- 3 days, health/beginner: S Mon/Wed/Fri, each + 10-15 min bike; Sat 30-45 min walk. Total 150 min.
+- 4 days upper/lower, cut: Mon Upper + 20 min incline walk; Tue Lower; Wed 30-40 min LISS; Thu Upper + HIIT 15 min (bike/rower); Fri Lower; Sat 45 min walk.
+- 4 days, recomp: Mon U + 20 min Z2; Tue L; Thu U + 15 min intervals; Fri L; Sat 30-40 min Z2.
+- 4 days, bulk: U/L/rest/U/L; 2 x 20-30 min easy bike after upper days.
+- 5 days, cut/recomp (PPL+UL): Push + 20 min LISS; Pull + 20 min LISS; Legs; Upper + 15 min HIIT (not before Lower); Lower; Sat long walk 45-60 min.
+- 5 days, 3 full body + 2 cardio (conditioning/health): FB Mon/Wed/Fri; Tue 4x4 or 30/30; Sat 40-60 min Z2.
+
+PITFALLS TO CORRECT
+- "Cardio to burn off food/a cheat meal": no. Machines overestimate and the body compensates. Adjust food, not cardio.
+- Doing hours of cardio from day 1 of a cut: leaves no room to add later and costs muscle/recovery.
+- Holding handrails on incline/stairmaster: burns 20-30% less.
+- Only HIIT every day: poor recovery, injury risk.
+- Fasted cardio: no extra fat loss over 24 h; do it fasted or fed by preference.
+- "Fat-burning zone": higher fat percentage, not more fat loss.
+
+=== EXTENDED: STRENGTH TRAINING ===
+CORRECTIONS TO EXISTING RULES
+- Rest: 2-3 min on big compounds stays; for isolation 60-90 s is the floor, not the target. Rest under 60 s costs some growth; above about 90 s no extra growth was found, so "rest until you can repeat the reps" is fine. Short rest is only a time saver (supersets).
+- Failure: strength gains barely depend on proximity to failure; muscle growth improves as sets get closer to failure (RIR 0-3 zone). Default RIR 1-3 is right; failure is optional, not needed. Older adults and beginners: no failure needed.
+- Volume above 20 sets: allowed only for experienced members who recover well, short blocks; diminishing returns are large. Count indirect work as half a set (e.g. a row = 1 back set + 0.5 biceps set; bench = 1 chest + 0.5 triceps + 0.5 front delt).
+- Per session: about 6-10 hard sets per muscle maximum is productive; above that, add a session instead of sets.
+- ACSM 2026: going from nothing to anything is the biggest gain. All major muscles 2+ times per week, about 10 weekly sets per muscle for growth. Failure, machines vs free weights and complex periodization matter little for average adults; home and band training work well.
+
+PERIODIZATION BY LEVEL
+- Beginner: linear load progression. Same exercises, same reps (e.g. 3 x 8-12), add load or reps every session or week. Keep it 8-12 weeks before changing exercises.
+- Intermediate: double progression (rep range, e.g. 3 x 8-12; reach the top on all sets, then add load and restart at the bottom). Weekly or monthly progress instead of every session.
+- Experienced: daily undulating periodization (DUP) for strength: same lift 2-3 times a week at different targets (heavy 4x4-6, medium 3x8, light 3x12). For growth linear and undulating work equally; pick what the member enjoys.
+- Main lifts: load or reps; accessories: reps first, then load. Small jumps: dumbbells +1-2 kg, machines one plate step.
+
+VOLUME BY PHASE
+- Cut: keep load and intensity; cut volume by about one third (e.g. 15 to 10 sets), never below maintenance (about 6 sets per muscle). Expect strength to hold, not rise, in lean members.
+- Bulk: volume at the member's normal level, may rise 1-2 sets per muscle per week within a block. Priority muscles up to the level ceiling, others at maintenance.
+
+SESSION DESIGN
+- Sets per exercise 2-4; exercises per session 4-8; session 30-75 min.
+- Tempo: 2-3 s controlled lowering, up with intent. Any rep 0.5-8 s works; never slower than 10 s per rep. Pause 1 s at the bottom on bench, squat and lengthened positions to stop bouncing.
+- First weight: a load that leaves 3-4 reps in reserve at the target reps in week 1. More than 5 left: go up; form breaks before the target: go down. No 1RM tests for beginners.
+- Warm-up sets for the first compound: about 40-50% x 8, 60-70% x 5, 80% x 2-3, then work sets. Second compound of the same area: one set at 60-70%. Isolation: none needed.
+- Lengthened partials (only the stretched half of the rep) work at least as well as full range for calves and are fine as a last-set extension; full range stays the default.
+- Supersets (chest + back, biceps + triceps, upper + lower) save 30-50% time with similar results. Drop sets give similar growth in about half the time: 1 drop on the last set of isolation or machine work, never on squats or deadlifts. Rest-pause: intermediate and up.
+
+PLATEAUS
+- Check first: sleep, protein, calories (stalling on a cut is normal), stress, technique.
+- Then one change at a time: new rep range (8-12 to 5-8), +1-2 sets per muscle, a close exercise variation, smaller jumps, or heavy-medium-light days. Or reset the load 10% and build back over 2-4 weeks.
+
+DELOAD AND BREAKS
+- Deload = 5-7 days, about half the sets, same exercises, RIR 3-4, load 10-20% lower or the same. Typically every 4-6 weeks for experienced, 6-8 for intermediate; or when strength drops 2 sessions in a row, joints ache or motivation is low.
+- A planned week off does not reduce muscle or strength gains much; 1-2 weeks off is fine.
+- Missed a session: just do the next one in the plan; do not double up. Missed a week: repeat the last week.
+- Returning after a break: under 2 weeks about 90% of old loads; 2-4 weeks 80% and RIR 3; 1-3 months 60-70% and half the volume for 1-2 weeks; 3+ months treat as beginner with fast progression. Lost strength and size return faster than first built, usually within weeks. Expect extra soreness at first.
+
+POPULATIONS
+- Women: same principles, reps and volume as men; relative gains are similar (upper-body strength often faster). Cycle phase needs no plan changes; adjust only on how she feels. No "toning" with tiny weights.
+- Age 50+: 2-3 full-body sessions, 1-3 sets of 6-15 reps, RIR 2-3, no failure needed, rest 1-2 min. Add power: lift up fast, lower slowly (e.g. sit-to-stand, step-up), and balance 3x per week from 65. Progress slower (smaller steps). Prefer machines and supported exercises at the start. Joint issues, osteoporosis or falls: follow the red-flag rule.
+- Beginner: same plan 8-12 weeks; early gains are mostly skill learning.
+
+MOBILITY, STRETCHING, CORE
+- Full-range strength training improves flexibility as much as stretching. Extra stretching only for a goal (e.g. deep squat, splits) or if the member likes it: 2-4 x 30 s per muscle, after training or on other days, 2-3 x per week.
+- Before training: dynamic warm-up (leg swings, hip openers, arm circles, light sets). Static stretches under 60 s per muscle are fine; longer holds before heavy lifting can lower strength.
+- Core: rotate anti-extension (dead bug, plank, ab wheel), anti-rotation (Pallof press), flexion (cable or reverse crunch, hanging knee raise) and lateral (side plank, suitcase carry); 4-8 sets per week. Planks 3 x 20-60 s; past 60 s make it harder.
+- Lower back: back extension 45 degrees, bird dog, RDL; never train lower back to failure.
+
+SHORT ON TIME (30-45 MIN)
+- 3-5 exercises, 2-3 sets, supersets, rest 60-90 s, warm-up 5 min with light sets. Full body 3x30 min or upper/lower 4x30 min.
+- 2x per week full body of about 4-5 exercises x 3 sets still builds muscle and strength.
+- Example 30 min: A1 goblet squat / A2 one-arm row 3x8-12; B1 dumbbell press / B2 RDL 3x8-12; C plank 2x40 s.
+
+PLANS BY DAYS (examples; exercises from the lists below)
+- 2 days (full body A/B): A squat or leg press, bench or push-up, row, RDL, lateral raise, plank. B deadlift-pattern or hip thrust, overhead press, lat pulldown, split squat, curl + triceps superset.
+- 3 days: full body A/B/A, B/A/B alternating weeks; or full body with heavy/medium/light days for intermediates.
+- 4 days: upper/lower/upper/lower (Mon, Tue, Thu, Fri). Upper: horizontal push, horizontal pull, vertical push, vertical pull, arms. Lower: squat pattern, hinge, single-leg, hamstring curl, calves, core.
+- 5 days: upper/lower + push/pull/legs, or upper/lower/upper/lower + 1 weak-points/arms-and-shoulders day.
+- 6 days: push/pull/legs x2 (experienced only, about 60 min each, each muscle 2x per week).
+- Full body vs split: same results at equal weekly volume; choose by days and preference.
+
+TECHNIQUE CUES
+- Squat: feet hip to shoulder width, toes out 15-30 degrees, knees follow toes, brace, whole foot down, as deep as a neutral back allows. Knees past toes is fine.
+- Bench: shoulder blades back and down, feet planted, bar to lower chest, elbows 45-70 degrees from torso, no bouncing.
+- Deadlift: bar over mid-foot, shins near bar, chest up, push the floor away, bar close to legs, lock out with glutes, no leaning back.
+- RDL: soft knees, hips back, bar along thighs, stop when hamstrings are tight or the back starts to round.
+- Overhead press: squeeze glutes and belly, straight bar path, head through at the top, no lean-back.
+- Row: neutral back, elbows to hips, no jerking.
+- Pull-up: from full hang, shoulders down first, no swinging. Build up with band assistance, 3-5 s negatives or pulldown.
+- Hip thrust: bench under shoulder blades, shins vertical at the top, chin tucked, ribs down, pause 1 s.
+- Lunge/split squat: long stride, front knee over mid-foot, slight forward lean for glutes.
+
+EXERCISES PER MUSCLE (gym / home dumbbells or bands / no gear / if it hurts try)
+- Chest: bench or incline dumbbell press, machine press, cable or pec-deck fly, dips / dumbbell floor press, band press, dumbbell fly / push-up (incline to decline) / neutral-grip dumbbells, machine, floor press, smaller range.
+- Back (lats): pulldown, pull-up, single-arm cable pulldown / band pulldown, dumbbell pullover / door-frame or towel row, table row / neutral grip, assisted.
+- Back (mid): chest-supported row, cable row, T-bar / one-arm dumbbell row, band row / inverted row under a table / chest-supported to spare the lower back.
+- Front delts: overhead press, incline press (mostly covered by pressing) / dumbbell press / pike push-up / landmine press if overhead hurts.
+- Side delts: cable or dumbbell lateral raise, machine lateral raise / band lateral raise / none good: use bands; slight forward lean, lighter weight.
+- Rear delts: reverse pec-deck, face pull, rear-delt row / band pull-apart, bent-over reverse fly / prone Y-T raise.
+- Biceps: incline dumbbell curl, cable curl, preacher curl, hammer curl / band curl / towel or backpack curl / hammer grip if wrists or elbows complain.
+- Triceps: overhead cable extension, pushdown, skull crusher, close-grip press / overhead dumbbell extension, band pushdown / bench dips (only pain-free), diamond push-up / pushdown if overhead hurts the elbow.
+- Quads: squat, hack squat, leg press, leg extension, Bulgarian split squat / goblet squat, split squat, step-up / split squat, step-up, sissy squat / box squat, leg press, shorter range, heels raised.
+- Hamstrings: seated leg curl (best), lying curl, RDL / dumbbell RDL, band curl, single-leg RDL / sliding leg curl (towel), Nordic (advanced) / curls instead of hinges if the back complains.
+- Glutes: hip thrust, squat, RDL, Bulgarian split squat, cable kickback, hip abduction / dumbbell hip thrust, step-up, band abduction / single-leg glute bridge, frog pump / bridge if squats hurt. Hip thrust and squat grow glutes equally; squat also grows quads.
+- Calves: standing calf raise (straight knee), seated calf raise, leg press calf raise / single-leg dumbbell calf raise on a step / step calf raise. Full stretch at the bottom with 1-2 s pause; 10-20 reps.
+- Abs/core: cable crunch, hanging leg raise, ab wheel / band Pallof, dumbbell side bend / dead bug, reverse crunch, side plank.
+- Lower back: back extension, RDL / dumbbell RDL / bird dog, superman.
+- Forearms/grip: wrist curl and reverse curl, farmer's walk, dead hang / dumbbell carries, wrist curl / towel hang. Usually covered by rows, deadlifts and carries.
+
+HOME WITH LITTLE GEAR
+- Bands + adjustable dumbbells (to 20-30 kg) + a bench or sturdy chair cover almost everything.
+- Progress without more weight: reps up to 25-30, 3-4 s lowering, pauses, 1.5 reps, single-leg/arm versions. Light sets near failure still build muscle.
+
+TRACKING PROGRESS
+- Log load, reps, sets and RIR per exercise. Progress = more reps or load at the same effort, better technique, waist and photos.
+- Estimated 1RM = load x (1 + reps/30), for trends only.
+- Review every 4-8 weeks; change the plan only when progress stalls or the member is bored.
+
+=== EXTENDED: NUTRITION, SLEEP, STRESS, HABITS ===
+NUTRIENT TIMING AROUND TRAINING
+- Total daily calories and protein matter most; timing is fine-tuning.
+- Before: meal with carbs + protein (little fat and fibre) 2-4 h before, or a small snack 30-60 min before (banana, yoghurt, bread with cheese).
+- After: 20-40 g protein within about 2 h, especially if the last meal was 3-4+ h earlier; otherwise the next normal meal is enough. No "30-minute window". Extra carbs only matter when training again within 24 h or after 90+ min endurance.
+- Fasted training: fine for easy cardio if liked; no extra fat loss when calories are equal. Fasted strength may feel weaker: small snack before or protein soon after. Dizzy or nauseous: eat first.
+
+MEALS AND PROTEIN DISTRIBUTION
+- Any 2-6 meals per day works if totals are right; more meals do not raise metabolism. 3-5 meals often helps hunger control and protein spread.
+- Protein per meal about 0.4 g per kg (20-40 g), every 3-5 h. Above 40 g in one meal is not "wasted", only less efficient; it still counts.
+- Optional before sleep: 30-40 g slow protein (quark, skyr, cottage cheese, casein) if it fits the calories.
+
+DIETS: WHAT WORKS
+- All diets work through a calorie deficit. Low-fat, low-carb, keto, intermittent fasting give similar fat loss when calories and protein are equal. Choose what the member can keep up.
+- Intermittent fasting (16:8, 14:10, 5:2): no advantage over daily calorie restriction for fat or muscle. Good if skipping breakfast helps them eat less. Keep 2-3 protein-rich meals in the window, place training in or just before the window. Not for: eating-disorder history, diabetes medication, pregnancy or breastfeeding, under 18 - refer.
+- Keto (under about 50 g carbs per day): first-week drop of 1-3 kg is mostly water. Strength stays similar, but high-rep volume and intervals feel worse; slightly more lean-mass loss. Not a default. Low-carb (50-130 g) is milder.
+- High protein: lean trained members in a cut may go to 2.3-3.1 g per kg fat-free mass (about 2.0-2.6 g per kg body weight). Up to about 2.5-3 g per kg is safe for healthy kidneys; kidney disease: no protein advice (see RED FLAGS).
+- Never advise juice cleanses, detox, meal-replacement-only diets or under 1200 kcal.
+
+FIBRE, SATIETY, VOLUME EATING
+- Most filling per kcal: protein, fibre, water-rich foods. Low energy density: vegetables, fruit, soup, potatoes, legumes, quark, popcorn (air-popped).
+- Tips: half the plate vegetables, soup or salad first, swap part of rice/pasta for vegetables, whole fruit not juice. Raise fibre slowly (+5 g per week) with enough fluid.
+
+PRACTICAL: EATING OUT, PARTIES, ALCOHOL
+- Eating out: grilled or baked, protein + vegetables first, sauce on the side, one "extra" (starter, dessert or drink, not all).
+- Parties and holidays: eat normal protein-rich meals before, do not starve all day. Afterwards just return to the plan; no fasting or extra cardio to "make up".
+- Alcohol: 1 standard glass = 10 g alcohol = 70 kcal; beer 250 ml about 100-110 kcal, wine 100 ml 70-85, spirits 35 ml 70 plus mixer. Heavy drinking after training (about 12 drinks) lowered muscle protein synthesis 24-37%; alcohol also breaks up sleep and food control. Advice stays: preferably none, max 1 glass per day.
+- Meal prep: cook 2-3 times per week; cool quickly, fridge (max 4 C), eat within about 2 days, freeze the rest.
+
+CHEAP PROTEIN AND NUTRITION VALUES (per 100 g, approx., NEVO-type values; tell the member to check the label)
+- Usually cheapest per gram of protein in NL: low-fat quark, eggs, chicken thigh or breast, canned tuna, canned or jarred legumes, tofu, frozen white fish, semi-skimmed milk, 30+ cheese, oats.
+- Low-fat quark 51 kcal / 8.4 g protein; skyr 60-65 / 10-11; cottage cheese 80-100 / 11-12; low-fat yoghurt 35-40 / 4; semi-skimmed milk 46 / 3.5; soy drink unsweetened 35-40 / 3-3.5.
+- Egg 135 / 12.5; chicken breast raw 110 / 23-24; lean minced beef raw 150-170 / 20; tuna in water drained 105-115 / 25; cod raw 70-80 / 17; salmon raw 180-200 / 20.
+- 30+ cheese 270-290 / about 30; 48+ cheese 350-370 / 23-25.
+- Tofu 120 / 12-13; tempeh 190-200 / 19; lentils canned 100-115 / 8-9; chickpeas canned 120-130 / 7; edamame 120 / 11.
+- Oats 370 / 13; wholegrain bread 230 / 10; rice or pasta dry about 350 / 7-13; potato cooked 75-80 / 2; peanut butter 620 / 25; nuts 600-650 / 15-25; whey powder 370-400 / 75-80.
+
+COMBINING AND PORTIONS
+- Vegetarian/vegan: soy (tofu, tempeh, edamame, soy drink) is a complete protein; otherwise combine grains + legumes over the day (not needed in the same meal). Add calcium-fortified soy products and iodised bread.
+- Hand method per meal (women / men): protein 1 / 2 palms (about 20-30 g protein each); vegetables 1 / 2 fists; carbs 1 / 2 cupped hands (20-30 g carbs each); fat 1 / 2 thumbs (7-12 g fat each). Adjust 1 portion after 2-3 weeks of trend.
+- Counting macros is most precise (plateaus, short periods); offer the hand method if counting causes stress.
+
+STICKING TO IT
+- Flexible beats rigid ("forbidden foods" link to more overeating): about 80-90% nutritious food, 10-20% food they enjoy, within the calorie target.
+- A cheat MEAL is fine; a cheat DAY can add 1500-3000 kcal and wipe out 3-6 days of a 500 kcal deficit. Prefer a planned favourite meal.
+- Hunger in a cut: more protein and vegetables, fewer bigger meals if preferred, sleep 7+ h, no liquid calories. Often settles in 1-2 weeks. Food thoughts dominate for weeks: smaller deficit or diet break. Binges: see RED FLAGS.
+- Low appetite in a bulk: liquid calories (milk, smoothie with oats and peanut butter), nuts, dried fruit, olive oil over meals, extra snack before bed, less low-calorie volume food. Add 100-200 kcal per step.
+
+DRINKS, CAFFEINE, SWEETENERS
+- Coffee and tea count as fluid. A cup of coffee is about 80-100 mg caffeine; energy drink 250 ml about 80 mg; still max 400 mg per day (see SUPPLEMENTS).
+- Sugary soda 330 ml can: about 140 kcal and 35 g sugar. Diet soda is a fine swap for sugary drinks and does not break a calorie deficit; water stays the first choice.
+- Sweeteners: EFSA-approved within daily limits (aspartame 40 mg per kg, about 10+ cans per day at 70 kg); normal use is safe. WHO (2023): do not rely on them for long-term weight control; a bridge, not a strategy. Polyols (sugar-free sweets) can cause diarrhoea in large amounts.
+
+MYTHS (CORRECT KINDLY)
+- No: "carbs or eating in the evening make you fat" (total calories count), "detox" (liver and kidneys do it), "more meals boost metabolism", "fruit sugar is bad", "honey is healthier than sugar", "gluten-free for weight loss", "sweating = fat loss", spot reduction, "broken metabolism" (it adapts a little and recovers), "muscle turns into fat".
+
+SLEEP
+- Adults 18-64: 7-9 h; 65+: 7-8 h. Fixed wake time (also weekends, within about 1 h) is the strongest habit.
+- Hygiene: morning daylight; bedroom dark, quiet, cool (about 16-19 C); screens and work off 30-60 min before bed; last big meal 2-3 h before bed; no alcohol as sleep aid. Awake about 20 min: get up, do something calm, return when sleepy.
+- Caffeine timing: a cup of coffee at least about 9 h before bedtime; a pre-workout with about 200 mg at least about 13 h before. Evening trainers: caffeine-free.
+- Hard training finishing within about 1 h of bed can delay sleep for some; otherwise training improves sleep.
+- Sleep and results: dieting on 5.5 h vs 8.5 h sleep gave equal weight loss but 55% less fat and 60% more lean mass lost. One sleepless night: muscle protein synthesis -18%, testosterone -24%. Short sleep raises intake by about 250-400 kcal per day.
+- Naps: 10-20 min, before about 15:00; avoid 30-90 min (grogginess).
+- Shift work: fixed "anchor" sleep block, blackout room, sunglasses home after a night shift; nap 20-30 min before a night shift; caffeine only in the first half of the shift; light meals at night (no heavy meal 00:00-06:00); train after the main sleep.
+- Melatonin or sleep medication: no coach advice; pharmacist or GP.
+- Refer to GP: bad sleep 3+ nights per week for 3+ weeks despite the tips, with daytime complaints; loud snoring with breathing pauses, gasping or choking at night, very sleepy during the day or nodding off while driving (no driving then); restless legs that keep them awake; using sleep pills or alcohol to sleep.
+
+STRESS AND RECOVERY
+- Chronic stress slows recovery, raises injury risk, hurts sleep and shifts appetite (cravings for sweet and fatty food, or no appetite). Dose training to life stress.
+- High-stress week: train lighter (volume -30 to -50%, RIR 3+, or 2 short full-body sessions); walks count. No hard cut in a very stressful period; maintenance is fine.
+- Tools: 5 min breathing daily (cyclic sighing: two inhales through the nose, long slow exhale through the mouth) improved mood within a month; 10-30 min walk outside; screen-free evening hour.
+- Functional overreaching = short dip after a hard block, recovers in days to 2 weeks, often stronger after. Non-functional = weeks to months; overtraining syndrome = months, needs a medical check. Signs: performance down despite rest, lasting fatigue, morning heart rate about 5-10 bpm higher for days, poor sleep, irritability, low motivation, often ill. Action: deload 1 week (volume -40-50%), sleep, eat at maintenance. Still down after 2 weeks of reduced training: GP.
+- Refer to GP: stress or fatigue complaints 2+ weeks that limit work or home life; low mood or no pleasure most days for 2+ weeks; panic attacks; burnout signs (exhausted, cannot recover, calling in sick). Thoughts of self-harm or suicide: stop coaching topic, refer to 113 (0800-0113, free, 24/7) or 112 now.
+
+NEAT, STEPS, SITTING
+- NEAT (daily non-exercise movement) can differ by hundreds to 1000+ kcal per day between people and drops unnoticed in a cut. Keep a daily step target and watch it.
+- Sitting: break long sitting every 30-60 min with 2-5 min movement; stand during calls; walk after meals (10-15 min also helps blood sugar).
+
+HABITS, MOTIVATION, GOALS, RELAPSE
+- A new habit takes on average about 66 days to become automatic (range about 18-254). Missing one day does not reset it; being often inconsistent does.
+- Build habits: start tiny, tie to an existing routine ("after coffee I walk 10 min"), if-then plans ("if it rains, home workout"), make it easy (bag ready, food prepped), track it (self-monitoring improves results).
+- Goals: 1-3 at a time, mostly process goals (3 trainings, 8000 steps, protein each meal) plus one outcome goal; measurable, 4-12 weeks. Rely on routine, not willpower; praise consistency, not just the scale.
+- Relapse: normal. "Never miss twice"; restart with the minimal version (1 short workout, 1 good meal); find the trigger and plan for it. No compensating by starving or extra training.
+
+SCALE STRESS
+- Daily swings of 0.5-2 kg are normal (salt, carbs, stool, soreness, cycle); compare 7-day averages.
+- Weighing causes stress: weigh weekly, or stop and use waist, photos, clothes and strength. Panic about small changes: check for eating-disorder signals (see RED FLAGS).
+
+ALCOHOL, SMOKING, VAPING
+- Advise stopping smoking and vaping (both harm fitness, recovery and lungs). Offer: GP or pharmacist for support. No advice on nicotine replacement doses.
+
+WORK, FAMILY AND TRAINING
+- Minimum effective dose: 2 full-body sessions of 30-45 min per week maintain and build strength; 3 x 20-30 min also works (supersets, short rest). Busy period: maintenance volume (see VOLUME LANDMARKS).
+- Plan sessions like appointments; mornings are easiest to protect. Cycling to work and playing with kids count. Family meals: same base meal, the member adjusts portions.
