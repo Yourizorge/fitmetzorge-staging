@@ -375,7 +375,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     if(req.method==='GET'){
      const q=new URL(req.url,'http://link').searchParams,token_hash=q.get('token_hash')||'',type=q.get('type')||'';
      if(!valid(token_hash,type))return go('/#link-verlopen');
-     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+     // same-origin (not no-referrer): the button's POST must carry our Origin; nothing leaves the site.
+     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin',
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
       'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
      return res.end(confirmPage(token_hash,type));

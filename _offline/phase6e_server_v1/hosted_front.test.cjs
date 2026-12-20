@@ -76,6 +76,8 @@ test('bevestig: opening the link shows a button and uses nothing yet',async t=>{
  assert.match(r.raw,/<form method="post" action="\/auth\/bevestig">/);
  assert.match(r.raw,/name="token_hash" value="goed"/);assert.match(r.raw,/name="type" value="signup"/);
  assert.match(String(r.headers['content-security-policy']),/frame-ancestors 'none'/);
+ // With no-referrer the browser sends 'Origin: null' on the form POST and the button is refused (proef 2026-12-20).
+ assert.equal(r.headers['referrer-policy'],'same-origin');
  assert.equal(r.headers['set-cookie'],undefined);
  assert.equal(b.seen.filter(s=>s.url==='/api/verify').length,0);
  const odd=await request(fport,{path:'/auth/bevestig?token_hash=%22%3E%3Cscript%3E&type=signup'});
