@@ -127,3 +127,19 @@ test('an own (or Youri AI) schema replaces the plan rows; the diary still counts
  assert.equal(K.overlay(view,log,'2026-12-15',null).state.records.length,2); // no own plan: unchanged
  assert.equal(view.state.records.length,2);
 });
+
+test('chatBlocks: AI text becomes headings, lists and paragraphs (plain text, nothing as HTML)',()=>{
+ const t='Kort gezegd: eet eerst.\n\nSupplementen bij dit schema\nEten gaat voor.\n- Creatine: 3-5 g per dag.\n- **Vitamine D**: 10 microgram.\n\nMijn volgorde:\n1. Stappen eerst.\n2. Daarna rustig fietsen.\n\n<b>geen html</b>';
+ assert.deepEqual(K.chatBlocks(t),[
+  {type:'p',text:'Kort gezegd: eet eerst.'},
+  {type:'h',text:'Supplementen bij dit schema'},
+  {type:'p',text:'Eten gaat voor.'},
+  {type:'ul',items:['Creatine: 3-5 g per dag.','Vitamine D: 10 microgram.']},
+  {type:'p',text:'Mijn volgorde:'},
+  {type:'ol',items:['Stappen eerst.','Daarna rustig fietsen.']},
+  {type:'p',text:'<b>geen html</b>'}]);
+ assert.deepEqual(K.chatBlocks('Hoi!'),[{type:'p',text:'Hoi!'}]);
+ assert.deepEqual(K.chatBlocks('Slaap'),[{type:'p',text:'Slaap'}]); // a lone short line is no heading
+ assert.deepEqual(K.chatBlocks(''),[]);
+ assert.deepEqual(K.chatBlocks('Regel een\nregel twee'),[{type:'p',text:'Regel een\nregel twee'}]);
+});

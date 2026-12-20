@@ -71,6 +71,12 @@
   if(r?.ok){c.d.coach=r;if(reload)await c.load(['member']);}
   return r;
  }
+ // An answer of Youri AI: short titles with a small piste slope under them, real lists, paragraphs (all as text).
+ function aiBubble(c,text){
+  const {h}=c;
+  return h('div','bubbel hij ai',...K.chatBlocks(text).map(b=>b.type==='h'?h('p','ai-kop',b.text)
+   :b.type==='p'?h('p',null,b.text):h(b.type,null,...b.items.map(i=>h('li',null,i)))));
+ }
  // ---------- Chat ----------
  function chat(c,{head,typ}){
   const {h}=c,co=c.d.coach,mem=c.mem('coach');
@@ -79,7 +85,7 @@
   log.append(h('div','bubbel hij',t(c,'hello').replace('{name}',c.firstName?' '+c.firstName:'')));
   let lastDay=null;
   for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
-   log.append(h('div','bubbel '+(m.from==='lid'?'ik':'hij'),m.text));}
+   log.append(m.from==='lid'?h('div','bubbel ik',m.text):aiBubble(c,m.text));}
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));

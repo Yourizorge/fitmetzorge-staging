@@ -341,6 +341,24 @@
   const dots=points.map((p,i)=>({x:Math.round(sx(xs[i])*10)/10,y:Math.round(sy(ys[i])*10)/10,day:p.day,value:p.value}));
   return {path:dots.map((d,i)=>(i?'L':'M')+d.x+' '+d.y).join(' '),dots};
  }
+ // An AI answer as blocks: short title lines, bullet and numbered lists, paragraphs. Text only; the screen
+ // puts it in text nodes, so nothing in it is ever read as HTML. **bold** marks are dropped.
+ function chatBlocks(text){
+  const out=[],lines=String(text||'').replace(/\r/g,'').split('\n'),clean=x=>x.replace(/\*\*/g,'').trim();
+  const add=(type,v)=>{const last=out.at(-1);
+   if(type==='p'){if(last?.type==='p'&&!last.gap)last.text+='\n'+v;else out.push({type:'p',text:v});}
+   else if(last?.type===type&&!last.gap)last.items.push(v);else out.push({type,items:[v]});};
+  for(let i=0;i<lines.length;i++){
+   const raw=lines[i].trim();if(!raw){if(out.length)out.at(-1).gap=true;continue;}
+   let m;
+   if((m=/^[-•*]\s+(.*)$/.exec(raw)))add('ul',clean(m[1]));
+   else if((m=/^\d{1,2}[.)]\s+(.*)$/.exec(raw)))add('ol',clean(m[1]));
+   else{const v=clean(raw),next=(lines[i+1]||'').trim(),prevGap=!out.length||out.at(-1).gap;
+    if(prevGap&&/^([-•*\d]|\p{Lu})/u.test(next)&&v.length<=40&&!/[.!?:;,]$/.test(v))out.push({type:'h',text:v,gap:true});
+    else add('p',v);}
+  }
+  return out.map(({gap,...b})=>b);
+ }
  function dateText(iso,lang,{weekday=true}={}){
   const d=new Date(iso+'T12:00:00Z');const wd=W.weekdaysLong[lang][(d.getUTCDay()+6)%7];
   const txt=d.getUTCDate()+' '+W.months[lang][d.getUTCMonth()];
@@ -375,5 +393,5 @@
   return {h,icon,svg};
  }
  return Object.freeze({ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });
