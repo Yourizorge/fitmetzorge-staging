@@ -231,8 +231,7 @@ def migration_matches(stored,raw):
 
 
 def ensure_schema(db):
-    db.execute('create schema if not exists fmz_local')
-    db.execute('create table if not exists fmz_local.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())')
+    migration_bookkeeping(db)
     db.execute("comment on schema fmz_local is 'LOCAL durable app bookkeeping only (applied migrations).'")
     for role in ('anon','authenticated','service_role'):
         if not db.execute('select 1 from pg_roles where rolname=%s',[role]).fetchone():
@@ -246,6 +245,23 @@ def ensure_schema(db):
                'not_after timestamptz,created_at timestamptz not null default now())')
     db.execute("comment on schema auth is 'LOCAL TEST LOGIN ONLY - not Supabase GoTrue'")
     db.execute('revoke all on schema auth from public')
+    return apply_migrations(db)
+
+
+def migration_bookkeeping(db):
+    db.execute('create schema if not exists fmz_local')
+    db.execute('create table if not exists fmz_local.migrations(name text primary key,sha256 text not null,applied_at timestamptz not null default now())')
+
+
+def pending_migrations(db):
+    """Names of supabase/migrations/*.sql not applied yet (read only; [] bookkeeping absent = all)."""
+    have=db.execute("select 1 from information_schema.tables where table_schema='fmz_local' and table_name='migrations'").fetchone()
+    applied={r['name'] for r in db.execute('select name from fmz_local.migrations').fetchall()} if have else set()
+    return [p.name for p in sorted((HERE/'supabase/migrations').glob('*.sql')) if p.name not in applied]
+
+
+def apply_migrations(db):
+    """Apply supabase/migrations/*.sql in order, recorded in fmz_local.migrations (local and hosted_migrate.py)."""
     applied={r['name']:r['sha256'] for r in db.execute('select name,sha256 from fmz_local.migrations').fetchall()}
     done=[]
     for path in sorted((HERE/'supabase/migrations').glob('*.sql')):
