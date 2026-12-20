@@ -81,6 +81,8 @@ function check(m){
    &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
   case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
   case 'ai_clear':return exact(m,['op']);
+  case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&exact(m.prefs,PREFS[m.kind])
+   &&Object.entries(m.prefs).every(([k,v])=>v===null||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
   case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
   case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
    &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
@@ -99,6 +101,8 @@ function check(m){
 // Keep the newest LIMITS.days days of a {day:value} map.
 function setDay(map,d,v,keep=LIMITS.days){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-keep)))delete map[k];}
 
+// What a member told Youri AI before a new schema (no health data): see spec 2026-12-20.
+const PREFS=Object.freeze({training:['goal','level','days','place','likes','dislikes'],nutrition:['goal','likes','dislikes','meals']});
 const coach=s=>{if(!s.ai)s.ai=empty().ai;return s.ai;};
 const plans=s=>{if(!s.plans)s.plans=empty().plans;return s.plans;};
 function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
@@ -126,9 +130,10 @@ function apply(doc,key,mutations){
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
-   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
+   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
-   case 'ai_clear':coach(s).chat=[];break;
+   case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};break;
+   case 'ai_prefs':{const a=coach(s);a.prefs||={training:null,nutrition:null};a.prefs[m.kind]={...m.prefs};break;}
    case 'ai_prune':{const a=coach(s);a.chat=a.chat.filter(x=>x.at>=m.before);break;}
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));
     if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}

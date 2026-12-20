@@ -72,3 +72,25 @@ test('profile and stopping an own plan',async()=>{
  assert.equal(d.plans.training,null);assert.equal(d.plans.history[0].id,'p1');
  await assert.rejects(s.apply(A,1,[{op:'profile_put',record:{sex:'m',age:5,height:182,excluded:[]}}]),/mutation_invalid/);
 });
+
+// Coach preferences (spec 2026-12-20-youri-ai-kennis-en-vraaggesprek-design.md)
+const TP={goal:'sterker worden',level:null,days:3,place:'thuis, dumbbells',likes:'push-ups',dislikes:'burpees'};
+const NP={goal:'afvallen',likes:'kip, rijst',dislikes:'champignons, vis',meals:null};
+test('preferences: saved per kind, checked, wiped with the chat and with consent',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'ai_prefs',kind:'training',prefs:TP},{op:'ai_prefs',kind:'nutrition',prefs:NP}]);
+ let d=await s.load(A);
+ assert.deepEqual(d.ai.prefs,{training:TP,nutrition:NP});
+ for(const bad of [{op:'ai_prefs',kind:'sleep',prefs:TP},{op:'ai_prefs',kind:'training',prefs:{...TP,injury:'knie'}},
+  {op:'ai_prefs',kind:'training',prefs:{...TP,goal:'x'.repeat(201)}},{op:'ai_prefs',kind:'training',prefs:{...TP,days:8}},
+  {op:'ai_prefs',kind:'nutrition',prefs:{...NP,meals:0}},{op:'ai_prefs',kind:'nutrition',prefs:TP}])
+  await assert.rejects(s.apply(A,1,[bad]),/mutation_invalid/);
+ await s.apply(A,1,[{op:'ai_clear'}]);d=await s.load(A);assert.deepEqual(d.ai.prefs,{training:null,nutrition:null});
+ await s.apply(A,2,[{op:'ai_prefs',kind:'training',prefs:TP},{op:'ai_consent',consent:null}]);d=await s.load(A);
+ assert.deepEqual(d.ai.prefs,{training:null,nutrition:null});
+});
+test('an old document without preferences still loads and takes them',async()=>{
+ const s=S.memory();await s.apply(A,0,[{op:'ai_msg',record:{id:'m1',from:'lid',text:'hoi',at:T}}]);
+ assert.equal((await s.load(A)).ai.prefs,undefined);
+ await s.apply(A,1,[{op:'ai_prefs',kind:'nutrition',prefs:NP}]);assert.deepEqual((await s.load(A)).ai.prefs.nutrition,NP);
+});
