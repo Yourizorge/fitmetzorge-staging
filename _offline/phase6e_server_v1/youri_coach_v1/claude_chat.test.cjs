@@ -173,3 +173,9 @@ test('the coaching knowledge rides along in the cached instructions, and its abs
  }
  assert.equal(typeof C.KNOWLEDGE,'string');
 });
+
+test('text Claude writes before a tool step is shown too, not only the last part',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'text',text:'Wat is je doel?'},{type:'tool_use',id:'z',name:'zoek_oefening',input:{text:'push',muscle:null,equipment:null}}],usage:{}},text('Laat het me weten.')]);
+ const r=await coach(client).talk(base);
+ assert.equal(r.text,'Wat is je doel?\n\nLaat het me weten.');
+});

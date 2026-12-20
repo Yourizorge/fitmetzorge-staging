@@ -52,7 +52,7 @@ function tools(catalog){
   {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',input_schema:trainingInput},
   {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',input_schema:nutritionInput},
   {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',input_schema:nutritionInput},
-  {name:'voorkeuren_opslaan',description:'Save what the member told you before a NEW schema (free, changes nothing else). training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details.',
+  {name:'voorkeuren_opslaan',description:'Save the member\'s ANSWERS before a NEW schema (free, changes nothing else). Only call this after the member answered your questions in a later message; never in the same turn in which you ask them. training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details.',
    input_schema:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['training','nutrition']},
     goal:{type:['string','null']},level:{type:['string','null']},days:{type:['integer','null'],description:'training days per week 1-7'},place:{type:['string','null']},
     likes:{type:['string','null']},dislikes:{type:['string','null']},meals:{type:['integer','null'],description:'meals per day 1-8'}}}},
@@ -131,7 +131,7 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
    ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[])];
-  const proposals=[],saved=[],usage={input:0,output:0};let bad=0;
+  const proposals=[],saved=[],said=[],usage={input:0,output:0};let bad=0;
   for(let step=0;step<MAX_REQUESTS;step++){
    let res;
    try{
@@ -144,12 +144,14 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
    if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
-    const text=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    const text=[...said,(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim()].filter(Boolean).join('\n\n');
     if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
     return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved};
    }
    if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
    messages.push({role:'assistant',content:res.content});
+   // Text written before a tool step (often the questions) belongs to the answer too.
+   const before=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(before)said.push(before);
    const results=[];
    for(const b of res.content.filter(x=>x.type==='tool_use')){
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
