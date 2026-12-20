@@ -30,6 +30,29 @@ class Application:
             if not session or session['expires']<=time.time():
                 self.sessions.pop(sid,None);raise Denied('login_required')
             return sid,dict(session)
+    # Seams for the online stand (hosted_backend.HostedApplication overrides these).
+    def workspaces_for(self,session):return sorted(self.workspaces)
+    def allows(self,session,workspace):return workspace in self.workspaces
+    def public_post(self,path,data):return None
+    def session_post(self,path,session,data):return None
+    def login(self,data):
+        if set(data)!= {'email','password'}:raise Denied('payload')
+        token=self.store.auth.call('/token?grant_type=password',data=data)['access_token']
+        self.store.auth.verify(token)
+        def allowed(workspace):
+            try:self.store.read(workspace,token);return True
+            except Denied:return False
+        if not any(allowed(workspace) for workspace in self.workspaces):raise Denied('workspace_denied')
+        sid=secrets.token_urlsafe(32)
+        with self.lock:
+            self.sessions={k:v for k,v in self.sessions.items() if v['expires']>time.time()}
+            if len(self.sessions)>=20:raise Denied('local_capacity')
+            self.sessions[sid]={'token':token,'csrf':secrets.token_urlsafe(32),'expires':time.time()+900}
+        return {'ok':True},'fmz_local='+sid+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=900'
+    def logout(self,sid,session):
+        self.store.auth.call('/logout?scope=local',session['token'],{},method='POST')
+        with self.lock:self.sessions.pop(sid,None)
+        return 'fmz_local=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/'
 
 def serve(app,port=8766):
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -73,7 +96,7 @@ def serve(app,port=8766):
                 _,session=app.session(self.headers.get('Cookie'))
                 if self.path!='/api/today':raise Denied('route')
                 views=[]
-                for workspace in sorted(app.workspaces):
+                for workspace in app.workspaces_for(session):
                     try:views.append(app.store.read(workspace,session['token']))
                     except Denied as e:
                         if str(e)!='workspace_denied':raise
@@ -91,24 +114,18 @@ def serve(app,port=8766):
                 if not 0<size<=131072:raise Denied('request_size')
                 data=json.loads(self.rfile.read(size))
                 if self.path=='/api/login':
-                    if set(data)!= {'email','password'}:raise Denied('payload')
-                    token=app.store.auth.call('/token?grant_type=password',data=data)['access_token']
-                    app.store.auth.verify(token)
-                    if not any(allowed(workspace,token) for workspace in app.workspaces):raise Denied('workspace_denied')
-                    sid=secrets.token_urlsafe(32)
-                    with app.lock:
-                        app.sessions={k:v for k,v in app.sessions.items() if v['expires']>time.time()}
-                        if len(app.sessions)>=20:raise Denied('local_capacity')
-                        app.sessions[sid]={'token':token,'csrf':secrets.token_urlsafe(32),'expires':time.time()+900}
-                    return self.send(200,{'ok':True},cookie='fmz_local='+sid+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=900')
+                    body,cookie=app.login(data)
+                    return self.send(200,body,cookie=cookie)
+                public=app.public_post(self.path,data)
+                if public is not None:return self.send(*public)
                 sid,session=app.session(self.headers.get('Cookie'))
                 if not secrets.compare_digest(self.headers.get('X-CSRF',''),session['csrf']):raise Denied('csrf')
                 if self.path=='/api/logout':
-                    app.store.auth.call('/logout?scope=local',session['token'],{},method='POST')
-                    with app.lock:app.sessions.pop(sid,None)
-                    return self.send(200,{'ok':True},cookie='fmz_local=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/')
+                    return self.send(200,{'ok':True},cookie=app.logout(sid,session))
+                private=app.session_post(self.path,session,data)
+                if private is not None:return self.send(*private)
                 if self.path!='/api/action' or set(data)!= {'workspace','request_id','version','request'}:raise Denied('route')
-                if data['workspace'] not in app.workspaces:raise Denied('workspace_denied')
+                if not app.allows(session,data['workspace']):raise Denied('workspace_denied')
                 app.authorize_action(data['workspace'],session['token'],data['request'])
                 result=app.store.execute(data['workspace'],session['token'],data['request_id'],data['version'],data['request'])
                 self.send(200,result)
@@ -116,9 +133,6 @@ def serve(app,port=8766):
             except (ValueError,KeyError,TypeError):self.send(400,{'code':'payload'})
             except Exception as e:
                 self.failed(e)
-    def allowed(workspace,token):
-        try:app.store.read(workspace,token);return True
-        except Denied:return False
     server=http.server.ThreadingHTTPServer(('127.0.0.1',port),Handler)
     server.daemon_threads=True
     return server

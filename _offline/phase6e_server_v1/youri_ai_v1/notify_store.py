@@ -11,7 +11,7 @@ Replies:   {"youri":1,"id":n,"ok":true,"state":{...}} / {"ok":true,"revision":r+
            {"youri":1,"id":n,"ok":false,"code":"store_conflict"|"mutation_invalid"|...}
 Every apply runs in ONE transaction with an optimistic per-member revision check.
 """
-import datetime,hashlib,json,pathlib,re
+import os,datetime,hashlib,json,pathlib,re
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -85,6 +85,10 @@ class NotifyStore:
 
     def ensure(self):
         """Apply the separate migration once; refuse if its file changed afterwards."""
+        # Online (FMZ_MODE=hosted) the app creates nothing: hosted_migrate.py applied it; only check.
+        if os.environ.get('FMZ_MODE')=='hosted':
+            from hosted_mode import check_applied
+            return check_applied(lambda:self.connect(autocommit=True),'fmz_youri_local',[MIGRATION])
         # Line endings normalised: a CRLF checkout must not look like a changed migration.
         sha=hashlib.sha256(MIGRATION.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         with self.connect(autocommit=True) as db:

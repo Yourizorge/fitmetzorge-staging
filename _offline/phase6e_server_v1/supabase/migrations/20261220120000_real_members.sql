@@ -1,5 +1,5 @@
 -- Echte leden (lokaal en online gelijk). Testaccounts blijven synthetic=true.
--- Echte leden: synthetic=false, expires_at='infinity', fixture_run=REAL_RUN.
+-- Echte leden: synthetic=false, expires_at=9999-12-31 (geen 'infinity': psycopg kan dat niet lezen), fixture_run=REAL_RUN.
 begin;
 set local lock_timeout='1s';
 set local statement_timeout='5s';
@@ -37,10 +37,10 @@ begin
  select id into w from fmz6e_integration_private.workspaces where member_id=p_user and route='B' order by id limit 1;
  if w is not null then return w; end if;
  insert into fmz6e_integration_private.subjects(user_id,synthetic,enabled,expires_at)
-  values(p_user,false,true,'infinity') on conflict(user_id) do nothing;
+  values(p_user,false,true,'9999-12-31 00:00:00+00') on conflict(user_id) do nothing;
  w:=gen_random_uuid();
  insert into fmz6e_integration_private.workspaces(id,fixture_run,member_id,trainer_id,owner_id,route,expires_at,state_text,state_sha)
-  values(w,'16000000-0000-4000-8000-0000000009ee',p_user,null,p_user,'B','infinity',p_state_text,p_state_sha);
+  values(w,'16000000-0000-4000-8000-0000000009ee',p_user,null,p_user,'B','9999-12-31 00:00:00+00',p_state_text,p_state_sha);
  insert into fmz6e_integration_private.revisions(workspace_id,version,state_text,state_sha) values(w,0,p_state_text,p_state_sha);
  return w;
 end

@@ -1,0 +1,194 @@
+"""Online stand of the Python backend (FMZ_MODE=hosted).
+
+Only the Node front faces the internet; this backend stays on 127.0.0.1 behind it,
+so server.py's Host/Origin checks stay as they are. What changes online:
+- login through Supabase Auth (supabase_auth.SupabaseAuth), sessions in the database
+  (hosted_sessions.SessionStore) behind a Secure cookie, refreshed server-side;
+- each member sees only the workspaces the database links to them; a new member
+  gets one on first use (provision_member);
+- the database connection is TLS verify-full to the configured host.
+"""
+import http.cookies,json,os,secrets,sys,threading,time,uuid
+import psycopg
+from psycopg.conninfo import conninfo_to_dict,make_conninfo
+from psycopg.rows import dict_row
+from protocol import transaction
+from server import Application
+from store import SCHEMA,Denied,Store,digest,domain,identifier
+
+REAL_RUN='16000000-0000-4000-8000-0000000009ee'  # durable_local.REAL_RUN
+COOKIE='__Host-fmz'
+COOKIE_ATTRS='; HttpOnly; Secure; SameSite=Lax; Path=/'
+MAX_AGE=2592000
+REFRESH_MARGIN=60
+
+
+def hosted_dsn(cfg):
+    if cfg.proef:
+        return make_conninfo(host='127.0.0.1',hostaddr='127.0.0.1',port=cfg.pg_port,user=cfg.pg_user,
+                             password=cfg.pg_password,dbname=cfg.pg_database,sslmode='disable')
+    return make_conninfo(host=cfg.pg_host,port=cfg.pg_port,user=cfg.pg_user,password=cfg.pg_password,
+                         dbname=cfg.pg_database,sslmode='verify-full',sslrootcert=cfg.pg_ca_file)
+
+
+def check_dsn(dsn,cfg):
+    s=conninfo_to_dict(dsn)
+    if cfg.proef:
+        if s.get('host')!='127.0.0.1' or s.get('hostaddr','127.0.0.1')!='127.0.0.1':raise Denied('hosted_database_boundary')
+        return
+    if s.get('host')!=cfg.pg_host or s.get('sslmode')!='verify-full' or not s.get('sslrootcert'):
+        raise Denied('hosted_database_boundary')
+
+
+def connect_dsn(dsn):
+    db=psycopg.connect(dsn,autocommit=True,row_factory=dict_row,prepare_threshold=None,connect_timeout=5)
+    # Session settings after connecting: the Supabase pooler does not accept startup options.
+    db.execute("select set_config('statement_timeout','5000',false),set_config('lock_timeout','1000',false)")
+    return db
+
+
+class HostedStore(Store):
+    """The primary store, online: same reads/writes as Store, different connection boundary."""
+    def __init__(self,dsn,auth,cfg,*,reminders_enabled=True,observer=None):
+        check_dsn(dsn,cfg)
+        self.reminders_enabled=reminders_enabled
+        self.dsn=dsn;self.auth=auth;self.observer=observer;self.full_day21=False;self.lifecycle_observer=None
+    def connect(self):return connect_dsn(self.dsn)
+    def bind(self,db,claims,request):
+        # Per transaction: pooled connections are reset with DISCARD ALL between uses.
+        db.execute("select set_config('statement_timeout','5000',true),set_config('lock_timeout','1000',true)")
+        super().bind(db,claims,request)
+
+
+class PrimaryLookup:
+    """Online stand-in for the coach store's fixed {member: primary workspace} map."""
+    def __init__(self,connect):self._connect=connect
+    def get(self,member,default=None):
+        try:member=identifier(member)
+        except Denied:return default
+        with self._connect() as db:
+            row=db.execute('select id from '+SCHEMA+'.workspaces where member_id=%s and fixture_run=%s order by id limit 1',
+                           [member,REAL_RUN]).fetchone()
+        return str(row['id']) if row else default
+
+
+class HostedApplication(Application):
+    def __init__(self,store,sessions,*,on_provision=None):
+        super().__init__(store,[],enabled=True)
+        self.sessions_db=sessions;self.on_provision=on_provision
+        self.provision_lock=threading.Lock()
+
+    # --- sessions -------------------------------------------------------------
+    @staticmethod
+    def cookie(sid):return COOKIE+'='+sid+COOKIE_ATTRS+'; Max-Age='+str(MAX_AGE)
+    def session(self,cookie):
+        jar=http.cookies.SimpleCookie()
+        try:jar.load(cookie or '');sid=jar[COOKIE].value
+        except (KeyError,http.cookies.CookieError):raise Denied('login_required') from None
+        row=self.sessions_db.get(sid)
+        if not row:raise Denied('login_required')
+        token=row['access']
+        try:
+            claims=self.store.auth.verify(token)
+            fresh=claims['exp']-time.time()>REFRESH_MARGIN if 'exp' in claims else True
+            clock=getattr(self.store.auth,'clock',None)
+            if clock and 'exp' in claims:fresh=claims['exp']-clock()>REFRESH_MARGIN
+        except Denied:fresh=False
+        if not fresh:
+            try:
+                out=self.store.auth.call('/token?grant_type=refresh_token',data={'refresh_token':row['refresh']})
+                token=out['access_token'];self.store.auth.verify(token)
+                self.sessions_db.update_tokens(sid,token,out['refresh_token'])
+            except (Denied,KeyError,TypeError):
+                self.sessions_db.delete(sid);raise Denied('session_expired') from None
+        return sid,{'token':token,'csrf':row['csrf'],'sub':row['user_id']}
+
+    def login(self,data):
+        if set(data)!={'email','password'} or not all(isinstance(v,str) and 0<len(v)<=320 for v in data.values()):
+            raise Denied('payload')
+        out=self.store.auth.call('/token?grant_type=password',data=data)
+        return self._open(out)
+    def _open(self,tokens):
+        claims=self.store.auth.verify(tokens['access_token'])
+        sid,_=self.sessions_db.create(claims['sub'],tokens['access_token'],tokens['refresh_token'])
+        return {'ok':True},self.cookie(sid)
+    def logout(self,sid,session):
+        try:self.store.auth.call('/logout?scope=local',session['token'],{},method='POST')
+        except Denied:pass
+        self.sessions_db.delete(sid)
+        return COOKIE+'='+COOKIE_ATTRS+'; Max-Age=0'
+
+    # --- open routes (no session) ------------------------------------------------
+    def public_post(self,path,data):
+        auth=self.store.auth
+        if path=='/api/signup':
+            if set(data)!={'email','password','name'}:raise Denied('payload')
+            auth.signup(data['email'],data['password'],data['name']);return 200,{'ok':True}
+        if path=='/api/recover':
+            if set(data)!={'email'}:raise Denied('payload')
+            auth.recover(data['email']);return 200,{'ok':True}
+        if path=='/api/verify':
+            if set(data)!={'token_hash','type'} or not all(isinstance(v,str) for v in data.values()):raise Denied('payload')
+            tokens=auth.verify_link(data['token_hash'],data['type'])
+            body,cookie=self._open(tokens)
+            body['next']='/#nieuw-wachtwoord' if data['type']=='recovery' else '/'
+            return 200,body,cookie
+        return None
+    def session_post(self,path,session,data):
+        if path=='/api/password':
+            if set(data)!={'password'}:raise Denied('payload')
+            self.store.auth.set_password(session['token'],data['password']);return 200,{'ok':True}
+        return None
+
+    # --- workspaces from the database -------------------------------------------
+    def _bound(self,session,query,params):
+        claims=self.store.auth.verify(session['token'])
+        with transaction(self.store.connect,self.store.observer,'directory') as db:
+            self.store.bind(db,{'sub':claims['sub'],'session_id':claims['session_id']},str(uuid.uuid4()))
+            return claims,db.execute(query,params).fetchall()
+    def workspaces_for(self,session):
+        sub=identifier(session['sub'])
+        q='select id from '+SCHEMA+'.workspaces where member_id=%s or trainer_id=%s order by id'
+        _,rows=self._bound(session,q,[sub,sub])
+        if rows:return [str(r['id']) for r in rows]
+        state=json.dumps(domain('initial',route='B'),separators=(',',':'))
+        with self.provision_lock:
+            claims,rows=self._bound(session,'select '+SCHEMA+'.provision_member(%s,%s,%s) w',[sub,state,digest(state)])
+        if self.on_provision:
+            try:self.on_provision(sub,claims)
+            except Exception:pass  # the member list is a convenience; never block the member
+        return [str(rows[0]['w'])]
+    def allows(self,session,workspace):
+        return identifier(workspace) in self.workspaces_for(session)
+
+
+def build_hosted_app(dsn,auth,sessions,*,proef=False,cfg=None,on_provision=None):
+    cfg=cfg or type('ProefConfig',(),{'proef':proef,'pg_host':'127.0.0.1'})()
+    store=HostedStore(dsn,auth,cfg)
+    return HostedApplication(store,sessions,on_provision=on_provision)
+
+
+def serve_hosted(port):
+    """`durable_local.py serve` with FMZ_MODE=hosted: config from the environment only."""
+    import durable_speed,hosted_config
+    from durable_local import HERE as APP,run_backend,sidecar_stores
+    from hosted_sessions import SessionStore
+    from server import serve
+    from supabase_auth import SupabaseAuth
+    cfg=hosted_config.load(os.environ)
+    dsn=hosted_dsn(cfg)
+    auth=SupabaseAuth(cfg.supabase_url,cfg.supabase_anon_key,proef=cfg.proef)
+    pool=durable_speed.ConnectionPool(lambda:connect_dsn(dsn),size=6)
+    # Sessions and the coach lookup use `with connect() as db`: the store-style pool supports that.
+    side=durable_speed.StoreConnections(lambda:connect_dsn(dsn),size=4)
+    sessions=SessionStore(lambda:side.connect(autocommit=True),cfg.session_key)
+    app=build_hosted_app(dsn,auth,sessions,cfg=cfg)
+    app.store.connect=pool.connect
+    durable_speed.install(durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),APP/'domain_worker.cjs',size=3))
+    lookup=PrimaryLookup(lambda:side.connect(autocommit=True))
+    stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn))
+    for s in stores:
+        if type(s).__name__=='CoachStore':s.primary=lookup  # it copies a dict at start; online it asks the database
+    sessions.purge()
+    server=serve(app,port)
+    run_backend(server,stores,{'backend_port':server.server_port,'durable':True,'auth':'supabase','hosted':True})

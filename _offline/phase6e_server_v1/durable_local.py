@@ -364,50 +364,61 @@ def serve_main(env,database,port):
     from server import serve
     app=build_app(env,database)
     server=serve(app,port)
+    stores=sidecar_stores(dsn_for(env,database),primary_workspaces())
+    run_backend(server,stores,{'backend_port':server.server_port,'database':database,'durable':True,
+                               'auth':'local_test_login_not_gotrue','hosted':False})
+
+
+def sidecar_stores(dsn,primary,connect=None):
+    """The 9 extension stores behind the front's private pipe; local and online share this."""
     # Youri AI notifications (youri_ai_v1/notify_store.py): its own schema in this
     # same database, reached only over the front's private stdin/stdout pipe.
     sys.path.insert(0,str(HERE/'youri_ai_v1'))
     import notify_store
-    youri=notify_store.NotifyStore(dsn_for(env,database))
+    youri=notify_store.NotifyStore(dsn)
     # Subscriptions/trial/grants (billing_v1/billing_store.py): same private pipe,
     # requests tagged "billing":1 instead of "youri":1.
     sys.path.append(str(HERE/'billing_v1'))
     import billing_store
-    billing=billing_store.BillingStore(dsn_for(env,database))
+    billing=billing_store.BillingStore(dsn)
     # Owner administration (geld_v1/geld_store.py): requests tagged "geld":1.
     sys.path.append(str(HERE/'geld_v1'))
     import geld_store
-    geld=geld_store.GeldStore(dsn_for(env,database))
+    geld=geld_store.GeldStore(dsn)
     # Growth: training log, invite codes, loyalty rewards (growth_v1/growth_store.py): "growth":1.
     sys.path.append(str(HERE/'growth_v1'))
     import growth_store
-    growth=growth_store.GrowthStore(dsn_for(env,database))
+    growth=growth_store.GrowthStore(dsn)
     # Achievements, week streak, notifications (achieve_v1/achieve_store.py): "achieve":1.
     sys.path.append(str(HERE/'achieve_v1'))
     import achieve_store
-    achieve=achieve_store.AchieveStore(dsn_for(env,database))
+    achieve=achieve_store.AchieveStore(dsn)
     # Trainer relations, consent, notes + consent-checked member view (coach_v1/coach_store.py): "coach":1.
     sys.path.append(str(HERE/'coach_v1'))
     import coach_store
-    coach=coach_store.CoachStore(dsn_for(env,database),primary_workspaces())
+    coach=coach_store.CoachStore(dsn,primary)
     # Nieuwe ledenapp: own trackers + chat with Youri (member_v1/member_store.py): "member":1.
     sys.path.append(str(HERE/'member_v1'))
     import member_store
-    member=member_store.MemberStore(dsn_for(env,database))
+    member=member_store.MemberStore(dsn)
     # Fase 11 owner numbers: anonymous weekly usage counts, cancel reasons (cijfers_v1/cijfers_store.py): "cijfers":1.
     sys.path.append(str(HERE/'cijfers_v1'))
     import cijfers_store
-    cijfers=cijfers_store.CijfersStore(dsn_for(env,database))
+    cijfers=cijfers_store.CijfersStore(dsn)
     # Local speed-up (durable_speed.py): the extension stores share reused connections.
     import durable_speed
-    shared_dsn=dsn_for(env,database)
-    store_conns=durable_speed.StoreConnections(lambda:psycopg.connect(shared_dsn,autocommit=True,row_factory=dict_row,connect_timeout=5),size=8)
+    store_conns=durable_speed.StoreConnections(connect or (lambda:psycopg.connect(dsn,autocommit=True,row_factory=dict_row,connect_timeout=5)),size=8)
     # Youri AI progress photos, member-only, sealed bytes (fotocheck_v1/fotocheck_store.py): "fotocheck":1.
     sys.path.append(str(HERE/'fotocheck_v1'))
     import fotocheck_store
-    fotocheck=fotocheck_store.FotocheckStore(dsn_for(env,database))
+    fotocheck=fotocheck_store.FotocheckStore(dsn)
     stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck)
     for s in stores:s.connect=store_conns.connect
+    return stores
+
+
+def run_backend(server,stores,info):
+    import durable_speed
     out_lock=threading.Lock()
     def watch_parent():
         # The front process owns us through stdin: EOF means it is gone. Lines on
@@ -419,8 +430,7 @@ def serve_main(env,database,port):
             durable_speed.serve_lines(sys.stdin,[s.handle_line for s in stores],write,workers=6)
         finally:threading.Thread(target=server.shutdown,daemon=True).start()
     if os.environ.get('FMZ_DURABLE_WATCH_STDIN')=='1':threading.Thread(target=watch_parent,daemon=True).start()
-    print(json.dumps({'backend_port':server.server_port,'database':database,'durable':True,
-                      'auth':'local_test_login_not_gotrue','hosted':False}),flush=True)
+    print(json.dumps(info),flush=True)
     try:server.serve_forever()
     finally:server.server_close()
 
@@ -432,6 +442,12 @@ def main(argv=None):
     parser.add_argument('--port',type=int,default=0)
     parser.add_argument('--recreate',action='store_true',help='drop+create first (only *_test databases)')
     args=parser.parse_args(argv)
+    if os.environ.get('FMZ_MODE','local')!='local':
+        # Online stand: no local env file, bootstrap, seed or test login (hosted_backend.py).
+        if args.command!='serve':raise Denied('hosted_serve_only')
+        if args.port and not 1024<=args.port<=65535:raise Denied('port')
+        import hosted_backend
+        hosted_backend.serve_hosted(args.port);return 0
     env=read_env();database=database_name(args.database)
     if args.command=='bootstrap':
         print(json.dumps(bootstrap(env,database,args.recreate)),flush=True);return 0

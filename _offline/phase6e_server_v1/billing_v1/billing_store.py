@@ -11,7 +11,7 @@ Requests:  {"billing":1,"id":n,"op":"load","actor":a}
            {"billing":1,"id":n,"op":"list"}
 Replies:   {"billing":1,"id":n,"ok":true,...} / {"ok":false,"code":"store_conflict"|...}
 """
-import hashlib,json,pathlib,re
+import os,hashlib,json,pathlib,re
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -41,6 +41,10 @@ class BillingStore:
         return psycopg.connect(self.dsn,autocommit=autocommit,row_factory=dict_row,connect_timeout=5)
 
     def ensure(self):
+        # Online (FMZ_MODE=hosted) the app creates nothing: hosted_migrate.py applied it; only check.
+        if os.environ.get('FMZ_MODE')=='hosted':
+            from hosted_mode import check_applied
+            return check_applied(lambda:self.connect(autocommit=True),'fmz_billing_local',[MIGRATION])
         sha=hashlib.sha256(MIGRATION.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         with self.connect(autocommit=True) as db:
             db.execute('create schema if not exists fmz_billing_local')

@@ -41,7 +41,7 @@ class RealMembers(unittest.TestCase):
             self.assertEqual(db.execute('select count(*) n from '+SCHEMA+'.workspaces where member_id=%s',[user]).fetchone()['n'],1)
             self.assertEqual(db.execute('select count(*) n from '+SCHEMA+'.revisions where workspace_id=%s',[a]).fetchone()['n'],1)
             s=db.execute('select synthetic,enabled,expires_at=%s::timestamptz inf from '+SCHEMA+'.subjects where user_id=%s',
-                         ['infinity',user]).fetchone()
+                         ['9999-12-31 00:00:00+00',user]).fetchone()
             self.assertEqual((s['synthetic'],s['enabled'],s['inf']),(False,True,True))
 
     def test_provision_denied_for_other_user(self):

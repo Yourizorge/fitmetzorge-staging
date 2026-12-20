@@ -9,7 +9,7 @@ Ops:       consent_get | consent_set{version|null,at} | set_put{set,at,photos[{p
            set_list | photo_get{set,pose} | review_put{set,prev,at,review} | review_list | wipe | sweep{members[]}
 Replies:   {"fotocheck":1,"id":n,"ok":true,...} / {"ok":false,"code":...}
 """
-import base64,hashlib,json,pathlib,re
+import os,base64,hashlib,json,pathlib,re
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -50,6 +50,10 @@ class FotocheckStore:
         return psycopg.connect(self.dsn,autocommit=autocommit,row_factory=dict_row,connect_timeout=5)
 
     def ensure(self):
+        # Online (FMZ_MODE=hosted) the app creates nothing: hosted_migrate.py applied it; only check.
+        if os.environ.get('FMZ_MODE')=='hosted':
+            from hosted_mode import check_applied
+            return check_applied(lambda:self.connect(autocommit=True),'fmz_fotocheck_local',MIGRATIONS)
         applied=False
         with self.connect(autocommit=True) as db:
             db.execute('create schema if not exists fmz_fotocheck_local')
