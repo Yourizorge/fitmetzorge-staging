@@ -12,6 +12,7 @@ const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
 const CONSENT_VERSION='2026-12-20',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
+ ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Instellingen → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Settings → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Einstellungen → Abo gibt es ein Zusatzpaket.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','','']
 };
@@ -48,7 +49,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const before=now()-KEEP_DAYS*864e5;
   if(d.ai.chat.some(m=>m.at<before))d=await change(actor,()=>[{op:'ai_prune',before}]);
   return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},
-   left:R.left(d,now()),profile:d.profile,month:R.monthKey(now())};
+   left:R.left(d,now()),profile:d.profile,prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
  }
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
@@ -75,8 +76,31 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   }
   return {kept,short,paid:true,gift};
  }
+ // The question form in the chat (before a new schema): checked answers, or null when it does not fit.
+ function formOf(f){
+  const str=(v,max=200)=>v===null?null:typeof v==='string'&&v.length<=max?(v.trim()||null):undefined;
+  const int=(v,lo,hi)=>v===null?null:Number.isSafeInteger(v)&&v>=lo&&v<=hi?v:undefined;
+  if(!f||typeof f!=='object'||!['training','nutrition'].includes(f.kind)||!exact(f,['kind','answers']))return null;
+  const a=f.answers;
+  if(f.kind==='training'){
+   if(!exact(a,['pain','goal','level','days','place','minutes','likes','dislikes'])||typeof a.pain!=='boolean')return null;
+   const r={goal:str(a.goal),level:str(a.level),days:int(a.days,1,7),place:str(a.place),likes:str(a.likes),dislikes:str(a.dislikes)};
+   if(Object.values(r).includes(undefined)||int(a.minutes,10,180)===undefined)return null;
+   return {kind:'training',pain:a.pain,prefs:r};
+  }
+  if(!exact(a,['goal','meals','allergies','likes','dislikes','sex','age','height']))return null;
+  const r={goal:str(a.goal),likes:str(a.likes),dislikes:str(a.dislikes),meals:int(a.meals,1,8)};
+  const body={sex:a.sex===null||['m','v'].includes(a.sex)?a.sex:undefined,age:int(a.age,18,120),height:int(a.height,100,250)},allergies=str(a.allergies,300);
+  if([...Object.values(r),...Object.values(body),allergies].includes(undefined))return null;
+  const words=String(allergies||'').toLowerCase().split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean);
+  return {kind:'nutrition',pain:false,prefs:r,body,words};
+ }
  async function send(actor,input){
-  if(!exact(input,['text','language'])||typeof input.text!=='string')return refused('request_invalid');
+  const withForm=exact(input,['text','language','form']);
+  if(!(withForm||exact(input,['text','language']))||typeof input.text!=='string')return refused('request_invalid');
+  const form=withForm?formOf(input.form):null;
+  if(withForm&&!form)return refused('request_invalid');
+  if(form?.pain)return refused('pain_refer'); // pain or an injury: no schema, Youri or the GP first
   const text=input.text.trim(),lang=['nl','en','de'].includes(input.language)?input.language:'nl';
   if(!text||input.text.length>ASK_MAX)return refused('request_invalid');
   if(mode==='off'||!coach)return refused('ai_off');
@@ -85,11 +109,16 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
   if(!c.ok)return refused(c.code);
   const at=now();
-  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}}]);
+  d=await change(actor,doc=>{const pr=doc.profile||{};
+   return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
+    ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
+    ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
+     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20)}}]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
+   console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
@@ -103,9 +132,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return view(actor,d);
   }
   const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
-  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||W.down[li(lang)],at:at+1}},
+  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
-  const v=await view(actor,d);
+  const v={...await view(actor,d),...(['training','nutrition'].includes(out.form)?{form:out.form}:{})};
   return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up
  }
  // The mutations that carry out a proposal (yes), checked again against today's state.

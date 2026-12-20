@@ -61,6 +61,54 @@
   withdrawYes:['Ja, intrekken en wissen','Yes, withdraw and delete','Ja, widerrufen und löschen'],withdrawNo:['Toch niet','Cancel','Abbrechen']
  };
  const t=(c,k,vars)=>{let s=T[k][c.lang]??T[k][0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
+ // The question form before a new schema: tap what fits, type allergies and likes; "Weet ik niet" = safe default.
+ const F={
+  title:{training:['Je trainingsschema','Your training schema','Dein Trainingsplan'],nutrition:['Je voedingsschema','Your nutrition schema','Dein Ernährungsplan']},
+  intro:['Tik aan wat bij je past. Weet je iets niet? Sla het over, dan kiest Youri AI een veilige standaard.','Tap what fits you. Not sure? Skip it and Youri AI picks a safe default.','Tippe an, was passt. Unsicher? Überspring es, Youri AI wählt einen sicheren Standard.'],
+  pain:['Heb je pijn of een blessure?','Do you have pain or an injury?','Hast du Schmerzen oder eine Verletzung?'],
+  yesNo:[['Nee','Ja'],['No','Yes'],['Nein','Ja']],
+  painStop:['Met pijn of een blessure maakt Youri AI geen schema. Bespreek het eerst met Youri of je huisarts.','With pain or an injury Youri AI does not make a schema. Talk to Youri or your GP first.','Bei Schmerzen oder einer Verletzung erstellt Youri AI keinen Plan. Sprich zuerst mit Youri oder deinem Hausarzt.'],
+  goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],
+  goalsT:[['Spieropbouw','Afvallen','Sterker worden','Fitter worden'],['Build muscle','Lose fat','Get stronger','Get fitter'],['Muskelaufbau','Abnehmen','Stärker werden','Fitter werden']],
+  goalsN:[['Afvallen','Aankomen (bulk)','Op gewicht blijven'],['Lose fat','Gain (bulk)','Stay at my weight'],['Abnehmen','Zunehmen (Aufbau)','Gewicht halten']],
+  level:['Hoeveel ervaring heb je?','How much experience do you have?','Wie viel Erfahrung hast du?'],
+  levels:[['Beginner','Een beetje ervaring','Gevorderd'],['Beginner','Some experience','Advanced'],['Anfänger','Etwas Erfahrung','Fortgeschritten']],
+  days:['Hoeveel dagen per week train je?','How many days a week do you train?','Wie viele Tage pro Woche trainierst du?'],
+  place:['Waar train je?','Where do you train?','Wo trainierst du?'],
+  places:[['Sportschool','Thuis met dumbbells','Thuis zonder materiaal'],['Gym','Home with dumbbells','Home without equipment'],['Fitnessstudio','Zuhause mit Kurzhanteln','Zuhause ohne Geräte']],
+  minutes:['Hoe lang per training?','How long per session?','Wie lange pro Training?'],
+  likesT:['Welke oefeningen vind je leuk?','Which exercises do you like?','Welche Übungen magst du?'],
+  dislikesT:['Welke oefeningen wil je liever niet?','Which exercises would you rather skip?','Welche Übungen lieber nicht?'],
+  meals:['Hoeveel maaltijden per dag?','How many meals a day?','Wie viele Mahlzeiten am Tag?'],
+  allergies:['Allergieën of eet je iets niet?','Allergies, or anything you do not eat?','Allergien oder isst du etwas nicht?'],
+  likesN:['Wat eet je graag?','What do you like to eat?','Was isst du gern?'],
+  dislikesN:['Wat vind je niet lekker?','What do you not like?','Was magst du nicht?'],
+  typeHint:['Typ hier (mag leeg blijven)','Type here (may stay empty)','Hier tippen (darf leer bleiben)'],
+  sex:['Geslacht (voor je calorieën)','Sex (for your calories)','Geschlecht (für deine Kalorien)'],sexes:[['Man','Vrouw'],['Male','Female'],['Mann','Frau']],
+  age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],
+  make:['Maak mijn schema','Make my schema','Meinen Plan erstellen'],close:['Sluiten','Close','Schließen'],
+  painFirst:['Beantwoord eerst de vraag over pijn of een blessure.','First answer the question about pain or injury.','Beantworte zuerst die Frage zu Schmerzen oder Verletzung.'],
+  msgHead:{training:['Mijn antwoorden voor een nieuw trainingsschema:','My answers for a new training schema:','Meine Antworten für einen neuen Trainingsplan:'],nutrition:['Mijn antwoorden voor een nieuw voedingsschema:','My answers for a new nutrition schema:','Meine Antworten für einen neuen Ernährungsplan:']},
+  unknown:['weet ik niet','not sure','weiß nicht'],
+  lab:{pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],
+   place:['Waar','Where','Wo'],minutes:['Tijd per training','Time per session','Zeit pro Training'],likes:['Leuk / lekker','Like','Mag ich'],dislikes:['Niet leuk / niet lekker','Do not like','Mag ich nicht'],
+   meals:['Maaltijden per dag','Meals a day','Mahlzeiten am Tag'],allergies:['Allergie of eet ik niet','Allergy or do not eat','Allergie oder esse ich nicht']},
+  end:['Maak mijn schema op basis hiervan.','Please make my schema from this.','Bitte erstelle meinen Plan daraus.']
+ };
+ const FIELDS={training:['pain','goal','level','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height']};
+ const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
+ const fnum=(v,lo,hi)=>{const n=Number(v);return v!==''&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:null;};
+ const formReady=(kind,a)=>kind!=='training'||a.pain===false||a.pain===true;
+ // The member's chat message and the checked form for the server.
+ function formOut(lang,kind,a){
+  const ans=kind==='training'
+   ?{pain:a.pain===true,goal:txt(a.goal),level:txt(a.level),days:fnum(a.days,1,7),place:txt(a.place),minutes:fnum(a.minutes,10,180),likes:txt(a.likes),dislikes:txt(a.dislikes)}
+   :{goal:txt(a.goal),meals:fnum(a.meals,1,8),allergies:(String(a.allergies??'').trim().slice(0,300))||null,likes:txt(a.likes),dislikes:txt(a.dislikes),
+     sex:['m','v'].includes(a.sex)?a.sex:null,age:fnum(a.age,18,120),height:fnum(a.height,100,250)};
+  const L=k=>F.lab[k][lang]??F.lab[k][0],un=F.unknown[lang],yn=F.yesNo[lang];
+  const lines=FIELDS[kind].filter(k=>F.lab[k]).map(k=>'- '+L(k)+': '+(k==='pain'?yn[ans.pain?1:0].toLowerCase():ans[k]===null?un:ans[k]+(k==='minutes'?' min':'')));
+  return {text:[F.msgHead[kind][lang],...lines,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
+ }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
  const names=()=>root.FMZOefNames||null;
  const exName=slug=>names()?.[slug]?.[0]||slug;
@@ -77,6 +125,38 @@
   return h('div','bubbel hij ai',...K.chatBlocks(text).map(b=>b.type==='h'?h('p','ai-kop',b.text)
    :b.type==='p'?h('p',null,b.text):h(b.type,null,...b.items.map(i=>h('li',null,i)))));
  }
+ // The form card in the chat. Prefilled with what the member answered last time.
+ function formCard(c,mem,send){
+  const {h}=c,co=c.d.coach,f=mem.form,L=c.lang,kind=f.kind;
+  if(!f.a){const pr=(co.prefs||{})[kind]||{},pf=co.profile||{};
+   f.a=kind==='training'?{pain:null,goal:pr.goal||null,level:pr.level||null,days:pr.days||null,place:pr.place||null,minutes:null,likes:pr.likes||'',dislikes:pr.dislikes||''}
+    :{goal:pr.goal||null,meals:pr.meals||null,allergies:(pf.excluded||[]).join(', '),likes:pr.likes||'',dislikes:pr.dislikes||'',sex:pf.sex||null,age:pf.age??'',height:pf.height??''};}
+  const a=f.a,box=h('section',{class:'kaart vraagkaart','aria-label':F.title[kind][L]});
+  const q=(label,...rest)=>h('div','vraag',h('p','vraag-kop',label),...rest);
+  const pick=(key,opts,vals=opts)=>h('div','chips',...opts.map((o,i)=>{const on=a[key]===vals[i];
+   return h('button',{type:'button','aria-pressed':String(on),on:{click:()=>{a[key]=on?null:vals[i];c.rerender();}}},String(o));}));
+  const field=(key,label,{type='text',max=200,mode}={})=>h('label',{class:'veldlabel'},label,
+   h('input',{class:'veld',type,maxlength:String(max),inputmode:mode||null,placeholder:type==='text'?F.typeHint[L]:'',value:a[key]??'',on:{input:ev=>{a[key]=ev.target.value;}}}));
+  box.append(h('div','vraagkaart-kop',h('h3',null,F.title[kind][L]),
+   h('button',{type:'button',class:'link','aria-label':F.close[L],on:{click:()=>{mem.form=null;c.rerender();}}},'✕')),h('p','label',F.intro[L]));
+  if(kind==='training'){
+   box.append(q(F.pain[L],pick('pain',F.yesNo[L],[false,true])));
+   if(a.pain===true){box.append(h('p','oef-let',F.painStop[L]));return box;}
+   box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.days[L],pick('days',[2,3,4,5,6])),
+    q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[30,45,60,90].map(x=>x+' min'),[30,45,60,90])),
+    field('likes',F.likesT[L]),field('dislikes',F.dislikesT[L]));
+  }else{
+   box.append(q(F.goal[L],pick('goal',F.goalsN[L])),q(F.meals[L],pick('meals',[3,4,5,6])),
+    field('allergies',F.allergies[L],{max:300}),field('likes',F.likesN[L]),field('dislikes',F.dislikesN[L]));
+   const pf=co.profile||{};
+   if(!pf.sex||!pf.age||!pf.height)box.append(q(F.sex[L],pick('sex',F.sexes[L],['m','v'])),
+    h('div',{class:'rijtje',style:'gap:10px'},field('age',F.age[L],{type:'number',max:3,mode:'numeric'}),field('height',F.height[L],{type:'number',max:3,mode:'numeric'})));
+  }
+  box.append(h('button',{type:'button',class:'knop vol',disabled:mem.busy,on:{click:()=>{
+   if(!formReady(kind,a)){c.toast(F.painFirst[L],true);return;}
+   const out=formOut(L,kind,a);mem.form=null;send(out.text,out.form);}}},c.icon('ster'),F.make[L]));
+  return box;
+ }
  // ---------- Chat ----------
  function chat(c,{head,typ}){
   const {h}=c,co=c.d.coach,mem=c.mem('coach');
@@ -87,12 +167,15 @@
   for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
    log.append(m.from==='lid'?h('div','bubbel ik',m.text):aiBubble(c,m.text));}
   for(const p of co.proposals)log.append(card(c,p));
+  if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
-  const send=async text=>{
+  const send=async(text,form)=>{
    text=String(text||'').trim();if(!text||mem.busy)return;
    mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
-   const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang]});
+   const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:{})});
+   if(r?.ok&&r.form)mem.form={kind:r.form}; // Youri AI asks for the question form: show it
+   if(r?.code==='pain_refer')c.toast(F.painStop[c.lang],true);
    if(r?.ok&&r.gift)globalThis.FMZMemberGift?.trigger(); // Youri's gift started on this answer: pop-up
    if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
    mem.busy=false;c.rerender(true);
@@ -101,7 +184,9 @@
    h('a',{class:'pil',href:K.href('schemas')},c.icon('dumbbell'),t(c,'mySchemas')),
    h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})),
    co.chat.length?h('button',{type:'button',class:'link',on:{click:async()=>{if(!root.confirm||root.confirm(t(c,'clearAsk'))){await call(c,'coach_clear',{});c.rerender();}}}},t(c,'clear')):null);
-  const sugg=h('div','suggesties',...T.chips[c.lang].map(x=>h('button',{type:'button',on:{click:()=>send(x)}},x)));
+  // The first two chips open the question form right away (free); the others are questions.
+  const sugg=h('div','suggesties',...T.chips[c.lang].map((x,i)=>h('button',{type:'button',on:{click:()=>{
+   if(i<2){mem.form={kind:i===0?'training':'nutrition'};c.rerender(true);}else send(x);}}},x)));
   return {head,main:[tools,log],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
  }
  const PRIVACY='https://www.fitmetzorge.com/privacy.html';
@@ -158,7 +243,7 @@
       h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>{mem.edit={kind,plan:structuredClone(p)};c.rerender();}}},t(c,'edit')),
        h('button',{type:'button',class:'knop rand',on:{click:async()=>{if(root.confirm&&!root.confirm(t(c,'stopAsk')))return;const r=await call(c,'coach_own_stop',{kind},{reload:true});if(!r?.ok)c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'stop')))]
      :[h('p',null,t(c,'followYouri')),h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>{mem.edit={kind,plan:blank(c,kind)};c.rerender();}}},t(c,'makeOwn')),
-       co.available?h('button',{type:'button',class:'knop rand',on:{click:()=>{c.mem('coach').draft=T.chips[c.lang][kind==='training'?0:1];c.go('ai');}}},t(c,'askAi')):null)]));
+       co.available?h('button',{type:'button',class:'knop rand',on:{click:()=>{c.mem('coach').form={kind};c.go('ai');}}},t(c,'askAi')):null)]));
   }
   wrap.append(profileCard(c),consentStatus(c));
   return out;
@@ -262,5 +347,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,chat,schemas,card,planLines});
+ return Object.freeze({T,chat,schemas,card,planLines,formOut,formReady});
 });

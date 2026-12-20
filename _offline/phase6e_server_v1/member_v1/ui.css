@@ -417,3 +417,17 @@ body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,
 /* Youri's gift pop-up (uses the tour card) */
 .rondleiding.cadeau{border-top:4px solid var(--fjord)}
 .rondleiding .cd-naam{font-style:italic;margin-top:2px;color:var(--fjord)}
+/* Question form before a new schema: a card that slides up in the chat, with the piste at the top */
+.lm .vraagkaart{position:relative;margin:4px 0 8px;padding:20px 16px 16px;border-left:4px solid var(--fjord);overflow:hidden;animation:vraag-op .28s cubic-bezier(.2,.8,.2,1)}
+.lm .vraagkaart::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--fjord);clip-path:polygon(0 0,100% 0,100% 0,0 100%)}
+.lm .vraagkaart-kop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lm .vraagkaart-kop h3{flex:1;min-width:0;word-break:normal;overflow-wrap:normal;hyphens:manual;margin:0;font-family:var(--kop);font-size:20px;color:var(--diep)}
+.lm .vraagkaart-kop .link{flex:none;width:44px;min-width:44px;min-height:44px;padding:0;margin:0;font-size:18px}
+.lm .vraagkaart .vraag{margin-top:14px}
+.lm .vraagkaart .vraag-kop{margin:0 0 8px;font-weight:700;font-size:15.5px}
+.lm .vraagkaart .chips{display:flex;flex-wrap:wrap;gap:8px}
+.lm .vraagkaart .knop.vol{width:100%;margin-top:16px}
+.lm .vraagkaart .oef-let{margin-top:12px}
+body[data-theme=dark] .lm .vraagkaart-kop h3{color:var(--nevel)}
+@keyframes vraag-op{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lm .vraagkaart{animation:none}}

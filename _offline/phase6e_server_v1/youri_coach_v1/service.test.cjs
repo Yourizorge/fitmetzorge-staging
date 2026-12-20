@@ -271,3 +271,43 @@ test('Claude sees which proposals are still waiting for the member, so it does n
  const sum=JSON.parse(s.answers[1].summary);
  assert.deepEqual(sum.open_proposals,[{kind:'training',name:'Thuis',status:'open'}]);
 });
+
+const TF={kind:'training',answers:{pain:false,goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
+const NF={kind:'nutrition',answers:{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip, rijst',dislikes:'champignons',sex:'v',age:31,height:168}};
+test('question form (training): answers saved as preferences and Claude is told the form was filled in',async()=>{
+ const s=setup();await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:TF});
+ assert.equal(r.ok,true);assert.equal(s.answers[0].form,'training');
+ const d=await s.store.load(A);
+ assert.deepEqual(d.ai.prefs.training,{goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',likes:'squats',dislikes:'burpees'});
+ assert.deepEqual(r.prefs.training,d.ai.prefs.training); // the app can fill the form in next time
+});
+test('question form (nutrition): allergies become blocked foods in the profile, body details filled in',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:NF});
+ const d=await s.store.load(A);
+ assert.deepEqual(d.ai.prefs.nutrition,{goal:'Afvallen',likes:'kip, rijst',dislikes:'champignons',meals:4});
+ assert.deepEqual({sex:d.profile.sex,age:d.profile.age,height:d.profile.height},{sex:'v',age:31,height:168});
+ assert.ok(d.profile.excluded.includes('noten')&&d.profile.excluded.includes('kiwi'));
+ assert.ok(s.answers[0].person.excluded.includes('kiwi'));
+});
+test('question form: pain or injury, or a bad form, is refused and nothing is charged',async()=>{
+ const s=setup();await consent(s.svc);
+ let r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:true}}});
+ assert.equal(r.code,'pain_refer');assert.equal(s.answers.length,0);
+ for(const bad of [{kind:'x',answers:{}},{kind:'training',answers:{...TF.answers,days:9}},{kind:'training',answers:{...TF.answers,extra:1}},{kind:'nutrition',answers:{...NF.answers,allergies:'a'.repeat(301)}}]){
+  r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:bad});assert.equal(r.code,'request_invalid',JSON.stringify(bad));}
+ assert.deepEqual(s.spent,[]);
+});
+test('Claude asked for the question form: the app is told to show it',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Vul de vragen hieronder in.',proposals:[],form:'nutrition',usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Maak een voedingsschema',language:'nl'});
+ assert.equal(r.form,'nutrition');assert.equal(s.answers[0].form,null);
+});
+test('a schema without any text from Claude still gets a short "ready" line, not the error text',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ assert.match(r.chat.at(-1).text,/staat hieronder klaar/);assert.equal(r.proposals.length,1);
+});

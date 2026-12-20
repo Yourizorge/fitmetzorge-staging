@@ -13,7 +13,7 @@ const SYSTEM=[
  'You help adults with everything about training, exercises, nutrition, recovery, sleep, motivation, the trackers in the app (water, steps, weight, soreness) and how the app works.',
  'Use the member data you are given to make answers personal. If something you need is missing, ask one short question.',
  'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
- 'Before a NEW training or nutrition schema, look at member_prefs. If that kind is null, first ask in ONE short friendly message (at most 5 short questions). Training: goal, level (beginner or experienced), days per week, where and which equipment, exercises they like or dislike, and whether they have pain or an injury. Nutrition: goal, foods they like and dislike, allergies, meals per day. Do not ask what the data already shows. Then save the answers with voorkeuren_opslaan, with null for anything they do not know, and make the schema.',
+ 'NEW schema: the questions go through a form in the app. When the member wants a new training or nutrition schema and their last message is not the form answers, call vragenlijst (do not ask the questions yourself). When their message holds the form answers, make the schema right away from those answers and member_prefs; "Weet ik niet" or empty means a safe default. Allergies and foods they dislike are never in a plan. Afterwards they can always ask you to adjust the schema.',
  'When the member does not know: choose safe, good defaults from the coaching knowledge (beginner level, 2 to 3 days of full-body basics with good technique and a calm build-up; ordinary Dutch meals within the kcal guidelines). Briefly say which choice you made, so they can change it.',
  'Follow the preferences: use exercises they like where sensible, leave out what they dislike, never use foods they dislike.',
  'Exercises: always find them with zoek_oefening first and use only slugs it returned. Choose sets, reps and rest that fit the member\'s goal and experience.',
@@ -39,7 +39,6 @@ const exerciseSchema={type:'object',additionalProperties:false,required:['slug',
  properties:{slug:{type:'string'},sets:{type:'integer'},reps:repsSchema,rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
 const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','days'],
  properties:{name:{type:'string'},explanation:{type:'string',description:'one to three sentences why this fits'},
-  pain_checked:{type:'boolean',description:'true only when the member said in this conversation that they have no pain or injury that stops this training'},
   days:{type:'array',items:{type:'object',additionalProperties:false,required:['day','exercises'],
    properties:{day:{type:'string',enum:DAYS},exercises:{type:'array',items:exerciseSchema}}}}}};
 const itemSchema={type:'object',additionalProperties:false,required:['name','grams','kcal','protein','carbs','fat'],
@@ -60,6 +59,8 @@ function tools(catalog){
   {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',input_schema:trainingInput},
   {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',input_schema:nutritionInput},
   {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',input_schema:nutritionInput},
+  {name:'vragenlijst',description:'Show the member the question form for a NEW training or nutrition schema (free). Call it when they want a new schema and did not just send the form; never ask those intake questions yourself.',
+   input_schema:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['training','nutrition']}}}},
   {name:'voorkeuren_opslaan',description:'Save the member\'s ANSWERS before a NEW schema (free, changes nothing else). Only call this after the member answered your questions in a later message; never in the same turn in which you ask them. training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details; for a new training schema you confirm the pain question with pain_checked in schema_voorstel instead.',
    input_schema:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['training','nutrition']},
     goal:{type:['string','null']},level:{type:['string','null']},days:{type:['integer','null'],description:'training days per week 1-7'},place:{type:['string','null']},
@@ -69,6 +70,7 @@ function tools(catalog){
     properties:{kind:{type:'string',enum:['water','steps','weight']},day:{type:'string',description:'YYYY-MM-DD'},value:{type:'number',description:'water in ml, steps, weight in kg'}}}}
  ];
 }
+const FORM_ASK='The app now shows the member a short question form for this schema (pain or injury, goal, level, days, place, time; nutrition: goal, meals, allergies, likes and dislikes). Do not ask those questions yourself and do not propose now: reply in one short friendly sentence that they can fill in the questions below; their answers come in the next message.';
 const PREFS={training:['goal','level','days','place','likes','dislikes'],nutrition:['goal','likes','dislikes','meals']};
 // The preferences record the store accepts (member_v1/store.cjs ai_prefs), or null when the input does not fit.
 function prefsOf(input){
@@ -108,12 +110,10 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   }
   const training=name==='schema_voorstel'||name==='training_aanpassen',adjust=name.endsWith('_aanpassen');
   const kind=training?'training':'nutrition',current=ctx.current?.[kind]||null;
-  if(!adjust&&ctx.audience!=='trainer'&&!ctx.prefs[kind])return {ok:false,ask:true,message:'Ask the member first, in one short message: '+(training
-   ?'goal, level, days per week, where and with what equipment, exercises they like and dislike, and whether they have pain or an injury'
-   :'goal, foods they like and dislike, allergies, and meals per day')+'. Save the answers with voorkeuren_opslaan (null for "does not know"), then propose.'};
+  // A new schema for a member only right after the question form in the chat (pain, goal, days, allergies, likes...).
+  if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
-  if(name==='schema_voorstel'&&ctx.audience!=='trainer'&&input.pain_checked!==true)return {ok:false,ask:true,message:'Ask the member first whether they have pain or an injury (do not save the answer). With pain or an injury: no schema, refer to Youri or the GP. Without: propose again with pain_checked true.'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
   const plan={id:newId(),...rest};
   if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
@@ -134,8 +134,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null}){
-  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null}){
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,form:['training','nutrition'].includes(form)?form:null,showForm:null,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
@@ -149,26 +149,28 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
      output_config:{effort},system,tools:toolList,tool_choice:{type:step===MAX_REQUESTS-1?'none':'auto'},messages});
    }catch(e){
     // Log only the kind of error (never the key or member data), so a failing call can be diagnosed.
-    console.error('[youri-ai] claude error',e?.status??'',e?.name??'',String(e?.message||'').replace(/sk-ant-[\w-]+/g,'[key]').slice(0,300));
+    console.log('[youri-ai] claude error',e?.status??'',e?.name??'',String(e?.message||'').replace(/sk-ant-[\w-]+/g,'[key]').slice(0,300));
     return {ok:false,reason:'claude_unavailable'};}
    const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
    if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
     const text=[...said,(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim()].filter(Boolean).join('\n\n');
     if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
-    return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved};
+    return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved,...(ctx.showForm&&!proposals.length?{form:ctx.showForm}:{})};
    }
    if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
    messages.push({role:'assistant',content:res.content});
    // Text written before a tool step (often the questions) belongs to the answer too.
    // ...but only next to saving preferences: next to a proposal it may claim a result the checks have not given,
    // and next to an exercise search it is a working note.
-   const proposing=(res.content||[]).some(b=>b.type==='tool_use'&&b.name!=='voorkeuren_opslaan');
+   const proposing=(res.content||[]).some(b=>b.type==='tool_use'&&b.name!=='voorkeuren_opslaan'&&b.name!=='vragenlijst');
    const before=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(before&&!proposing)said.push(before);
    const results=[];
    // Preferences first, so a schema in the same reply sees them.
    const uses=res.content.filter(x=>x.type==='tool_use'),order=[...uses.filter(x=>x.name==='voorkeuren_opslaan'),...uses.filter(x=>x.name!=='voorkeuren_opslaan')];
    for(const b of order){
+    if(b.name==='vragenlijst'){const k=b.input?.kind;if(['training','nutrition'].includes(k)){ctx.showForm=k;results.push({type:'tool_result',tool_use_id:b.id,content:FORM_ASK});}
+     else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'kind must be training or nutrition'});continue;}
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
     if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input);
      if(pr){ctx.prefs[b.input.kind]=pr;saved.push({kind:b.input.kind,prefs:pr});results.push({type:'tool_result',tool_use_id:b.id,content:'Saved.'});}
