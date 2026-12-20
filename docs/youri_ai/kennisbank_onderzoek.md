@@ -330,7 +330,7 @@ Pas na een duidelijke "ja" in een volgend bericht maakt de AI het schema, met `l
 - RP-tabellen per spiergroep (alleen definities/methode van RP zelf gelezen; per-spiergroepgetallen uit secundaire bronnen).
 - De kcal-ondergrens 1.400/1.700 is een eigen veiligheidskeuze, geen officiële norm.
 - Stevige cut: akkoord met bodem 1.200/1.500, max 8 weken, alleen bij taille/lengte ≥0,45 of vet M ≥15% / V ≥23%? En de waarschuwingstekst (hoofdstuk 11) juridisch laten checken: "het lid blijft zelf verantwoordelijk" sluit aansprakelijkheid niet automatisch uit.
-- Vetgrenzen: akkoord met harde grens M 5% / V 13% en stopzone M ≈8% / V ≈17%?
+- Vetgrenzen: GOEDGEKEURD door Youri op 2026-12-20 (harde grens M 5% / V 13%, stopzone M ≈8% / V ≈17%; ook geadviseerd door het expertpanel).
 - Supplementdoseringen nitraat (AIS-factsheet) en citrulline (Examine) alleen via samenvattingen gecontroleerd.
 - Huidige NZVT-status (laatste bron die ik vond is uit 2020) en of Informed Sport in Nederland goed verkrijgbaar is.
 - REDs-drempel 30 kcal/kg vetvrije massa niet in de volledige IOC-tekst gelezen.

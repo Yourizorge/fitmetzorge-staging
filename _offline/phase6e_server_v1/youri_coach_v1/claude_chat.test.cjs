@@ -219,3 +219,8 @@ test('the whole knowledge file reaches Claude (nothing cut off)',()=>{
  const full=require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim();
  assert.equal(C.KNOWLEDGE,full);assert.match(C.KNOWLEDGE,/SUPPLEMENTS/);assert.match(C.KNOWLEDGE,/AGGRESSIVE CUT/);
 });
+
+test('with a new schema Claude adds which supplements fit the goal',()=>{
+ const sys=Array.isArray(C.SYSTEM)?C.SYSTEM.join(' '):String(C.SYSTEM);
+ assert.match(sys,/With every new training or nutrition schema/);assert.match(sys,/creatine/i);
+});
