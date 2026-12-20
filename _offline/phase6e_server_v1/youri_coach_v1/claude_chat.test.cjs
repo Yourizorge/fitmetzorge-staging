@@ -253,3 +253,13 @@ test('without a form there is no nudge',async()=>{
  const r=await coach(client).talk({...base,form:null,retryForm:true});
  assert.equal(r.text,'Gewoon een antwoord.');assert.equal(client.calls.length,1);
 });
+test('an injury from the form: Claude is told to build around it and the schema card carries the injury note',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
+ const r=await coach(client).talk({...base,injury:{area:'Schouder',seen:true,advice:'Geen druk boven het hoofd'}});
+ const sys=client.calls[0].system.map(b=>b.text).join('\n');
+ assert.match(sys,/Schouder/);assert.match(sys,/Geen druk boven het hoofd/);assert.match(sys,/leave out every exercise/i);
+ assert.equal(r.proposals[0].data.injury,'Schouder');
+});
+test('the safety rule no longer refuses every injury, but still sends severe signs to the GP',()=>{
+ assert.match(C.SYSTEM,/build the schema around/i);assert.match(C.SYSTEM,/pain at rest/i);
+});

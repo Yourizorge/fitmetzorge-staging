@@ -272,7 +272,7 @@ test('Claude sees which proposals are still waiting for the member, so it does n
  assert.deepEqual(sum.open_proposals,[{kind:'training',name:'Thuis',status:'open'}]);
 });
 
-const TF={kind:'training',answers:{pain:false,goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
+const TF={kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
 const NF={kind:'nutrition',answers:{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip, rijst',dislikes:'champignons',sex:'v',age:31,height:168}};
 test('question form (training): answers saved as preferences and Claude is told the form was filled in',async()=>{
  const s=setup();await consent(s.svc);
@@ -293,7 +293,7 @@ test('question form (nutrition): allergies become blocked foods in the profile, 
 });
 test('question form: pain or injury, or a bad form, is refused and nothing is charged',async()=>{
  const s=setup();await consent(s.svc);
- let r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:true}}});
+ let r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:true,injury:{area:'Knie',severe:true,seen:false,advice:null,consent:true}}}});
  assert.equal(r.code,'pain_refer');assert.equal(s.answers.length,0);
  for(const bad of [{kind:'x',answers:{}},{kind:'training',answers:{...TF.answers,days:9}},{kind:'training',answers:{...TF.answers,extra:1}},{kind:'nutrition',answers:{...NF.answers,allergies:'a'.repeat(301)}}]){
   r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:bad});assert.equal(r.code,'request_invalid',JSON.stringify(bad));}
@@ -326,4 +326,31 @@ test('saying no to a schema adds no line; the old answer form without language s
  const v=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
  const r=await op(s.svc,'coach_answer',{id:v.proposals[0].id,yes:false});
  assert.equal(r.ok,true);assert.equal(r.chat.at(-1).text,'Hier is je schema.');assert.equal(r.placed,undefined);
+});
+
+const INJ={area:'Schouder',severe:false,seen:true,advice:'Geen druk boven het hoofd, wel roeien',consent:true};
+test('an injury you can train around: the schema is made around it and Claude gets the advice',async()=>{
+ const s=setup();await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:true,injury:INJ}}});
+ assert.equal(r.ok,true);assert.deepEqual(s.answers[0].injury,{area:'Schouder',seen:true,advice:'Geen druk boven het hoofd, wel roeien'});
+ const d=await s.store.load(A);assert.equal(JSON.stringify(d.ai.prefs).includes('Schouder'),false); // not kept in preferences
+});
+test('injury answers must be complete and need consent',async()=>{
+ const s=setup();await consent(s.svc);
+ for(const inj of [null,{...INJ,consent:false},{...INJ,area:''},{...INJ,advice:'x'.repeat(401)},{...INJ,extra:1}]){
+  const r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:true,injury:inj}}});
+  assert.equal(r.code,'request_invalid',JSON.stringify(inj));}
+ const r=await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,pain:false,injury:INJ}}});
+ assert.equal(r.code,'request_invalid');assert.equal(s.answers.length,0);
+});
+test('Claude sees what the member does themselves: own schemas, diary and trackers of the last 7 days',async()=>{
+ const s=setup();await consent(s.svc);
+ const day=new Date(T).toISOString().slice(0,10);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'set_put',day,key:'w1:push-ups:1',load:null,reps:12,rpe:null},{op:'workout_done',day,workout:'w1'},
+  {op:'food_add',day,record:{id:'f1',name:'Appel',grams:150,kcal:80,protein:0,carbs:20,fat:0}}]);
+ await op(s.svc,'coach_send',{text:'Hoe gaat het?',language:'nl'});
+ const sum=JSON.parse(s.answers[0].summary);
+ assert.deepEqual(sum.diary_last_7_days[day].workouts_done,['w1']);
+ assert.equal(sum.diary_last_7_days[day].sets_logged,1);
+ assert.deepEqual(sum.diary_last_7_days[day].extra_food,['Appel 150 g 120 kcal']);
 });

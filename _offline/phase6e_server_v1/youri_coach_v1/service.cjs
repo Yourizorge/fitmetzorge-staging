@@ -57,11 +57,15 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
   const plan=x=>x&&(x.days?{name:x.name,source:x.source,days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>e.slug+' '+e.sets+'x'+e.reps.min+'-'+e.reps.max)}))}
-   :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name)});
+   :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name+': '+(m.items||[]).map(i=>i.name+' '+i.grams+' g').join(', '))});
   const known=R.known(p);
+  // What the member logged themselves (diary), so Youri AI knows what they actually do.
+  const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10),
+   sets_logged:Object.keys(e.sets||{}).length,meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
+   extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
-   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},goals:d.goals,
+   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
  // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.
@@ -86,10 +90,19 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!f||typeof f!=='object'||!['training','nutrition'].includes(f.kind)||!exact(f,['kind','answers']))return null;
   const a=f.answers;
   if(f.kind==='training'){
-   if(!exact(a,['pain','goal','level','days','place','minutes','likes','dislikes'])||typeof a.pain!=='boolean')return null;
+   if(!exact(a,['pain','injury','goal','level','days','place','minutes','likes','dislikes'])||typeof a.pain!=='boolean')return null;
    const r={goal:str(a.goal),level:str(a.level),days:int(a.days,1,7),place:str(a.place),likes:str(a.likes),dislikes:str(a.dislikes)};
    if(Object.values(r).includes(undefined)||int(a.minutes,10,180)===undefined)return null;
-   return {kind:'training',pain:a.pain,prefs:r};
+   // Pain or an injury: only with the member's explicit consent; severe pain goes to the GP, otherwise the schema is built around it.
+   let injury=null;
+   if(a.pain){const j=a.injury;
+    if(!exact(j,['area','severe','seen','advice','consent'])||j.consent!==true||typeof j.severe!=='boolean'||typeof j.seen!=='boolean')return null;
+    const area=str(j.area,60),advice=str(j.advice,400);
+    if(!area||advice===undefined)return null;
+    if(j.severe)return {kind:'training',pain:true,severe:true};
+    injury={area,seen:j.seen,advice};}
+   else if(a.injury!==null)return null;
+   return {kind:'training',pain:a.pain,severe:false,injury,prefs:r};
   }
   if(!exact(a,['goal','meals','allergies','likes','dislikes','sex','age','height']))return null;
   const r={goal:str(a.goal),likes:str(a.likes),dislikes:str(a.dislikes),meals:int(a.meals,1,8)};
@@ -103,7 +116,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!(withForm||exact(input,['text','language']))||typeof input.text!=='string')return refused('request_invalid');
   const form=withForm?formOf(input.form):null;
   if(withForm&&!form)return refused('request_invalid');
-  if(form?.pain)return refused('pain_refer'); // pain or an injury: no schema, Youri or the GP first
+  if(form?.severe)return refused('pain_refer'); // severe pain: no schema, Youri or the GP first
   const text=input.text.trim(),lang=['nl','en','de'].includes(input.language)?input.language:'nl';
   if(!text||input.text.length>ASK_MAX)return refused('request_invalid');
   if(mode==='off'||!coach)return refused('ai_off');
@@ -119,7 +132,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
      excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20)}}]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?.injury||null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);

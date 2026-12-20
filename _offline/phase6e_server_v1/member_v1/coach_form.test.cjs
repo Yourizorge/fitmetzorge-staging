@@ -5,7 +5,7 @@ const C=require('./coach.js');
 test('training form: message lists the answers, payload has exactly the server fields',()=>{
  const a={pain:false,goal:'Spieropbouw',level:null,days:3,place:'Sportschool',minutes:45,likes:'squats',dislikes:''};
  const f=C.formOut(0,'training',a);
- assert.deepEqual(f.form,{kind:'training',answers:{pain:false,goal:'Spieropbouw',level:null,days:3,place:'Sportschool',minutes:45,likes:'squats',dislikes:null}});
+ assert.deepEqual(f.form,{kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:null,days:3,place:'Sportschool',minutes:45,likes:'squats',dislikes:null}});
  assert.match(f.text,/trainingsschema/);assert.match(f.text,/Pijn of blessure: nee/);assert.match(f.text,/Niveau: weet ik niet/);assert.match(f.text,/Dagen per week: 3/);
  assert.ok(f.text.length<=2000);
 });
@@ -15,9 +15,14 @@ test('nutrition form: allergies and dislikes as typed, body details only when gi
  assert.deepEqual(f.form.answers,{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip',dislikes:'champignons',sex:'v',age:31,height:null});
  assert.match(f.text,/Allergie of eet ik niet: noten, kiwi/);
 });
-test('training form is only ready once the pain question is answered; pain means no schema',()=>{
+test('training form is only ready once the pain question is answered (and with an injury: where, how bad, seen, consent)',()=>{
  assert.equal(C.formReady('training',{pain:null}),false);
  assert.equal(C.formReady('training',{pain:false}),true);
+ const inj={area:'Schouder',severe:false,seen:true,advice:'',consent:false};
+ assert.equal(C.formReady('training',{pain:true,injury:inj}),false);
+ assert.equal(C.formReady('training',{pain:true,injury:{...inj,consent:true}}),true);
+ assert.equal(C.formReady('training',{pain:true,injury:{...inj,area:null,consent:true}}),false);
+ assert.equal(C.formReady('training',{pain:true,injury:{...inj,severe:true}}),false);
  assert.equal(C.formReady('nutrition',{}),true);
 });
 // A tiny stand-in for the app's h(): elements as plain objects, so text and buttons can be checked.
@@ -41,4 +46,10 @@ test('the schema pop-up shows the whole schema and where it will go',()=>{
  const p={id:'p1',kind:'training',status:'open',data:{explanation:'Uitleg',plan:{name:'Thuis 3',days:[{day:'mon',exercises:[{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:60,load:null}]}]}}};
  const t=f.text(C.schemaPopup(f.c,p));
  assert.match(t,/Thuis 3/);assert.match(t,/meteen bij Training/);assert.match(t,/Iets aanpassen/);assert.match(t,/Ja, gebruiken/);
+});
+test('training form with an injury: the message and payload carry it',()=>{
+ const a={pain:true,injury:{area:'Schouder',severe:false,seen:true,advice:' geen druk boven het hoofd ',consent:true},goal:'Sterker worden',level:null,days:3,place:null,minutes:null,likes:'',dislikes:''};
+ const f=C.formOut(0,'training',a);
+ assert.deepEqual(f.form.answers.injury,{area:'Schouder',severe:false,seen:true,advice:'geen druk boven het hoofd',consent:true});
+ assert.match(f.text,/Pijn of blessure: ja, Schouder/);assert.match(f.text,/fysio of huisarts: ja/);assert.match(f.text,/Advies: geen druk boven het hoofd/);
 });

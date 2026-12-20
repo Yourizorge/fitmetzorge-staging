@@ -81,9 +81,20 @@
  const F={
   title:{training:['Je trainingsschema','Your training schema','Dein Trainingsplan'],nutrition:['Je voedingsschema','Your nutrition schema','Dein Ernährungsplan']},
   intro:['Tik aan wat bij je past. Weet je iets niet? Sla het over, dan kiest Youri AI een veilige standaard.','Tap what fits you. Not sure? Skip it and Youri AI picks a safe default.','Tippe an, was passt. Unsicher? Überspring es, Youri AI wählt einen sicheren Standard.'],
-  pain:['Heb je pijn of een blessure?','Do you have pain or an injury?','Hast du Schmerzen oder eine Verletzung?'],
+  pain:['Heb je nu pijn of een blessure?','Do you have pain or an injury?','Hast du Schmerzen oder eine Verletzung?'],
   yesNo:[['Nee','Ja'],['No','Yes'],['Nein','Ja']],
-  painStop:['Met pijn of een blessure maakt Youri AI geen schema. Bespreek het eerst met Youri of je huisarts.','With pain or an injury Youri AI does not make a schema. Talk to Youri or your GP first.','Bei Schmerzen oder einer Verletzung erstellt Youri AI keinen Plan. Sprich zuerst mit Youri oder deinem Hausarzt.'],
+  painStop:['Bij deze klachten maakt Youri AI geen schema. Laat het eerst nakijken door je huisarts of een fysio, en bespreek het met Youri.','With these symptoms Youri AI does not make a schema. Have it checked by your GP or a physio first, and talk to Youri.','Bei diesen Beschwerden erstellt Youri AI keinen Plan. Lass es zuerst von deinem Hausarzt oder Physio prüfen und sprich mit Youri.'],
+  injArea:['Waar zit de pijn of blessure?','Where is the pain or injury?','Wo sind die Schmerzen oder die Verletzung?'],
+  injAreas:[['Schouder','Elleboog of pols','Nek','Rug','Heup','Knie','Enkel of voet'],['Shoulder','Elbow or wrist','Neck','Back','Hip','Knee','Ankle or foot'],['Schulter','Ellbogen oder Handgelenk','Nacken','Rücken','Hüfte','Knie','Knöchel oder Fuß']],
+  injOther:['Ergens anders? Typ het hier','Somewhere else? Type it here','Woanders? Hier eintippen'],
+  injSevere:['Hoe is het?','How is it?','Wie ist es?'],
+  injSevereOpts:[['Ik kan er omheen trainen','Pijn in rust of \'s nachts, erger wordend, zwelling, tintelingen of na een val'],['I can train around it','Pain at rest or at night, getting worse, swelling, tingling or after a fall'],['Ich kann drumherum trainieren','Schmerzen in Ruhe oder nachts, schlimmer werdend, Schwellung, Kribbeln oder nach einem Sturz']],
+  injSeen:['Ben je al bij een fysio of huisarts geweest?','Have you seen a physio or GP?','Warst du schon beim Physio oder Hausarzt?'],
+  injAdvice:['Wat is de diagnose of het advies? (bijv. geen gewicht boven je hoofd)','What is the diagnosis or advice? (e.g. no weight overhead)','Was ist die Diagnose oder der Rat? (z. B. kein Gewicht über Kopf)'],
+  injNotSeen:['Youri AI bouwt je schema om de blessure heen. Doet een oefening pijn? Sla hem over. Gaat het na 2 weken niet beter, of wordt het erger? Laat het dan nakijken.','Youri AI builds your schema around the injury. Does an exercise hurt? Skip it. Not better after 2 weeks, or getting worse? Have it checked.','Youri AI baut deinen Plan um die Verletzung herum. Tut eine Übung weh? Lass sie weg. Nach 2 Wochen nicht besser oder schlimmer? Lass es prüfen.'],
+  injConsent:['Ik geef toestemming dat Youri AI (Claude) deze informatie over mijn blessure gebruikt om mijn schema te maken. Het staat in mijn gesprek met Youri AI en wordt niet op een andere plek bewaard.','I agree that Youri AI (Claude) uses this information about my injury to make my schema. It stays in my chat with Youri AI and is not kept anywhere else.','Ich stimme zu, dass Youri AI (Claude) diese Informationen zu meiner Verletzung nutzt, um meinen Plan zu erstellen. Sie bleiben in meinem Chat mit Youri AI und werden nirgendwo sonst gespeichert.'],
+  injCard:['Gebouwd om je blessure heen ({a}). Doet een oefening pijn? Stop en sla hem over.','Built around your injury ({a}). Does an exercise hurt? Stop and skip it.','Um deine Verletzung herum gebaut ({a}). Tut eine Übung weh? Hör auf und lass sie weg.'],
+  injFirst:['Vul de vragen over je blessure in en geef toestemming.','Answer the injury questions and give consent.','Beantworte die Fragen zur Verletzung und gib deine Zustimmung.'],
   goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],
   goalsT:[['Spieropbouw','Afvallen','Sterker worden','Fitter worden'],['Build muscle','Lose fat','Get stronger','Get fitter'],['Muskelaufbau','Abnehmen','Stärker werden','Fitter werden']],
   goalsN:[['Afvallen','Aankomen (bulk)','Op gewicht blijven'],['Lose fat','Gain (bulk)','Stay at my weight'],['Abnehmen','Zunehmen (Aufbau)','Gewicht halten']],
@@ -106,7 +117,7 @@
   painFirst:['Beantwoord eerst de vraag over pijn of een blessure.','First answer the question about pain or injury.','Beantworte zuerst die Frage zu Schmerzen oder Verletzung.'],
   msgHead:{training:['Mijn antwoorden voor een nieuw trainingsschema:','My answers for a new training schema:','Meine Antworten für einen neuen Trainingsplan:'],nutrition:['Mijn antwoorden voor een nieuw voedingsschema:','My answers for a new nutrition schema:','Meine Antworten für einen neuen Ernährungsplan:']},
   unknown:['weet ik niet','not sure','weiß nicht'],
-  lab:{pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],
+  lab:{pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],seen:['Gezien door fysio of huisarts','Seen by physio or GP','Beim Physio oder Hausarzt gewesen'],advice:['Advies','Advice','Rat'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],
    place:['Waar','Where','Wo'],minutes:['Tijd per training','Time per session','Zeit pro Training'],likes:['Leuk / lekker','Like','Mag ich'],dislikes:['Niet leuk / niet lekker','Do not like','Mag ich nicht'],
    meals:['Maaltijden per dag','Meals a day','Mahlzeiten am Tag'],allergies:['Allergie of eet ik niet','Allergy or do not eat','Allergie oder esse ich nicht']},
   end:['Maak mijn schema op basis hiervan.','Please make my schema from this.','Bitte erstelle meinen Plan daraus.']
@@ -114,15 +125,22 @@
  const FIELDS={training:['pain','goal','level','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height']};
  const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
  const fnum=(v,lo,hi)=>{const n=Number(v);return v!==''&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:null;};
- const formReady=(kind,a)=>kind!=='training'||a.pain===false||a.pain===true;
+ const formReady=(kind,a)=>{
+  if(kind!=='training'||a.pain===false)return true;
+  const j=a.injury||{};
+  return a.pain===true&&!!String(j.area||'').trim()&&j.severe===false&&typeof j.seen==='boolean'&&j.consent===true;
+ };
  // The member's chat message and the checked form for the server.
  function formOut(lang,kind,a){
   const ans=kind==='training'
-   ?{pain:a.pain===true,goal:txt(a.goal),level:txt(a.level),days:fnum(a.days,1,7),place:txt(a.place),minutes:fnum(a.minutes,10,180),likes:txt(a.likes),dislikes:txt(a.dislikes)}
+   ?{pain:a.pain===true,injury:a.pain===true?{area:String(a.injury.area).trim().slice(0,60),severe:false,seen:a.injury.seen===true,advice:(String(a.injury.advice??'').trim().slice(0,400))||null,consent:true}:null,goal:txt(a.goal),level:txt(a.level),days:fnum(a.days,1,7),place:txt(a.place),minutes:fnum(a.minutes,10,180),likes:txt(a.likes),dislikes:txt(a.dislikes)}
    :{goal:txt(a.goal),meals:fnum(a.meals,1,8),allergies:(String(a.allergies??'').trim().slice(0,300))||null,likes:txt(a.likes),dislikes:txt(a.dislikes),
      sex:['m','v'].includes(a.sex)?a.sex:null,age:fnum(a.age,18,120),height:fnum(a.height,100,250)};
   const L=k=>F.lab[k][lang]??F.lab[k][0],un=F.unknown[lang],yn=F.yesNo[lang];
-  const lines=FIELDS[kind].filter(k=>F.lab[k]).map(k=>'- '+L(k)+': '+(k==='pain'?yn[ans.pain?1:0].toLowerCase():ans[k]===null?un:ans[k]+(k==='minutes'?' min':'')));
+  const lines=FIELDS[kind].filter(k=>F.lab[k]).flatMap(k=>k==='pain'
+   ?['- '+L('pain')+': '+(ans.pain?yn[1].toLowerCase()+', '+ans.injury.area:yn[0].toLowerCase()),
+     ...(ans.pain?['- '+L('seen')+': '+yn[ans.injury.seen?1:0].toLowerCase(),...(ans.injury.advice?['- '+L('advice')+': '+ans.injury.advice]:[])]:[])]
+   :['- '+L(k)+': '+(ans[k]===null?un:ans[k]+(k==='minutes'?' min':''))]);
   return {text:[F.msgHead[kind][lang],...lines,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
  }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
@@ -157,7 +175,20 @@
    h('button',{type:'button',class:'link','aria-label':F.close[L],on:{click:()=>{mem.form=null;c.rerender();}}},'✕')),h('p','label',F.intro[L]));
   if(kind==='training'){
    box.append(q(F.pain[L],pick('pain',F.yesNo[L],[false,true])));
-   if(a.pain===true){box.append(h('p','oef-let',F.painStop[L]));return box;}
+   if(a.pain===true){
+    const j=a.injury||(a.injury={area:null,severe:null,seen:null,advice:'',consent:false});
+    const jpick=(key,opts,vals=opts)=>h('div','chips',...opts.map((o,i)=>{const on=j[key]===vals[i];
+     return h('button',{type:'button','aria-pressed':String(on),on:{click:()=>{j[key]=on?null:vals[i];c.rerender();}}},String(o));}));
+    const known=F.injAreas[L].includes(j.area);
+    box.append(q(F.injArea[L],jpick('area',F.injAreas[L]),
+     h('input',{class:'veld',type:'text',maxlength:'60',placeholder:F.injOther[L],value:known?'':j.area||'',style:'margin-top:8px',on:{input:ev=>{j.area=ev.target.value;}}})));
+    box.append(q(F.injSevere[L],jpick('severe',F.injSevereOpts[L],[false,true])));
+    if(j.severe===true){box.append(h('p','oef-let',F.painStop[L]));return box;}
+    box.append(q(F.injSeen[L],jpick('seen',F.yesNo[L],[false,true])));
+    if(j.seen===true)box.append(h('label',{class:'veldlabel'},F.injAdvice[L],h('textarea',{class:'veld',rows:'3',maxlength:'400',style:'height:auto;padding:10px 14px',on:{input:ev=>{j.advice=ev.target.value;}}},j.advice||'')));
+    if(j.seen===false)box.append(h('p','oef-let',F.injNotSeen[L]));
+    box.append(h('label',{class:'vinkrij'},h('input',{type:'checkbox',checked:!!j.consent,on:{change:ev=>{j.consent=ev.target.checked;}}}),h('span',null,F.injConsent[L])));
+   }
    box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.days[L],pick('days',[2,3,4,5,6])),
     q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[30,45,60,90].map(x=>x+' min'),[30,45,60,90])),
     field('likes',F.likesT[L]),field('dislikes',F.dislikesT[L]));
@@ -169,7 +200,7 @@
     h('div',{class:'rijtje',style:'gap:10px'},field('age',F.age[L],{type:'number',max:3,mode:'numeric'}),field('height',F.height[L],{type:'number',max:3,mode:'numeric'})));
   }
   box.append(h('button',{type:'button',class:'knop vol',disabled:mem.busy,on:{click:()=>{
-   if(!formReady(kind,a)){c.toast(F.painFirst[L],true);return;}
+   if(!formReady(kind,a)){c.toast(a.pain===true?F.injFirst[L]:F.painFirst[L],true);return;}
    const out=formOut(L,kind,a);mem.form=null;send(out.text,out.form);}}},c.icon('ster'),F.make[L]));
   return box;
  }
@@ -247,6 +278,7 @@
     p.data.explanation?h('p',null,p.data.explanation):null,
     h('ul',{class:'sp-lijst'},...planLines(c,p.data.plan).map(l=>h('li',null,l))),
     p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
+    p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
     h('p',{class:'sp-waar'},T.popWhere[where][L]),
     h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answerProposal(c,p,true)}},t(c,'use')),
      h('button',{type:'button',class:'knop rand',on:{click:()=>{cm.popup=null;cm.draft=T.changeDraft[L];c.rerender(true);
@@ -276,6 +308,7 @@
    p.kind!=='tracker'&&p.status==='open'?h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:()=>{c.mem('coach').popup=p.id;c.rerender();}}},T.popOpen[c.lang]):null,
    // A firm cut always shows the app's own warning, whatever Claude wrote.
    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
+    p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
    p.status==='waiting'?h('p','label',t(c,'waiting'))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
      h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));

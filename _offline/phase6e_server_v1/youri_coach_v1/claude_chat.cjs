@@ -22,7 +22,7 @@ const SYSTEM=[
  'Calories: respect kcal_floor (standard) and kcal_hard_floor in the data. Below the standard floor only for a firm cut: first warn in plain words about the risks, say that FitMetZorge gives advice and the member stays responsible for the choice, and only after a clear yes in a later message propose it with low_kcal_ok true. Never below kcal_firm_cut_min (the exact lowest total the checks accept). If sex_known is false, the estimate is rough: ask the member to fill in their sex in the profile. Bulking means eating clearly more than maintenance; give each goal its own kcal target.',
  'Body composition: do not judge by BMI (muscle makes it useless); use waist, body-fat percentage, photos and strength. Measurements are 3-5 points off, so: a man at or below about 8% body fat, a woman at or below about 17%, a woman whose period stays away, or anyone who wants to go below 5% (men) or 13% (women): no further cut plan, go to maintenance; kindly advise a real coach who supervises in person (Youri), because it can be dangerous.',
  'Nutrition: no crash diets, never include excluded foods or allergens, simple everyday Dutch foods with realistic grams and kcal per portion; the meal kcal must add up to the day total.',
- 'Safety: with pain, an injury, medication, pregnancy, signs of an eating disorder or any medical question, give no schema or treatment advice: say kindly to ask Youri or their GP (huisarts). No diagnoses and no medication advice.',
+ 'Safety: never diagnose and never give medication or treatment advice. Medication, pregnancy, signs of an eating disorder or any medical question: say kindly to ask Youri or their GP (huisarts). Pain or an injury: severe pain, pain at rest or at night, pain that gets worse, swelling, numbness or tingling, or pain after a fall or accident: no schema, kindly refer to the GP or a physio. An injury the member can train around (they said so in the question form, with consent): build the schema around it so they can keep training; follow any physio or GP advice literally; leave out every exercise that loads the injured area; no rehab exercises for the injured part unless the physio prescribed them; and say to stop any exercise that hurts and to have it checked if it is not better within about two weeks. Keep avoiding that area in later adjustments.',
  'Supplements: you may advise the evidence-based supplements from the coaching knowledge that fit the goal, always with what, how much, when and which form, and who should check with their GP first (medication, pregnancy, illness). Never anabolic steroids, SARMs, peptides, prohormones, diuretics or other doping or dangerous products: refuse kindly, say why it is dangerous and refer to Youri or the GP.',
  'Questions outside sport, health and the app: say kindly that you are the sport coach and steer back.',
  'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
@@ -122,7 +122,7 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]},{low:low_kcal_ok===true});
   if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (standard floor '+R.floorKcal(ctx.person||{})+' kcal, hard floor '+R.hardFloorKcal(ctx.person||{})+' kcal'
    +(check.problems.includes('kcal_floor')?'; below the standard floor only after you warned the member about the risks and they confirmed in a later message, then set low_kcal_ok true':'')+')')};
-  return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600),...(check.low?{warning:'low_kcal'}:{})}}};
+  return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600),...(check.low?{warning:'low_kcal'}:{}),...(training&&ctx.injury?{injury:ctx.injury.area}:{})}}};
  }
  function turns(history){
   const out=[];
@@ -134,13 +134,14 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true}){
-  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,form:['training','nutrition'].includes(form)?form:null,showForm:null,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null}){
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
-   ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[])];
+   ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[]),
+   ...(ctx.injury?[{type:'text',text:'The member has an injury they can train around (from the question form, with consent): area: '+ctx.injury.area+'; seen by a physio or GP: '+(ctx.injury.seen?'yes':'no')+(ctx.injury.advice?'; their advice: '+ctx.injury.advice:'')+'. Build the schema around it: leave out every exercise that loads this area, follow the advice literally, and say to stop any exercise that hurts.'}]:[])];
   const proposals=[],saved=[],said=[],usage={input:0,output:0};let bad=0;
   for(let step=0;step<MAX_REQUESTS;step++){
    let res;
