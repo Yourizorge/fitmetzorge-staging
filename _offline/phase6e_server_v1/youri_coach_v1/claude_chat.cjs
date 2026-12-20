@@ -13,6 +13,9 @@ const SYSTEM=[
  'You help adults with everything about training, exercises, nutrition, recovery, sleep, motivation, the trackers in the app (water, steps, weight, soreness) and how the app works.',
  'Use the member data you are given to make answers personal. If something you need is missing, ask one short question.',
  'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
+ 'Before a NEW training or nutrition schema, look at member_prefs. If that kind is null, first ask in ONE short friendly message (at most 5 short questions). Training: goal, level (beginner or experienced), days per week, where and which equipment, exercises they like or dislike, and whether they have pain or an injury. Nutrition: goal, foods they like and dislike, allergies, meals per day. Do not ask what the data already shows. Then save the answers with voorkeuren_opslaan, with null for anything they do not know, and make the schema.',
+ 'When the member does not know: choose safe, good defaults from the coaching knowledge (beginner level, 2 to 3 days of full-body basics with good technique and a calm build-up; ordinary Dutch meals within the kcal guidelines). Briefly say which choice you made, so they can change it.',
+ 'Follow the preferences: use exercises they like where sensible, leave out what they dislike, never use foods they dislike.',
  'Exercises: always find them with zoek_oefening first and use only slugs it returned. Choose sets, reps and rest that fit the member\'s goal and experience.',
  'Monthly limits are in the data ("schemas_left"). With 0 left for a kind, do not make a new schema of that kind: offer to adjust the current one, and say a new one is possible next month.',
  'An adjustment (training_aanpassen / voeding_aanpassen) keeps the same training days or the same number of meals; anything bigger is a new schema.',
@@ -49,11 +52,27 @@ function tools(catalog){
   {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',input_schema:trainingInput},
   {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',input_schema:nutritionInput},
   {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',input_schema:nutritionInput},
+  {name:'voorkeuren_opslaan',description:'Save what the member told you before a NEW schema (free, changes nothing else). training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details.',
+   input_schema:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['training','nutrition']},
+    goal:{type:['string','null']},level:{type:['string','null']},days:{type:['integer','null'],description:'training days per week 1-7'},place:{type:['string','null']},
+    likes:{type:['string','null']},dislikes:{type:['string','null']},meals:{type:['integer','null'],description:'meals per day 1-8'}}}},
   {name:'tracker_voorstel',description:'Propose to log a tracker value the member told you about (today or an earlier day).',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['kind','day','value'],
     properties:{kind:{type:'string',enum:['water','steps','weight']},day:{type:'string',description:'YYYY-MM-DD'},value:{type:'number',description:'water in ml, steps, weight in kg'}}}}
  ];
 }
+const PREFS={training:['goal','level','days','place','likes','dislikes'],nutrition:['goal','likes','dislikes','meals']};
+// The preferences record the store accepts (member_v1/store.cjs ai_prefs), or null when the input does not fit.
+function prefsOf(input){
+ const fields=PREFS[input?.kind];if(!fields)return null;const out={};
+ for(const k of fields){const v=input[k]??null;
+  if(v===null){out[k]=null;continue;}
+  if(k==='days'||k==='meals'){if(!Number.isSafeInteger(v)||v<1||v>(k==='days'?7:8))return null;out[k]=v;continue;}
+  if(typeof v!=='string'||v.length>200)return null;out[k]=v.trim()||null;}
+ return out;
+}
+// Foods the member does not like are kept out exactly like allergens.
+const dislikeWords=n=>String(n?.dislikes||'').toLowerCase().split(/[,;\/\n]|\s+en\s+|\s+and\s+/).map(w=>w.trim()).filter(w=>w.length>=2&&w.length<=40).slice(0,20);
 const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
 const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -78,6 +97,9 @@ function create({client,model,catalog,effort='low'}){
   }
   const training=name==='schema_voorstel'||name==='training_aanpassen',adjust=name.endsWith('_aanpassen');
   const kind=training?'training':'nutrition',current=ctx.current?.[kind]||null;
+  if(!adjust&&ctx.audience!=='trainer'&&!ctx.prefs[kind])return {ok:false,ask:true,message:'Ask the member first, in one short message: '+(training
+   ?'goal, level, days per week, where and with what equipment, exercises they like and dislike, and whether they have pain or an injury'
+   :'goal, foods they like and dislike, allergies, and meals per day')+'. Save the answers with voorkeuren_opslaan (null for "does not know"), then propose.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,...rest}=input;
@@ -85,7 +107,7 @@ function create({client,model,catalog,effort='low'}){
   if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
    return {ok:false,message:'an adjustment keeps the same training days; this is a new schema'};
   if(adjust&&!training&&plan.meals.length!==current.meals.length)return {ok:false,message:'an adjustment keeps the same number of meals; this is a new schema'};
-  const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,ctx.person||{});
+  const check=training?R.checkTraining(plan,slugs):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]});
   if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (floor '+R.floorKcal(ctx.person||{})+' kcal)')};
   return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600)}}};
  }
@@ -99,14 +121,14 @@ function create({client,model,catalog,effort='low'}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member'}){
-  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now};
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null}){
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:SYSTEM,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
    ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[])];
-  const proposals=[],usage={input:0,output:0};let bad=0;
+  const proposals=[],saved=[],usage={input:0,output:0};let bad=0;
   for(let step=0;step<MAX_REQUESTS;step++){
    let res;
    try{
@@ -121,20 +143,24 @@ function create({client,model,catalog,effort='low'}){
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
     const text=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
     if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
-    return {ok:true,text:text.slice(0,4000),proposals,usage};
+    return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved};
    }
    if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
    messages.push({role:'assistant',content:res.content});
    const results=[];
    for(const b of res.content.filter(x=>x.type==='tool_use')){
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
+    if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input);
+     if(pr){ctx.prefs[b.input.kind]=pr;saved.push({kind:b.input.kind,prefs:pr});results.push({type:'tool_result',tool_use_id:b.id,content:'Saved.'});}
+     else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'invalid preferences: kind training or nutrition, texts up to 200 characters, days 1-7, meals 1-8, or null'});
+     continue;}
     if(!toolList.some(t=>t.name===b.name)){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'unknown tool'});continue;}
     if(bad>=MAX_BAD){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'No more proposals in this turn. Explain in text and suggest asking Youri.'});continue;}
     // Big schemas are not strict (the API refuses that grammar size); the fixed rules check every proposal,
     // and a malformed one goes back to Claude as an error instead of breaking the turn.
     let p;try{p=propose(b.name,b.input||{},ctx);}catch{p={ok:false,message:'invalid input shape; follow the tool schema exactly'};}
     if(p.ok){proposals.push(p.proposal);if(p.proposal.kind==='training'||p.proposal.kind==='nutrition')ctx.limits[p.proposal.kind]--;results.push({type:'tool_result',tool_use_id:b.id,content:'Proposal ready; the member sees it with a "Ja, gebruiken" button.'});}
-    else{bad++;results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:p.message+(bad>=MAX_BAD?' No more proposals in this turn.':'')});}
+    else{if(!p.ask)bad++;results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:p.message+(bad>=MAX_BAD?' No more proposals in this turn.':'')});}
    }
    messages.push({role:'user',content:results});
   }

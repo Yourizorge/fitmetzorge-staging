@@ -251,3 +251,14 @@ test('withdrawing consent wipes the chat at once (health data stays only with co
  const again=await op(s.svc,'coach_consent',{consent:true,photos:true});
  assert.equal(again.consent.version,Svc.CONSENT_VERSION);assert.deepEqual(again.chat,[]);
 });
+
+test('preferences Youri AI saved are kept (without extra cost), shown to Claude next time, and wiped with the chat',async()=>{
+ const TP={goal:'sterker',level:null,days:3,place:'thuis',likes:null,dislikes:'burpees'};
+ const s=setup({talk:()=>({ok:true,text:'Hoeveel dagen?',proposals:[],usage:{input:1,output:1},prefs:[{kind:'training',prefs:TP}]})});
+ await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Maak een schema',language:'nl'});
+ assert.deepEqual((await s.store.load(A)).ai.prefs.training,TP);assert.deepEqual(s.spent,['coach_chat']);
+ await op(s.svc,'coach_send',{text:'3 dagen',language:'nl'});
+ assert.deepEqual(s.answers[1].prefs.training,TP);assert.match(s.answers[1].summary,/member_prefs/);
+ await op(s.svc,'coach_clear');assert.deepEqual((await s.store.load(A)).ai.prefs,{training:null,nutrition:null});
+});

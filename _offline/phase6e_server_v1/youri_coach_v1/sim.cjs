@@ -6,7 +6,10 @@ function create({catalog}){
  const pick=(muscle,n)=>catalog.filter(c=>c.primary===muscle&&c.equipment==='Body Only').slice(0,n).map(c=>c.slug);
  const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
  const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:900,output_tokens:120}});
- const tool=(name,input)=>({stop_reason:'tool_use',content:[{type:'text',text:''},{type:'tool_use',id:'sim_'+Math.random().toString(36).slice(2),name,input}],usage:{input_tokens:900,output_tokens:400}});
+ const use=(name,input)=>({type:'tool_use',id:'sim_'+Math.random().toString(36).slice(2),name,input});
+ // A new schema needs saved preferences first; the pretend Claude saves "does not know" for everything.
+ const tool=(name,input)=>({stop_reason:'tool_use',content:[{type:'text',text:''},
+  ...(name==='schema_voorstel'?[use('voorkeuren_opslaan',{kind:'training'})]:name==='voeding_voorstel'?[use('voorkeuren_opslaan',{kind:'nutrition'})]:[]),use(name,input)],usage:{input_tokens:900,output_tokens:400}});
  async function create(req){
   const last=req.messages.at(-1),today=/Today is (\d{4}-\d{2}-\d{2})/.exec(req.system.map(s=>s.text).join(' '))?.[1]||'2026-12-19';
   if(Array.isArray(last.content)){

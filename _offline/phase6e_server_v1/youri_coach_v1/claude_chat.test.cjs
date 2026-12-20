@@ -14,7 +14,8 @@ function fake(script){
  const calls=[];
  return {calls,beta:{messages:{create:async req=>{calls.push(structuredClone(req));const next=script.shift();if(next instanceof Error)throw next;if(!next)throw Error('script_empty');return next;}}}};
 }
-const base={history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12)};
+const base={history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
+ prefs:{training:{goal:null,level:null,days:null,place:null,likes:null,dislikes:null},nutrition:{goal:null,likes:null,dislikes:null,meals:null}}};
 const coach=client=>C.create({client,model:'claude-sonnet-5-5',catalog:CATALOG});
 
 test('a plain question gives text and no proposals; request has the agreed settings',async()=>{
@@ -128,4 +129,37 @@ test('a malformed proposal from Claude goes back as an error instead of breaking
  const chat=C.create({client,model:'m',catalog});
  const r=await chat.talk({history:[{from:'lid',text:'maak een schema'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{},current:null});
  assert.equal(r.ok,true);assert.equal(r.proposals.length,0);assert.match(r.text,/Sorry/);
+});
+
+// Ask first, remember, never serve what the member dislikes (spec 2026-12-20-youri-ai-kennis-en-vraaggesprek-design.md)
+const NOPREFS={...base,prefs:{training:null,nutrition:null}};
+const TP={goal:'sterker worden',level:null,days:2,place:'thuis',likes:null,dislikes:'burpees'};
+const DAY={name:'Dag',explanation:'x',kcal:1800,meals:[{name:'Avond',moment:'18:00',items:[{name:'Rijst met champignons',grams:400,kcal:1800,protein:60,carbs:250,fat:50}]}]};
+test('a new schema without preferences goes back as "ask first" and does not count as a mistake',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD,'a'),tool('schema_voorstel',GOOD,'b'),tool('schema_voorstel',GOOD,'c'),text('Wat is je doel?')]);
+ const r=await coach(client).talk(NOPREFS);
+ assert.equal(r.proposals.length,0);assert.equal(r.text,'Wat is je doel?');
+ const res=client.calls[1].messages.at(-1).content[0];assert.equal(res.is_error,true);assert.match(res.content,/ask the member first/i);
+ const third=client.calls[3].messages.at(-1).content[0];assert.match(third.content,/ask the member first/i);
+});
+test('saving preferences and proposing in one turn works, and the preferences come back',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'p',name:'voorkeuren_opslaan',input:{kind:'training',...TP}},
+  {type:'tool_use',id:'s',name:'schema_voorstel',input:GOOD}],usage:{}},text('Klaar.')]);
+ const r=await coach(client).talk(NOPREFS);
+ assert.equal(r.proposals.length,1);assert.deepEqual(r.prefs,[{kind:'training',prefs:TP}]);
+});
+test('a malformed preferences call goes back as an error and saves nothing',async()=>{
+ const client=fake([tool('voorkeuren_opslaan',{kind:'training',goal:'x'.repeat(300)}),text('Sorry.')]);
+ const r=await coach(client).talk(NOPREFS);
+ assert.deepEqual(r.prefs,[]);assert.equal(client.calls[1].messages.at(-1).content[0].is_error,true);
+});
+test('food the member does not like is refused like an allergen',async()=>{
+ const client=fake([tool('voeding_voorstel',DAY),text('Ik pas het aan.')]);
+ const r=await coach(client).talk({...base,prefs:{training:null,nutrition:{goal:null,likes:null,dislikes:'Champignons, vis',meals:null}}});
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/excluded:champignons/);
+});
+test('adjustments and Youri\'s own trainer conversation do not need preferences',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
+ const r=await coach(client).talk({...NOPREFS,audience:'trainer'});
+ assert.equal(r.proposals.length,1);
 });

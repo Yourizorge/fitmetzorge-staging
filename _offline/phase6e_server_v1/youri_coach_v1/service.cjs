@@ -56,7 +56,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name)});
   const known=R.known(p);
   return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
-   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,kcal_floor:R.floorKcal(p),body_known:known,
+   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
@@ -88,12 +88,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}}]);
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
   if(!(await store.load(actor)).ai.consent)return view(actor,await store.load(actor)); // withdrawn meanwhile: nothing kept, nothing charged
+  // What the member told Youri AI before a schema is kept for next time; saving it costs nothing extra.
+  if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
   const bill=await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
