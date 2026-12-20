@@ -106,18 +106,20 @@ test('owner grant and revoke',async()=>{
  assert.equal((await s.call(OWNER,'owner_revoke',{actor:M2,grantId:g.grantId})).ok,true);
  assert.equal((await s.call(M2,'billing_read')).tier,'free');
 });
-test('pt_request writes mail_put to owner outbox and notifies owner; one open request at a time',async()=>{
+// Old open PT request (before PT-codes, task 8): only still stored, members can no longer send one.
+async function oldRequest(store,actor,goal='Fit'){
+ const st=await store.load(actor),record={id:'pt-old-'+actor,kind:'pt',goal,days:['ma'],note:'',status:'open',at:Date.UTC(2026,11,1)};
+ await store.apply(actor,st.revision,[{op:'request_put',record}]);return {ok:true,requestId:record.id};
+}
+test('an old open pt request still shows for the owner; members cannot send new ones',async()=>{
  const s=await setup();
- const r=await s.call(M,'billing_pt_request',{goal:'Sterker worden',days:['ma','do'],note:'',contactOk:true});
- assert.equal(r.ok,true);
- assert.equal((await s.call(M,'billing_pt_request',{goal:'x',days:[],note:'',contactOk:true})).code,'pt_request_open');
- assert.equal((await s.call(M,'billing_pt_request',{goal:'x',days:[],note:'',contactOk:false})).code,'contact_required');
+ await oldRequest(s.store,M,'Sterker worden');
+ assert.equal((await s.call(M,'billing_pt_request',{goal:'x',days:[],note:'',contactOk:true})).code,'request_invalid');
  const ov=await s.call(OWNER,'owner_overview');
- assert.equal(ov.outbox[0].kind,'pt_request_owner');assert.equal(s.notes.length,1);
- assert.equal(ov.ptRequests.length,1);
+ assert.equal(ov.ptRequests.length,1);assert.equal(ov.ptRequests[0].goal,'Sterker worden');
 });
 test('pt accept adds personal_coaching grant (ai), request closed',async()=>{
- const s=await setup();const r=await s.call(M,'billing_pt_request',{goal:'Fit',days:[],note:'',contactOk:true});
+ const s=await setup();const r=await oldRequest(s.store,M);
  assert.equal((await s.call(OWNER,'owner_pt_decide',{actor:M,requestId:r.requestId,accept:true,end:null})).ok,true);
  const me=await s.call(M,'billing_read');assert.equal(me.tier,'ai');assert.equal(me.source,'personal_coaching');
  assert.equal(me.requests[0].status,'accepted');

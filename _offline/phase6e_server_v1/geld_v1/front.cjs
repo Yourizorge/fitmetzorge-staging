@@ -22,6 +22,17 @@ function create({geldStore=null,store:givenStore=null,ownerActor,nameFor=()=>nul
   const {workspace:_w,version:_v,input:_i,...flat}=raw&&typeof raw==='object'?raw:{};
   return svc.handle(actor,{...flat,...input,operation:raw?.operation});
  }
- return Object.freeze({OPS:svc.OPS,handle,tick:svc.tick,recordApp:svc.recordApp,useBilling:b=>{billing=b;},store});
+ // PT-code used (billing_v1): the member becomes (or stays) one client; a package from the
+ // code replaces the old one and starts today (first invoice from the next run of tick).
+ async function savePtPackage(actor,pkg){
+  const old=(await store.load('settings')).clients.find(c=>c.actor===actor)||null;
+  const keep=old?.package?{text:old.package.text,price:old.package.price,cycle:old.package.cycle,next:old.package.next}:null;
+  const record={...(old?{id:old.id}:{}),actor,name:old?.name||nameFor(actor)||'',address:old?.address||'',email:old?.email||emailFor(actor)||'',
+   package:pkg?{text:pkg.text,price:pkg.price,cycle:pkg.cycle,next:amsDay(now())}:keep};
+  const r=await svc.handle(ownerActor,{operation:'geld_client_save',record});
+  if(!r.ok)throw Error(r.code||'geld_client_save');
+  return r.id;
+ }
+ return Object.freeze({OPS:svc.OPS,handle,tick:svc.tick,recordApp:svc.recordApp,useBilling:b=>{billing=b;},store,savePtPackage});
 }
 module.exports=Object.freeze({create,amsDay,bodyLimit});

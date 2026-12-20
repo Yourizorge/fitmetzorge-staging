@@ -30,6 +30,11 @@ async function subscribe(t,actor,plan='ai'){
 }
 const pt=t=>t.bill(OWNER,'owner_pt_add',{actor:P,end:null});
 
+// Old open PT request (before PT-codes, task 8): only still stored, members can no longer send one.
+async function oldRequest(store,actor,goal='Fit'){
+ const st=await store.load(actor),record={id:'pt-old-'+actor,kind:'pt',goal,days:['ma'],note:'',status:'open',at:Date.UTC(2026,11,1)};
+ await store.apply(actor,st.revision,[{op:'request_put',record}]);return {ok:true,requestId:record.id};
+}
 test('trainer only',async()=>{
  const t=setup();
  assert.equal((await t.call(A,'coach_dashboard')).code,'owner_only');
@@ -39,7 +44,7 @@ test('trainer only',async()=>{
 test('dashboard tasks and counts',async()=>{
  const t=setup();
  await subscribe(t,A,'ai');await t.billing.handle(B,{operation:'billing_trial_start'});await pt(t);
- await t.billing.handle(Q,{operation:'billing_pt_request',goal:'Sterker worden',days:['ma'],note:'',contactOk:true});
+ await oldRequest(t.billing.store,Q,'Sterker worden');
  const d=await t.call(OWNER,'coach_dashboard');
  assert.equal(d.ok,true);
  assert.deepEqual(d.tasks.map(x=>[x.kind,x.text]),[['pt_request','PT-aanvraag beoordelen: quinn@example.invalid'],['consent_wait','Wacht op toestemming: piet@example.invalid']]);
@@ -99,7 +104,7 @@ test('consent notice once',async()=>{
  assert.equal(notes.length,1);assert.equal(notes[0].body,'Wil je je gegevens met hem delen? Dat kan bij Instellingen.');
 });
 test('snooze hides task 24h',async()=>{
- const t=setup();await t.billing.handle(Q,{operation:'billing_pt_request',goal:'Fit',days:['ma'],note:'',contactOk:true});
+ const t=setup();await oldRequest(t.billing.store,Q);
  const key=(await t.call(OWNER,'coach_dashboard')).tasks[0].key;
  assert.equal((await t.call(OWNER,'coach_snooze',{key})).ok,true);
  assert.deepEqual((await t.call(OWNER,'coach_dashboard')).tasks,[]);
@@ -133,7 +138,7 @@ test('review C1: PT restart needs new consent',async()=>{
  assert.deepEqual(await t.call(P,'coach_consent_read'),{ok:true,trainer:'Youri',active:true,consent:false});
 });
 test('review I1: trainer B gets no owner member list or dashboard data',async()=>{
- const t=setup();await pt(t);await t.billing.handle(Q,{operation:'billing_pt_request',goal:'Fit',days:['ma'],note:'',contactOk:true});
+ const t=setup();await pt(t);await oldRequest(t.billing.store,Q);
  const b=t.make(TB),h=(op)=>b.handle(TB,{operation:op,input:{}});
  assert.deepEqual((await h('coach_members')).members,[]);
  const d=await h('coach_dashboard');assert.deepEqual(d.tasks,[]);assert.equal(d.counts.total,0);assert.equal(d.money,null);

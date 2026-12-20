@@ -12,7 +12,13 @@
   until:'tot',unlimited:'onbeperkt',
   give:'Gratis toegang geven',email:'E-mail van het lid',level:'Niveau',end:'Einddatum (leeg = onbeperkt)',reason:'Reden (alleen voor jou)',save:'Toegang geven',
   revoke:'Intrekken',stopPaid:'Betaald abonnement stoppen',ptAdd:'Personal Coaching geven',
-  pt:'Aanvragen Personal Coaching',noPt:'Geen open aanvragen.',accept:'Accepteren',reject:'Afwijzen',goal:'Doel',days:'Dagen',note:'Toelichting',
+  pt:'Oude aanvragen Personal Coaching',noPt:'Geen open aanvragen.',
+  ptCodes:'Personal Coaching: PT-codes',ptCodesNote:'Maak een code en stuur hem zelf naar je klant. De code is 30 dagen geldig en werkt één keer.',
+  ptLabel:'Voor wie (naam of omschrijving)',ptWithPkg:'Met pakket (komt in Geld bij je klanten)',ptText:'Omschrijving',ptPrice:'Prijs in euro',
+  ptCycle:'Hoe vaak',ptCycle4w:'Elke 4 weken',ptCycleMonth:'Elke maand',ptCreate:'PT-code maken',
+  ptNew:'Nieuwe PT-code voor {label}:',ptNewNote:'Je ziet deze code maar één keer. Kopieer hem en stuur hem naar je klant.',ptCopy:'Kopieer',ptCopied:'Gekopieerd.',
+  ptNone:'Nog geen PT-codes.',ptOpen:'open tot {date}',ptUsed:'gebruikt door {name} op {date}',ptRevoked:'ingetrokken',ptExpired:'verlopen',ptRevoke:'Intrekken',
+  ptNoPkg:'zonder pakket',ptPer:{'4w':'per 4 weken',month:'per maand'},accept:'Accepteren',reject:'Afwijzen',goal:'Doel',days:'Dagen',note:'Toelichting',
   coupons:'Kortingscodes',noCoupons:'Nog geen kortingscodes.',code:'Code (hoofdletters en cijfers)',kind:'Soort korting',pct:'Percentage',amt:'Bedrag in euro',
   value:'Hoeveel',duration:'Hoe lang',once:'Alleen eerste betaling',repeating:'Aantal maanden',forever:'Altijd',months:'Maanden',
   max:'Maximaal aantal keer (leeg = onbeperkt)',expires:'Geldig tot (leeg = altijd)',plans:'Geldt voor',create:'Kortingscode maken',
@@ -28,7 +34,7 @@
  const day=ms=>new Date(ms).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
  const dateToMs=v=>v?new Date(v+'T23:59:59').getTime():null;
  function create({document,host,request,onChanged=()=>{}}){
-  let alive=true,busy=false;
+  let alive=true,busy=false,fresh=null; // fresh: a new PT-code, shown once
   const el=(tag,text,cls,parent)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const btn=(text,cls,parent,fn)=>{const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b;};
   const field=(parent,label,type='text',name)=>{const l=el('label',label,'fb-field',parent),i=el(type==='select'?'select':'input',null,null,l);if(type!=='select')i.type=type;i.name=name;return i;};
@@ -80,8 +86,8 @@
    f.onsubmit=ev=>{ev.preventDefault();call('owner_grant',{email:e.value.trim().toLowerCase(),tier:lv.value,end:dateToMs(end.value),reason:rs.value});};
   }
   function requests(d){
-   const sec=el('div',null,'fb-block',box);el('h3',T.pt+(d.ptRequests.length?' ('+d.ptRequests.length+')':''),null,sec);
-   if(!d.ptRequests.length){el('p',T.noPt,'fb-note',sec);return;}
+   if(!d.ptRequests.length)return; // members can no longer ask; only old open requests are shown
+   const sec=el('div',null,'fb-block',box);el('h3',T.pt+' ('+d.ptRequests.length+')',null,sec);
    for(const r of d.ptRequests){
     const c=el('div',null,'fb-request',sec);c.dataset.fbRequest=r.id;
     el('p',(r.name||r.actor)+' · '+day(r.at),'fb-strong',c);el('p',T.goal+': '+r.goal,null,c);
@@ -90,6 +96,41 @@
     btn(T.accept,'fb-primary',row,()=>call('owner_pt_decide',{actor:r.actor,requestId:r.id,accept:true,end:null})).dataset.fbAccept='';
     btn(T.reject,null,row,()=>call('owner_pt_decide',{actor:r.actor,requestId:r.id,accept:false,end:null})).dataset.fbReject='';
    }
+  }
+  // PT only through a code (plan 2026-12-20, task 8): Youri makes it, sends it himself, the member types it in.
+  function ptCodes(d,codes){
+   const sec=el('div',null,'fb-block fb-pt-codes',box);el('h3',T.ptCodes,null,sec);el('p',T.ptCodesNote,'fb-note',sec);
+   if(fresh){const c=el('div',null,'fb-pt-fresh',sec);c.dataset.fbPtFresh='';
+    el('p',T.ptNew.replace('{label}',fresh.label),'fb-strong',c);
+    const code=el('p',fresh.code,'fb-pt-code-value',c);code.dataset.fbPtCodeValue='';
+    el('p',T.ptNewNote,'fb-note',c);
+    const text=fresh.code;btn(T.ptCopy,'fb-small',c,async()=>{try{await globalThis.navigator.clipboard.writeText(text);say(T.ptCopied,'ok');}catch{say(text,'ok');}}).dataset.fbPtCopy='';
+    fresh=null;}
+   const f=el('form',null,'fb-form fb-pt-form',sec);
+   const label=field(f,T.ptLabel,'text','fb_pt_label');label.required=true;label.maxLength=80;
+   const wl=el('label',null,'fb-check',f),wp=el('input',null,null,wl);wp.type='checkbox';wp.name='fb_pt_pkg';el('span',T.ptWithPkg,null,wl);
+   const pk=el('div',null,'fb-grid',f);pk.hidden=true;
+   const text=field(pk,T.ptText,'text','fb_pt_text');text.value='Personal training';text.maxLength=120;
+   const price=field(pk,T.ptPrice,'number','fb_pt_price');price.min='0.01';price.step='0.01';
+   const cyc=field(pk,T.ptCycle,'select','fb_pt_cycle');for(const [v,l] of [['4w',T.ptCycle4w],['month',T.ptCycleMonth]]){const o=el('option',l,null,cyc);o.value=v;}
+   wp.onchange=()=>{pk.hidden=!wp.checked;price.required=wp.checked;};
+   const s=el('button',T.ptCreate,'fb-primary',f);s.type='submit';s.dataset.fbPtCreate='';
+   f.onsubmit=async ev=>{ev.preventDefault();if(busy||!alive)return;busy=true;s.disabled=true;
+    const input={label:label.value.trim(),package:wp.checked?{text:text.value.trim(),price:Math.round(Number(price.value)*100),cycle:cyc.value}:null};
+    try{const r=await request('owner_pt_code_create',input);if(!alive)return;
+     if(!r||r.ok===false){say(T.errors[r?.code]||T.failed,'error');s.disabled=false;return;}
+     fresh={code:r.code,label:input.label};await load(T.done);}
+    catch{if(alive){say(T.failed,'error');s.disabled=false;}}
+    finally{busy=false;}};
+   if(!codes.length){el('p',T.ptNone,'fb-note',sec);return;}
+   const names=new Map(d.members.map(m=>[m.actor,m.name||m.actor])),t=Date.now();
+   const ul=el('ul',null,'fb-list',sec);
+   for(const c of codes){const li=el('li',null,null,ul);li.dataset.fbPtCode=c.id;
+    const st=c.usedBy?'used':c.revoked?'revoked':c.expires<=t?'expired':'open';li.dataset.fbPtState=st;
+    el('strong',c.label,null,li);
+    el('span',' · '+(c.package?c.package.text+' '+eur(c.package.price)+' '+T.ptPer[c.package.cycle]:T.ptNoPkg)+' · '+
+     (st==='used'?T.ptUsed.replace('{name}',names.get(c.usedBy)||'een lid').replace('{date}',day(c.usedAt)):st==='revoked'?T.ptRevoked:st==='expired'?T.ptExpired:T.ptOpen.replace('{date}',day(c.expires))),null,li);
+    if(st==='open')btn(T.ptRevoke,'fb-small',li,()=>call('owner_pt_code_revoke',{id:c.id})).dataset.fbPtRevoke='';}
   }
   function coupons(d){
    const sec=el('div',null,'fb-block',box);el('h3',T.coupons,null,sec);
@@ -125,10 +166,10 @@
    for(const n of [7,30,365])btn(T.adv.replace('{n}',n),'fb-small',row,()=>call('owner_sim_advance',{days:n})).dataset.fbSimAdvance=String(n);
   }
   async function load(msg){
-   const d=await request('owner_overview',{});if(!alive)return;
+   const [d,pc]=await Promise.all([request('owner_overview',{}),request('owner_pt_codes',{})]);if(!alive)return;
    if(!d||d.ok===false){box.textContent=T.errors[d?.code]||T.failed;return;}
    box.replaceChildren();el('h2',T.title,null,box);
-   requests(d);members(d);give();coupons(d);outbox(d);sim();
+   ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();coupons(d);outbox(d);sim();
    if(msg)say(msg,'ok');
   }
   box.textContent=T.loading;load().catch(()=>{if(alive)box.textContent=T.failed;});

@@ -7,17 +7,29 @@ const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
- 'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty']);
+ 'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty',
+ 'pt_code_invalid','pt_code_locked','already_pt']);
 const GRANTING=new Set(['active','trialing','past_due']);
-const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_request','billing_ai_pack_checkout'];
-const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit'];
+const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_code_redeem','billing_ai_pack_checkout'];
+const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit',
+ 'owner_pt_code_create','owner_pt_code_revoke','owner_pt_codes'];
 const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
 const fail=code=>{throw Error(code);};
 const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
 const lang=b=>C.LANGS.includes(b?.language)?b.language:'nl';
 const endOrNull=x=>x===null||x===undefined?null:Number.isSafeInteger(x)?x:fail('request_invalid');
+// PT-code: 8 characters (Crockford base32), shown as FMZ-XXXX-XXXX; typing slips are forgiven.
+const PT_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ',PT_VALID_MS=30*86400000,PT_LOCK_MS=3600000,PT_LOCK_TRIES=5;
+function ptNormal(raw){
+ let c=String(raw??'').toUpperCase().replace(/[\s-]/g,'');
+ if(c.length===11&&c.startsWith('FMZ'))c=c.slice(3);
+ c=c.replace(/O/g,'0').replace(/[IL]/g,'1');
+ return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(c)?c:null;
+}
+const ptHash=c=>crypto.createHash('sha256').update(c).digest('hex');
+const ptNew=()=>Array.from({length:8},()=>PT_ALPHABET[crypto.randomInt(32)]).join('');
 
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{}}){
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{}}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  // load -> mutations -> apply, retried on a revision race.
  async function change(actor,build){
@@ -149,16 +161,28 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    await change(actor,st=>st.consents.some(c=>c.session===cs.id)?null:{mutations:[{op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.PACK_CONSENT_VERSION,at:t,session:cs.id}}]});
    return {ok:true,url:cs.url,amount:cs.amount_total};
   },
-  async billing_pt_request(actor,b){
-   if(b.contactOk!==true)fail('contact_required');
-   const goal=typeof b.goal==='string'?b.goal.trim():'';if(!goal)fail('request_invalid');
-   const record={id:rid('pt'),kind:'pt',goal,days:Array.isArray(b.days)?b.days:[],note:typeof b.note==='string'?b.note.trim():'',status:'open',at:now()};
-   try{S.check({op:'request_put',record});}catch{fail('request_invalid');}
-   await change(actor,s=>{if(s.requests.some(r=>r.status==='open'))fail('pt_request_open');return {mutations:[{op:'request_put',record}]};});
-   const m=C.mail('pt_request_owner',{member:nameFor(actor)||actor,goal,days:record.days,note:record.note});
-   await change(S.OWNER_DOC,()=>({mutations:[mailRec('pt_request_owner','owner',m)]}));
-   try{await notifyOwner({kind:'pt_request',actor,requestId:record.id});}catch{}
-   return {ok:true,requestId:record.id};
+  // PT only through a code from Youri: the code is marked used first (atomic on the owner
+  // document), then the same access as owner_pt_add, then his package, then a note to him.
+  async billing_pt_code_redeem(actor,b){
+   const t=now(),s0=await store.load(actor);
+   if((s0.pt_attempts||[]).filter(x=>t-x<PT_LOCK_MS).length>=PT_LOCK_TRIES)fail('pt_code_locked');
+   if(s0.grants.some(g=>g.kind==='personal_coaching'&&!g.revoked&&(g.end===null||g.end>t)))fail('already_pt');
+   const code=ptNormal(b.code),hash=code?ptHash(code):null;let used=null;
+   try{
+    await change(S.OWNER_DOC,s=>{const c=hash&&(s.pt_codes||[]).find(x=>x.hash===hash);
+     if(!c||c.used_by!==null||c.revoked||t>=c.expires)fail('pt_code_invalid');
+     used=c;return {mutations:[{op:'pt_code_use',id:c.id,actor,at:t}]};});
+   }catch(e){
+    if(e.message==='pt_code_invalid')await change(actor,()=>({mutations:[{op:'pt_attempt',at:t}]})).catch(()=>{});
+    throw e;
+   }
+   const record={id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:null,revoked:false,reason:'PT-code: '+used.label};
+   await change(actor,()=>({mutations:[{op:'grant_put',record}]}));
+   try{await onPtCode({actor,package:used.package});}catch{} // Geld client + coach (front); never blocks the access
+   const m=C.mail('pt_code_used',{member:nameFor(actor)||actor,label:used.label});
+   await change(S.OWNER_DOC,()=>({mutations:[mailRec('pt_code_used','owner',m)]})).catch(()=>{});
+   try{await notifyOwner({kind:'pt_code_used',actor,codeId:used.id});}catch{}
+   return {ok:true};
   }
  };
 
@@ -212,6 +236,24 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const record={id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:endOrNull(b.end),revoked:false,reason:'Personal Coaching'};
    try{S.check({op:'grant_put',record});}catch{fail('request_invalid');}
    await change(actor,()=>({mutations:[{op:'grant_put',record}]}));return {ok:true,grantId:record.id};
+  },
+  async owner_pt_code_create(_,b){
+   const label=typeof b.label==='string'?b.label.trim():'',p=b.package;
+   const pkg=p===null||p===undefined?null:{text:typeof p.text==='string'&&p.text.trim()?p.text.trim():'',price:p.price,cycle:p.cycle};
+   const t=now(),code=ptNew();
+   const record={id:rid('ptc'),hash:ptHash(code),label,package:pkg,created:t,expires:t+PT_VALID_MS,used_by:null,used_at:null,revoked:false};
+   const mut={op:'pt_code_put',record};try{S.check(mut);}catch{fail('request_invalid');}
+   await change(S.OWNER_DOC,()=>({mutations:[mut]}));
+   return {ok:true,code:'FMZ-'+code.slice(0,4)+'-'+code.slice(4),id:record.id};
+  },
+  async owner_pt_code_revoke(_,b){
+   await change(S.OWNER_DOC,s=>{if(!(s.pt_codes||[]).some(c=>c.id===b.id))fail('not_found');return {mutations:[{op:'pt_code_revoke',id:b.id}]};});
+   return {ok:true};
+  },
+  async owner_pt_codes(){
+   const own=await store.load(S.OWNER_DOC);
+   return {ok:true,codes:[...(own.pt_codes||[])].reverse().map(c=>({id:c.id,label:c.label,package:c.package,created:c.created,expires:c.expires,
+    usedBy:c.used_by,usedAt:c.used_at,revoked:c.revoked}))};
   },
   async owner_coupon_create(_,b){
    const code=typeof b.code==='string'?b.code.trim().toUpperCase():'';

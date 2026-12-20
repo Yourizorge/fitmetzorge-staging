@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -23,10 +23,14 @@ const KEYS={
  request:['id','kind','goal','days','note','status','at'],
  mail:['id','kind','to','subject','body','at'],
  session:['id','plan','interval','status','url','at'],
- coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at']
+ coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at'],
+ // PT-code (owner doc): only sha256 of the normalised code is stored; 30 days valid, used once.
+ pt_code:['id','hash','label','package','created','expires','used_by','used_at','revoked']
 };
+const ptPackage=p=>p===null||exact(p,['text','price','cycle'])&&typeof p.text==='string'&&p.text.trim().length>=1&&p.text.length<=120
+ &&Number.isSafeInteger(p.price)&&p.price>=1&&p.price<=100000000&&['4w','month'].includes(p.cycle);
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[]};}
 const MONTH=/^\d{4}-(0[1-9]|1[0-2])$/,count=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 
 function check(m){
@@ -71,6 +75,12 @@ function check(m){
   case 'ai_pack_put':return exact(m,['op','record'])&&exact(r,['id','actions','used','at','expires_at','amount'])&&id(r.id)&&count(r.actions,10000)&&r.actions>0&&r.used===0
    &&ms(r.at)&&ms(r.expires_at)&&r.expires_at>r.at&&count(r.amount,1000000);
   case 'ai_limit_set':return exact(m,['op','limit'])&&(m.limit===null||count(m.limit,5000));
+  case 'pt_code_put':return exact(m,['op','record'])&&exact(r,KEYS.pt_code)&&id(r.id)&&/^[0-9a-f]{64}$/.test(r.hash)&&typeof r.label==='string'&&r.label.trim().length>=1&&r.label.length<=80
+   &&ptPackage(r.package)&&ms(r.created)&&ms(r.expires)&&r.expires>r.created&&r.used_by===null&&r.used_at===null&&r.revoked===false;
+  case 'pt_code_use':return exact(m,['op','id','actor','at'])&&id(m.id)&&typeof m.actor==='string'&&m.actor.length>=1&&m.actor.length<=128&&ms(m.at);
+  case 'pt_code_revoke':return exact(m,['op','id'])&&id(m.id);
+  // A wrong PT-code try by this member (the last 10 are kept; 5 within an hour locks).
+  case 'pt_attempt':return exact(m,['op','at'])&&ms(m.at);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -83,6 +93,8 @@ function shift(s,ms){
  for(const x of s.subscriptions)for(const k of ['period_start','period_end','cancel_at','first_paid_at'])x[k]=back(x[k]);
  for(const x of s.grants){x.start=back(x.start);x.end=back(x.end);}
  for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
+ for(const c of s.pt_codes||[]){c.created=back(c.created);c.expires=back(c.expires);c.used_at=back(c.used_at);}
+ s.pt_attempts=(s.pt_attempts||[]).map(back);
 }
 const cap=(list,name)=>{if(list.length>=LIMITS[name])fail('store_capacity');};
 // Pure: returns {state, events, customers}. Throws store_conflict on a broken invariant.
@@ -121,6 +133,10 @@ function apply(state,mutations){
     u.used+=m.from_month;u.actions=(u.actions||0)+m.from_month+m.packs.reduce((n,p)=>n+p.n,0);u.cents=(u.cents||0)+m.cents;break;}
    case 'ai_pack_put':s.ai_packs=s.ai_packs||[];if(s.ai_packs.some(x=>x.id===r.id))fail('store_conflict');cap(s.ai_packs,'ai_packs');s.ai_packs.push(r);break;
    case 'ai_limit_set':s.ai_limit=m.limit;break;
+   case 'pt_code_put':s.pt_codes=s.pt_codes||[];if(s.pt_codes.some(x=>x.id===r.id||x.hash===r.hash))fail('store_conflict');cap(s.pt_codes,'pt_codes');s.pt_codes.push(r);break;
+   case 'pt_code_use':{const c=(s.pt_codes||[]).find(x=>x.id===m.id);if(!c||c.used_by!==null||c.revoked||m.at>=c.expires)fail('store_conflict');c.used_by=m.actor;c.used_at=m.at;break;}
+   case 'pt_code_revoke':{const c=(s.pt_codes||[]).find(x=>x.id===m.id);if(!c)fail('store_conflict');c.revoked=true;break;}
+   case 'pt_attempt':s.pt_attempts=[...(s.pt_attempts||[]),m.at].slice(-LIMITS.pt_attempts);break;
    case 'sim_shift':shift(s,m.ms);break;
   }
  }

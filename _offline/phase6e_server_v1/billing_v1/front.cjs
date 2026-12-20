@@ -18,7 +18,7 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},
  stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin='',pollWaitMs=8000}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
@@ -46,7 +46,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   if(!again)again=polling.then(()=>{again=null;return poll();});
   return again;};
  const settle=p=>new Promise(r=>{const t=setTimeout(r,pollWaitMs);if(t.unref)t.unref();p.then(()=>{clearTimeout(t);r();},()=>{clearTimeout(t);r();});});
- const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason});
+ const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason,onPtCode});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);

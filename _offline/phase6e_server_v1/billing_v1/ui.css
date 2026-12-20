@@ -28,7 +28,7 @@
 .fmz-billing .fb-price{font-weight:700;color:var(--fb-main)}
 .fmz-billing .fb-field{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:.95rem}
 .fmz-billing .fb-field input,.fmz-billing .fb-field select,.fmz-billing .fb-field textarea{min-height:40px;border:1px solid #9FB6C0;border-radius:8px;padding:8px;font:inherit}
-.fmz-billing .fb-check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.fmz-billing .fb-check{display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin:10px 0}
 .fmz-billing .fb-check input{width:22px;height:22px;flex:none;margin-top:2px}
 .fmz-billing .fb-summary{background:var(--fb-snow);border-radius:8px;padding:8px 10px;font-size:.92rem}
 .fmz-billing .fb-days{border:0;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px}
@@ -64,3 +64,8 @@
 .fmz-billing-owner .fb-ai-form{display:flex;align-items:center;gap:8px}
 .fmz-billing-owner .fb-ai-form input{width:6.5em;min-height:40px;padding:6px 8px;border:1px solid var(--fb-mist);border-radius:8px;font:inherit}
 .fmz-billing-owner .fb-ai-form button{white-space:nowrap}
+/* PT-codes (Beheer): a new code is shown once, large and easy to copy. */
+.fmz-billing [hidden]{display:none!important}
+.fmz-billing .fb-pt-fresh{border:2px solid var(--fb-main);border-radius:12px;padding:12px 14px;margin:10px 0 14px}
+.fmz-billing .fb-pt-code-value{font-size:1.6rem;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums;margin:6px 0;user-select:all}
+.fmz-billing .fb-pt-form{max-width:560px}

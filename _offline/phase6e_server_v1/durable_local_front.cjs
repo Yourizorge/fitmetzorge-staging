@@ -150,7 +150,10 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  if(hosted&&!stripe)throw Error('hosted_stripe_required'); // online: only the Stripe sandbox driver, never the simulator
  const billing=BillingFront.create({billingStore,origin:publicOrigin,...(stripe?{stripe}:{}),onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
-  nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp});
+  nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp,
+  // PT-code used: client (+ package) in Geld, then the coach sees the new PT client at once.
+  onPtCode:async({actor,package:pkg})=>{await geld.savePtPackage(actor,pkg);if(coachRef)await coachRef.tick();}});
+ let coachRef=null;
  geld.useBilling(billing);
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
  setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();
@@ -229,7 +232,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
  // consent-checked Python member_view (pipe). Without the pipe: memory store, no member data.
- const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});
+ const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});coachRef=coach;
  billing.afterAge(async ms=>{await coach.simShift(ms);await coach.tick();});
  // member_v1: own trackers + chat; only PT clients (active coach relation) may chat with Youri.
  const member=MemberFront.create({memberStore,isClient:m=>coach.isClient(m),ownerActor:BillingFront.OWNER_ACTOR,nameFor,

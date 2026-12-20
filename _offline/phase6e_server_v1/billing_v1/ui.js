@@ -45,15 +45,11 @@
   portal:['Betaalmethode en facturen','Payment method and invoices','Zahlungsmethode und Rechnungen'],
   paid:['Betaling gelukt! Je abonnement is actief.','Payment successful! Your subscription is active.','Zahlung erfolgreich! Dein Abo ist aktiv.'],
   pending:['Je betaling wordt nog verwerkt (bij iDEAL kan dat even duren). Je krijgt toegang zodra hij binnen is.','Your payment is still being processed (iDEAL can take a moment). You get access as soon as it arrives.','Deine Zahlung wird noch verarbeitet (bei iDEAL kann das dauern). Du bekommst Zugang, sobald sie da ist.'],
-  pt:['Personal Coaching aanvragen','Request Personal Coaching','Personal Coaching anfragen'],
-  ptIntro:['Wil je persoonlijk begeleid worden door Youri? Vul dit in; Youri neemt contact met je op.','Want Youri to coach you personally? Fill this in; Youri will contact you.','Möchtest du von Youri persönlich begleitet werden? Fülle das aus; Youri meldet sich bei dir.'],
-  goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],days:['Welke dagen passen je?','Which days suit you?','Welche Tage passen dir?'],
-  note:['Iets wat Youri moet weten (optioneel)','Anything Youri should know (optional)','Etwas, das Youri wissen sollte (optional)'],
-  contact:['Youri mag contact met me opnemen over deze aanvraag.','Youri may contact me about this request.','Youri darf mich zu dieser Anfrage kontaktieren.'],
-  send:['Aanvraag versturen','Send request','Anfrage senden'],
-  ptSent:['Je aanvraag is verstuurd. Youri neemt contact met je op.','Your request has been sent. Youri will contact you.','Deine Anfrage wurde gesendet. Youri meldet sich.'],
+  pt:['Personal Coaching','Personal Coaching','Personal Coaching'],
+  ptIntro:['Personal training bij Youri? Vul hier de code in die je van hem hebt gekregen.','Personal training with Youri? Enter the code he gave you here.','Personal Training bei Youri? Gib hier den Code ein, den du von ihm bekommen hast.'],
+  ptCode:['Je PT-code','Your PT code','Dein PT-Code'],ptCodeUse:['Code gebruiken','Use code','Code verwenden'],
+  ptCodeDone:['Gelukt! Personal Coaching staat nu aan.','Done! Personal Coaching is now on.','Geschafft! Personal Coaching ist jetzt aktiv.'],
   ptStatus:{open:['Je aanvraag ligt bij Youri.','Your request is with Youri.','Deine Anfrage liegt bei Youri.'],accepted:['Youri heeft je aanvraag geaccepteerd.','Youri accepted your request.','Youri hat deine Anfrage angenommen.'],rejected:['Youri kan je aanvraag nu niet aannemen.','Youri cannot take your request right now.','Youri kann deine Anfrage gerade nicht annehmen.']},
-  dayNames:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
   errors:{ai_no_access:['Een extra pakket kan alleen met Youri AI.','An extra pack needs Youri AI.','Ein Zusatzpaket gibt es nur mit Youri AI.'],
    ai_credit_empty:['Je AI-tegoed is op.','Your AI credit is used up.','Dein KI-Guthaben ist aufgebraucht.'],
    consent_required:['Vink eerst het vakje aan om direct te starten.','Tick the box to start right away first.','Setze zuerst das Häkchen für den sofortigen Start.'],
@@ -61,6 +57,9 @@
    payment_pending:['Je vorige betaling wordt nog verwerkt (iDEAL kan even duren). Wacht tot die klaar is.','Your previous payment is still being processed (iDEAL can take a moment). Please wait until it is done.','Deine vorige Zahlung wird noch verarbeitet (iDEAL kann dauern). Bitte warte, bis sie fertig ist.'],
    already_subscribed:['Je hebt al een abonnement.','You already have a subscription.','Du hast bereits ein Abo.'],trial_used:['Je hebt de proefperiode al gebruikt.','You already used the trial.','Du hast die Testphase schon genutzt.'],
    already_ai:['Je hebt Youri AI al.','You already have Youri AI.','Du hast Youri AI bereits.'],cancel_final:['Je opzegging is definitief: je hebt het geld voor de rest van het jaar al teruggekregen. Je kunt na de einddatum opnieuw een abonnement nemen.','Your cancellation is final: you already got the money back for the rest of the year. You can subscribe again after the end date.','Deine Kündigung ist endgültig: du hast das Geld für den Rest des Jahres bereits zurückbekommen. Nach dem Enddatum kannst du neu abschließen.'],already_cancelled:['Je abonnement is al opgezegd.','Your subscription is already cancelled.','Dein Abo ist bereits gekündigt.'],withdraw_expired:['De 14 dagen om te herroepen zijn voorbij. Je kunt wel opzeggen.','The 14 days to withdraw have passed. You can still cancel.','Die 14 Tage zum Widerruf sind vorbei. Kündigen geht weiterhin.'],
+   pt_code_invalid:['Deze code werkt niet. Controleer hem, of vraag Youri om een nieuwe.','This code does not work. Check it, or ask Youri for a new one.','Dieser Code funktioniert nicht. Prüfe ihn oder frag Youri nach einem neuen.'],
+   pt_code_locked:['Te vaak een verkeerde code. Probeer het over een uur opnieuw.','Too many wrong codes. Try again in an hour.','Zu oft ein falscher Code. Versuch es in einer Stunde noch einmal.'],
+   already_pt:['Je hebt al Personal Coaching.','You already have Personal Coaching.','Du hast bereits Personal Coaching.'],
    pt_request_open:['Je hebt al een aanvraag openstaan.','You already have an open request.','Du hast schon eine offene Anfrage.'],contact_required:['Vink aan dat Youri contact met je mag opnemen.','Tick that Youri may contact you.','Bestätige, dass Youri dich kontaktieren darf.'],
    request_invalid:['Vul je doel in.','Fill in your goal.','Gib dein Ziel ein.']},
   failed:['Dat lukte niet. Er is niets gewijzigd.','That did not work. Nothing was changed.','Das hat nicht geklappt. Es wurde nichts geändert.'],
@@ -205,15 +204,10 @@
    if(last?.status==='open'||d.source==='personal_coaching')return;
    el('p',t('ptIntro'),'fb-note',wrap);
    const f=el('form',null,'fb-form',wrap);
-   const gl=el('label',t('goal'),'fb-field',f),gi=el('input',null,null,gl);gi.name='fb_goal';gi.maxLength=300;gi.required=true;
-   const fs=el('fieldset',null,'fb-days',f);el('legend',t('days'),null,fs);
-   const keys=['ma','di','wo','do','vr','za','zo'];
-   keys.forEach((k,i)=>{const l=el('label',null,'fb-day',fs),c=el('input',null,null,l);c.type='checkbox';c.value=k;c.name='fb_day';el('span',W.dayNames[lang][i],null,l);});
-   const nl=el('label',t('note'),'fb-field',f),ni=el('textarea',null,null,nl);ni.name='fb_note';ni.maxLength=1000;ni.rows=3;
-   const cl=el('label',null,'fb-check',f),cc=el('input',null,null,cl);cc.type='checkbox';cc.name='fb_contact';el('span',t('contact'),null,cl);
-   const s=el('button',t('send'),'fb-primary',f);s.type='submit';s.dataset.fbPtSend='';
-   f.onsubmit=e=>{e.preventDefault();
-    call('billing_pt_request',{goal:gi.value,days:[...fs.querySelectorAll('input:checked')].map(c=>c.value),note:ni.value,contactOk:cc.checked},()=>reload(t('ptSent')));};
+   const cl=el('label',t('ptCode'),'fb-field',f),ci=el('input',null,null,cl);ci.name='fb_pt_code';ci.required=true;ci.maxLength=20;
+   ci.autocomplete='off';ci.spellcheck=false;ci.setAttribute('autocapitalize','characters');ci.placeholder='FMZ-XXXX-XXXX';
+   const s=el('button',t('ptCodeUse'),'fb-primary',f);s.type='submit';s.dataset.fbPtRedeem='';
+   f.onsubmit=e=>{e.preventDefault();call('billing_pt_code_redeem',{code:ci.value},()=>reload(t('ptCodeDone')));};
   }
   function paint(d){
    box.replaceChildren();box.dataset.fbTier=d.tier;el('h2',t('title'),null,box);
