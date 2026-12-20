@@ -95,4 +95,11 @@ function memberStats(list,now,months,actors=[]){
  return {counts,months:[...by.values()],trials:{done,paid},total:states.size};
 }
 const isPt=(state,now)=>B.grantsFor(state).some(g=>g.kind==='personal_coaching'&&!g.revoked&&g.start<=now&&now<g.end);
-module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast,aiLimit});
+// Database fullness against the plan's size limit (Supabase free plan: 500 MB). Unknown size: null.
+// near from 70%, urgent from 90%: Youri then upgrades the plan (spec: Youri 2026-12-20).
+function dbLevel(bytes,limitMb){
+ if(!Number.isSafeInteger(bytes)||bytes<0||!(limitMb>0))return null;
+ const used=Math.round(bytes/1048576),raw=bytes/(limitMb*1048576)*100,pct=Math.round(raw);
+ return {level:raw>=90?'urgent':raw>=70?'near':'ok',pct,used_mb:used,limit_mb:limitMb};
+}
+module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast,aiLimit,dbLevel});

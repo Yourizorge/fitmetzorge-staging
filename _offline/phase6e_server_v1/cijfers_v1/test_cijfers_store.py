@@ -40,6 +40,12 @@ class CijfersStore(unittest.TestCase):
         self.assertEqual(call(s,op='load',key='__owner__')['code'],'request_invalid')
         self.assertIn(A,[d['key'] for d in call(s,op='list')['docs']])
 
+    def test_db_size_is_a_positive_byte_count(self):
+        r=call(store(),op='db_size')
+        self.assertTrue(r['ok'])
+        self.assertIsInstance(r['bytes'],int)
+        self.assertGreater(r['bytes'],0)
+
     def test_bad_key_and_other_tags(self):
         s=store()
         self.assertEqual(call(s,op='load',key='../etc')['code'],'request_invalid')

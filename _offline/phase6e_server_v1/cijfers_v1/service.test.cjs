@@ -102,3 +102,16 @@ test('Anthropic limit: owner sets it; the alert says when the month will pass it
  const r=await t.read();assert.equal(r.ai.limit.limit,5000);
  assert.equal((await h('cijfers_ai_alert',{},M(1))).code,'owner_only');
 });
+test('database alert: owner only; null below 70%; near and urgent above',async()=>{
+ const BFm=require('../billing_v1/front.cjs'),GFm=require('../geld_v1/front.cjs');
+ let bytes=null;const MB=1024*1024;
+ const billing=BFm.create({nameFor:()=>'x@example.invalid',knownActors:()=>[OWNER]});
+ const c=CF.create({billing,geld:GFm.create({ownerActor:OWNER}),ownerActor:OWNER,members:()=>[OWNER],dbSize:async()=>bytes,dbLimitMb:500});
+ const h=(a=OWNER)=>c.handle(a,{operation:'cijfers_db_alert'});
+ assert.equal((await h(M(1))).code,'owner_only');
+ assert.deepEqual(await h(),{ok:true,alert:null},'size unknown: no alert');
+ bytes=200*MB;assert.equal((await h()).alert,null);
+ bytes=360*MB;assert.deepEqual((await h()).alert,{level:'near',pct:72,used_mb:360,limit_mb:500});
+ bytes=470*MB;assert.equal((await h()).alert.level,'urgent');
+ bytes=200*MB;assert.equal((await c.handle(OWNER,{operation:'cijfers_read'})).db.pct,40,'Cijfers shows the size too');
+});

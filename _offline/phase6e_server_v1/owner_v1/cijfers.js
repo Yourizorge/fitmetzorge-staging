@@ -29,7 +29,12 @@
   reasons:'Waarom leden opzeggen',reasonsFew:x=>`${x?.few?'Minder dan 5':'Nog geen'} opzeggingen met een reden. Vanaf 5 zie je hier de redenen.`,
   reasonsMany:'5 of meer opzeggingen met een reden',quietHidden:'te weinig gegevens om te tonen',
   reasonsTip:'Tip: stuur wie opzegt een kort persoonlijk bericht en vraag waarom. Dat vertelt je meer dan een lijstje.',
-  reasonsN:n=>`${n} opzeggingen met een reden`,chartLabel:'Omzet per maand, laatste 12 maanden'};
+  reasonsN:n=>`${n} opzeggingen met een reden`,
+  db:'Database',dbUsed:(u,l,p)=>`${u} MB van ${l} MB gebruikt (${p}%)`,dbNone:'De grootte van de database kon niet gelezen worden.',
+  dbOk:'Er is nog genoeg ruimte. Bij 70% krijg je een melding op je dashboard.',
+  dbNear:'Je database raakt vol. Zet je Supabase-project binnenkort op het betaalde plan (Pro), dan heb je veel meer ruimte en dagelijkse back-ups.',
+  dbUrgent:'Je database is bijna vol. Zet je Supabase-project nu op het betaalde plan (Pro), anders kan de app straks niets meer opslaan.',
+  dbHow:'Opschalen: Supabase → je project → Settings → Billing → Upgrade to Pro. Je hoeft niets te verhuizen.',chartLabel:'Omzet per maand, laatste 12 maanden'};
  const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const SVG='http://www.w3.org/2000/svg';
  const eur=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:c%100?2:0,minimumFractionDigits:c%100?2:0}).format(c/100);
@@ -153,6 +158,17 @@
    el('p',T.reasonsTip,'cf-small',c);
   }
 
+  function database(grid,d){
+   const c=card(grid,T.db,'cf-db');
+   if(!d.db){el('p',T.dbNone,'cf-small',c);return;}
+   const x=d.db;el('p',T.dbUsed(x.used_mb,x.limit_mb,x.pct),'cf-status',c);
+   const bar=el('div',null,'cf-meter cf-meter-'+x.level,c);bar.setAttribute('role','meter');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
+   bar.setAttribute('aria-valuenow',String(Math.min(100,x.pct)));bar.setAttribute('aria-label',T.db);
+   el('span',null,null,bar).style.width=Math.min(100,x.pct)+'%';
+   el('p',x.level==='urgent'?T.dbUrgent:x.level==='near'?T.dbNear:T.dbOk,x.level==='ok'?'cf-small':'cf-db-warn',c);
+   if(x.level!=='ok')el('p',T.dbHow,'cf-small',c);
+  }
+
   let lastHost=null;
   async function rerender(){if(!lastHost||!alive)return;const h=lastHost;while(h.firstChild)h.firstChild.remove();await page(h);}
   async function page(host){
@@ -160,7 +176,7 @@
    const d=await call('cijfers_read');if(!alive)return;
    if(!d||d.ok===false){el('p',errText(d||{}),'ow-error',host);return;}
    const grid=el('div',null,'cf-grid',host);
-   omzet(grid,d);leden(grid,d);gebruik(grid,d);kosten(grid,d);redenen(grid,d);
+   omzet(grid,d);leden(grid,d);gebruik(grid,d);kosten(grid,d);redenen(grid,d);database(grid,d);
   }
   return {page,destroy(){alive=false;}};
  }

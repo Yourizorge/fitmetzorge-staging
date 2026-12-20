@@ -640,6 +640,11 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .cf-revenue{grid-column:span 6}
 .cf-members,.cf-usage{grid-column:span 3}
 .cf-ai,.cf-reasons{grid-column:span 3}
+.cf-db{grid-column:span 6}
+.cf-meter{height:12px;border-radius:6px;background:var(--ow-line);overflow:hidden;margin:6px 0 4px}
+.cf-meter span{display:block;height:100%;border-radius:6px;background:var(--ow-deep)}
+.cf-meter-near span{background:#B7791F}.cf-meter-urgent span{background:var(--ow-alert)}
+.cf-db-warn{margin:10px 0 0;font-weight:600;color:var(--ow-deep)}
 .cf-top{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:flex-end;margin:0 0 18px}
 .cf-now-box,.cf-fixed{display:flex;flex-direction:column;gap:2px}
 .cf-k{font-size:14px;color:var(--ow-muted)}

@@ -92,3 +92,13 @@ test('aiLimit: warns when the month will pass Youri\'s Anthropic limit, or 80% i
  assert.deepEqual(R.aiLimit({cents:4500,basis:'vorige',sofar:4100},5000),{level:'near',limit:5000});
  assert.deepEqual(R.aiLimit({cents:9000,basis:'trend',sofar:5000},5000),{level:'reached',limit:5000});
 });
+
+test('database fullness: ok below 70%, near from 70%, urgent from 90%, unknown stays null',()=>{
+ const R=require('./rules.cjs'),MB=1024*1024;
+ assert.equal(R.dbLevel(null,500),null);
+ assert.deepEqual(R.dbLevel(100*MB,500),{level:'ok',pct:20,used_mb:100,limit_mb:500});
+ assert.equal(R.dbLevel(350*MB,500).level,'near');
+ assert.equal(R.dbLevel(449*MB,500).level,'near');
+ assert.equal(R.dbLevel(450*MB,500).level,'urgent');
+ assert.equal(R.dbLevel(600*MB,500).pct,120);
+});

@@ -72,6 +72,11 @@ class CijfersStore:
         with self.connect(autocommit=True) as db:
             return [{'key':r['key'],'doc':r['doc']} for r in db.execute('select key,doc from fmz_cijfers_local.docs order by key').fetchall()]
 
+    def db_size(self):
+        """Size of the whole database in bytes (for the owner's 'database almost full' warning)."""
+        with self.connect(autocommit=True) as db:
+            return int(db.execute('select pg_database_size(current_database()) as n').fetchone()['n'])
+
     def handle_line(self,line):
         """Reply line for a cijfers request, or None for any other input."""
         try:request=json.loads(line)
@@ -84,6 +89,7 @@ class CijfersStore:
             if op=='load':return reply(ok=True,doc=self.load(request.get('key')))
             if op=='put':return reply(ok=True,revision=self.put(request.get('key'),request.get('revision'),request.get('doc')))
             if op=='list':return reply(ok=True,docs=self.list())
+            if op=='db_size':return reply(ok=True,bytes=self.db_size())
             return reply(ok=False,code='request_invalid')
         except Conflict:return reply(ok=False,code='store_conflict')
         except Invalid as e:return reply(ok=False,code=str(e))

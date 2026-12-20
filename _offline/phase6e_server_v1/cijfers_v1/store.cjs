@@ -69,6 +69,8 @@ function remote(call){
  const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
  const load=async key=>{if(!KEY.test(key))fail('request_invalid');const r=need(await call({op:'load',key}));return r.doc?{...empty(),...r.doc}:empty();};
  return Object.freeze({kind:'postgresql',load,
+  // Whole database size in bytes (pg_database_size), for the 'database almost full' warning.
+  async size(){const r=need(await call({op:'db_size'}));return Number.isSafeInteger(r.bytes)?r.bytes:null;},
   async apply(key,revision,mutations){const cur=await load(key);if(cur.revision!==revision)fail('store_conflict');
    const next=apply(cur,key,mutations);need(await call({op:'put',key,revision,doc:next}));return next.revision;}});
 }

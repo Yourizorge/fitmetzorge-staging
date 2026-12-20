@@ -4,11 +4,13 @@
 // counts of 1-4 never leave the server (R.masked); cancel reasons only from R.REASONS.
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs');
-const K=S.OWNER_KEY,OPS=Object.freeze(['cijfers_read','cijfers_limit_set','cijfers_ai_alert']);
+const K=S.OWNER_KEY,OPS=Object.freeze(['cijfers_read','cijfers_limit_set','cijfers_ai_alert','cijfers_db_alert']);
 const hmac=(secret,actor)=>crypto.createHmac('sha256',Buffer.from(secret,'hex')).update(actor).digest('hex').slice(0,32);
 const seenOf=w=>Object.fromEntries(Object.entries(w.seen).map(([k,v])=>[k,v.length]));
 
-function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>true}){
+function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>true,dbSize=async()=>null,dbLimitMb=500}){
+ // How full the database is (bytes from PostgreSQL); never fails the caller.
+ async function db(){let b=null;try{b=await dbSize();}catch{b=null;}return R.dbLevel(b,dbLimitMb);}
  let queue=Promise.resolve(); // one write at a time in this process (fewer store conflicts)
  const serial=fn=>{const p=queue.then(fn,fn);queue=p.catch(()=>{});return p;};
  async function retry(build){
@@ -91,15 +93,18 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   const rows=rtotal>=R.MIN_GROUP?R.REASONS.map(r=>({key:r.key,label:r.label,n:R.masked(all[r.key]||0)})).sort((a,b)=>(b.n.n??2.5)-(a.n.n??2.5)):null;
   // No exact total next to a hidden row: total minus the shown rows would reveal it (review I2).
   const rshown=rtotal<R.MIN_GROUP?R.masked(rtotal):rows.some(r=>r.n.few)?null:{n:rtotal};
-  return {ok:true,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
+  const dbNow=await db();
+  return {ok:true,db:dbNow,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
    ai:withLimit(R.aiCosts(list,R.monthsBack(month,6),rev?.months),doc),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
  }
  async function handle(actor,b){
   if(!OPS.includes(b?.operation))return {ok:false,code:'request_invalid'};
   if(actor!==ownerActor)return {ok:false,code:'owner_only'};
-  try{return b.operation==='cijfers_limit_set'?await setLimit(b):b.operation==='cijfers_ai_alert'?await alert():await read();}
+  try{return b.operation==='cijfers_limit_set'?await setLimit(b):b.operation==='cijfers_ai_alert'?await alert()
+   :b.operation==='cijfers_db_alert'?await dbAlert():await read();}
   catch{return {ok:false,code:'store_unavailable'};}
  }
+ async function dbAlert(){const d=await db();return {ok:true,alert:d&&d.level!=='ok'?d:null};}
  return Object.freeze({OPS,handle,track,reason,tick});
 }
 module.exports=Object.freeze({create,OPS});
