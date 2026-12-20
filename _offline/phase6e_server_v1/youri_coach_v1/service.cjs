@@ -12,6 +12,9 @@ const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
 const CONSENT_VERSION='2026-12-20',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
+ placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training schema is now under Training. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
+  nutrition:['Gebruikt: {name}. Je voedingsschema staat nu bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your nutrition schema is now under Nutrition. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Ernährungsplan steht jetzt unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
+  waiting:['Verstuurd naar Youri: {name}. Zodra hij het goedkeurt, staat het meteen op de juiste plek in de app.','Sent to Youri: {name}. As soon as he approves it, it goes straight to the right place in the app.','An Youri gesendet: {name}. Sobald er zustimmt, steht es direkt an der richtigen Stelle in der App.']},
  ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Instellingen → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Settings → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Einstellungen → Abo gibt es ein Zusatzpaket.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','','']
@@ -155,9 +158,11 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   return [{op:'plan_put',kind,plan:ok.plan,source:'ai'},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
  }
  async function answer(actor,input){
-  if(!exact(input,['id','yes'])||typeof input.id!=='string'||typeof input.yes!=='boolean')return refused('request_invalid');
+  const withLang=exact(input,['id','yes','language']);
+  if(!(withLang||exact(input,['id','yes']))||typeof input.id!=='string'||typeof input.yes!=='boolean')return refused('request_invalid');
+  const lang=withLang&&['nl','en','de'].includes(input.language)?input.language:'nl';
   let result=null,waited=false;
-  const d=await serial(actor,async()=>{
+  let d=await serial(actor,async()=>{
    const doc=await store.load(actor),p=doc.ai.proposals.find(x=>x.id===input.id);
    if(!p){result=refused('not_found');return doc;}
    if(p.status!=='open'){result=refused('already_answered');return doc;}
@@ -167,12 +172,21 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    await store.apply(actor,doc.revision,muts);return store.load(actor);
   });
   if(result)return result;
-  const p=d.ai.proposals.find(x=>x.id===input.id);
+  let p=d.ai.proposals.find(x=>x.id===input.id),placed;
+  // Say in the chat where the schema now is (or that it waits for Youri), so the member can find it.
+  if(input.yes&&p&&p.kind!=='tracker'&&(p.status==='done'||p.status==='waiting')){
+   placed=p.kind.includes('training')?'training':'nutrition';
+   const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80));
+   const at=now();
+   d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:msg,at}}]).catch(()=>d);
+   p=d.ai.proposals.find(x=>x.id===input.id);
+  }
   if(waited||(p?.status==='done'&&p.kind.startsWith('adjust_')&&await isClient(actor).catch(()=>false))){
    const kind=p.kind.includes('training')?'trainingsschema':'voedingsschema';
    notifyOwner(actor,waited?W.waiting[0].replace('{kind}',kind).replace('{name}','een PT-klant'):'Youri AI heeft het '+kind+' van een PT-klant licht aangepast (lid heeft het bevestigd).').catch(()=>{});
   }
-  return view(actor,d);
+  const v=await view(actor,d);
+  return placed?{...v,placed}:v;
  }
  async function ownerWaiting(){
   const items=[];

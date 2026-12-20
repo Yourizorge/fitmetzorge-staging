@@ -311,3 +311,19 @@ test('a schema without any text from Claude still gets a short "ready" line, not
  const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
  assert.match(r.chat.at(-1).text,/staat hieronder klaar/);assert.equal(r.proposals.length,1);
 });
+test('using a new schema puts a line in the chat that says where the schema now is',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Hier is je schema.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const v=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ const r=await op(s.svc,'coach_answer',{id:v.proposals[0].id,yes:true,language:'nl'});
+ assert.equal(r.ok,true);
+ const last=r.chat.at(-1);assert.equal(last.from,'ai');assert.match(last.text,/Thuis/);assert.match(last.text,/bij Training/);
+ assert.equal(r.placed,'training');
+});
+test('saying no to a schema adds no line; the old answer form without language still works',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Hier is je schema.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const v=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ const r=await op(s.svc,'coach_answer',{id:v.proposals[0].id,yes:false});
+ assert.equal(r.ok,true);assert.equal(r.chat.at(-1).text,'Hier is je schema.');assert.equal(r.placed,undefined);
+});

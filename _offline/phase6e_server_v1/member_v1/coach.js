@@ -58,6 +58,22 @@
   privacy:['Toestemming en privacy','Consent and privacy','Zustimmung und Datenschutz'],
   privacyLink:['Lees de privacyverklaring','Read the privacy statement','Datenschutzerklärung lesen'],
   withdrawSure:['Weet je het zeker? Youri AI stopt en al je gesprekken met Youri AI worden direct gewist. Je schema\'s blijven staan.','Are you sure? Youri AI stops and all your chats with Youri AI are deleted right away. Your schemas stay.','Bist du sicher? Youri AI stoppt und alle deine Chats mit Youri AI werden sofort gelöscht. Deine Pläne bleiben.'],
+  popTitle:{training:['Je nieuwe trainingsschema staat klaar','Your new training schema is ready','Dein neuer Trainingsplan ist fertig'],nutrition:['Je nieuwe voedingsschema staat klaar','Your new nutrition schema is ready','Dein neuer Ernährungsplan ist fertig'],
+   adjust_training:['Je aangepaste training staat klaar','Your adjusted training is ready','Dein angepasstes Training ist fertig'],adjust_nutrition:['Je aangepaste voeding staat klaar','Your adjusted nutrition is ready','Deine angepasste Ernährung ist fertig']},
+  popWhere:{training:['Gebruik je hem? Dan staat hij meteen bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s.','Use it? Then it goes straight to Training. Your previous schema stays under My schemas.','Verwenden? Dann steht er sofort unter Training. Dein vorheriger Plan bleibt unter Meine Pläne.'],
+   nutrition:['Gebruik je hem? Dan staat hij meteen bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s.','Use it? Then it goes straight to Nutrition. Your previous schema stays under My schemas.','Verwenden? Dann steht er sofort unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne.']},
+  popOpen:['Bekijk het hele schema','View the whole schema','Ganzen Plan ansehen'],
+  popChange:['Iets aanpassen','Change something','Etwas ändern'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
+  changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my schema: ','Kannst du das in meinem Plan ändern: '],
+  doneTitle:['Je schema staat klaar','Your schema is ready','Dein Plan ist fertig'],
+  doneText:{training:['Je vindt hem nu bij Training. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Training now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Training. Später etwas ändern? Frag Youri AI einfach im Chat.'],
+   nutrition:['Je vindt hem nu bij Voeding. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Nutrition now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Ernährung. Später etwas ändern? Frag Youri AI einfach im Chat.']},
+  doneGo:{training:['Bekijk bij Training','View under Training','Unter Training ansehen'],nutrition:['Bekijk bij Voeding','View under Nutrition','Unter Ernährung ansehen']},
+  waitTitle:['Verstuurd naar Youri','Sent to Youri','An Youri gesendet'],
+  waitText:{training:['Omdat je PT-klant bent, kijkt Youri je schema eerst na. Zodra hij het goedkeurt, staat het meteen bij Training.','Because you are a PT client, Youri checks your schema first. As soon as he approves it, it goes straight to Training.','Weil du PT-Kunde bist, prüft Youri deinen Plan zuerst. Sobald er zustimmt, steht er direkt unter Training.'],
+   nutrition:['Omdat je PT-klant bent, kijkt Youri je schema eerst na. Zodra hij het goedkeurt, staat het meteen bij Voeding.','Because you are a PT client, Youri checks your schema first. As soon as he approves it, it goes straight to Nutrition.','Weil du PT-Kunde bist, prüft Youri deinen Plan zuerst. Sobald er zustimmt, steht er direkt unter Ernährung.']},
+  ok:['Oké','OK','OK'],
+  doneStay:['Verder chatten','Keep chatting','Weiter chatten'],
   withdrawYes:['Ja, intrekken en wissen','Yes, withdraw and delete','Ja, widerrufen und löschen'],withdrawNo:['Toch niet','Cancel','Abbrechen']
  };
  const t=(c,k,vars)=>{let s=T[k][c.lang]??T[k][0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
@@ -172,9 +188,12 @@
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
   const send=async(text,form)=>{
    text=String(text||'').trim();if(!text||mem.busy)return;
+   const before=new Set(co.proposals.map(p=>p.id));
    mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
    const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:{})});
    if(r?.ok&&r.form)mem.form={kind:r.form}; // Youri AI asks for the question form: show it
+   const fresh=r?.ok?(r.proposals||[]).find(p=>p.status==='open'&&p.kind!=='tracker'&&!before.has(p.id)):null;
+   if(fresh)mem.popup=fresh.id; // a new schema: show it in a pop-up
    if(r?.code==='pain_refer')c.toast(F.painStop[c.lang],true);
    if(r?.ok&&r.gift)globalThis.FMZMemberGift?.trigger(); // Youri's gift started on this answer: pop-up
    if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
@@ -187,7 +206,8 @@
   // The first two chips open the question form right away (free); the others are questions.
   const sugg=h('div','suggesties',...T.chips[c.lang].map((x,i)=>h('button',{type:'button',on:{click:()=>{
    if(i<2){mem.form={kind:i===0?'training':'nutrition'};c.rerender(true);}else send(x);}}},x)));
-  return {head,main:[tools,log],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
+  const pop=mem.done?donePopup(c,mem.done):mem.popup&&!mem.busy?(p=>p?schemaPopup(c,p):null)(co.proposals.find(p=>p.id===mem.popup&&p.status==='open')):null;
+  return {head,main:[tools,log,pop],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
  }
  const PRIVACY='https://www.fitmetzorge.com/privacy.html';
  function consentCard(c){
@@ -206,22 +226,54 @@
   if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
   return [p.kcal+' kcal'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
  }
+ // Yes or no to a proposal. After a yes to a schema the member is told where it now is.
+ async function answerProposal(c,p,yes){
+  const mem=c.mem('coachCard'),cm=c.mem('coach');
+  if(mem[p.id])return;mem[p.id]='busy';c.rerender();
+  const r=await call(c,'coach_answer',{id:p.id,yes,language:['nl','en','de'][c.lang]},{reload:yes});
+  delete mem[p.id];cm.popup=null;
+  if(!r?.ok)c.toast(r?.code==='limit_reached'?t(c,'limit'):r?.code==='plan_invalid'?t(c,'invalid'):t(c,'fail'),true);
+  else if(r.placed)cm.done={kind:r.placed,waiting:!!r.proposals?.some(x=>x.id===p.id&&x.status==='waiting')};
+  c.rerender(true);
+ }
+ // The pop-up with the new schema: use it, change something, or look later.
+ function schemaPopup(c,p){
+  const {h}=c,mem=c.mem('coachCard'),cm=c.mem('coach'),L=c.lang,where=p.kind.includes('training')?'training':'nutrition';
+  const close=()=>{cm.popup=null;c.rerender(true);};
+  return h('div',{class:'rondleiding-scherm schema-pop',on:{click:ev=>{if(ev.target===ev.currentTarget)close();}}},
+   h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sp-titel'},
+    h('h2',{id:'sp-titel'},T.popTitle[p.kind][L]),
+    p.data.plan?h('p',{class:'sp-naam'},p.data.plan.name):null,
+    p.data.explanation?h('p',null,p.data.explanation):null,
+    h('ul',{class:'sp-lijst'},...planLines(c,p.data.plan).map(l=>h('li',null,l))),
+    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
+    h('p',{class:'sp-waar'},T.popWhere[where][L]),
+    h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answerProposal(c,p,true)}},t(c,'use')),
+     h('button',{type:'button',class:'knop rand',on:{click:()=>{cm.popup=null;cm.draft=T.changeDraft[L];c.rerender(true);
+      setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}}},T.popChange[L])),
+    h('button',{type:'button',class:'link sp-later',on:{click:close}},T.popLater[L])));
+ }
+ function donePopup(c,{kind,waiting}){
+  const {h}=c,cm=c.mem('coach'),L=c.lang,close=go=>{cm.done=null;if(go)c.go(kind==='training'?'training':'voeding');else c.rerender(true);};
+  if(waiting)return h('div',{class:'rondleiding-scherm schema-pop'},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sd-titel'},
+   h('h2',{id:'sd-titel'},T.waitTitle[L]),h('p',null,T.waitText[kind][L]),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},T.ok[L]))));
+  return h('div',{class:'rondleiding-scherm schema-pop'},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sd-titel'},
+   h('h2',{id:'sd-titel'},c.icon('ster'),' ',T.doneTitle[L]),h('p',null,T.doneText[kind][L]),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},T.doneGo[kind][L]),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>close(false)}},T.doneStay[L]))));
+ }
  function card(c,p){
   const {h}=c,mem=c.mem('coachCard');
   let lines;
   if(p.kind==='tracker'){const dd=K.dateText(p.data.day,c.lang,{weekday:false});lines=[t(c,p.data.kind,{v:p.data.value,d:dd})];}
   else lines=planLines(c,p.data.plan);
-  const answer=async yes=>{
-   if(mem[p.id])return;mem[p.id]='busy';c.rerender();
-   const r=await call(c,'coach_answer',{id:p.id,yes},{reload:yes});
-   delete mem[p.id];
-   if(!r?.ok)c.toast(r?.code==='limit_reached'?t(c,'limit'):r?.code==='plan_invalid'?t(c,'invalid'):t(c,'fail'),true);
-   c.rerender(true);
-  };
+  const answer=yes=>answerProposal(c,p,yes);
   return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]),
    p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
    p.data.explanation?h('p',{style:'margin-top:4px'},p.data.explanation):null,
    h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
+   p.kind!=='tracker'&&p.status==='open'?h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:()=>{c.mem('coach').popup=p.id;c.rerender();}}},T.popOpen[c.lang]):null,
    // A firm cut always shows the app's own warning, whatever Claude wrote.
    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
    p.status==='waiting'?h('p','label',t(c,'waiting'))
@@ -347,5 +399,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,chat,schemas,card,planLines,formOut,formReady});
+ return Object.freeze({T,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

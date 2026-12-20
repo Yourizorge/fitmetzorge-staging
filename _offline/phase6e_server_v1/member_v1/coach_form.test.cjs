@@ -20,3 +20,25 @@ test('training form is only ready once the pain question is answered; pain means
  assert.equal(C.formReady('training',{pain:false}),true);
  assert.equal(C.formReady('nutrition',{}),true);
 });
+// A tiny stand-in for the app's h(): elements as plain objects, so text and buttons can be checked.
+const fakeC=()=>{const mems={},calls=[];
+ const h=(tag,attrs,...kids)=>({tag,attrs:typeof attrs==='string'?{class:attrs}:attrs||{},kids:kids.flat().filter(x=>x!==null&&x!==undefined&&x!==false)});
+ const text=n=>typeof n==='string'||typeof n==='number'?String(n):(n.kids||[]).map(text).join(' ');
+ const buttons=n=>typeof n!=='object'?[]:[...(n.tag==='button'?[n]:[]),...n.kids.flatMap(buttons)];
+ return {c:{h,lang:0,mem:k=>mems[k]||(mems[k]={}),icon:()=>'*',rerender:()=>{},go:x=>calls.push(x)},text,buttons,calls,mems};};
+test('after using a schema the pop-up says where it is and goes there',()=>{
+ const f=fakeC();const pop=C.donePopup(f.c,{kind:'nutrition',waiting:false});
+ assert.match(f.text(pop),/bij Voeding/);
+ const go=f.buttons(pop).find(b=>/Bekijk bij Voeding/.test(f.text(b)));go.attrs.on.click();
+ assert.deepEqual(f.calls,['voeding']);
+});
+test('a PT client is told the schema waits for Youri',()=>{
+ const f=fakeC();const pop=C.donePopup(f.c,{kind:'training',waiting:true});
+ assert.match(f.text(pop),/Youri je schema eerst na/);assert.match(f.text(pop),/bij Training/);
+});
+test('the schema pop-up shows the whole schema and where it will go',()=>{
+ const f=fakeC();
+ const p={id:'p1',kind:'training',status:'open',data:{explanation:'Uitleg',plan:{name:'Thuis 3',days:[{day:'mon',exercises:[{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:60,load:null}]}]}}};
+ const t=f.text(C.schemaPopup(f.c,p));
+ assert.match(t,/Thuis 3/);assert.match(t,/meteen bij Training/);assert.match(t,/Iets aanpassen/);assert.match(t,/Ja, gebruiken/);
+});

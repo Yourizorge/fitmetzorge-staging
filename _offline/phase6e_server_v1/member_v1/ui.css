@@ -441,3 +441,13 @@ body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,
 body[data-theme=dark] .lm .vraagkaart-kop h3{color:var(--nevel)}
 @keyframes vraag-op{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.lm .vraagkaart{animation:none}}
+.schema-pop{align-items:flex-start;z-index:200;padding:24px 16px calc(104px + env(safe-area-inset-bottom))}
+.schema-pop .rondleiding{max-height:calc(100dvh - 128px - env(safe-area-inset-bottom));margin-bottom:0;overflow:auto;border-top:6px solid var(--fjord)}
+.schema-pop h2{font-family:var(--kop);font-size:21px;margin:0 0 6px;color:var(--diep)}
+.schema-pop .sp-naam{font-weight:700;margin:0 0 4px}
+.schema-pop .sp-lijst{padding-left:20px;margin:10px 0;display:grid;gap:4px;font-size:14.5px}
+.schema-pop .sp-waar{background:var(--zacht);border-left:4px solid var(--fjord);border-radius:10px;padding:10px 12px;font-size:14.5px}
+.schema-pop .knoppen{display:flex;gap:8px;flex-wrap:wrap}.schema-pop .knoppen .knop{flex:1}
+.schema-pop .sp-later{display:block;margin:10px auto 0;min-height:44px}
+body[data-theme=dark] .schema-pop .rondleiding{background:var(--wit);color:var(--inkt)}
+body[data-theme=dark] .schema-pop h2{color:var(--nevel)}

@@ -6,7 +6,7 @@
 const R=require('./rules.cjs');
 const LANG={nl:'Dutch',en:'English',de:'German'};
 const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
-const MAX_REQUESTS=5,MAX_BAD=2,HISTORY=20,MSG_CHARS=1200,MAX_TOKENS=4000;
+const MAX_REQUESTS=6,MAX_BAD=2,HISTORY=20,MSG_CHARS=1200,MAX_TOKENS=4000;
 const SYSTEM=[
  'You are Youri AI, the in-app coach of FitMetZorge, written in the voice of Youri, a Dutch personal trainer.',
  'Youri sounds warm, direct and down to earth: short sentences, informal "je/jij", encouraging without hype, never guilt or shame.',
@@ -134,7 +134,7 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null}){
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true}){
   const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,form:['training','nutrition'].includes(form)?form:null,showForm:null,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
@@ -154,6 +154,11 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
    if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
+    // The member filled in the question form: if the schema was not made, ask once more (the text so far is dropped).
+    if(retryForm&&ctx.form&&!ctx.nudged&&!proposals.some(p=>p.kind===ctx.form)&&step<MAX_REQUESTS-2){
+     ctx.nudged=true;messages.push({role:'assistant',content:res.content});
+     messages.push({role:'user',content:'You have not made the schema yet. The member filled in the question form, so call '+(ctx.form==='training'?'schema_voorstel':'voeding_voorstel')+' now with a complete schema based on their answers, then reply in one or two short sentences.'});
+     continue;}
     const text=[...said,(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim()].filter(Boolean).join('\n\n');
     if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
     return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved,...(ctx.showForm&&!proposals.length?{form:ctx.showForm}:{})};

@@ -14,7 +14,7 @@ function fake(script){
  const calls=[];
  return {calls,beta:{messages:{create:async req=>{calls.push(structuredClone(req));const next=script.shift();if(next instanceof Error)throw next;if(!next)throw Error('script_empty');return next;}}}};
 }
-const base={form:'training',history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
+const base={form:'training',retryForm:false,history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
  prefs:{training:{goal:null,level:null,days:null,place:null,likes:null,dislikes:null},nutrition:{goal:null,likes:null,dislikes:null,meals:null}}};
 const coach=client=>C.create({client,model:'claude-sonnet-5-5',catalog:CATALOG});
 
@@ -74,9 +74,9 @@ test('a tracker for a future day or an absurd value is refused',async()=>{
 test('refusal, network error and too many steps',async()=>{
  assert.deepEqual(await coach(fake([{stop_reason:'refusal',content:[],usage:{input_tokens:1,output_tokens:0}}])).talk(base),{ok:false,reason:'claude_refusal'});
  assert.deepEqual(await coach(fake([Error('net')])).talk(base),{ok:false,reason:'claude_unavailable'});
- const loop=fake([1,2,3,4].map(()=>tool('zoek_oefening',{text:'x',muscle:null,equipment:null})).concat([text('Eindelijk.')]));
+ const loop=fake([1,2,3,4,5].map(()=>tool('zoek_oefening',{text:'x',muscle:null,equipment:null})).concat([text('Eindelijk.')]));
  const r=await coach(loop).talk(base);
- assert.equal(r.text,'Eindelijk.');assert.equal(loop.calls.length,5);assert.deepEqual(loop.calls[4].tool_choice,{type:'none'});
+ assert.equal(r.text,'Eindelijk.');assert.equal(loop.calls.length,6);assert.deepEqual(loop.calls[5].tool_choice,{type:'none'});
 });
 test('history goes as alternating turns, long texts cut, last 20 only',async()=>{
  const client=fake([text('ok')]);
@@ -241,4 +241,15 @@ test('Claude can open the question form itself (free, no proposal)',async()=>{
  const client=fake([tool('vragenlijst',{kind:'nutrition'}),text('Vul de vragen hieronder in.')]);
  const r=await coach(client).talk({...base,form:null});
  assert.equal(r.form,'nutrition');assert.equal(r.proposals.length,0);assert.equal(r.text,'Vul de vragen hieronder in.');
+});
+test('after the question form, a turn that ends without the schema is nudged once to make it',async()=>{
+ const client=fake([text('Ik gebruik reverse crunch.\n\nCALL'),tool('schema_voorstel',GOOD),text('Hier is je schema.')]);
+ const r=await coach(client).talk({...base,form:'training',retryForm:true});
+ assert.equal(r.proposals.length,1);assert.equal(r.text,'Hier is je schema.');
+ assert.match(client.calls[1].messages.at(-1).content,/not made the schema/i);
+});
+test('without a form there is no nudge',async()=>{
+ const client=fake([text('Gewoon een antwoord.')]);
+ const r=await coach(client).talk({...base,form:null,retryForm:true});
+ assert.equal(r.text,'Gewoon een antwoord.');assert.equal(client.calls.length,1);
 });
