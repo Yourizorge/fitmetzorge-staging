@@ -152,8 +152,9 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    if(res?.stop_reason!=='tool_use')return {ok:false,reason:'claude_incomplete'};
    messages.push({role:'assistant',content:res.content});
    // Text written before a tool step (often the questions) belongs to the answer too.
-   // ...but not words written next to a proposal: those may claim a result the checks have not given yet.
-   const proposing=(res.content||[]).some(b=>b.type==='tool_use'&&!['zoek_oefening','voorkeuren_opslaan'].includes(b.name));
+   // ...but only next to saving preferences: next to a proposal it may claim a result the checks have not given,
+   // and next to an exercise search it is a working note.
+   const proposing=(res.content||[]).some(b=>b.type==='tool_use'&&b.name!=='voorkeuren_opslaan');
    const before=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(before&&!proposing)said.push(before);
    const results=[];
    // Preferences first, so a schema in the same reply sees them.

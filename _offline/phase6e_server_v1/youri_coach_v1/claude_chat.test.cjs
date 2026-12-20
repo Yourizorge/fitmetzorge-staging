@@ -174,10 +174,15 @@ test('the coaching knowledge rides along in the cached instructions, and its abs
  assert.equal(typeof C.KNOWLEDGE,'string');
 });
 
-test('text Claude writes before a tool step is shown too, not only the last part',async()=>{
- const client=fake([{stop_reason:'tool_use',content:[{type:'text',text:'Wat is je doel?'},{type:'tool_use',id:'z',name:'zoek_oefening',input:{text:'push',muscle:null,equipment:null}}],usage:{}},text('Laat het me weten.')]);
+test('text Claude writes before saving preferences is shown too, not only the last part',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'text',text:'Wat is je doel?'},{type:'tool_use',id:'p',name:'voorkeuren_opslaan',input:{kind:'training',...TP}}],usage:{}},text('Laat het me weten.')]);
  const r=await coach(client).talk(base);
  assert.equal(r.text,'Wat is je doel?\n\nLaat het me weten.');
+});
+test('working notes next to an exercise search are not shown to the member',async()=>{
+ const client=fake([{stop_reason:'tool_use',content:[{type:'text',text:'Squat gaf niks; ik zoek breder.'},{type:'tool_use',id:'z',name:'zoek_oefening',input:{text:'squat',muscle:null,equipment:null}}],usage:{}},text('Klaar.')]);
+ const r=await coach(client).talk(base);
+ assert.equal(r.text,'Klaar.');
 });
 
 test('saving preferences and a schema in the same reply works whatever their order',async()=>{
