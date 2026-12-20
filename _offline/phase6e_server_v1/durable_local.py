@@ -32,6 +32,7 @@ DEFAULT_DATABASE='fmz_staging_lokaal'
 OWNED_PREFIX='fmz_staging_lokaal'
 FIXTURE_PASSWORD='fixture-only'  # public synthetic fixture value, not a secret
 FIXTURE_RUN='16000000-0000-4000-8000-000000000900'
+REAL_RUN='16000000-0000-4000-8000-0000000009ee'  # echte leden (provision_member)
 FAR_FUTURE='2099-12-31T00:00:00Z'
 SESSION_SECONDS=900
 _uid=lambda n:'16000000-0000-4000-8000-'+str(n).zfill(12)

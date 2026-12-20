@@ -176,7 +176,7 @@ class DurableChain(unittest.TestCase):
         cls.app.stop()
 
     def test_1_bootstrap_is_idempotent_and_applies_existing_migrations(self):
-        self.assertEqual(len(self.boot['applied_migrations']),2)
+        self.assertEqual(len(self.boot['applied_migrations']),len(list((HERE/'supabase/migrations').glob('*.sql'))))
         again=L.bootstrap(self.env,TEST_DB)
         self.assertEqual((again['applied_migrations'],again['seeded'],again['created_database']),([],[],False))
         with admin() as db:
