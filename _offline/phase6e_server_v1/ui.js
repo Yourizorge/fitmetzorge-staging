@@ -46,7 +46,8 @@ const words={today:['Vandaag','Today','Heute'],training:['Training','Training','
  consent:['Toestemming ingetrokken; nieuwe verwerking geblokkeerd. Historie blijft beschikbaar.','Consent withdrawn; new processing blocked. History remains available.','Einwilligung widerrufen; neue Verarbeitung gesperrt. Verlauf bleibt verfügbar.'],
  failure:['Niet opgeslagen. Controleer de melding; eerdere versies zijn behouden.','Not saved. Check the message; previous versions remain.','Nicht gespeichert. Meldung prüfen; frühere Versionen bleiben erhalten.'],
  conflict:['De bron is gewijzigd. Vernieuw en beoordeel opnieuw.','The source changed. Refresh and review again.','Die Quelle wurde geändert. Neu laden und erneut prüfen.'],
- noAuth:['Log in met een toegewezen lokaal synthetisch account.','Sign in with an assigned local synthetic account.','Mit einem zugewiesenen lokalen synthetischen Konto anmelden.'],
+ rate_limited:['Te veel pogingen. Probeer het over 10 minuten opnieuw.','Too many attempts. Try again in 10 minutes.','Zu viele Versuche. Versuche es in 10 Minuten erneut.'],
+ noAuth:['Inloggen lukt niet. Controleer je e-mail en wachtwoord.','Sign-in did not work. Check your e-mail and password.','Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.'],
  original:['Oorspronkelijke snapshot','Original snapshot','Ursprünglicher Snapshot'],goal:['Doel','Goal','Ziel'],experience:['Ervaring','Experience','Erfahrung'],days:['Beschikbare dagen','Available days','Verfügbare Tage'],minutes:['Minuten','Minutes','Minuten'],
  note:['Synthetische bronwaarden, niet deskundig gevalideerd.','Synthetic source values, not professionally validated.','Synthetische Quellenwerte, nicht fachlich validiert.'],
  eaten:['Gegeten','Eaten','Gegessen'],notEaten:['Niet gegeten','Not eaten','Nicht gegessen'],set:['Set','Set','Satz'],new:['Nieuw','New','Neu'],total:['Subtotaal','Subtotal','Zwischensumme']};
@@ -460,7 +461,9 @@ $('#login').onsubmit=async e=>{
   // The queue wrapper changes the generation synchronously for authentication.
   const request=api('login',data);epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
   await request;checkUiSession(epoch);e.target.reset();await refresh();checkUiSession(epoch);message('');
- }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null)error(err);}
+ }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null){error(err);
+  // A refused login locks the session and resets the form; give back only the e-mail this person just typed.
+  const email=Array.from(e.target.elements||[]).find(el=>el.name==='email');if(email&&!email.value&&typeof data.email==='string')email.value=data.email;}}
  finally{authInFlight=false;if(settledEpoch!==null&&settledEpoch===uiSessionEpoch())busy=false;paintAuthFormPending();}
 };
 $('#logout').onclick=async()=>{

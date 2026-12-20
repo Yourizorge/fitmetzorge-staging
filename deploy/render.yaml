@@ -1,0 +1,47 @@
+# Render Blueprint (Render reads it from deploy/render.yaml: choose that path when creating the Blueprint) for the FitMetZorge app (staging first). Secret values are NEVER in this file:
+# Render asks for every "sync: false" value when the Blueprint is created; Youri fills them in himself.
+services:
+  - type: web
+    name: fitmetzorge-app
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: FMZ_MODE
+        value: hosted
+      - key: FMZ_AI_PROVIDER
+        value: claude
+      - key: FMZ_DB_LIMIT_MB
+        value: "500"
+      - key: FMZ_PUBLIC_ORIGIN
+        sync: false
+      - key: FMZ_SUPABASE_URL
+        sync: false
+      - key: FMZ_SUPABASE_ANON_KEY
+        sync: false
+      - key: FMZ_PG_HOST
+        sync: false
+      - key: FMZ_PG_PORT
+        sync: false
+      - key: FMZ_PG_USER
+        sync: false
+      - key: FMZ_PG_PASSWORD
+        sync: false
+      - key: FMZ_PG_DATABASE
+        sync: false
+      - key: FMZ_PG_CA_PEM
+        sync: false
+      - key: FMZ_SESSION_KEY
+        sync: false
+      - key: FMZ_OWNER_ACTOR
+        sync: false
+      - key: FMZ_STRIPE_KEY
+        sync: false
+      - key: FMZ_CLAUDE_KEY
+        sync: false
+      - key: FMZ_FOTO_KEY
+        sync: false

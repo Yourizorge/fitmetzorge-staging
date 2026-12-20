@@ -1,0 +1,18 @@
+# Never in the image: local secrets, data, screenshots, tests, build leftovers.
+_lokaal
+**/_lokaal
+*.env
+**/*.env
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/*.test.cjs
+**/test_*.py
+shots*
+**/shots*
+.superpowers
+docs
+supabase
+**/receipts
+**/.playwright-mcp

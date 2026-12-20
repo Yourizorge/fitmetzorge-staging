@@ -103,3 +103,18 @@ test('BFCache invalidation during login readback keeps controls locked until sta
  h.windowEvents.get('pageshow')({persisted:true});pending(h,true);const before=h.state();
  respond(h.requests[1],{views:[view('B')],csrf:'csrf-B'});await login;pending(h,false);assert.deepEqual(h.state(),before);assert.equal(h.form.hidden,false);
 });
+
+// Online proef 2026-12-20: a wrong password answers 403, which locks the session and resets the form.
+// The person who just typed their e-mail keeps it; the password is cleared; the message names the fix.
+test('wrong password keeps the typed e-mail, clears the password and says what to check',async()=>{
+ const h=setup();h.type('sanne@example.invalid','fout-wachtwoord');const login=h.submit();
+ respond(h.requests[0],{code:'auth_denied'},403);await login;pending(h,false);
+ assert.equal(h.email.value,'sanne@example.invalid');assert.equal(h.password.value,'');
+ assert.equal(h.state().message,'Inloggen lukt niet. Controleer je e-mail en wachtwoord.');
+});
+
+test('too many sign-in attempts says when to try again',async()=>{
+ const h=setup();h.type();const login=h.submit();
+ respond(h.requests[0],{code:'rate_limited'},429);await login;pending(h,false);
+ assert.equal(h.state().message,'Te veel pogingen. Probeer het over 10 minuten opnieuw.');
+});
