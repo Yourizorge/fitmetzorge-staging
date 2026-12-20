@@ -38,16 +38,17 @@ const nutritionInput={type:'object',additionalProperties:false,required:['name',
  properties:{name:{type:'string'},explanation:{type:'string'},kcal:{type:'integer'},
   meals:{type:'array',items:{type:'object',additionalProperties:false,required:['name','moment','items'],
    properties:{name:{type:'string'},moment:{type:'string',description:'HH:MM'},items:{type:'array',items:itemSchema}}}}}};
+// Only small schemas are strict: strict on all tools makes the grammar too large (API 400, 2026-12-20).
 function tools(catalog){
  const muscles=[...new Set(catalog.map(c=>c.primary))].sort(),gear=[...new Set(catalog.map(c=>c.equipment))].sort();
  return [
-  {name:'zoek_oefening',description:'Search the FitMetZorge exercise list (each exercise has an animation). Returns up to 15 {slug,name,muscle,equipment}.',strict:true,
+  {name:'zoek_oefening',description:'Search the FitMetZorge exercise list (each exercise has an animation). Returns up to 15 {slug,name,muscle,equipment}.',
    input_schema:{type:'object',additionalProperties:false,required:['text','muscle','equipment'],
-    properties:{text:{type:'string',description:'English words, may be empty'},muscle:{type:['string','null'],enum:[...muscles,null]},equipment:{type:['string','null'],enum:[...gear,null]}}}},
-  {name:'schema_voorstel',description:'Propose a NEW training schema (counts towards the monthly limit when the member uses it).',strict:true,input_schema:trainingInput},
-  {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',strict:true,input_schema:trainingInput},
-  {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',strict:true,input_schema:nutritionInput},
-  {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',strict:true,input_schema:nutritionInput},
+    properties:{text:{type:'string',description:'English words, may be empty'},muscle:{anyOf:[{type:'string',enum:muscles},{type:'null'}]},equipment:{anyOf:[{type:'string',enum:gear},{type:'null'}]}}}},
+  {name:'schema_voorstel',description:'Propose a NEW training schema (counts towards the monthly limit when the member uses it).',input_schema:trainingInput},
+  {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',input_schema:trainingInput},
+  {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',input_schema:nutritionInput},
+  {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',input_schema:nutritionInput},
   {name:'tracker_voorstel',description:'Propose to log a tracker value the member told you about (today or an earlier day).',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['kind','day','value'],
     properties:{kind:{type:'string',enum:['water','steps','weight']},day:{type:'string',description:'YYYY-MM-DD'},value:{type:'number',description:'water in ml, steps, weight in kg'}}}}
@@ -111,7 +112,10 @@ function create({client,model,catalog,effort='low'}){
    try{
     res=await client.beta.messages.create({model,max_tokens:MAX_TOKENS,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
      output_config:{effort},system,tools:toolList,tool_choice:{type:step===MAX_REQUESTS-1?'none':'auto'},messages});
-   }catch{return {ok:false,reason:'claude_unavailable'};}
+   }catch(e){
+    // Log only the kind of error (never the key or member data), so a failing call can be diagnosed.
+    console.error('[youri-ai] claude error',e?.status??'',e?.name??'',String(e?.message||'').replace(/sk-ant-[\w-]+/g,'[key]').slice(0,300));
+    return {ok:false,reason:'claude_unavailable'};}
    const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
    if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
@@ -126,7 +130,9 @@ function create({client,model,catalog,effort='low'}){
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
     if(!toolList.some(t=>t.name===b.name)){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'unknown tool'});continue;}
     if(bad>=MAX_BAD){results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'No more proposals in this turn. Explain in text and suggest asking Youri.'});continue;}
-    const p=propose(b.name,b.input||{},ctx);
+    // Big schemas are not strict (the API refuses that grammar size); the fixed rules check every proposal,
+    // and a malformed one goes back to Claude as an error instead of breaking the turn.
+    let p;try{p=propose(b.name,b.input||{},ctx);}catch{p={ok:false,message:'invalid input shape; follow the tool schema exactly'};}
     if(p.ok){proposals.push(p.proposal);if(p.proposal.kind==='training'||p.proposal.kind==='nutrition')ctx.limits[p.proposal.kind]--;results.push({type:'tool_result',tool_use_id:b.id,content:'Proposal ready; the member sees it with a "Ja, gebruiken" button.'});}
     else{bad++;results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:p.message+(bad>=MAX_BAD?' No more proposals in this turn.':'')});}
    }

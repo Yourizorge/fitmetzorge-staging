@@ -24,7 +24,8 @@ test('a plain question gives text and no proposals; request has the agreed setti
  const q=client.calls[0];
  assert.equal(q.model,'claude-sonnet-5-5');assert.deepEqual(q.betas,['server-side-fallback-2026-07-01']);assert.equal(q.fallbacks,'default');
  assert.equal(q.output_config.effort,'low');assert.deepEqual(q.tool_choice,{type:'auto'});
- assert.ok(q.tools.some(t=>t.name==='schema_voorstel'&&t.strict===true));
+ assert.ok(q.tools.some(t=>t.name==='schema_voorstel'));
+ assert.deepEqual(q.tools.filter(t=>t.strict).map(t=>t.name),['tracker_voorstel']);
  assert.equal(q.system[0].cache_control.type,'ephemeral');
  assert.deepEqual(r.usage,{input:100,output:20});
 });
@@ -108,4 +109,23 @@ test('trainer audience adds the private trainer instruction to the system prompt
  assert.ok(seen[0].system.some(b=>/talk with Youri, the personal trainer/.test(b.text)));
  await c.talk({history:[{from:'lid',text:'hoi'}],summary:'{}',language:'nl',limits:{training:1,nutrition:1},person:{}});
  assert.ok(!seen[1].system.some(b=>/talk with Youri, the personal trainer/.test(b.text)));
+});
+
+test('tool schemas: a list of choices never sits next to a mixed type (the API refuses that with a 400)',()=>{
+ const catalog=require('../oefeningen_v1/catalog.json');const bad=[];
+ const walk=(n,at)=>{if(!n||typeof n!=='object')return;
+  if(Array.isArray(n.enum)&&Array.isArray(n.type))bad.push(at);
+  for(const [k,v] of Object.entries(n))walk(v,at+'.'+k);};
+ for(const t of C.tools(catalog))walk(t.input_schema,t.name);
+ assert.deepEqual(bad,[]);
+});
+
+test('a malformed proposal from Claude goes back as an error instead of breaking the turn',async()=>{
+ const catalog=require('../oefeningen_v1/catalog.json');let n=0;
+ const client={beta:{messages:{create:async()=>{n++;
+  if(n===1)return {stop_reason:'tool_use',content:[{type:'tool_use',id:'t1',name:'schema_voorstel',input:{days:'geen lijst'}}],usage:{}};
+  return {stop_reason:'end_turn',content:[{type:'text',text:'Sorry, ik leg het uit.'}],usage:{}};}}}};
+ const chat=C.create({client,model:'m',catalog});
+ const r=await chat.talk({history:[{from:'lid',text:'maak een schema'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{},current:null});
+ assert.equal(r.ok,true);assert.equal(r.proposals.length,0);assert.match(r.text,/Sorry/);
 });
