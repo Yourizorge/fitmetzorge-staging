@@ -350,7 +350,28 @@ test('Claude sees what the member does themselves: own schemas, diary and tracke
   {op:'food_add',day,record:{id:'f1',name:'Appel',grams:150,kcal:80,protein:0,carbs:20,fat:0}}]);
  await op(s.svc,'coach_send',{text:'Hoe gaat het?',language:'nl'});
  const sum=JSON.parse(s.answers[0].summary);
- assert.deepEqual(sum.diary_last_7_days[day].workouts_done,['w1']);
- assert.equal(sum.diary_last_7_days[day].sets_logged,1);
+ assert.deepEqual(sum.diary_last_7_days[day].workouts_done,['een training']);
+ assert.equal(sum.diary_last_7_days[day].sets.length,1);
  assert.deepEqual(sum.diary_last_7_days[day].extra_food,['Appel 150 g 120 kcal']);
+});
+test('the diary names the workout and lists each exercise with kg and reps (own schema keys)',async()=>{
+ const s=setup();await consent(s.svc);
+ const day=new Date(T).toISOString().slice(0,10);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'plan_put',kind:'training',plan:PLAN,source:'zelf'}]);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'set_put',day,key:'own:ai-1:mon:0:1',load:20,reps:10,rpe:null},
+  {op:'set_put',day,key:'own:ai-1:mon:0:2',load:null,reps:8,rpe:null},{op:'workout_done',day,workout:'own:ai-1:mon'}]);
+ await op(s.svc,'coach_send',{text:'Wat heb ik deze week gedaan?',language:'nl'});
+ const e=JSON.parse(s.answers[0].summary).diary_last_7_days[day];
+ assert.deepEqual(e.workouts_done,['Thuis, maandag']);
+ assert.deepEqual(e.sets,['push-ups: 20 kg x 10, 8 reps']);
+});
+test('the week totals are counted for Claude (workouts, water and steps against the goals)',async()=>{
+ const s=setup();await consent(s.svc);
+ const day=n=>new Date(T-n*864e5).toISOString().slice(0,10);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'water',day:day(0),ml:2200},{op:'water',day:day(1),ml:900},{op:'steps',day:day(1),steps:9000},
+  {op:'workout_done',day:day(2),workout:'w1'},{op:'workout_done',day:day(1),workout:'w2'}]);
+ await op(s.svc,'coach_send',{text:'Wat heb ik deze week gedaan?',language:'nl'});
+ const w=JSON.parse(s.answers[0].summary).week_totals;
+ assert.equal(w.workouts_done,2);assert.equal(w.water_days_logged,2);assert.equal(w.water_avg_ml,1550);
+ assert.deepEqual(w.water_days_at_goal,[day(0)]);assert.deepEqual(w.steps_days_at_goal,[day(1)]);
 });
