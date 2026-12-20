@@ -155,11 +155,19 @@ class HostedApplication(Application):
         with self.provision_lock:
             claims,rows=self._bound(session,'select '+SCHEMA+'.provision_member(%s,%s,%s) w',[sub,state,digest(state)])
         if self.on_provision:
-            try:self.on_provision(sub,claims)
+            try:self.on_provision(sub,session['token'])
             except Exception:pass  # the member list is a convenience; never block the member
         return [str(rows[0]['w'])]
     def allows(self,session,workspace):
         return identifier(workspace) in self.workspaces_for(session)
+
+
+def directory_hook(auth,directory):
+    """After a member's first use: put name + e-mail in the online member list (directory_v1)."""
+    def record(sub,token):
+        profile=auth.user(token)
+        if profile['id']==sub:directory.put(sub,profile['email'],profile['name'])
+    return record
 
 
 def build_hosted_app(dsn,auth,sessions,*,proef=False,cfg=None,on_provision=None):
@@ -189,6 +197,7 @@ def serve_hosted(port):
     stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn))
     for s in stores:
         if type(s).__name__=='CoachStore':s.primary=lookup  # it copies a dict at start; online it asks the database
+        if type(s).__name__=='DirectoryStore':app.on_provision=directory_hook(auth,s)
     sessions.purge()
     server=serve(app,port)
     run_backend(server,stores,{'backend_port':server.server_port,'durable':True,'auth':'supabase','hosted':True})

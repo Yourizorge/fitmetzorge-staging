@@ -412,7 +412,11 @@ def sidecar_stores(dsn,primary,connect=None):
     sys.path.append(str(HERE/'fotocheck_v1'))
     import fotocheck_store
     fotocheck=fotocheck_store.FotocheckStore(dsn)
-    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck)
+    # Online member list, name + e-mail per account (directory_v1/directory_store.py): "directory":1.
+    sys.path.append(str(HERE/'directory_v1'))
+    import directory_store
+    directory=directory_store.DirectoryStore(dsn)
+    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck,directory)
     for s in stores:s.connect=store_conns.connect
     return stores
 

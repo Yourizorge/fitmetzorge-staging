@@ -49,6 +49,14 @@ class SupabaseAuthTests(unittest.TestCase):
         b,_=self.auth({('GET','/user'):(401,{})})
         with self.assertRaisesRegex(Denied,'auth_binding'):b.verify(token())
 
+    def test_user_profile(self):
+        a,_=self.auth({('GET','/user'):(200,{'id':USER,'email':'Anna@Example.nl','user_metadata':{'name':' Anna '}})})
+        self.assertEqual(a.user('tok'),{'id':USER,'email':'anna@example.nl','name':'Anna'})
+        b,_=self.auth({('GET','/user'):(200,{'id':USER,'email':'bert.devries@example.nl','user_metadata':{}})})
+        self.assertEqual(b.user('tok')['name'],'bert.devries')
+        c,_=self.auth({('GET','/user'):(401,{})})
+        with self.assertRaisesRegex(Denied,'auth_binding'):c.user('tok')
+
     def test_signup_existing_email_is_silent(self):
         a,f=self.auth({('POST','/signup'):(422,{'msg':'User already registered'})})
         self.assertIsNone(a.signup('a@b.nl','geheim123','Anna'))

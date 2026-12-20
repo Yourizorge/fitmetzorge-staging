@@ -68,6 +68,15 @@ class SupabaseAuth:
         except (ValueError,KeyError,IndexError,TypeError,Denied):raise Denied('auth_binding') from None
         return {'sub':actor,'session_id':session,'exp':claims['exp']}
 
+    def user(self,token):
+        """Profile for the member list: {'id','email','name'} (name from sign-up, else the part before @)."""
+        status,user=self._send('GET','/user',token)
+        try:
+            if status!=200:raise ValueError()
+            email=user['email'].strip().lower();name=((user.get('user_metadata') or {}).get('name') or '').strip()
+            return {'id':identifier(user['id']),'email':email,'name':(name or email.split('@')[0])[:80]}
+        except (ValueError,KeyError,TypeError,AttributeError,Denied):raise Denied('auth_binding') from None
+
     def signup(self,email,password,name):
         if not (isinstance(email,str) and _EMAIL.match(email) and password_ok(password)
                 and isinstance(name,str) and 0<len(name.strip())<=80):raise Denied('signup_invalid')

@@ -60,6 +60,10 @@ class FakeAuth:
         link=self.links.pop(token_hash,None)
         if not link or link[0]!=kind:raise Denied('link_invalid')
         return self._login(self.users[link[1]][0])
+    def user(self,token):
+        c=self.verify(token)
+        email=next(e for e,(u,_) in self.users.items() if u==c['sub'])
+        return {'id':c['sub'],'email':email,'name':email.split('@')[0]}
     def set_password(self,token,password):
         c=self.verify(token)
         for email,(user,_) in list(self.users.items()):
@@ -222,6 +226,19 @@ class HostedBackend(unittest.TestCase):
             for cmd in ('bootstrap','accounts-remove'):
                 with self.subTest(cmd),self.assertRaisesRegex(Denied,'hosted_serve_only'):L.main([cmd])
         finally:os.environ.pop('FMZ_MODE',None)
+
+    def test_first_use_records_member_in_directory(self):
+        import importlib,sys
+        sys.path.insert(0,str(L.HERE/'directory_v1'))
+        directory=importlib.import_module('directory_store').DirectoryStore(self.dsn)
+        hook=H.directory_hook(self.auth,directory)
+        app=H.build_hosted_app(self.dsn,self.auth,SessionStore(self.connect_admin,KEY),proef=True,on_provision=hook)
+        email='lijst-%s@example.invalid'%uuid.uuid4().hex[:6];self.auth.add_user(email)
+        tokens=self.auth.call('/token?grant_type=password',data={'email':email,'password':'geheim123'})
+        session={'token':tokens['access_token'],'sub':self.auth.users[email][0],'csrf':'x'}
+        app.workspaces_for(session);app.workspaces_for(session)
+        rows=[m for m in directory.list() if m['user_id']==session['sub']]
+        self.assertEqual(rows,[{'user_id':session['sub'],'email':email,'name':email.split('@')[0]}])
 
 class HostedStoreBoundary(unittest.TestCase):
     def test_hosted_store_requires_verify_full_on_configured_host(self):
