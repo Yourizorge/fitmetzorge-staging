@@ -95,3 +95,11 @@ test('nutrition: a firm cut also stays within 25% below maintenance',()=>{
  assert.ok(R.checkNutrition(food(Math.round(m*0.75)-30),small,{low:true}).problems.includes('deficit'));
  assert.equal(R.checkNutrition(food(Math.round(m*0.75)+10),small,{low:true}).ok,true);
 });
+test('nutrition: the lowest firm-cut kcal the checks accept is given exactly',()=>{
+ for(const p of [{sex:'v',age:40,height:160,weight:50},{sex:'m',age:30,height:180,weight:110},{sex:null,age:35,height:170,weight:75}]){
+  const min=R.firmCutMinKcal({...p,excluded:[]});
+  assert.equal(R.checkNutrition(food(min),{...p,excluded:[]},{low:true}).ok,true,JSON.stringify(p));
+  assert.equal(R.checkNutrition(food(min-15),{...p,excluded:[]},{low:true}).ok,false,JSON.stringify(p));
+ }
+ assert.equal(R.firmCutMinKcal({}),null);
+});

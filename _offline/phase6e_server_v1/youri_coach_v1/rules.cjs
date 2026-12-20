@@ -37,6 +37,8 @@ function floorKcal(p){
  return known(p)?Math.max(f,Math.round(bmr(p))):f;
 }
 const hardFloorKcal=p=>FLOOR[sexOf(p)];
+// The lowest day total a firm cut may have (after the member accepted the warning), or null when the body is unknown.
+function firmCutMinKcal(p){if(!known(p))return null;const keep=Math.round(bmr(p)*ACTIVITY);return Math.max(hardFloorKcal(p),keep-Math.min(LOW_DEFICIT,Math.round(keep*0.25)));}
 const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0);
 // A group word also catches its members (noten → amandel); short words (ei, vis) match whole words
 // only, so "ei" does not block "eiwit". Coarse by design: Claude is told the list too.
@@ -85,4 +87,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,monthKey,left,known});
+module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
