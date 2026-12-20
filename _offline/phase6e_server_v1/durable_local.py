@@ -385,7 +385,7 @@ def serve_main(env,database,port):
                                'auth':'local_test_login_not_gotrue','hosted':False})
 
 
-def sidecar_stores(dsn,primary,connect=None):
+def sidecar_stores(dsn,primary,connect=None,pool=(8,None)):
     """The 9 extension stores behind the front's private pipe; local and online share this."""
     # Youri AI notifications (youri_ai_v1/notify_store.py): its own schema in this
     # same database, reached only over the front's private stdin/stdout pipe.
@@ -423,7 +423,7 @@ def sidecar_stores(dsn,primary,connect=None):
     cijfers=cijfers_store.CijfersStore(dsn)
     # Local speed-up (durable_speed.py): the extension stores share reused connections.
     import durable_speed
-    store_conns=durable_speed.StoreConnections(connect or (lambda:psycopg.connect(dsn,autocommit=True,row_factory=dict_row,connect_timeout=5)),size=8)
+    store_conns=durable_speed.StoreConnections(connect or (lambda:psycopg.connect(dsn,autocommit=True,row_factory=dict_row,connect_timeout=5)),size=pool[0],max_open=pool[1])
     # Youri AI progress photos, member-only, sealed bytes (fotocheck_v1/fotocheck_store.py): "fotocheck":1.
     sys.path.append(str(HERE/'fotocheck_v1'))
     import fotocheck_store

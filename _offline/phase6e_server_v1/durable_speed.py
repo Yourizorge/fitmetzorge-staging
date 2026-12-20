@@ -100,36 +100,60 @@ class _Pooled:
 
 
 class ConnectionPool:
-    def __init__(self,connect,size=4):
+    """Reused connections. `size` caps the idle ones; online `max_open` also caps how many exist at once
+    (the Supabase pooler allows only a few per user): a request then waits up to `wait` seconds for a
+    free one, else db_busy. An idle connection older than STALE seconds is checked before reuse, because
+    a pooler or firewall may have closed it in the meantime."""
+    STALE=30
+    def __init__(self,connect,size=4,max_open=None,wait=5,clock=None):
+        import time
         self._connect=connect;self.size=size;self._idle=[];self._lock=threading.Lock()
+        self._slots=threading.BoundedSemaphore(max_open) if max_open else None;self._wait=wait
+        self._clock=clock or time.monotonic
     def _take(self):
-        conn=None
-        with self._lock:
-            while self._idle and conn is None:
-                c=self._idle.pop()
-                if not c.closed and not getattr(c,'broken',False):conn=c
-        if conn is None:
-            conn=self._connect()
-            # DISCARD ALL (on release) drops server-side prepared statements that psycopg
-            # would still try to use, so pooled connections never auto-prepare.
-            conn.prepare_threshold=None
-        return conn
+        if self._slots is not None and not self._slots.acquire(timeout=self._wait):raise Denied('db_busy')
+        try:
+            conn=None
+            while conn is None:
+                with self._lock:
+                    if not self._idle:break
+                    c,since=self._idle.pop()
+                if c.closed or getattr(c,'broken',False):continue
+                if self._clock()-since>self.STALE:
+                    try:c.execute('select 1')
+                    except Exception:
+                        try:c.close()
+                        except Exception:pass
+                        continue
+                conn=c
+            if conn is None:
+                conn=self._connect()
+                # DISCARD ALL (on release) drops server-side prepared statements that psycopg
+                # would still try to use, so pooled connections never auto-prepare.
+                conn.prepare_threshold=None
+            return conn
+        except BaseException:
+            if self._slots is not None:self._slots.release()
+            raise
     def connect(self):
         return _Pooled(self,self._take())
     def _release(self,conn):
-        reusable=False
         try:
-            if not conn.closed and not getattr(conn,'broken',False) and conn.info.transaction_status==TransactionStatus.IDLE:
-                conn.execute('DISCARD ALL');reusable=True
-        except Exception:reusable=False
-        if reusable:
-            with self._lock:
-                if len(self._idle)<self.size:self._idle.append(conn);return
-        try:conn.close()
-        except Exception:pass
+            reusable=False
+            try:
+                if not conn.closed and not getattr(conn,'broken',False) and conn.info.transaction_status==TransactionStatus.IDLE:
+                    conn.execute('DISCARD ALL');reusable=True
+            except Exception:reusable=False
+            if reusable:
+                with self._lock:
+                    if len(self._idle)<self.size:self._idle.append((conn,self._clock()));return
+            try:conn.close()
+            except Exception:pass
+        finally:
+            if self._slots is not None:self._slots.release()
     def close_all(self):
         with self._lock:idle,self._idle=self._idle,[]
-        for c in idle:
+        for c,_ in idle:
             try:c.close()
             except Exception:pass
 

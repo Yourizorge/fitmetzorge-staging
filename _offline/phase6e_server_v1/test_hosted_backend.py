@@ -16,7 +16,7 @@ class FakeAuth:
     """Same surface as SupabaseAuth. Tokens are 'tok:<n>'; sessions live in the local auth.sessions table."""
     def __init__(self,connect,clock=time.time):
         self.connect=connect;self.clock=clock;self.tokens={};self.refresh={};self.users={};self.links={};self.n=0;self.lock=threading.Lock()
-        self.revoked=set();self.calls=[]
+        self.revoked=set();self.calls=[];self.down=False
     def _issue(self,user,session):
         with self.lock:
             self.n+=1;t='tok:%d'%self.n;r='ref:%d'%self.n
@@ -34,6 +34,7 @@ class FakeAuth:
         return self._issue(user,session)
     def call(self,path,token=None,data=None,method=None):
         self.calls.append(path)
+        if self.down:raise Denied('auth_unavailable')
         if path=='/token?grant_type=password':
             u=self.users.get(data['email'])
             if not u or u[1]!=data['password']:raise Denied('auth_denied')
@@ -48,6 +49,7 @@ class FakeAuth:
             return {}
         raise Denied('auth_denied')
     def verify(self,token):
+        if self.down:raise Denied('auth_unavailable')
         v=self.tokens.get(token)
         if not v or v['exp']<=self.clock():raise Denied('auth_binding')
         return dict(v)
@@ -146,6 +148,39 @@ class HostedBackend(unittest.TestCase):
         type(self).stop_server();type(self).start_server()
         c.port=self.port;self.assertEqual(c.today()[0],200)
 
+    def test_online_connections_use_tcp_keepalive(self):
+        with H.connect_dsn(self.dsn) as db:
+            p=db.info.get_parameters()
+            self.assertEqual((p.get('keepalives'),p.get('keepalives_idle')),('1','30'))
+
+    def test_history_is_pruned_to_the_last_versions(self):
+        c=self.member();view=c.today()[1]['views'][0];ws=view['workspace'];version=view['version']
+        themes=('dark','light')
+        for i in range(H.KEEP_REVISIONS+6):
+            rid=str(uuid.uuid4())
+            s,b=c.req('POST','/api/action',{'workspace':ws,'request_id':rid,'version':version,
+                       'request':{'action':'preferences','data':{'language':'nl','theme':themes[i%2],'units':'metric'}}})
+            self.assertEqual(s,200,b);version=b['version'] if 'version' in b else c.today()[1]['views'][0]['version']
+        with self.connect_admin() as db:
+            revs=db.execute('select count(*) n,min(version) lo,max(version) hi from fmz6e_integration_private.revisions where workspace_id=%s',[ws]).fetchone()
+            reqs=db.execute('select count(*) n from fmz6e_integration_private.requests where workspace_id=%s',[ws]).fetchone()
+        self.assertEqual(revs['hi'],version)
+        self.assertLessEqual(revs['n'],H.KEEP_REVISIONS+1);self.assertLessEqual(reqs['n'],H.KEEP_REVISIONS+1)
+        s,b=c.req('POST','/api/action',{'workspace':ws,'request_id':rid,'version':version-1,      # replay of the last one
+                   'request':{'action':'preferences','data':{'language':'nl','theme':themes[(H.KEEP_REVISIONS+5)%2],'units':'metric'}}})
+        self.assertEqual((s,b.get('idempotent')),(200,True))
+
+    def test_supabase_outage_keeps_the_session(self):
+        c=self.member();self.assertEqual(c.today()[0],200)
+        try:
+            self.auth.down=True
+            s,b=c.today();self.assertEqual((s,b['code']),(503,'auth_unavailable'))
+            type(self).now[0]+=3600   # token expired during the outage: refresh fails too, row stays
+            s,b=c.today();self.assertEqual((s,b['code']),(503,'auth_unavailable'))
+            self.auth.down=False
+            self.assertEqual(c.today()[0],200)   # same cookie, refreshed afterwards
+        finally:self.auth.down=False;type(self).now[0]=time.time()
+
     def test_refresh_and_revoked_refresh(self):
         c=self.member();c.today()
         type(self).now[0]+=3600-30   # access token within 60 s of expiry -> refreshed
@@ -239,6 +274,31 @@ class HostedBackend(unittest.TestCase):
         app.workspaces_for(session);app.workspaces_for(session)
         rows=[m for m in directory.list() if m['user_id']==session['sub']]
         self.assertEqual(rows,[{'user_id':session['sub'],'email':email,'name':email.split('@')[0]}])
+
+    # Eindreview 2026-12-20: a missed first write, or a changed name/e-mail, is repaired at the next login.
+    def test_every_login_updates_the_member_list(self):
+        import importlib,sys
+        sys.path.insert(0,str(L.HERE/'directory_v1'))
+        directory=importlib.import_module('directory_store').DirectoryStore(self.dsn)
+        calls=[];hook=H.directory_hook(self.auth,directory)
+        def flaky(sub,token):
+            calls.append(sub)
+            if len(calls)==1:raise OSError('supabase hiccup')
+            hook(sub,token)
+        app=H.build_hosted_app(self.dsn,self.auth,SessionStore(self.connect_admin,KEY),proef=True,on_provision=flaky)
+        email='opnieuw-%s@example.invalid'%uuid.uuid4().hex[:6];self.auth.add_user(email)
+        tokens=self.auth.call('/token?grant_type=password',data={'email':email,'password':'geheim123'})
+        sub=self.auth.users[email][0]
+        app.workspaces_for({'token':tokens['access_token'],'sub':sub,'csrf':'x'})   # first write fails
+        self.assertEqual([m for m in directory.list() if m['user_id']==sub],[])
+        app.login({'email':email,'password':'geheim123'})
+        self.assertEqual([m['email'] for m in directory.list() if m['user_id']==sub],[email])
+
+    def test_invite_link_goes_to_choose_a_password(self):
+        email='uitnodiging-%s@example.invalid'%uuid.uuid4().hex[:6];self.auth.add_user(email)
+        self.auth.links['inv-'+email]=('invite',email)
+        status,body,_=self.app.public_post('/api/verify',{'token_hash':'inv-'+email,'type':'invite'})
+        self.assertEqual((status,body['next']),(200,'/#nieuw-wachtwoord'))
 
 class HostedStoreBoundary(unittest.TestCase):
     def test_hosted_store_requires_verify_full_on_configured_host(self):

@@ -14,6 +14,7 @@ const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
 const HOSTED_PROXIED=new Set(['/api/signup','/api/recover','/api/verify','/api/password']);
 // Online: at most 10 requests per 10 minutes per client address, per route.
 const LIMITED=new Set(['/api/login','/api/signup','/api/recover','/api/verify','/auth/bevestig']);
+const MAIL_ROUTES=new Set(['/api/signup','/api/recover']),MAIL_TOTAL_CAP=200;
 const LINK_TYPES=new Set(['signup','recovery','invite','email']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log
@@ -118,6 +119,26 @@ function snapshotModel(){
   view(){throw Error('fixture_scope');}}; // no trainer relation is seeded in the durable app
 }
 
+// Which accounts get the Youri AI intake. Online every real member is a fresh sign-up (the intake's own
+// phase moves on once a plan is active); the owner never. Locally only the seeded member3/member4.
+// The page behind a mail link: one button that POSTs the code back (token and type already checked: [A-Za-z0-9_.-]).
+const CONFIRM_LABELS=Object.freeze({signup:['Bevestig je account','Account bevestigen'],recovery:['Nieuw wachtwoord','Nieuw wachtwoord instellen'],
+ invite:['Je bent uitgenodigd','Uitnodiging openen'],email:['Bevestig je e-mailadres','E-mailadres bevestigen']});
+function confirmPage(token_hash,type){
+ const [title,button]=CONFIRM_LABELS[type],esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<title>'+esc(title)+' · FitMetZorge</title></head>'+
+  '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F7F8F6;font:16px/1.5 system-ui,sans-serif;color:#23414F">'+
+  '<main style="max-width:22rem;padding:2rem;text-align:center"><h1 style="font-size:1.4rem;margin:0 0 .5rem">'+esc(title)+'</h1>'+
+  '<p style="margin:0 0 1.5rem">Druk op de knop om verder te gaan.</p>'+
+  '<form method="post" action="/auth/bevestig"><input type="hidden" name="token_hash" value="'+esc(token_hash)+'">'+
+  '<input type="hidden" name="type" value="'+esc(type)+'">'+
+  '<button type="submit" style="min-height:48px;padding:0 1.5rem;border:0;border-radius:10px;background:#30566A;color:#fff;font:inherit;font-weight:600;cursor:pointer">'+esc(button)+'</button>'+
+  '</form></main></body></html>';
+}
+function newAccountRule({hosted,ownerActor,fixtureName}){
+ return actor=>actor!==ownerActor&&(hosted?true:['member3','member4'].includes(fixtureName(actor)));
+}
 function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
@@ -129,7 +150,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   '16000000-0000-4000-8000-000000000003':'member3','16000000-0000-4000-8000-000000000004':'member4',
   '16000000-0000-4000-8000-000000000009':'youri'});
  // Onboarding sidecar is stateless; the durable state is the domain intake/review/plan in PG.
- const onboarding=require('./youri_ai_v1/onboarding_sidecar.cjs').create(model,{accountName:actor=>YOURI_FIXTURE_NAMES[actor]||null});
+ const onboarding=require('./youri_ai_v1/onboarding_sidecar.cjs').create(model,{accountName:actor=>YOURI_FIXTURE_NAMES[actor]||null,
+  isNewAccount:newAccountRule({hosted:!!hosted,ownerActor:require('./billing_v1/front.cjs').OWNER_ACTOR,fixtureName:actor=>YOURI_FIXTURE_NAMES[actor]||null})});
  const youriFixtures=require('./youri_ai_v1/fixtures.cjs');
  // billing_v1: real subscriptions/trial/grants (local PG via the private pipe, or
  // process memory when started without a backend pipe). Accounts WITHOUT a billing
@@ -314,15 +336,25 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    req.on('error',()=>{if(!refused)refuse();});
   });
  }
- // Online: requests per client address (first X-Forwarded-For value behind Render's proxy).
+ // Online: requests per client address. Render's proxy appends the real address as the LAST X-Forwarded-For
+ // value; anything to the left of it came from the client and is ignored.
  const limitHits=new Map();
- const clientAddress=req=>hosted?String(req.headers['x-forwarded-for']||'').split(',')[0].trim()||req.socket.remoteAddress||'?':req.socket.remoteAddress||'?';
- const allow=(route,address)=>{
-  const now=Date.now(),key=route+'|'+address,list=(limitHits.get(key)||[]).filter(t=>now-t<600000);
-  if(list.length>=10){limitHits.set(key,list);return false;}
+ const clientAddress=req=>{
+  if(!hosted)return req.socket.remoteAddress||'?';
+  const parts=String(req.headers['x-forwarded-for']||'').split(',').map(v=>v.trim()).filter(Boolean);
+  return parts.at(-1)||req.socket.remoteAddress||'?';
+ };
+ const hit=(key,max)=>{
+  const now=Date.now(),list=(limitHits.get(key)||[]).filter(t=>now-t<600000);
+  if(list.length>=max){limitHits.set(key,list);return false;}
   list.push(now);limitHits.set(key,list);
-  if(limitHits.size>20000)for(const k of limitHits.keys()){limitHits.delete(k);if(limitHits.size<=10000)break;}
+  if(limitHits.size>20000)for(const k of limitHits.keys()){if(k.startsWith('*'))continue;limitHits.delete(k);if(limitHits.size<=10000)break;}
   return true;
+ };
+ // Routes that send mail also have a total cap, whatever the address (protects the mail quota).
+ const allow=(route,address)=>{
+  if(!hit(route+'|'+address,10))return false;
+  return !MAIL_ROUTES.has(route)||hit('*'+route,MAIL_TOTAL_CAP);
  };
  const server=http.createServer(async(req,res)=>{
   const reply=(status,value,headers={})=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...headers});res.end(typeof value==='string'?value:JSON.stringify(value));};
@@ -335,10 +367,23 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
-   if(hosted&&req.method==='GET'&&route==='/auth/bevestig'){
-    const q=new URL(req.url,'http://link').searchParams,token_hash=q.get('token_hash')||'',type=q.get('type')||'';
+   // Mail links (Supabase): opening the link only shows a button, because mail scanners open links too and
+   // would use the one-time code. The button POSTs from this page; only then is the code used.
+   if(hosted&&route==='/auth/bevestig'&&(req.method==='GET'||req.method==='POST')){
     const go=(location,extra={})=>{res.writeHead(303,{Location:location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer',...extra});res.end();};
-    if(!LINK_TYPES.has(type)||!token_hash||token_hash.length>512)return go('/#link-verlopen');
+    const valid=(token_hash,type)=>LINK_TYPES.has(type)&&/^[A-Za-z0-9_.-]{1,512}$/.test(token_hash);
+    if(req.method==='GET'){
+     const q=new URL(req.url,'http://link').searchParams,token_hash=q.get('token_hash')||'',type=q.get('type')||'';
+     if(!valid(token_hash,type))return go('/#link-verlopen');
+     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
+      'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
+      'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+     return res.end(confirmPage(token_hash,type));
+    }
+    if(req.headers.origin!==hosted.publicOrigin)return reply(403,{code:'origin'});
+    const raw=await readBody(req);
+    const form=new URLSearchParams(typeof raw==='string'?raw:''),token_hash=form.get('token_hash')||'',type=form.get('type')||'';
+    if(!valid(token_hash,type))return go('/#link-verlopen');
     sharedToday.clear();
     const r=await backend('POST','/api/verify',{'Content-Type':'application/json'},JSON.stringify({token_hash,type}));
     if(r.status!==200||r.json?.ok!==true)return go('/#link-verlopen');
@@ -489,7 +534,7 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
 const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
-module.exports={createServer,startBackend,html,replyTag};
+module.exports={createServer,startBackend,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
  // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
  const hosted=require('./hosted_config.cjs').load(process.env);

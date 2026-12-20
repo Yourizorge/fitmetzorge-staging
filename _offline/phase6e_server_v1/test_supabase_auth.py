@@ -23,6 +23,26 @@ class SupabaseAuthTests(unittest.TestCase):
     def auth(self,routes=None):
         fake=Fake(routes);return SupabaseAuth(URL,'anon-key',request=fake),fake
 
+    # Eindreview 2026-12-20: a Supabase hiccup (5xx, 429, network) is not a verdict on the member.
+    def test_outage_is_auth_unavailable_not_denied(self):
+        for status in (500,502,503,429):
+            a,_=self.auth({('POST','/token'):(status,{}),('GET','/user'):(status,{})})
+            with self.assertRaisesRegex(Denied,'auth_unavailable'):a.call('/token?grant_type=refresh_token',data={'refresh_token':'r'})
+            with self.assertRaisesRegex(Denied,'auth_unavailable'):a.verify(token())
+        closed=SupabaseAuth('http://127.0.0.1:1','anon-key',proef=True)   # nothing listens: network error
+        with self.assertRaisesRegex(Denied,'auth_unavailable'):closed.call('/token?grant_type=refresh_token',data={'refresh_token':'r'})
+        a,_=self.auth({('GET','/user'):(401,{})})
+        with self.assertRaisesRegex(Denied,'auth_binding'):a.verify(token())
+        a,_=self.auth({('POST','/token'):(400,{})})
+        with self.assertRaisesRegex(Denied,'auth_denied'):a.call('/token?grant_type=refresh_token',data={'refresh_token':'r'})
+
+    def test_verify_is_cached_briefly_per_token(self):
+        now=[time.time()];t=token(exp=int(now[0])+3600)
+        fake=Fake({('GET','/user'):(200,{'id':USER})});a=SupabaseAuth(URL,'anon-key',request=fake,clock=lambda:now[0])
+        a.verify(t);a.verify(t);self.assertEqual(len(fake.calls),1)
+        now[0]+=31;a.verify(t);self.assertEqual(len(fake.calls),2)
+        a.forget(t);a.verify(t);self.assertEqual(len(fake.calls),3)
+
     def test_password_login_and_verify(self):
         t=token()
         a,f=self.auth({('POST','/token'):(200,{'access_token':t,'refresh_token':'r1'}),('GET','/user'):(200,{'id':USER})})
@@ -61,6 +81,22 @@ class SupabaseAuthTests(unittest.TestCase):
         a,f=self.auth({('POST','/signup'):(422,{'msg':'User already registered'})})
         self.assertIsNone(a.signup('a@b.nl','geheim123','Anna'))
         self.assertEqual(f.calls[0]['data'],{'email':'a@b.nl','password':'geheim123','data':{'name':'Anna'}})
+
+    # Eindreview 2026-12-20: a refused or failed sign-up must not look like "check your mail".
+    def test_signup_failures_are_reported(self):
+        for status,body,code in ((429,{'error_code':'over_email_send_rate_limit'},'auth_unavailable'),(500,{},'auth_unavailable'),
+                                 (503,{},'auth_unavailable'),(422,{'error_code':'weak_password'},'password_weak'),
+                                 (400,{'error_code':'email_address_invalid'},'signup_invalid'),(403,{'error_code':'signup_disabled'},'signup_invalid')):
+            a,_=self.auth({('POST','/signup'):(status,body)})
+            with self.subTest(status=status),self.assertRaisesRegex(Denied,code):a.signup('a@b.nl','geheim123','Anna')
+        for body in ({'error_code':'user_already_exists'},{'error_code':'email_exists'},{'msg':'User already registered'}):
+            a,_=self.auth({('POST','/signup'):(422,body)});self.assertIsNone(a.signup('a@b.nl','geheim123','Anna'))
+
+    def test_recover_failure_is_reported_but_unknown_address_stays_silent(self):
+        for status in (429,500):
+            a,_=self.auth({('POST','/recover'):(status,{})})
+            with self.assertRaisesRegex(Denied,'auth_unavailable'):a.recover('a@b.nl')
+        a,_=self.auth({('POST','/recover'):(200,{})});self.assertIsNone(a.recover('niemand@b.nl'))
 
     def test_signup_rejects_bad_input(self):
         a,f=self.auth()

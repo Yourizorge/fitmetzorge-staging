@@ -11,19 +11,19 @@
    checkMail:'Kijk in je mail om je e-mailadres te bevestigen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
    expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
    invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
-   limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
+   limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
   en:{signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
    save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
    checkMail:'Check your e-mail to confirm your address.',recoverSent:'If we know this address, you will get an e-mail with a link.',
    expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
    invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
-   limited:'Too many attempts. Try again in 10 minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
+   limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
   de:{signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
    save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
    checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
    expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
    invalid:'Prüfe Name, E-Mail und Passwort (8 bis 128 Zeichen).',passwordInvalid:'Wähle ein Passwort mit 8 bis 128 Zeichen.',
-   limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
+   limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',passwordWeak:'Dieses Passwort ist zu einfach. Wähle ein längeres, das du sonst nirgends nutzt.',busy:'Das geht gerade nicht. Versuche es in ein paar Minuten erneut.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
  const t=k=>(WORDS[document.documentElement.lang]||WORDS.nl)[k];
  const $=s=>document.querySelector(s);
  const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
@@ -51,7 +51,7 @@
    try{await onSubmit(new FormData(f),f);}catch{say(t('failed'),true);}finally{delete f.dataset.busy;submit.disabled=false;}};
   login.after(f);forms[id.replace('fmz-','')]=f;return f;
  }
- const errorFor=code=>code==='rate_limited'?t('limited'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
+ const errorFor=code=>code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
  form('fmz-signup','signup',[field('name','name','text','name'),field('email','email','email','username'),field('password','password','password','new-password'),
   el('p',{className:'small',textContent:t('hint')})],'signup',async(data,f)=>{
   const r=await post('/api/signup',{name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password'))});

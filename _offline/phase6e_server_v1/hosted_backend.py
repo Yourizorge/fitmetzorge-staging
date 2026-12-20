@@ -40,8 +40,17 @@ def check_dsn(dsn,cfg):
         raise Denied('hosted_database_boundary')
 
 
+# (idle kept, max open) per pool. Together under the Supabase session pooler's limit per user (15 on small
+# compute), with room for a deploy overlap and the start-up checks.
+# Online only the latest versions of a member's plan are kept (each is a full copy); older ones are pruned.
+KEEP_REVISIONS=20
+HOSTED_POOLS={'primary':(4,5),'side':(2,2),'stores':(4,4)}
+
+
 def connect_dsn(dsn):
-    db=psycopg.connect(dsn,autocommit=True,row_factory=dict_row,prepare_threshold=None,connect_timeout=5)
+    # TCP keepalive: notice a connection the pooler or a firewall dropped while idle.
+    db=psycopg.connect(dsn,autocommit=True,row_factory=dict_row,prepare_threshold=None,connect_timeout=5,
+                       keepalives=1,keepalives_idle=30,keepalives_interval=10,keepalives_count=3)
     # Session settings after connecting: the Supabase pooler does not accept startup options.
     db.execute("select set_config('statement_timeout','5000',false),set_config('lock_timeout','1000',false)")
     return db
@@ -53,7 +62,11 @@ class HostedStore(Store):
         check_dsn(dsn,cfg)
         self.reminders_enabled=reminders_enabled
         self.dsn=dsn;self.auth=auth;self.observer=observer;self.full_day21=False;self.lifecycle_observer=None
+        self.keep_revisions=KEEP_REVISIONS
     def connect(self):return connect_dsn(self.dsn)
+    def after_change(self,db,workspace):
+        # Only the last KEEP_REVISIONS full copies stay (prune_history, migration 20261220130000).
+        db.execute('select '+SCHEMA+'.prune_history(%s,%s)',[workspace,self.keep_revisions])
     def bind(self,db,claims,request):
         # Per transaction: pooled connections are reset with DISCARD ALL between uses.
         db.execute("select set_config('statement_timeout','5000',true),set_config('lock_timeout','1000',true)")
@@ -93,13 +106,18 @@ class HostedApplication(Application):
             fresh=claims['exp']-time.time()>REFRESH_MARGIN if 'exp' in claims else True
             clock=getattr(self.store.auth,'clock',None)
             if clock and 'exp' in claims:fresh=claims['exp']-clock()>REFRESH_MARGIN
-        except Denied:fresh=False
+        except Denied as e:
+            if str(e)=='auth_unavailable':raise   # Supabase hiccup: keep the session, answer 503
+            fresh=False
         if not fresh:
             try:
                 out=self.store.auth.call('/token?grant_type=refresh_token',data={'refresh_token':row['refresh']})
                 token=out['access_token'];self.store.auth.verify(token)
                 self.sessions_db.update_tokens(sid,token,out['refresh_token'])
-            except (Denied,KeyError,TypeError):
+            except Denied as e:
+                if str(e)=='auth_unavailable':raise   # only a definitive refusal ends the session
+                self.sessions_db.delete(sid);raise Denied('session_expired') from None
+            except (KeyError,TypeError):
                 self.sessions_db.delete(sid);raise Denied('session_expired') from None
         return sid,{'token':token,'csrf':row['csrf'],'sub':row['user_id']}
 
@@ -111,10 +129,16 @@ class HostedApplication(Application):
     def _open(self,tokens):
         claims=self.store.auth.verify(tokens['access_token'])
         sid,_=self.sessions_db.create(claims['sub'],tokens['access_token'],tokens['refresh_token'])
+        if self.on_provision:
+            # Every login also refreshes the member list (repairs a missed first write, picks up a new name).
+            try:self.on_provision(claims['sub'],tokens['access_token'])
+            except Exception:pass
         return {'ok':True},self.cookie(sid)
     def logout(self,sid,session):
         try:self.store.auth.call('/logout?scope=local',session['token'],{},method='POST')
         except Denied:pass
+        forget=getattr(self.store.auth,'forget',None)
+        if forget:forget(session['token'])
         self.sessions_db.delete(sid)
         return COOKIE+'='+COOKIE_ATTRS+'; Max-Age=0'
 
@@ -131,7 +155,8 @@ class HostedApplication(Application):
             if set(data)!={'token_hash','type'} or not all(isinstance(v,str) for v in data.values()):raise Denied('payload')
             tokens=auth.verify_link(data['token_hash'],data['type'])
             body,cookie=self._open(tokens)
-            body['next']='/#nieuw-wachtwoord' if data['type']=='recovery' else '/'
+            # Recovery and an invitation (account made by the owner) both need the member to choose a password.
+            body['next']='/#nieuw-wachtwoord' if data['type'] in ('recovery','invite') else '/'
             return 200,body,cookie
         return None
     def session_post(self,path,session,data):
@@ -186,15 +211,15 @@ def serve_hosted(port):
     cfg=hosted_config.load(os.environ)
     dsn=hosted_dsn(cfg)
     auth=SupabaseAuth(cfg.supabase_url,cfg.supabase_anon_key,proef=cfg.proef)
-    pool=durable_speed.ConnectionPool(lambda:connect_dsn(dsn),size=6)
+    pool=durable_speed.ConnectionPool(lambda:connect_dsn(dsn),size=HOSTED_POOLS['primary'][0],max_open=HOSTED_POOLS['primary'][1])
     # Sessions and the coach lookup use `with connect() as db`: the store-style pool supports that.
-    side=durable_speed.StoreConnections(lambda:connect_dsn(dsn),size=4)
+    side=durable_speed.StoreConnections(lambda:connect_dsn(dsn),size=HOSTED_POOLS['side'][0],max_open=HOSTED_POOLS['side'][1])
     sessions=SessionStore(lambda:side.connect(autocommit=True),cfg.session_key)
     app=build_hosted_app(dsn,auth,sessions,cfg=cfg)
     app.store.connect=pool.connect
     durable_speed.install(durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),APP/'domain_worker.cjs',size=3))
     lookup=PrimaryLookup(lambda:side.connect(autocommit=True))
-    stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn))
+    stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn),pool=HOSTED_POOLS['stores'])
     for s in stores:
         if type(s).__name__=='CoachStore':s.primary=lookup  # it copies a dict at start; online it asks the database
         if type(s).__name__=='DirectoryStore':app.on_provision=directory_hook(auth,s)

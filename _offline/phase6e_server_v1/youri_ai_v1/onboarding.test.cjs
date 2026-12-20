@@ -381,3 +381,15 @@ test('intake: the allergy step passes the chosen allergies to Youri AI when movi
  h.button('Volgende').click();
  assert.deepEqual(got,[{codes:['peanut','milk'],other:'koriander'}]);
 });
+
+// Online (eindreview 2026-12-20): real sign-ups have no fixture name; the front says which accounts are new.
+test('online: an account the front marks as new gets the intake without a fixture name',()=>{
+ const model=createModel('cohesion'),v=model.view('member3');
+ const sc=S.create(model,{accountName:()=>null,isNewAccount:a=>a==='member3'});
+ const r=sc.read('member3',body(v,'youri_onboarding_read'));
+ assert.equal(r.eligible,true);assert.equal(r.phase,'intake');assert.ok(r.options.goals.length===3);
+ const p=sc.read('member3',body(v,'youri_onboarding_propose',{answers:base(),language:'nl'}));
+ assert.equal(p.proposal.status,'proposal');
+ const m=model.view('member');
+ assert.equal(sc.read('member',body(m,'youri_onboarding_read')).eligible,false);
+});

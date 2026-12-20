@@ -2,7 +2,7 @@
 // Online stand of the front (FMZ_MODE=hosted): Host/Origin of the public address, /healthz,
 // the mail-link route /auth/bevestig, a limit per client address, HSTS and no simulated Stripe.
 const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http');
-const {createServer}=require('./durable_local_front.cjs');
+const {createServer,MAIL_TOTAL_CAP}=require('./durable_local_front.cjs');
 
 const HOST='app.fitmetzorge.example',ORIGIN='https://'+HOST;
 const HOSTED=Object.freeze({publicOrigin:ORIGIN,host:HOST,port:10000,proef:false,stripeKey:'sk_test_abcdefghij12',claudeKey:null,fotoKey:null});
@@ -27,11 +27,13 @@ function fakeBackend(){
  return {server,seen};
 }
 const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',()=>r(s.address().port)));
-function request(port,{method='GET',path='/',host=HOST,origin=ORIGIN,body,xff}={}){
+function request(port,{method='GET',path='/',host=HOST,origin=ORIGIN,body,form,xff}={}){
  return new Promise((resolve,reject)=>{
   const headers={Host:host};
   if(xff)headers['X-Forwarded-For']=xff;
-  let data;if(body!==undefined){data=JSON.stringify(body);Object.assign(headers,{Origin:origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)});}
+  let data;
+  if(form!==undefined){data=new URLSearchParams(form).toString();Object.assign(headers,{'Content-Type':'application/x-www-form-urlencoded','Content-Length':Buffer.byteLength(data)});if(origin)headers.Origin=origin;}
+  if(body!==undefined){data=JSON.stringify(body);Object.assign(headers,{Origin:origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)});}
   const req=http.request({host:'127.0.0.1',port,method,path,headers},res=>{let raw='';res.on('data',c=>raw+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,raw}));});
   req.on('error',reject);req.end(data);
  });
@@ -65,32 +67,66 @@ test('online: signup, recover and verify go to the backend',async t=>{
  assert.deepEqual(b.seen.map(s=>s.url),['/api/signup','/api/recover']);
 });
 
-test('bevestig redirects and passes the cookie',async t=>{
+// Eindreview 2026-12-20: mail scanners open links before the member does. Opening the link only shows a
+// page; the one-time code is used when the member presses the button (a POST from our own page).
+test('bevestig: opening the link shows a button and uses nothing yet',async t=>{
  const {b,fport}=await setup(t);
  const r=await request(fport,{path:'/auth/bevestig?token_hash=goed&type=signup'});
+ assert.equal(r.status,200);assert.match(r.headers['content-type'],/^text\/html/);
+ assert.match(r.raw,/<form method="post" action="\/auth\/bevestig">/);
+ assert.match(r.raw,/name="token_hash" value="goed"/);assert.match(r.raw,/name="type" value="signup"/);
+ assert.match(String(r.headers['content-security-policy']),/frame-ancestors 'none'/);
+ assert.equal(r.headers['set-cookie'],undefined);
+ assert.equal(b.seen.filter(s=>s.url==='/api/verify').length,0);
+ const odd=await request(fport,{path:'/auth/bevestig?token_hash=%22%3E%3Cscript%3E&type=signup'});
+ assert.equal(odd.status,303);assert.equal(odd.headers.location,'/#link-verlopen');
+});
+
+test('bevestig: pressing the button logs in and passes the cookie',async t=>{
+ const {b,fport}=await setup(t);
+ const r=await request(fport,{method:'POST',path:'/auth/bevestig',form:{token_hash:'goed',type:'signup'}});
  assert.equal(r.status,303);assert.equal(r.headers.location,'/');
  assert.match(String(r.headers['set-cookie']),/^__Host-fmz=sid1;/);
  assert.deepEqual(b.seen.at(-1),{url:'/api/verify',method:'POST',body:{token_hash:'goed',type:'signup'}});
- const rec=await request(fport,{path:'/auth/bevestig?token_hash=goed&type=recovery'});
+ const rec=await request(fport,{method:'POST',path:'/auth/bevestig',form:{token_hash:'goed',type:'recovery'}});
  assert.equal(rec.headers.location,'/#nieuw-wachtwoord');
+ const cross=await request(fport,{method:'POST',path:'/auth/bevestig',form:{token_hash:'goed',type:'signup'},origin:'https://evil.example'});
+ assert.equal(cross.status,403);assert.equal(cross.headers['set-cookie'],undefined);
 });
 
 test('bevestig failure goes to link-verlopen',async t=>{
  const {fport}=await setup(t);
- for(const q of ['token_hash=oud&type=signup','type=signup','token_hash=goed&type=magiclink_admin','token_hash='+'x'.repeat(600)+'&type=signup']){
+ for(const q of ['type=signup','token_hash=goed&type=magiclink_admin','token_hash='+'x'.repeat(600)+'&type=signup']){
   const r=await request(fport,{path:'/auth/bevestig?'+q});
   assert.equal(r.status,303,q);assert.equal(r.headers.location,'/#link-verlopen',q);assert.equal(r.headers['set-cookie'],undefined,q);
  }
+ const old=await request(fport,{method:'POST',path:'/auth/bevestig',form:{token_hash:'oud',type:'signup'}});
+ assert.equal(old.status,303);assert.equal(old.headers.location,'/#link-verlopen');assert.equal(old.headers['set-cookie'],undefined);
 });
 
 test('rate limit: the 11th request in 10 minutes from one address is refused',async t=>{
  const {b,fport}=await setup(t);
- for(let i=0;i<10;i++)assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'203.0.113.7, 10.0.0.1'})).status,200);
+ for(let i=0;i<10;i++)assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'10.0.0.1, 203.0.113.7'})).status,200);
  const r=await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'203.0.113.7'});
  assert.equal(r.status,429);assert.equal(JSON.parse(r.raw).code,'rate_limited');
  assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'198.51.100.9'})).status,200);
  assert.equal((await request(fport,{method:'POST',path:'/api/login',body:{email:'a@b.nl',password:'x'},xff:'203.0.113.7'})).status,200); // per route
  assert.equal(b.seen.filter(s=>s.url==='/api/recover').length,11);
+});
+
+// Eindreview 2026-12-20: Render's proxy appends the real client address; a value the client sends itself
+// sits to the left of it and must not open a fresh bucket.
+test('rate limit: a forged X-Forwarded-For does not escape the limit; mail routes also have a total cap',async t=>{
+ const {fport}=await setup(t);
+ for(let i=0;i<10;i++)assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'1.1.1.'+i+', 203.0.113.50'})).status,200);
+ const r=await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'9.9.9.9, 203.0.113.50'});
+ assert.equal(r.status,429);
+ let refused=0;
+ for(let i=0;i<MAIL_TOTAL_CAP+5;i++){
+  const s=(await request(fport,{method:'POST',path:'/api/signup',body:{email:'a@b.nl',password:'geheim123',name:'A'},xff:'198.18.'+(i>>8)+'.'+(i&255)})).status;
+  if(s===429)refused++;
+ }
+ assert.equal(refused,5);
 });
 
 test('sim routes absent online',async t=>{
@@ -135,4 +171,13 @@ test('online the owner pages name members from the member list',async t=>{
  const front=createServer({backendPort:bport,hosted:HOSTED,stripe:fakeStripe(),directoryStore});t.after(()=>front.close());
  await new Promise(r=>setTimeout(r,20));
  assert.equal(front.fmz.nameFor(A),'Anna');assert.deepEqual(front.fmz.knownMembers(),[A]);
+});
+
+test('online every real member except the owner is a new account for the intake; locally only member3/member4',()=>{
+ const {newAccountRule}=require('./durable_local_front.cjs');
+ const owner='16000000-0000-4000-8000-000000000009',real='2b1c0a52-6f0e-4f43-9d1e-3b7c9a1e5f10';
+ const online=newAccountRule({hosted:true,ownerActor:owner,fixtureName:()=>null});
+ assert.equal(online(real),true);assert.equal(online(owner),false);
+ const local=newAccountRule({hosted:false,ownerActor:owner,fixtureName:a=>({x:'member3',y:'member'})[a]||null});
+ assert.equal(local('x'),true);assert.equal(local('y'),false);assert.equal(local(real),false);
 });

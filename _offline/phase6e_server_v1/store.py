@@ -81,6 +81,9 @@ class LocalAuth:
 
 
 class Store:
+    def after_change(self,db,workspace):
+        """Hook after a committed-to-be change, inside the same transaction (online: prune old copies)."""
+        return None
     def __init__(self,dsn,auth,enabled=False,observer=None,full_day21=False,*,lifecycle_observer=None,reminders_enabled=False):
         if enabled is not True:raise Denied('feature_disabled')
         if type(reminders_enabled) is not bool:raise Denied('reminder_configuration')
@@ -204,5 +207,6 @@ class Store:
             keys.append(digest(json.dumps([workspace,request_id])))
             keys.extend(digest(json.dumps([workspace,e['event_key']])) for e in updates)
             if [x['key_sha'] for x in writes]!=keys:raise Denied('audit_key')
+            if changed:self.after_change(db,workspace)
             return {'version':version,'idempotent':False,'writes':writes,
                     'before_sha':row['state_sha'],'after_sha':digest(text)}

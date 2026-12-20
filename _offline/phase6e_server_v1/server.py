@@ -102,7 +102,7 @@ def serve(app,port=8766):
                         if str(e)!='workspace_denied':raise
                 if not views:raise Denied('workspace_denied')
                 self.send(200,{'views':views,'csrf':session['csrf']})
-            except Denied as e:self.send(403,{'code':str(e)})
+            except Denied as e:self.send(503 if str(e)=='auth_unavailable' else 403,{'code':str(e)})
             except Exception as e:
                 self.failed(e)
         def do_POST(self):
@@ -129,7 +129,7 @@ def serve(app,port=8766):
                 app.authorize_action(data['workspace'],session['token'],data['request'])
                 result=app.store.execute(data['workspace'],session['token'],data['request_id'],data['version'],data['request'])
                 self.send(200,result)
-            except Denied as e:self.send(403,{'code':str(e)})
+            except Denied as e:self.send(503 if str(e)=='auth_unavailable' else 403,{'code':str(e)})
             except (ValueError,KeyError,TypeError):self.send(400,{'code':'payload'})
             except Exception as e:
                 self.failed(e)

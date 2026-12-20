@@ -29,14 +29,15 @@ function access(view,e){
   trial:gate.trial||null};
 }
 
-function create(model,{entitlementFor=F.entitlementFor,accountName=account=>account}={}){
+// isNewAccount: the front decides which accounts are fresh sign-ups (online: every real member).
+function create(model,{entitlementFor=F.entitlementFor,accountName=account=>account,isNewAccount=null}={}){
  function bind(account,body){
   if(!model.accounts.includes(account))throw Error('login_required');
   if(!exact(body,['workspace','version','operation','input']))throw Error('fixture_request');
   const v=model.views(account).find(x=>x.workspace===body.workspace);
   if(!v||v.version!==body.version)throw Error('version_conflict');
   const name=accountName(account);
-  return {v,name,eligible:ONBOARDING_ACCOUNTS.includes(name)};
+  return {v,name,eligible:isNewAccount?isNewAccount(account)===true:ONBOARDING_ACCOUNTS.includes(name)};
  }
  function read(account,body){
   if(!OPS.includes(body?.operation))throw Error('fixture_scope');
