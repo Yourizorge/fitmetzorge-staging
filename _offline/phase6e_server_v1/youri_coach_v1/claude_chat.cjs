@@ -39,6 +39,7 @@ const exerciseSchema={type:'object',additionalProperties:false,required:['slug',
  properties:{slug:{type:'string'},sets:{type:'integer'},reps:repsSchema,rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
 const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','days'],
  properties:{name:{type:'string'},explanation:{type:'string',description:'one to three sentences why this fits'},
+  pain_checked:{type:'boolean',description:'true only when the member said in this conversation that they have no pain or injury that stops this training'},
   days:{type:'array',items:{type:'object',additionalProperties:false,required:['day','exercises'],
    properties:{day:{type:'string',enum:DAYS},exercises:{type:'array',items:exerciseSchema}}}}}};
 const itemSchema={type:'object',additionalProperties:false,required:['name','grams','kcal','protein','carbs','fat'],
@@ -59,7 +60,7 @@ function tools(catalog){
   {name:'training_aanpassen',description:'Propose an adjustment of the CURRENT training schema with the same training days.',input_schema:trainingInput},
   {name:'voeding_voorstel',description:'Propose a NEW nutrition schema for one day (counts towards the monthly limit when the member uses it).',input_schema:nutritionInput},
   {name:'voeding_aanpassen',description:'Propose an adjustment of the CURRENT nutrition schema with the same number of meals.',input_schema:nutritionInput},
-  {name:'voorkeuren_opslaan',description:'Save the member\'s ANSWERS before a NEW schema (free, changes nothing else). Only call this after the member answered your questions in a later message; never in the same turn in which you ask them. training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details.',
+  {name:'voorkeuren_opslaan',description:'Save the member\'s ANSWERS before a NEW schema (free, changes nothing else). Only call this after the member answered your questions in a later message; never in the same turn in which you ask them. training: goal, level, days, place (where and which equipment), likes, dislikes (exercises). nutrition: goal, likes, dislikes (foods), meals (per day). Use null for "does not know" or unknown. Never save pain, injuries, medication or other health details; for a new training schema you confirm the pain question with pain_checked in schema_voorstel instead.',
    input_schema:{type:'object',additionalProperties:false,required:['kind'],properties:{kind:{type:'string',enum:['training','nutrition']},
     goal:{type:['string','null']},level:{type:['string','null']},days:{type:['integer','null'],description:'training days per week 1-7'},place:{type:['string','null']},
     likes:{type:['string','null']},dislikes:{type:['string','null']},meals:{type:['integer','null'],description:'meals per day 1-8'}}}},
@@ -112,7 +113,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    :'goal, foods they like and dislike, allergies, and meals per day')+'. Save the answers with voorkeuren_opslaan (null for "does not know"), then propose.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
-  const {explanation,low_kcal_ok,...rest}=input;
+  if(name==='schema_voorstel'&&ctx.audience!=='trainer'&&input.pain_checked!==true)return {ok:false,ask:true,message:'Ask the member first whether they have pain or an injury (do not save the answer). With pain or an injury: no schema, refer to Youri or the GP. Without: propose again with pain_checked true.'};
+  const {explanation,low_kcal_ok,pain_checked,...rest}=input;
   const plan={id:newId(),...rest};
   if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
    return {ok:false,message:'an adjustment keeps the same training days; this is a new schema'};

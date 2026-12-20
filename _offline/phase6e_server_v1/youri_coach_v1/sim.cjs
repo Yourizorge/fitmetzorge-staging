@@ -25,7 +25,7 @@ function create({catalog}){
   if(/water|gedronken|\bml\b/.test(q))return tool('tracker_voorstel',{kind:'water',day:today,value:500});
   if(/schema|training|trainen|workout/.test(q)){
    const [a,b,c]=[pick('chest',2),pick('quadriceps',2),pick('core',1)];
-   return tool('schema_voorstel',{name:'Thuis 3 dagen',explanation:'Drie korte trainingen voor je hele lichaam, rustig opbouwen.',
+   return tool('schema_voorstel',{pain_checked:true,name:'Thuis 3 dagen',explanation:'Drie korte trainingen voor je hele lichaam, rustig opbouwen.',
     days:[{day:'mon',exercises:[...a,...c].map(ex)},{day:'wed',exercises:[...b,...c].map(ex)},{day:'fri',exercises:[...a,...b].map(ex)}]});
   }
   return text('(Oefenmodus, geen echte Claude) Goede vraag! Rust tussen sets meestal 60 tot 90 seconden; bij zware oefeningen mag het 2 minuten zijn. Vraag gerust verder.');

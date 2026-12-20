@@ -6,7 +6,7 @@ const CATALOG=[{slug:'push-ups',name_en:'Push-Ups',primary:'chest',secondary:[],
  {slug:'bodyweight-squat',name_en:'Bodyweight Squat',primary:'quadriceps',secondary:[],equipment:'Body Only'},
  {slug:'plank',name_en:'Plank',primary:'core',secondary:[],equipment:'Body Only'}];
 const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
-const GOOD={name:'Thuis 2 dagen',explanation:'Rustig opbouwen.',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('bodyweight-squat')]}]};
+const GOOD={name:'Thuis 2 dagen',explanation:'Rustig opbouwen.',pain_checked:true,days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('bodyweight-squat')]}]};
 const BAD={...GOOD,days:[{day:'mon',exercises:[ex('magic')]},GOOD.days[1]]};
 const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:100,output_tokens:20}});
 const tool=(name,input,id='t'+Math.random())=>({stop_reason:'tool_use',content:[{type:'tool_use',id,name,input}],usage:{input_tokens:100,output_tokens:50}});
@@ -223,4 +223,17 @@ test('the whole knowledge file reaches Claude (nothing cut off)',()=>{
 test('with a new schema Claude adds which supplements fit the goal',()=>{
  const sys=Array.isArray(C.SYSTEM)?C.SYSTEM.join(' '):String(C.SYSTEM);
  assert.match(sys,/With every new training or nutrition schema/);assert.match(sys,/creatine/i);
+});
+
+test('a new training schema only after the member was asked about pain or injury (nothing about it is saved)',async()=>{
+ const {pain_checked,...noCheck}=GOOD;
+ let client=fake([tool('schema_voorstel',noCheck),text('Eerst een vraag.')]);
+ let r=await coach(client).talk(base);
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/pain or an injury/);
+ client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
+ r=await coach(client).talk(base);
+ assert.equal(r.proposals.length,1);assert.equal('pain_checked' in r.proposals[0].data.plan,false);
+ client=fake([tool('schema_voorstel',noCheck),text('Klaar.')]);
+ r=await coach(client).talk({...base,audience:'trainer'});
+ assert.equal(r.proposals.length,1);
 });
