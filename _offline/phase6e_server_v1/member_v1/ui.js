@@ -10,6 +10,8 @@
  const NAV_OF={schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read']};
+ // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
+ const ownerLanding=hash=>/^(#?|#lid\/?|#lid\/vandaag)$/.test(String(hash||''));
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -23,7 +25,7 @@
   const back=h('button',{type:'button',class:'lm-terug',hidden:true},K.W.backToApp[0]);
   doc.body.append(root,back);
   let alive=true,view=null,version=null,shown=false,route={screen:'vandaag',a:null,b:null},lastScreen=null;
-  const d={},mems={},input={},blobs=new Map();let isOwner=false,toastTimer=null,toastMsg=null;
+  const d={},mems={},input={},blobs=new Map();let isOwner=false,toastTimer=null,toastMsg=null,ownerStart=false;
   const rest={until:0,total:0,timer:null,node:null};
   const mem=k=>mems[k]||(mems[k]={});
   const lang=()=>{const l=Number(getLanguage());return [0,1,2].includes(l)?l:0;};
@@ -42,6 +44,8 @@
   let settleTimer=null;
   function settle(){
    if(d.billing)isOwner=!!d.billing.isOwner;
+   // Once per app start: the owner who opened the app plainly lands on the dashboard.
+   if(ownerStart&&d.billing){ownerStart=false;if(isOwner&&ownerLanding(win.location.hash)){openOwner();return;}}
    d.badge=(d.achieve?.notifications?.length||0)+(d.member?.unread||0)>0;
    win.clearTimeout(settleTimer);settleTimer=win.setTimeout(()=>{if(alive&&shown)paint();},40);
   }
@@ -258,7 +262,7 @@
    if(!eligible(v)){hide();back.hidden=true;return;}
    const first=!view||view.actor!==v.actor;view=v;
    if(v.version!==version){version=v.version;}
-   if(first){for(const k of Object.keys(d))delete d[k];load(['member','billing','achieve','agenda','notify','consent','day']);}
+   if(first){ownerStart=ownerLanding(win.location.hash);for(const k of Object.keys(d))delete d[k];load(['member','billing','achieve','agenda','notify','consent','day']);}
    else if(!d.member)load(['member','billing']);
    if(classic()){hide();back.hidden=false;return;}
    back.hidden=true;if(!shown)show();else paint();
@@ -270,5 +274,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding});
 });
