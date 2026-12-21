@@ -20,9 +20,9 @@ function summaryLines({plan,interval,amount,lang}){
  return [
   pick(PLAN[plan],lang)+' · '+eur(amount)+' '+pick(INTERVAL[interval],lang)+' '+pick(['(incl. 21% btw)','(incl. 21% VAT)','(inkl. 21% MwSt.)'],lang),
   pick(['Wordt automatisch verlengd tot je opzegt.','Renews automatically until you cancel.','Verlängert sich automatisch, bis du kündigst.'],lang),
-  pick(['Opzeggen kan altijd in de app (Instellingen → Abonnement). Je houdt toegang tot het einde van de betaalde periode.',
-   'You can cancel any time in the app (Settings → Subscription). You keep access until the end of the paid period.',
-   'Du kannst jederzeit in der App kündigen (Einstellungen → Abo). Du behältst den Zugang bis zum Ende des bezahlten Zeitraums.'],lang)
+  pick(['Opzeggen kan altijd in de app (Profiel → Abonnement). Je houdt toegang tot het einde van de betaalde periode.',
+   'You can cancel any time in the app (Profile → Subscription). You keep access until the end of the paid period.',
+   'Du kannst jederzeit in der App kündigen (Profil → Abo). Du behältst den Zugang bis zum Ende des bezahlten Zeitraums.'],lang)
  ];
 }
 
@@ -44,7 +44,7 @@ const MAIL={
   body:pick(['Je hebt {n} extra AI-acties gekocht voor {amount} (incl. 21% btw). Ze zijn geldig tot {date} en worden pas gebruikt als je maandtegoed op is.','You bought {n} extra AI actions for {amount} (incl. 21% VAT). They are valid until {date} and are only used once your monthly credit is used up.','Du hast {n} zusätzliche KI-Aktionen für {amount} (inkl. 21% MwSt.) gekauft. Sie gelten bis {date} und werden erst genutzt, wenn dein Monatsguthaben aufgebraucht ist.'],lang)
    .replace('{n}',d.actions).replace('{amount}',eur(d.amount)).replace('{date}',date(d.until,lang))}),
  ai_credit_low:(d,lang)=>({subject:pick(['Je AI-tegoed is bijna op','Your AI credit is almost used up','Dein KI-Guthaben ist fast aufgebraucht'],lang),
-  body:pick(['Je hebt deze maand 80% van je AI-tegoed gebruikt. Op {date} krijg je weer nieuw tegoed. Is het eerder op, dan blijft je coaching gewoon werken en kun je in de app (Instellingen → Abonnement) een extra pakket kopen. Er wordt nooit automatisch iets afgeschreven.','You have used 80% of your AI credit this month. New credit arrives on {date}. If it runs out earlier, your coaching keeps working and you can buy an extra pack in the app (Settings → Subscription). Nothing is ever charged automatically.','Du hast diesen Monat 80% deines KI-Guthabens genutzt. Am {date} bekommst du neues Guthaben. Ist es früher aufgebraucht, funktioniert dein Coaching weiter und du kannst in der App (Einstellungen → Abo) ein Zusatzpaket kaufen. Es wird nie automatisch etwas abgebucht.'],lang).replace('{date}',date(d.renewsAt,lang))}),
+  body:pick(['Je hebt deze maand 80% van je AI-tegoed gebruikt. Op {date} krijg je weer nieuw tegoed. Is het eerder op, dan blijft je coaching gewoon werken en kun je in de app (Profiel → Abonnement) een extra pakket kopen. Er wordt nooit automatisch iets afgeschreven.','You have used 80% of your AI credit this month. New credit arrives on {date}. If it runs out earlier, your coaching keeps working and you can buy an extra pack in the app (Profile → Subscription). Nothing is ever charged automatically.','Du hast diesen Monat 80% deines KI-Guthabens genutzt. Am {date} bekommst du neues Guthaben. Ist es früher aufgebraucht, funktioniert dein Coaching weiter und du kannst in der App (Profil → Abo) ein Zusatzpaket kaufen. Es wird nie automatisch etwas abgebucht.'],lang).replace('{date}',date(d.renewsAt,lang))}),
  pt_code_used:d=>({subject:'PT-code gebruikt',body:d.member+" heeft PT-code '"+d.label+"' gebruikt. Personal Coaching staat nu aan voor dit lid."}),
  pt_request_owner:d=>({subject:'Nieuwe aanmelding Personal Coaching',body:['Een lid wil Personal Coaching.','Lid: '+d.member,'Doel: '+d.goal,'Voorkeursdagen: '+(d.days.join(', ')||'-'),'Toelichting: '+(d.note||'-'),'Bekijk en beantwoord de aanvraag in de app (Beheer → Personal Coaching).'].join('\n')})
 };

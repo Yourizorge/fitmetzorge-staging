@@ -183,7 +183,7 @@
    return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
     mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
-    classic:tab=>goClassic(tab),logout:()=>logout(),openOwner:()=>openOwner()};
+    classic:(tab,full)=>goClassic(tab,full),logout:()=>logout(),openOwner:()=>openOwner()};
   }
   function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
 
@@ -224,16 +224,18 @@
 
   // ---- routing / visibility ----
   const classic=()=>{try{return win.sessionStorage.getItem(CLASSIC)==='1';}catch{return false;}};
-  function goClassic(tab){
+  function goClassic(tab,full){
    try{win.sessionStorage.setItem(CLASSIC,'1');}catch{}
+   // skin_v1: one screen from the app ('los') shows without the classic menu; 'vol' is the full classic view.
+   doc.body.dataset.lidKlassiek=full?'vol':'los';
    food.closeScan(true);hide();back.hidden=false;
    if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
    openClassic(tab);
   }
-  function backToApp(){try{win.sessionStorage.removeItem(CLASSIC);}catch{}back.hidden=true;location.hash=K.href('vandaag');show();}
+  function backToApp(){try{win.sessionStorage.removeItem(CLASSIC);}catch{}delete doc.body.dataset.lidKlassiek;back.hidden=true;location.hash=K.href('vandaag');show();}
   back.addEventListener('click',backToApp);
   function show(){
-   if(shown)return;shown=true;root.hidden=false;doc.body.classList.add('lm-open');
+   if(shown)return;shown=true;root.hidden=false;delete doc.body.dataset.lidKlassiek;doc.body.classList.add('lm-open');
    if(!/^#(lid|eigenaar)/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search+K.href('vandaag'));
    route=K.route(location.hash)||route;onRoute();paint();
   }

@@ -62,7 +62,12 @@
   try{request=originalRefresh.apply(this,args);}catch(e){request=Promise.reject(e);}
   return Promise.resolve(request).then(value=>{finish('settled');return value;},e=>{
    const own=state==='pending'&&(uiSessionEpoch()===epoch||e.invalidatedSession&&e.invalidatedEpoch===uiSessionEpoch());
-   finish(own?'settled':'superseded');if(own)report(e);throw e;
+   finish(own?'settled':'superseded');
+   // No existing session on first open is the normal start, not a failed sign-in:
+   // show the login form without a warning.
+   if(own&&e?.message==='login_required'){try{message('',false);}catch(_){}}
+   else if(own)report(e);
+   throw e;
   });
  };
  if(state==='armed'){

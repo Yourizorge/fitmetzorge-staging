@@ -51,7 +51,9 @@ for(const language of [0,1,2])test(`initial held 401 locks input before original
  const startup=h.start();h.type();await h.submit();assert.equal(h.email.value,'');assert.equal(h.requests.length,1);
  h.run('paintAuthFormPending()');locked(h,true);assert.equal(h.cancel.disabled,false);
  respond(h.requests[0],{code:'login_required'},401);await assert.rejects(startup);locked(h,false);assert.equal(h.state().phase,'settled');
- detached(h);h.run('paintAuthFormPending()');detached(h);assert.equal(h.errors.length,1);
+ detached(h);h.run('paintAuthFormPending()');detached(h);
+ // Simply not signed in yet is no error: the login form shows without a warning.
+ assert.equal(h.errors.length,0);assert.equal(h.state().message,'');
  await login(h);assert.equal(h.state().actor,'B');assert.equal(h.requests.length,3);
 });
 

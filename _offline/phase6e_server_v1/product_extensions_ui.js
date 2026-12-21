@@ -14,7 +14,7 @@
  const languageCode=()=>['nl','en','de'][language]||'nl';
  const context=()=>current?{actor:current.actor,workspace:current.workspace,session:'ui-'+uiSessionEpoch(),version:current.version}:null;
  const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
- function clear(){dropOwner();dropMember();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
+ function clear(){try{globalThis.FMZSkin?.app?.view(null);}catch{}dropOwner();dropMember();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
  async function request(view,epoch,operation,input={}){
   if(!same(view,epoch))throw Error('changed');
   const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
@@ -38,6 +38,8 @@
   // Keep the dedupe/quiet state; setContext later decides the new identity.
   rewards.dismiss();
   const view=current,epoch=uiSessionEpoch();
+  // skin_v1: the classic screens in the app style; members see no technical lines.
+  try{globalThis.FMZSkin?.app?.view(view&&!$('#app').hidden?view.role:null);}catch{}
   let dayCoach=null; // Youri AI day card of this mount (for the Vandaag "Laat zien" offer)
   if(!view||$('#app').hidden){rewards.clear();return;}
   if(typeof FMZMember==='object'){

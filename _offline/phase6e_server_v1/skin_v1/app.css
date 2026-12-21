@@ -1,0 +1,68 @@
+/* skin_v1: the classic screens in the app style (fjord, Zilla Slab + Figtree, piste header).
+   Scoped to the page's own header/main/dialogs, so the member app (.lm) and the owner console keep their own rules. */
+@font-face{font-family:Figtree;src:url(/owner_v1/fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Zilla Slab";src:url(/owner_v1/fonts/zilla-slab-700-latin.woff2) format("woff2");font-weight:700;font-display:swap}
+body.fmz-skin{--bg:#F7F8F6;--fg:#1C2E37;--surface:#fff;--line:#D6E0E4;--green:#30566A;--muted:#4E626C;--warn:#9B2C2C;--zacht:#EEF3F5;--nevel:#C9DAE1;--diep:#23414F;
+ --kop:"Zilla Slab",Rockwell,Georgia,serif;--tekst:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;
+ background:var(--bg);color:var(--fg);font:16px/1.5 var(--tekst);-webkit-font-smoothing:antialiased}
+body.fmz-skin[data-theme=dark]{--bg:#121C21;--fg:#E8EEF0;--surface:#1A272E;--line:#2C3D45;--green:#9DB8C4;--muted:#A9BAC2;--warn:#F0A0A0;--zacht:#22343C}
+body.fmz-skin :is(h1,h2,h3){font-family:var(--kop);font-weight:700;letter-spacing:-.005em;color:var(--fg)}
+
+/* ---- header: fjord band with the piste, snow logo ---- */
+body.fmz-skin>header{position:relative;isolation:isolate;background:var(--green);border:0;color:#F7F8F6;padding:max(16px,env(safe-area-inset-top)) 20px 46px;flex-wrap:wrap}
+body.fmz-skin[data-theme=dark]>header{background:var(--diep)}
+body.fmz-skin>header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34px;background:var(--bg);clip-path:polygon(0 100%,100% 18%,100% 100%);z-index:-1}
+body.fmz-skin>header::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:var(--nevel);clip-path:polygon(0 100%,100% 0,100% 22%,0 100%);opacity:.9;z-index:-1}
+body.fmz-skin>header .brand img{width:113px;height:30px;object-fit:contain}
+body.fmz-skin>header .brand strong{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.fmz-skin>header select,body.fmz-skin>header button{min-height:40px;border:1.5px solid rgba(247,248,246,.45);border-radius:999px;background:transparent;color:#F7F8F6;padding:0 14px;font:600 14px var(--tekst)}
+body.fmz-skin>header select option{color:#1C2E37}
+body.fmz-skin>header .skin-welkom{display:none;flex-basis:100%;margin-top:22px}
+body.fmz-skin>header .skin-titel{font:700 30px/1.15 var(--kop);margin:0;color:#F7F8F6}
+body.fmz-skin>header .skin-sub{margin:6px 0 0;color:#C9DAE1;font-size:15.5px;max-width:34ch}
+body.fmz-uit>header .skin-welkom{display:block}
+
+/* ---- page body ---- */
+body.fmz-skin>main{max-width:560px;padding:8px 16px 48px}
+body.fmz-skin>main :is(button,input,select,textarea){font-family:var(--tekst)}
+body.fmz-skin>main :is(input,select,textarea){min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 14px;color:var(--fg)}
+body.fmz-skin>main textarea{padding:10px 14px}
+body.fmz-skin>main input[type=checkbox],body.fmz-skin>main input[type=radio]{min-height:22px;width:22px;height:22px;accent-color:#30566A;padding:0}
+body.fmz-skin>main button{min-height:48px;border:2px solid var(--line);border-radius:999px;background:var(--surface);color:var(--green);padding:0 20px;font-weight:600}
+body.fmz-skin>main button:hover{border-color:var(--green)}
+body.fmz-skin>main :is(button[type=submit],.primary){background:#30566A;border-color:#30566A;color:#F7F8F6}
+body.fmz-skin[data-theme=dark]>main :is(button[type=submit],.primary){background:#4C7F96;border-color:#4C7F96;color:#fff}
+body.fmz-skin>main label{color:var(--muted);font-size:14px;font-weight:600}
+body.fmz-skin>main .small,body.fmz-skin>main .boundary{color:var(--muted)}
+body.fmz-skin :focus-visible{outline:3px solid #E8A54B;outline-offset:2px}
+body.fmz-skin #message:not(:empty){border:0;border-radius:14px;background:var(--diep);color:#F7F8F6;padding:12px 16px;font-weight:600}
+body.fmz-skin #message.error{background:var(--warn);color:#fff}
+
+/* ---- login, account maken, wachtwoord vergeten: one card ---- */
+body.fmz-uit #login,body.fmz-uit .account-form{max-width:420px;margin:4px auto 20px;padding:22px 20px;background:var(--surface);border:1px solid var(--line);border-radius:18px;gap:16px}
+body.fmz-uit #login h1,body.fmz-uit .account-form h1{font-size:24px;margin:0}
+body.fmz-uit #login>button[type=submit],body.fmz-uit .account-form button[type=submit]{width:100%}
+body.fmz-skin .account-link{color:var(--green);min-height:44px;border:0;background:none;padding:8px 0}
+
+/* ---- logged in: title, menu and content as app cards ---- */
+body.fmz-skin #app .title h1{font-size:28px;margin:10px 0 2px}
+body.fmz-skin #tabs{border:0;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:12px 0 14px;scrollbar-width:none}
+body.fmz-skin #tabs button{flex:none;min-height:40px;padding:0 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);white-space:nowrap}
+body.fmz-skin #tabs button[aria-selected=true]{background:#30566A;border-color:#30566A;color:#F7F8F6}
+body.fmz-skin #content>article,body.fmz-skin #content>section>article,body.fmz-skin #content>form,body.fmz-skin #content>section:not(:empty):not([hidden]){background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 12px}
+body.fmz-skin #content article{border-bottom:0}
+body.fmz-skin #content :is(h2,h3){margin-top:4px}
+body.fmz-skin #content .summary{border:0;gap:10px}
+body.fmz-skin #content .summary strong{color:var(--green);font-family:var(--kop)}
+body.fmz-skin fieldset{border-bottom-color:var(--line)}
+body.fmz-skin :is(dialog){border:1px solid var(--line)!important;border-radius:18px!important;background:var(--surface);color:var(--fg);font-family:var(--tekst)}
+
+/* ---- members: no technical lines ---- */
+body.fmz-uit :is(#offline-status,#connection-status,#connection-check),
+body.fmz-lid :is(#offline-status,#connection-status,#connection-check,#status,#workspace,#queued){display:none!important}
+
+/* ---- one screen opened from the member app: no classic menu, back link in the header ---- */
+body.fmz-sub #tabs,body.fmz-sub>header>div:not(.brand):not(.skin-welkom){display:none!important}
+body.fmz-sub .lm-terug{top:max(14px,env(safe-area-inset-top));right:16px;bottom:auto;min-height:40px;padding:0 16px;background:rgba(247,248,246,.14);border:1.5px solid rgba(247,248,246,.45);box-shadow:none;font:600 14px var(--tekst)}
+/* the testers' guided check is not for members */
+body.fmz-lid #content details:has(button[data-guide]){display:none!important}

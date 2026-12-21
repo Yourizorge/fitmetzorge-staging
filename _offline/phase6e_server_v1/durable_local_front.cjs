@@ -56,7 +56,9 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'member_v1/ui.css','member_v1/foods.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // pwa_v1 (fase 12): offline bar + page title for both apps.
- 'pwa_v1/pwa.css','pwa_v1/pwa.js'];
+ 'pwa_v1/pwa.css','pwa_v1/pwa.js',
+ // skin_v1: the classic screens (login, account, intake, history, settings) in the app style.
+ 'skin_v1/app.css','skin_v1/app.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">'+
  '<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/favicon.ico" type="image/png">';
@@ -128,13 +130,17 @@ function confirmPage(token_hash,type){
  const [title,button]=CONFIRM_LABELS[type],esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<title>'+esc(title)+' · FitMetZorge</title></head>'+
-  '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F7F8F6;font:16px/1.5 system-ui,sans-serif;color:#23414F">'+
-  '<main style="max-width:22rem;padding:2rem;text-align:center"><h1 style="font-size:1.4rem;margin:0 0 .5rem">'+esc(title)+'</h1>'+
-  '<p style="margin:0 0 1.5rem">Druk op de knop om verder te gaan.</p>'+
+  // App style (fjord band, card, pill button) with inline styles only: the strict CSP of this page stays as it is.
+  '<body style="margin:0;min-height:100vh;background:#F7F8F6;font:16px/1.5 system-ui,-apple-system,\'Segoe UI\',sans-serif;color:#1C2E37">'+
+  '<div style="background:#30566A;color:#F7F8F6;padding:28px 20px 56px;clip-path:polygon(0 0,100% 0,100% 78%,0 100%)">'+
+  '<p style="margin:0;font:700 22px/1.2 \'Zilla Slab\',Rockwell,Georgia,serif">FitMetZorge</p></div>'+
+  '<main style="max-width:24rem;margin:-24px auto 0;padding:0 16px"><div style="background:#fff;border:1px solid #D6E0E4;border-radius:18px;padding:24px 20px;text-align:center">'+
+  '<h1 style="font:700 24px/1.2 \'Zilla Slab\',Rockwell,Georgia,serif;margin:0 0 .5rem">'+esc(title)+'</h1>'+
+  '<p style="margin:0 0 1.5rem;color:#4E626C">Druk op de knop om verder te gaan.</p>'+
   '<form method="post" action="/auth/bevestig"><input type="hidden" name="token_hash" value="'+esc(token_hash)+'">'+
   '<input type="hidden" name="type" value="'+esc(type)+'">'+
-  '<button type="submit" style="min-height:48px;padding:0 1.5rem;border:0;border-radius:10px;background:#30566A;color:#fff;font:inherit;font-weight:600;cursor:pointer">'+esc(button)+'</button>'+
-  '</form></main></body></html>';
+  '<button type="submit" style="width:100%;min-height:52px;padding:0 1.5rem;border:0;border-radius:999px;background:#30566A;color:#fff;font:inherit;font-weight:600;cursor:pointer">'+esc(button)+'</button>'+
+  '</form></div></main></body></html>';
 }
 function newAccountRule({hosted,ownerActor,fixtureName}){
  return actor=>actor!==ownerActor&&(hosted?true:['member3','member4'].includes(fixtureName(actor)));
@@ -247,7 +253,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   return s;};
  const aiMeter=AiMeter.create({mode:aiMode,enrich:enrichAi,check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
   notify:a=>achieve.notice(a,{key:'ai-low-'+AiRules.monthKey(billing.now()),title:'Je AI-tegoed is bijna op',
-   body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Instellingen → Abonnement.',category:'abonnement'})});
+   body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Profiel → Abonnement.',category:'abonnement'})});
  if(aiMeter.mode==='sim')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
  if(aiMeter.mode==='claude')console.log('AI-tegoed: echte Claude actief ('+claude.model+'); kost geld per AI-actie.');
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
