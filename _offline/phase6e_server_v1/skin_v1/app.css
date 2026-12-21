@@ -66,3 +66,7 @@ body.fmz-sub #tabs,body.fmz-sub>header>div:not(.brand):not(.skin-welkom){display
 body.fmz-sub .lm-terug{top:max(14px,env(safe-area-inset-top));right:16px;bottom:auto;min-height:40px;padding:0 16px;background:rgba(247,248,246,.14);border:1.5px solid rgba(247,248,246,.45);box-shadow:none;font:600 14px var(--tekst)}
 /* the testers' guided check is not for members */
 body.fmz-lid #content details:has(button[data-guide]){display:none!important}
+/* members: no 'Ontbreekt' for weight or effort that was never filled in */
+body.fmz-lid :is(.plan-inspanning,.plan-gewicht)[data-leeg]{display:none}
+/* the intake steps already carry their number in the text */
+body.fmz-skin .intake-journey ol{list-style:none;padding-left:0}
