@@ -7,7 +7,7 @@
  const CLASSIC='fmz-lid-klassiek';
  const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
  const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
- const NAV_OF={schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null};
+ const NAV_OF={schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read']};
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
@@ -180,7 +180,7 @@
   // ---- context for screens ----
   function ctx(){
    const l=lang(),v=viewNow();
-   return {h,icon,svg,K,lang:l,view:v,d,route,img:IMG,isOwner,input,
+   return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
     mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
     classic:tab=>goClassic(tab),logout:()=>logout(),openOwner:()=>openOwner()};
@@ -239,7 +239,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda']}[route.screen];
+   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda'],abonnement:['billing']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

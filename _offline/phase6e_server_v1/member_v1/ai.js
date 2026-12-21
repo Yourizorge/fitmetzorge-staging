@@ -83,7 +83,7 @@
    log.append(...[bubble({who:'ai',text:A.locked[c.lang]}),
     c.d.billing?.trialAvailable?h('button',{type:'button',class:'knop vol',style:'align-self:stretch',on:{click:async ev=>{ev.currentTarget.disabled=true;
      try{const r=await c.req('billing_trial_start',{});if(!r?.ok)throw Error();c.toast(w(c,'trialOn'));await c.load(['billing','day']);}catch{ev.currentTarget.disabled=false;c.toast(w(c,'fail'),true);}}}},c.icon('ster'),w(c,'trial')):null,
-    h('button',{type:'button',class:'knop rand',style:'align-self:stretch',on:{click:()=>c.classic('settings')}},w(c,'seeSub'))].filter(Boolean));
+    h('button',{type:'button',class:'knop rand',style:'align-self:stretch',on:{click:()=>c.go('abonnement')}},w(c,'seeSub'))].filter(Boolean));
    return {head,main:[log],nav:true};
   }
   // Youri AI-coach (Claude): free chat + schemas once the member agreed; the fixed rules stay as fallback.

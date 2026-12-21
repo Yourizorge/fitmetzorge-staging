@@ -25,7 +25,7 @@ test('checkout flow through the simulated hosted page and return URL',async()=>{
  const done=await b.route(req('POST','/billing/sim/complete'),JSON.stringify({session:r.url.split('/').pop(),method:'ideal',outcome:'paid'}));
  assert.equal(done.json.ok,true);assert.equal(done.json.redirect,'/billing/return?status=paid');
  const back=await b.route(req('GET',done.json.redirect),undefined);
- assert.equal(back.status,302);assert.equal(back.headers.Location,'/?billing=paid');
+ assert.equal(back.status,302);assert.equal(back.headers.Location,'/?billing=paid#lid/abonnement','back on the Abonnement screen of the member app');
  assert.equal((await b.handle(M,{operation:'billing_read'})).tier,'pro');
 });
 test('app envelope {operation,input} is flattened; owner can address a member by e-mail; overview lists known accounts',async()=>{

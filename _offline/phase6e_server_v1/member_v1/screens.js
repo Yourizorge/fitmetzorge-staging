@@ -455,16 +455,37 @@
    h('div','r',h('span','ico',c.icon('chat')),h('span','t',h('b',null,t(c,'language'))),sel(pref.language,[['nl','Nederlands'],['en','English'],['de','Deutsch']],v=>c.prefs({...pref,language:v}),t(c,'language'))),
    h('div','r',h('span','ico',c.icon('lijn')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units')))));
   wrap.append(h('div','lijst',
-   row('lint',t(c,'subscription'),tierText,{on:{click:()=>c.classic('settings')}}),
+   row('lint',t(c,'subscription'),tierText,{on:{click:()=>c.go('abonnement')}}),
    // AI-tegoed: what is left; details and the extra pack live in Abonnement.
-   b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?t(c,'aiCreditEmpty'):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.classic('settings')},'data-ai-credit':''}):null,
+   b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?t(c,'aiCreditEmpty'):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
-    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.classic('settings')}}),
+    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.go('abonnement')}}),
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today')}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,
    h('button',{type:'button',class:'r rood',on:{click:()=>c.logout()}},h('span','ico',c.icon('uit')),h('span','t',h('b',null,t(c,'logout'))),null)));
   wrap.append(h('p','notitie',t(c,'counting'))); // fase 11: anonymous usage counts (privacy)
+  return out;
+ }
+
+ // ---------- Abonnement ----------
+ // The payment panel (billing_v1/ui.js) in the app's own look. It is built once and the same
+ // node is put back on every repaint, so a half-filled form (code, tick box) is never lost.
+ function abonnement(c){
+  const {h}=c,m=c.mem('abonnement');
+  const out=[kop(c,{title:t(c,'subscription'),back:K.href('profiel')})];
+  const B=globalThis.FMZBilling;
+  if(!B||!c.doc){out.push(h('div','wrap',card(c,'',h('p','leeg',K.W.failed[c.lang]))));return out;}
+  if(m.ctrl&&m.lang!==c.lang){try{m.ctrl.destroy();}catch{}m.ctrl=null;}
+  if(!m.ctrl){
+   m.host=c.doc.createElement('div');m.host.className='abo';m.lang=c.lang;
+   const returned=m.taken?null:B.takeReturn();m.taken=true;
+   m.ctrl=B.create({document:c.doc,host:m.host,language:()=>c.lang,returned,
+    request:(op,input)=>c.req(op,input),
+    onChanged:()=>c.load(['billing']),
+    onPaid:()=>{try{globalThis.FMZInstall?.offer({document:c.doc,language:()=>c.lang,reason:'paid'});}catch{}}});
+  }
+  out.push(h('div','wrap',m.host));
   return out;
  }
 
@@ -483,5 +504,5 @@
   return out;
  }
 
- return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen});
+ return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
 });

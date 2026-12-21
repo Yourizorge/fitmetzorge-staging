@@ -137,7 +137,7 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
    // Sandbox: read Stripe's events first, so the app already shows the new state.
    await settle(poll({fresh:true}));
    const st=url.searchParams.get('status')==='pending'?'pending':'paid';
-   return {status:302,headers:{Location:'/?billing='+(url.searchParams.get('kind')==='pack'?'pack_':'')+st}};
+   return {status:302,headers:{Location:'/?billing='+(url.searchParams.get('kind')==='pack'?'pack_':'')+st+'#lid/abonnement'}};
   }
   // Below: pages of the simulated Stripe only (the sandbox uses Stripe's own pages).
   if(sandbox)return null;

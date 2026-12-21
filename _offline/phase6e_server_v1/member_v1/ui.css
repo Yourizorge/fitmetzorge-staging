@@ -477,3 +477,65 @@ body[data-theme=dark] .schema-pop h2{color:var(--nevel)}
 body[data-theme=dark] .lm .pil.groei,body[data-theme=dark] .lm .record-pop .rec-badge{background:#4A3B0E;color:#FFE69A}
 body[data-theme=dark] .lm .record-pop h2{color:var(--sneeuw,#F7F8F6)}
 body[data-theme=dark] .lm .record-pop .rec-set{color:var(--nevel)}
+/* Abonnement (#lid/abonnement): het betaalpaneel van billing_v1 in de app-stijl. Geen eigen kader;
+   elk onderdeel is een kaart, de huidige stand een fjordkaart met het pakket groot in Zilla Slab. */
+.lm .abo .fmz-billing{background:none;border:0;border-radius:0;padding:0;margin:0;color:var(--inkt)}
+.lm .abo .fmz-billing>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lm .abo .fmz-billing h3{font-size:20px;margin:0 0 10px;color:var(--inkt)}
+.lm .abo .fb-note{color:var(--grijs);font-size:15px;margin:6px 0 0;line-height:1.45}
+.lm .abo .fb-note a{color:var(--fjord);text-decoration:underline;text-underline-offset:2px}
+body[data-theme=dark] .lm .abo .fb-note a{color:var(--nevel)}
+.lm .abo .fb-small{font-size:13.5px}
+.lm .abo .fb-now,.lm .abo .fb-offers,.lm .abo .fb-credit,.lm .abo .fb-pt,.lm .abo .fb-trial,.lm .abo .fb-withdraw,.lm .abo .fb-actions{background:var(--wit);border:1px solid var(--lijn);border-radius:18px;padding:18px;margin:0 0 12px}
+.lm .abo .fb-now{background:var(--fjord);border-color:var(--fjord);color:#F7F8F6;padding:20px 20px 18px}
+body[data-theme=dark] .lm .abo .fb-now{background:var(--diep);border-color:var(--diep)}
+.lm .abo .fb-now>p:first-child{font-size:14px;color:#C9DAE1;text-transform:none}
+.lm .abo .fb-now>p:first-child strong{display:block;font:700 30px/1.15 var(--kop);color:#F7F8F6;margin-top:2px}
+.lm .abo .fb-now .fb-note{color:#DDE8ED}
+.lm .abo .fb-now .fb-warn{margin-top:12px}
+.lm .abo .fb-warn{background:#FFF4E5;color:#7A410F;border-radius:12px;padding:10px 12px;font-size:15px;margin-top:8px}
+.lm .abo .fb-ok{background:#E6F1EB;color:var(--goed);border-radius:14px;padding:12px 14px;font-weight:600;margin:0 0 12px}
+.lm .abo .fb-status{margin:0 0 12px;padding:0 4px;font-size:15px}
+.lm .abo .fb-status[data-kind=error]{color:var(--let)}
+.lm .abo .fb-status[data-kind=ok]{color:var(--goed)}
+/* knoppen als de pilvormige knoppen van de app */
+.lm .abo .fmz-billing button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--lijn);background:var(--wit);color:var(--fjord);font:600 15.5px var(--tekst);text-align:center}
+body[data-theme=dark] .lm .abo .fmz-billing button{color:var(--inkt)}
+.lm .abo .fmz-billing .fb-primary{background:var(--fjord);border-color:var(--fjord);color:#F7F8F6;width:100%;min-height:52px;font-size:16px}
+body[data-theme=dark] .lm .abo .fmz-billing .fb-primary{background:#4C7F96;border-color:#4C7F96;color:#fff}
+.lm .abo .fmz-billing .fb-danger{background:var(--let);border-color:var(--let);color:#fff}
+.lm .abo .fmz-billing .fb-danger-outline{border-color:var(--let);color:var(--let);background:var(--wit)}
+.lm .abo .fmz-billing button:disabled{opacity:.55}
+.lm .abo .fb-actions{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.lm .abo .fb-actions>button{width:100%}
+.lm .abo .fb-actions>.fb-note{margin:0}
+/* maand / jaar als schakelaar */
+.lm .abo .fb-toggle{display:flex;width:100%;background:var(--zacht);border:0;border-radius:999px;padding:4px;margin:0 0 14px;gap:4px}
+.lm .abo .fb-toggle button{flex:1;min-height:42px;border:0;background:none;color:var(--grijs);border-radius:999px}
+.lm .abo .fb-toggle .fb-on{background:var(--wit);color:var(--fjord);box-shadow:0 1px 3px rgba(28,46,55,.18)}
+body[data-theme=dark] .lm .abo .fb-toggle .fb-on{background:#30566A;color:#fff}
+/* pakketkeuze */
+.lm .abo .fb-cards{display:grid;gap:10px;grid-template-columns:1fr}
+.lm .abo .fb-card{display:flex;flex-direction:row;gap:12px;align-items:flex-start;border:2px solid var(--lijn);border-radius:16px;padding:14px;cursor:pointer;background:var(--wit)}
+.lm .abo .fb-card:has(input:checked){border-color:var(--fjord);background:var(--zacht)}
+.lm .abo .fb-card span{display:flex;flex-direction:column;gap:3px}
+.lm .abo .fb-card strong{font:700 18px/1.25 var(--kop);color:var(--inkt)}
+.lm .abo .fb-card small{color:var(--grijs);font-size:14px;line-height:1.4}
+.lm .abo .fb-price{font-weight:700;color:var(--fjord);font-size:16px}
+body[data-theme=dark] .lm .abo .fb-price{color:var(--nevel)}
+.lm .abo input[type=radio],.lm .abo input[type=checkbox]{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--fjord)}
+.lm .abo .fb-field{display:flex;flex-direction:column;gap:6px;margin:14px 0 0;font-size:15px;font-weight:600;color:var(--inkt)}
+.lm .abo .fb-field input,.lm .abo .fb-why select{min-height:48px;border:1px solid var(--lijn);border-radius:12px;padding:0 14px;background:var(--wit);font:400 16px var(--tekst);width:100%}
+.lm .abo .fb-summary{background:var(--zacht);border-radius:12px;padding:10px 12px;font-size:15px;margin:12px 0 0}
+.lm .abo .fb-check{display:flex;flex-direction:row;gap:12px;align-items:flex-start;margin:14px 0 0;font-size:15px}
+.lm .abo .fb-form>.fb-primary{margin-top:16px}
+.lm .abo .fb-why{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;width:100%}
+/* AI-tegoed */
+.lm .abo .fb-credit{border-top:1px solid var(--lijn);padding-top:18px}
+.lm .abo .fb-credit-line{margin:0 0 10px}
+.lm .abo .fb-bar{height:10px;border-radius:999px;background:var(--zacht);overflow:hidden}
+.lm .abo .fb-bar>span{display:block;height:100%;border-radius:999px;background:var(--fjord)}
+.lm .abo .fb-bar-low>span{background:#B86E1F}
+.lm .abo .fb-credit>button{margin-top:12px;width:100%}
+.lm .abo .fb-trial .fb-primary{margin-bottom:4px}
+.lm .abo .fb-withdraw>button{width:100%;margin-top:12px}

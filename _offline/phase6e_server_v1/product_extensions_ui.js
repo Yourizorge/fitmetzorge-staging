@@ -122,7 +122,9 @@
   // owner Beheer below it for Youri. A return from the payment page is shown on
   // whatever tab opens first. Absent outside the durable app (no FMZBilling).
   if(view.role==='member'&&typeof FMZBilling==='object'){
-   const returned=FMZBilling.takeReturn();
+   // The new member app shows the return on its own Abonnement screen (member_v1).
+   const onMemberAbo=typeof FMZMember==='object'&&FMZMember.eligible(view)&&/^#lid\/abonnement/.test(location.hash);
+   const returned=onMemberAbo?null:FMZBilling.takeReturn();
    if(tab==='settings'||returned){
     const host=mountHost('billing-host');if(tab!=='settings')$('#content').prepend(host);
     let ownerMounted=false;
