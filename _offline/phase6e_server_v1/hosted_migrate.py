@@ -90,8 +90,10 @@ def grant_plan(database):
 
 
 def ensure_app_role(db,password):
-    attrs=sql.SQL('login noinherit nosuperuser nocreatedb nocreaterole nobypassrls noreplication password {}').format(sql.Literal(password))
-    exists=db.execute('select 1 from pg_roles where rolname=%s',[APP_ROLE]).fetchone()
+    exists=db.execute('select rolsuper from pg_roles where rolname=%s',[APP_ROLE]).fetchone()
+    if exists and exists['rolsuper'] is not False:raise Refused('app_role_is_superuser')
+    # Supabase refuses ALTER ROLE ... NOSUPERUSER from postgres, so an existing role is checked above instead.
+    attrs=sql.SQL(('' if exists else 'nosuperuser ')+'login noinherit nocreatedb nocreaterole nobypassrls noreplication password {}').format(sql.Literal(password))
     db.execute(sql.SQL('alter role {} with ' if exists else 'create role {} ').format(sql.Identifier(APP_ROLE))+attrs)
 
 

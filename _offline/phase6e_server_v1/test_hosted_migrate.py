@@ -132,4 +132,22 @@ class HostedMigrate(unittest.TestCase):
             with self.assertRaises(psycopg.errors.InsufficientPrivilege,msg='auth stays closed'):db.execute('select id from auth.sessions')
 
 
+    def test_8_existing_role_alter_skips_superuser_attribute(self):
+        """Supabase refuses ALTER ROLE ... NOSUPERUSER for postgres; check rolsuper instead."""
+        class Db:
+            def __init__(self,superuser):self.sql=[];self.superuser=superuser
+            def execute(self,q,params=None):
+                text=q if isinstance(q,str) else q.as_string(None) if hasattr(q,'as_string') else str(q)
+                self.sql.append(text)
+                class R:
+                    def __init__(s,row):s.row=row
+                    def fetchone(s):return s.row
+                if 'from pg_roles' in text:return R({'rolsuper':self.superuser})
+                return R(None)
+        db=Db(False);M.ensure_app_role(db,'x'*20)
+        alter=[q for q in db.sql if 'alter role' in q.lower()]
+        self.assertEqual(len(alter),1);self.assertNotIn('superuser',alter[0].lower())
+        for word in ('noinherit','nocreatedb','nocreaterole','nobypassrls','noreplication','login'):self.assertIn(word,alter[0].lower())
+        with self.assertRaises(M.Refused):M.ensure_app_role(Db(True),'x'*20)
+
 if __name__=='__main__':unittest.main()
