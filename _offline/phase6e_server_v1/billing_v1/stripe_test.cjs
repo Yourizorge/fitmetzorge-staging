@@ -15,10 +15,14 @@ const fail=code=>{throw Error(code);};
 const sec=ms=>Math.floor(ms/1000);
 const ms=s=>s===null||s===undefined?null:s*1000;
 
-function checkKey(key){
+// live:true (only from hosted_config with FMZ_STRIPE_LIVE=1) accepts a live secret or
+// restricted key, and then refuses a test key so a mix-up never goes unnoticed.
+function checkKey(key,{live=false}={}){
  if(typeof key!=='string'||!key.trim())fail('stripe_key_missing');
- if(!/^sk_test_[A-Za-z0-9]{10,}$/.test(key.trim()))fail('stripe_live_key_refused');
- return key.trim();
+ const k=key.trim();
+ if(live){if(/^(sk|rk)_live_[A-Za-z0-9]{10,}$/.test(k))return k;if(/^(sk|rk)_test_/.test(k))fail('stripe_test_key_with_live_switch');fail('stripe_key_invalid');}
+ if(!/^sk_test_[A-Za-z0-9]{10,}$/.test(k))fail('stripe_live_key_refused');
+ return k;
 }
 // _lokaal/stripe-test.env: one line STRIPE_SECRET_KEY=sk_test_...
 function readKeyFile(file){
@@ -28,8 +32,8 @@ function readKeyFile(file){
  return checkKey(value);
 }
 
-function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),portalReturnUrl='http://127.0.0.1/'}={}){
- const auth='Basic '+Buffer.from(checkKey(secretKey)+':').toString('base64');
+function createStripeTest({secretKey,live=false,fetch=globalThis.fetch,now=()=>Date.now(),portalReturnUrl='http://127.0.0.1/'}={}){
+ const auth='Basic '+Buffer.from(checkKey(secretKey,{live:live===true})+':').toString('base64');
  const form=params=>{const f=new URLSearchParams();
   for(const [k,v] of Object.entries(params||{})){if(v===undefined||v===null)continue;for(const x of [].concat(v))f.append(k,String(x));}
   return f;};
@@ -116,7 +120,7 @@ function createStripeTest({secretKey,fetch=globalThis.fetch,now=()=>Date.now(),p
  }
 
  const api={
-  driver:'test',now,request,pollEvents,
+  driver:'test',live:live===true,now,request,pollEvents,
   async createCustomer({actor,previous=null}){const c=await request('POST','/v1/customers',{'metadata[actor]':actor},{idempotencyKey:'fmz-cus-'+actor+'-'+(previous||'new')});
    return {id:c.id,object:'customer',metadata:{actor}};},
   async createCheckoutSession({customer,plan,interval,promotionCode=null,idempotencyKey,successUrl,cancelUrl}){

@@ -22,10 +22,12 @@ function load(env=process.env){
  if(!origin)fail('hosted_public_origin_missing');
  if(!originOk(origin,proef))fail('hosted_origin_not_https');
  if(!env.FMZ_STRIPE_KEY)fail('hosted_stripe_key_required');
- const stripeKey=checkKey(env.FMZ_STRIPE_KEY);
+ const stripeLive=env.FMZ_STRIPE_LIVE==='1';
+ if(stripeLive&&proef)fail('stripe_live_not_in_proef');
+ const stripeKey=checkKey(env.FMZ_STRIPE_KEY,{live:stripeLive});
  const port=env.PORT===undefined?10000:Number(env.PORT);
  if(!Number.isSafeInteger(port)||port<1||port>65535)fail('hosted_port_invalid');
- return Object.freeze({publicOrigin:origin,host:new URL(origin).host,port,proef,stripeKey,
+ return Object.freeze({publicOrigin:origin,host:new URL(origin).host,port,proef,stripeKey,stripeLive,
   claudeKey:env.FMZ_CLAUDE_KEY||null,fotoKey:env.FMZ_FOTO_KEY||null});
 }
 module.exports={load};

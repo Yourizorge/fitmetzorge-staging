@@ -28,3 +28,18 @@ test('proef refused on render',()=>{
  const c=load(e);assert.equal(c.proef,true);assert.equal(c.host,'127.0.0.1:18795');
  assert.equal(code({...e,RENDER:'true'}),'hosted_proef_on_render');
 });
+
+// Echte betalingen: een live sleutel werkt alleen met de aparte schakelaar FMZ_STRIPE_LIVE=1.
+const LIVE='sk_live_'+'abcdefghij12',RLIVE='rk_live_'+'abcdefghij12';
+test('live key only with FMZ_STRIPE_LIVE=1',()=>{
+ assert.equal(code(full({FMZ_STRIPE_KEY:LIVE})),'stripe_live_key_refused');
+ assert.equal(code(full({FMZ_STRIPE_KEY:LIVE,FMZ_STRIPE_LIVE:'ja'})),'stripe_live_key_refused');
+ const c=load(full({FMZ_STRIPE_KEY:LIVE,FMZ_STRIPE_LIVE:'1'}));
+ assert.equal(c.stripeKey,LIVE);assert.equal(c.stripeLive,true);
+ assert.equal(load(full({FMZ_STRIPE_KEY:RLIVE,FMZ_STRIPE_LIVE:'1'})).stripeLive,true);
+ assert.equal(load(full()).stripeLive,false);
+});
+test('live switch with a test key is refused (no silent test mode)',()=>
+ assert.equal(code(full({FMZ_STRIPE_LIVE:'1'})),'stripe_test_key_with_live_switch'));
+test('live switch never in the local proef',()=>
+ assert.equal(code(full({FMZ_STRIPE_KEY:LIVE,FMZ_STRIPE_LIVE:'1',FMZ_HOSTED_PROEF:'1',FMZ_PUBLIC_ORIGIN:'http://127.0.0.1:18795'})),'stripe_live_not_in_proef'));

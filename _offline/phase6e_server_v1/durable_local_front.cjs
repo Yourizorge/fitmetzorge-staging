@@ -273,6 +273,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Profiel → Abonnement.',category:'abonnement'})});
  if(aiMeter.mode==='sim')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
  if(aiMeter.mode==='claude')console.log('AI-tegoed: echte Claude actief ('+claude.model+'); kost geld per AI-actie.');
+ if(hosted)console.log(hosted.stripeLive?'Stripe: ECHTE betalingen actief (live).':'Stripe: testmodus (sandbox), geen echt geld.');
  const achieveTimer=setInterval(()=>{achieve.tick().catch(()=>{});},3600000);achieveTimer.unref();
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
@@ -589,7 +590,7 @@ if(require.main===module){
  // Online the platform routes the public address to this port; the proef stays on this laptop.
  const bind=hosted&&!hosted.proef?'0.0.0.0':'127.0.0.1';
  const publicOrigin=hosted?hosted.publicOrigin:'http://127.0.0.1:'+port;
- const stripe=hosted?require('./billing_v1/stripe_test.cjs').createStripeTest({secretKey:hosted.stripeKey,portalReturnUrl:publicOrigin+'/'}):null;
+ const stripe=hosted?require('./billing_v1/stripe_test.cjs').createStripeTest({secretKey:hosted.stripeKey,live:hosted.stripeLive,portalReturnUrl:publicOrigin+'/'}):null;
  const fotoKey=hosted?FotoCrypto.parseKey(hosted.fotoKey):FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null);
  const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};

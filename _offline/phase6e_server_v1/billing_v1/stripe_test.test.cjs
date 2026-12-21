@@ -223,3 +223,13 @@ test('feeForSession: real fee of a pack payment, from the payment intent',async(
  assert.equal(calls[0].query.get('expand[]'),'latest_charge.balance_transaction');
  assert.equal(await s.feeForSession({id:'cs_x',payment_intent:null}),0);
 });
+
+test('live keys: only with live:true; the key file stays test-only',()=>{
+ const {checkKey}=require('./stripe_test.cjs');const L='sk_live_'+'abcdefghij12';
+ assert.throws(()=>checkKey(L),/stripe_live_key_refused/);
+ assert.equal(checkKey(L,{live:true}),L);
+ assert.equal(checkKey('rk_live_'+'abcdefghij12',{live:true}),'rk_live_abcdefghij12');
+ assert.throws(()=>checkKey(KEY,{live:true}),/stripe_test_key_with_live_switch/);
+ assert.ok(createStripeTest({secretKey:L,live:true,fetch:async()=>{}}).live);
+ assert.equal(createStripeTest({secretKey:KEY,fetch:async()=>{}}).live,false);
+});
