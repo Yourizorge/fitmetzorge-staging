@@ -72,10 +72,10 @@ def grant_plan(database):
               ('select, insert, update, delete on tables in '+s+' to fmz_app',
                sql.SQL('grant select, insert, update, delete on all tables in schema {} to {}').format(q(s),q(APP_ROLE))),
               ('usage on sequences in '+s+' to fmz_app',sql.SQL('grant usage, select on all sequences in schema {} to {}').format(q(s),q(APP_ROLE)))]
-    # Store.bind checks the Supabase session before it switches role: read only, three columns, no auth.users.
-    out+=[('usage on schema auth to fmz_app',sql.SQL('grant usage on schema auth to {}').format(q(APP_ROLE))),
-          ('select (id, user_id, not_after) on auth.sessions to fmz_app',
-           sql.SQL('grant select (id, user_id, not_after) on auth.sessions to {}').format(q(APP_ROLE)))]
+    # Store.bind checks the Supabase session through session_live (security definer, yes/no only):
+    # Supabase owns schema auth, so a grant there is silently skipped.
+    out+=[('execute on '+INTEGRATION_SCHEMA+'.session_live to fmz_app',
+           sql.SQL('grant execute on function {}.session_live(uuid,uuid) to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE)))]
     # Primary-workspace lookup for the coach store: read only, three columns (hosted_backend.PrimaryLookup).
     out+=[('usage on schema '+INTEGRATION_SCHEMA+' to fmz_app',sql.SQL('grant usage on schema {} to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE))),
           ('select (id, member_id, fixture_run) on '+INTEGRATION_SCHEMA+'.workspaces to fmz_app',

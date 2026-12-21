@@ -48,7 +48,7 @@ class SQLDouble:
         if q=='BEGIN':self.saved=copy.deepcopy((self.event,self.requests,self.audit))
         elif q=='ROLLBACK':self.event,self.requests,self.audit=copy.deepcopy(self.saved)
         elif q=='COMMIT':pass
-        elif 'select exists(select 1 from auth.sessions' in q:self.rows=[{'live':self.live}]
+        elif 'select fmz6e_integration_private.session_live(' in q:self.rows=[{'live':self.live}]
         elif 'request.jwt.claims' in q:
             self.actor=json.loads(p[0])['sub'];self.audit=[]
         elif 'select *,clock_timestamp()' in q:self.rows=[copy.deepcopy(self.row)] if self.visible else []

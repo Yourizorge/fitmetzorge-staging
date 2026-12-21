@@ -304,7 +304,7 @@ class AdapterOrdering(unittest.TestCase):
                 self.commands = []
             def execute(self, query, parameters=None):
                 self.commands.append(query)
-                if query.startswith('select exists(select 1 from auth.sessions'):
+                if query.startswith('select fmz6e_integration_private.session_live('):
                     result = {'live': live}
                 elif 'for update' in query:
                     state_text = json.dumps({'revision': 7, 'consent': consent})

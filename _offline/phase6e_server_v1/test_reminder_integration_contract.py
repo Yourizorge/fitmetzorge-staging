@@ -8,6 +8,7 @@ import datetime as dt
 from dataclasses import replace
 from functools import lru_cache
 import json
+import pathlib
 import os
 from pathlib import Path
 import subprocess
@@ -272,7 +273,7 @@ class SQLDouble:
         if q=='BEGIN': self.saved=self.snapshot()
         elif q=='ROLLBACK': self.row,self.requests,self.revisions,self.events,self.audit=copy.deepcopy(self.saved)
         elif q in ('COMMIT','set transaction read only'): pass
-        elif 'select exists(select 1 from auth.sessions' in q: self.rows=[{'live':tuple(p) in self.live_sessions}]
+        elif 'select fmz6e_integration_private.session_live(' in q: self.rows=[{'live':tuple(p) in self.live_sessions}]
         elif 'request.jwt.claims' in q: self.actor=json.loads(p[0])['sub']; self.audit=[]
         elif q.startswith('select set_config') or q.startswith('set local role'): pass
         elif q.startswith('select *,clock_timestamp()'): self.rows=[copy.deepcopy(self.row)] if p[0]==WS else []
@@ -344,9 +345,9 @@ class StoreProtocolTests(unittest.TestCase):
             self.db.calls=[]
             with self.assertRaisesRegex(self.module.Denied,'^session_expired_or_revoked$'):call()
             self.assertEqual(self.db.snapshot(),saved)
-            live=[(q,p) for q,p in self.db.calls if 'auth.sessions' in q]
+            live=[(q,p) for q,p in self.db.calls if 'session_live(' in q]
             self.assertEqual(len(live),1);self.assertEqual(live[0][1],[SESSION,ACTOR])
-            self.assertIn('not_after',live[0][0]);self.assertFalse(any('select actor_id' in q for q,p in self.db.calls))
+            self.assertIn('not_after',(pathlib.Path(__file__).resolve().parent/'supabase/migrations/20261221100000_session_live.sql').read_text(encoding='utf-8'));self.assertFalse(any('select actor_id' in q for q,p in self.db.calls))
         self.db.live_sessions={(FOREIGN,ACTOR)}  # Correct user with another session is not live either.
         with self.assertRaisesRegex(self.module.Denied,'^session_expired_or_revoked$'):self.invoke(expected=old)
 
@@ -354,7 +355,7 @@ class StoreProtocolTests(unittest.TestCase):
         old=self.db.row['version'];self.invoke();saved=self.db.snapshot()[:4];self.db.calls=[]
         self.assertTrue(self.invoke(expected=old)['idempotent']);self.assertEqual(self.db.snapshot()[:4],saved)
         self.assertFalse(any(q.startswith(('update ','insert ','delete ')) for q,p in self.db.calls))
-        self.assertTrue(any('auth.sessions' in q for q,p in self.db.calls))
+        self.assertTrue(any('session_live(' in q for q,p in self.db.calls))
         altered=copy.deepcopy(self.x['request']);altered['data']['enabled']['checkin']=False
         for args,code in ((dict(request=altered,expected=old),'duplicate_conflict'),(dict(n=2,expected=old),'version_conflict')):
             with self.assertRaisesRegex(self.module.Denied,'^'+code+'$'): self.invoke(**args)

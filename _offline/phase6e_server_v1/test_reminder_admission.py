@@ -99,7 +99,7 @@ class StoreAdmission(unittest.TestCase):
         class Database:
             def execute(self,sql,parameters=None):
                 statements.append(sql)
-                if 'exists(select 1 from auth.sessions' in sql:return Cursor({'live':True})
+                if 'select fmz6e_integration_private.session_live(' in sql:return Cursor({'live':True})
                 if '.workspaces where' in sql:return Cursor(row)
                 return Cursor(None)
         @contextlib.contextmanager

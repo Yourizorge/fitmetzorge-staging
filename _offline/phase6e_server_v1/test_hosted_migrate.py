@@ -116,5 +116,20 @@ class HostedMigrate(unittest.TestCase):
         with redirect_stdout(out):code=M.main(['--env-file',str(ok)])
         self.assertEqual(json.loads(out.getvalue())['error'],'ca_file_missing','verify-full needs the CA file')
 
+    def test_7_session_check_without_auth_schema_access(self):
+        """Supabase owns schema auth: a grant there is silently skipped. The app must still check its session."""
+        self.assertFalse(any('schema auth' in d for d,_ in M.grant_plan(TEST_DB)),'no grant on the Supabase auth schema')
+        self.run_cli('--apply')
+        with self.admin() as db:db.execute('revoke all on schema auth from fmz_app')
+        admin=lambda:psycopg.connect(L.dsn_for(self.env,TEST_DB),autocommit=True)
+        auth=FakeAuth(admin)
+        app_connect=lambda:psycopg.connect(self.app_dsn(),autocommit=True,row_factory=dict_row)
+        app=H.build_hosted_app(self.app_dsn(),auth,SessionStore(app_connect,KEY),proef=True)
+        email='mig-%s@example.invalid'%uuid.uuid4().hex[:6];user=auth.add_user(email)
+        tokens=auth.call('/token?grant_type=password',data={'email':email,'password':'geheim123'})
+        self.assertEqual(len(app.workspaces_for({'token':tokens['access_token'],'sub':user,'csrf':'x'})),1)
+        with psycopg.connect(self.app_dsn(),autocommit=True) as db:
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege,msg='auth stays closed'):db.execute('select id from auth.sessions')
+
 
 if __name__=='__main__':unittest.main()
