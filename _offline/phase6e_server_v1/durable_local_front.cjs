@@ -58,7 +58,9 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  // pwa_v1 (fase 12): offline bar + page title for both apps.
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
  // skin_v1: the classic screens (login, account, intake, history, settings) in the app style.
- 'skin_v1/app.css','skin_v1/app.js'];
+ 'skin_v1/app.css','skin_v1/app.js',
+ // speed_v1: start-up reads in one request (before product_extensions_ui.js).
+ 'speed_v1/batch_client.js'];
 const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#30566A"><link rel="apple-touch-icon" href="/icons/icon-180.png">'+
  '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fit Met Zorge">'+
  '<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/favicon.ico" type="image/png">';
@@ -93,8 +95,23 @@ function html(raw,{hosted=false}={}){
  return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
 }
 
+// Read-only operations the member app may ask together in one 'batch' request (5G speed).
+const BATCH_READS=new Set(['member_read','billing_read','achieve_read','agenda_mine','youri_notify_read','coach_consent_read',
+ 'coach_photo_mine','fotocheck_read','youri_day_read','member_chat_read','coach_read','youri_onboarding_read']);
 // Fase 12: cache policy per static file (null = no-store). Never the page, manifest or worker.
 const NO_STORE=new Set(['/','/manifest.webmanifest','/offline_sw.js']);
+// 5G speed: content version (sha1, 12 hex) per static file, kept while the file is unchanged.
+const versions=new Map();
+function fileVersion(file){
+ const st=fs.statSync(file),hit=versions.get(file);
+ if(hit&&hit.mtimeMs===st.mtimeMs&&hit.size===st.size)return hit.v;
+ const v=crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0,12);
+ versions.set(file,{mtimeMs:st.mtimeMs,size:st.size,v});return v;
+}
+// The page names each served script/style with its version: a phone keeps it until it changes.
+function versionAssets(page,served){
+ return page.replace(/(src|href)="(\/[^"?#]+\.(?:js|css))"/g,(m,attr,url)=>{const file=served.get(url);return file?`${attr}="${url}?v=${fileVersion(file)}"`:m;});
+}
 function cachePolicy(url,file){
  if(NO_STORE.has(url))return null;
  const ext=path.extname(file);
@@ -445,45 +462,64 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     model.cache.set(actor,current.json.views);
     const body=JSON.parse(raw);
     if(Buffer.byteLength(raw)>require('./geld_v1/front.cjs').bodyLimit(body?.operation))return reply(400,{code:'request_size'});
-    if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
-    if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
-    // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
-    const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
     await billing.refresh(actor); // sync entitlement cache for this request
-    if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
-     const r=await billing.handle(actor,body);
-     if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
-     return reply(200,r);}
-    if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,()=>fotocheck.handle(actor,body))); // fotocheck_v1 (member only)
-    if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
-    if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
-    if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
-    if(typeof body?.operation==='string'&&(youriCoach.OPS.includes(body.operation)||youriCoach.OWNER_OPS.includes(body.operation)))return counted(await youriCoach.handle(actor,body)); // youri_coach_v1
-    if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
-    if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));
-    if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
-     // Youri AI day registration: forward the prepared workout12 action with this
-     // session's own cookie/CSRF, then read it back from the database.
-     const youriExecute=async payload=>{
-      sharedToday.clear();
-      const done=await backend('POST','/api/action',{Cookie:cookie,'Content-Type':'application/json','X-CSRF':expected},JSON.stringify(payload));
-      if(done.status!==200)throw Error(KNOWN.includes(done.json?.code)?done.json.code:'request');
-      const after=await today(cookie);
-      const saved=after.status===200&&after.json.views.find(v=>v.workspace===payload.workspace)?.state?.youri_days?.some(d=>d.id===payload.request.data.entry.id);
-      if(!saved)throw Error('request');
-      model.cache.set(actor,after.json.views);
-      // growth_v1: a registered Youri AI day with >=3 completed sets counts as a training.
-      try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets){await growth.record(actor,{sets});await achieve.touch(actor);}}catch{}
-      return done.json;
-     };
-     return counted(withWords(await aiMeter.run(actor,body.operation,()=>youriDay.read(actor,body,{execute:youriExecute}),body)));
+    // One operation through the normal handler; `reply` here returns {status,value} instead of writing.
+    const run=async(body,reply)=>{
+     if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
+     if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
+     // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
+     const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
+     if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
+      const r=await billing.handle(actor,body);
+      if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
+      return reply(200,r);}
+     if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,()=>fotocheck.handle(actor,body))); // fotocheck_v1 (member only)
+     if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
+     if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
+     if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
+     if(typeof body?.operation==='string'&&(youriCoach.OPS.includes(body.operation)||youriCoach.OWNER_OPS.includes(body.operation)))return counted(await youriCoach.handle(actor,body)); // youri_coach_v1
+     if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
+     if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));
+     if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
+      // Youri AI day registration: forward the prepared workout12 action with this
+      // session's own cookie/CSRF, then read it back from the database.
+      const youriExecute=async payload=>{
+       sharedToday.clear();
+       const done=await backend('POST','/api/action',{Cookie:cookie,'Content-Type':'application/json','X-CSRF':expected},JSON.stringify(payload));
+       if(done.status!==200)throw Error(KNOWN.includes(done.json?.code)?done.json.code:'request');
+       const after=await today(cookie);
+       const saved=after.status===200&&after.json.views.find(v=>v.workspace===payload.workspace)?.state?.youri_days?.some(d=>d.id===payload.request.data.entry.id);
+       if(!saved)throw Error('request');
+       model.cache.set(actor,after.json.views);
+       // growth_v1: a registered Youri AI day with >=3 completed sets counts as a training.
+       try{const sets=GrowthFront.daySets(payload.request.data.entry);if(sets){await growth.record(actor,{sets});await achieve.touch(actor);}}catch{}
+       return done.json;
+      };
+      return counted(withWords(await aiMeter.run(actor,body.operation,()=>youriDay.read(actor,body,{execute:youriExecute}),body)));
+     }
+     if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>onboarding.read(actor,body))); // Youri AI onboarding
+     if(typeof body?.operation==='string'&&YN.OPS.includes(body.operation)){ // Youri AI notifications
+      if(!youriNotify)return reply(503,{code:'server_unavailable'});
+      return reply(200,await youriNotify.handle(actor,body));
+     }
+     return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
+    };
+    // 5G speed: the member app sends its start-up reads as one 'batch'. Each read goes through run()
+    // exactly as on its own, in order; sign-in, CSRF and the entitlement refresh happen once.
+    if(body?.operation==='batch'){
+     const ops=body.input?.ops;
+     const okOp=o=>o&&typeof o==='object'&&BATCH_READS.has(o.operation)&&(o.input===undefined||(o.input&&typeof o.input==='object'&&!Array.isArray(o.input)));
+     if(!Array.isArray(ops)||!ops.length||ops.length>20||!ops.every(okOp))return reply(400,{code:'batch'});
+     const results=[];
+     for(const o of ops){
+      const one=await run({workspace:body.workspace,version:body.version,operation:o.operation,input:o.input||{}},(status,value)=>({status,value}));
+      let value=one.value;if(typeof value==='string'){try{value=JSON.parse(value);}catch{value={code:'request'};}}
+      results.push({status:one.status,body:value});
+     }
+     return reply(200,{ok:true,results});
     }
-    if(typeof body?.operation==='string'&&onboarding.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,async()=>onboarding.read(actor,body))); // Youri AI onboarding
-    if(typeof body?.operation==='string'&&YN.OPS.includes(body.operation)){ // Youri AI notifications
-     if(!youriNotify)return reply(503,{code:'server_unavailable'});
-     return reply(200,await youriNotify.handle(actor,body));
-    }
-    return reply(200,typeof body?.operation==='string'&&body.operation.startsWith('rewards_')?rewards.perform(actor,body):extensions.read(model,actor,body));
+    const one=await run(body,(status,value)=>({status,value}));
+    return reply(one.status,one.value);
    }
    if(req.url.startsWith('/billing/')){ // billing_v1: simulated Stripe pages + webhook
     const r=await billing.route(req,raw);if(!r)return reply(404,{code:'route'});
@@ -492,11 +528,14 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    }
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
-   let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(html(data.toString(),{hosted:!!hosted}));
+   let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(versionAssets(html(data.toString(),{hosted:!!hosted}),served));
    const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
    // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
    // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
-   const policy=cachePolicy(req.url.split('?')[0],file);
+   const asked=/[?&]v=([0-9a-f]{12})(?:&|$)/.exec(req.url)?.[1];
+   let policy=cachePolicy(req.url.split('?')[0],file);
+   // A versioned script/style that matches the current content never changes: keep it a year.
+   if(policy==='no-cache'&&asked&&asked===fileVersion(file))policy='public, max-age=31536000, immutable';
    if(policy){
     const etag='"'+crypto.createHash('sha1').update(data).digest('hex')+'"';
     headers['Cache-Control']=policy;headers.ETag=etag;

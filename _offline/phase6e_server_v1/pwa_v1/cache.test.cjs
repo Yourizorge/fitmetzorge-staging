@@ -34,3 +34,18 @@ test('the app page, the manifest, the service worker and the API are never cache
  }
  assert.equal((await get(port,'/api/today')).headers['cache-control'],'no-store');
 });
+
+// 5G speed: the page names every script and style with its content version, so a phone keeps
+// them until a new version exists (no 137 revalidations per start). The page itself stays no-store.
+test('the page links scripts and styles with their content version',async t=>{
+ const p=await start(0);t.after(()=>p.close());const port=p.front.address().port;
+ const page=(await get(port,'/')).body.toString();
+ const refs=[...page.matchAll(/(?:src|href)="(\/[^"?]+\.(?:js|css))(\?v=([0-9a-f]{12}))?"/g)];
+ assert.ok(refs.length>50,'many assets');
+ for(const [,url,,v] of refs){assert.ok(v,url+' has a version');}
+ const [,url,,v]=refs.find(r=>r[1]==='/member_v1/ui.js');
+ const r=await get(port,url+'?v='+v);
+ assert.equal(r.status,200);assert.equal(r.headers['cache-control'],'public, max-age=31536000, immutable');
+ const stale=await get(port,url+'?v=000000000000');
+ assert.equal(stale.status,200);assert.equal(stale.headers['cache-control'],'no-cache','an old version is not kept forever');
+});
