@@ -341,6 +341,7 @@
  }
  // The pop-up with the new schema: use it, change something, or look later.
  // The new schema as a clear screen: blue head, a card per day (pictures of the exercises) or per meal, buttons fixed at the bottom (Youri 2026-12-22).
+ const why0=(p,L)=>p.data.texts?.[['nl','en','de'][L]]||p.data.explanation||'';
  function schemaPopup(c,p){
   const {h}=c,mem=c.mem('coachCard'),cm=c.mem('coach'),L=c.lang,where=p.kind.includes('training')?'training':'nutrition',plan=p.data.plan||{};
   const close=()=>{cm.popup=null;c.rerender(true);};
@@ -348,7 +349,8 @@
   const facts=plan.days?[plan.days.length+' '+T.spDays[L],Math.round(plan.days.reduce((a,d)=>a+d.exercises.length,0)/plan.days.length)+' '+T.spPerDay[L]]
    :plan.meals?[plan.kcal+' kcal',plan.meals.length+' '+T.spMeals[L]]:[];
   const body=[];
-  if(p.data.explanation)body.push(h('section','sp-blok',h('h3',null,T.spWhy[L]),h('p',null,p.data.explanation)));
+  const why=why0(p,L); // bijsturen-voorstellen hebben hun uitleg in nl/en/de
+  if(why)body.push(h('section','sp-blok',h('h3',null,T.spWhy[L]),h('p',null,why)));
   if(plan.cardio)body.push(h('section','sp-blok cardio-blok',h('h3',null,c.icon('vuur'),' Cardio'),h('p',null,plan.cardio)));
   for(const d of plan.days||[]){
    const focus=K.workoutFocus(d.exercises.map(e=>({exercise:e.slug})),L);
@@ -397,7 +399,7 @@
   const answer=yes=>answerProposal(c,p,yes);
   return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]),
    p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
-   p.data.explanation?h('p',{style:'margin-top:4px'},p.data.explanation):null,
+   why0(p,c.lang)?h('p',{style:'margin-top:4px'},why0(p,c.lang)):null,
    h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
    p.kind!=='tracker'&&p.status==='open'?h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:()=>{c.mem('coach').popup=p.id;c.rerender();}}},T.popOpen[c.lang]):null,
    // A firm cut always shows the app's own warning, whatever Claude wrote.
