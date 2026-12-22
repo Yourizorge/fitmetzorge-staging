@@ -123,3 +123,19 @@ test('Profiel: link with Apple Health / Health Connect shows "Binnenkort beschik
  const b=button(out,/Binnenkort beschikbaar/);assert.ok(b);assert.equal(b.getAttribute('disabled'),'');
  for(const l of [1,2]){c.lang=l;assert.ok(S.t(c,'linkSoon')&&S.t(c,'linkTitle')&&S.t(c,'linkText'));}
 });
+
+test('voedingsschema: a meal clearly says you can tap it to see what to eat (wens Youri 2026-12-22)',async()=>{
+ const {c,store}=ctx();
+ c.view.state.active.nutrition={meals:[{id:'meal-1',name:['Ontbijt','Breakfast','Frühstück']}]};
+ c.view.state.records=[{id:'n1',kind:'nutrition',meal:'meal-1',moment:'08:00',label:['Havermout','Oats','Haferflocken'],planned:{grams:60,per100:{energy:1550000},nutrients:{energy:930000}},actual:{}}];
+ c.rerender=()=>{};
+ const out=S.voeding(c);
+ const head=find(out,x=>x.tagName==='BUTTON'&&x.getAttribute('aria-expanded')!==null)[0];
+ assert.ok(head,'the meal is a button');assert.equal(head.getAttribute('aria-expanded'),'false');
+ assert.match(text(head),/Tik om te zien wat je eet/);
+ assert.ok(find(head,x=>/chev/.test(x.getAttribute('class')||'')).length,'an arrow shows it opens');
+ await head.fire('click');
+ const again=find(S.voeding(c),x=>x.tagName==='BUTTON'&&x.getAttribute('aria-expanded')!==null)[0];
+ assert.equal(again.getAttribute('aria-expanded'),'true');assert.match(text(again),/Verbergen/);
+ c.lang=1;assert.match(text(find(S.voeding(c),x=>x.tagName==='BUTTON'&&x.getAttribute('aria-expanded')!==null)[0]),/Hide/);
+});

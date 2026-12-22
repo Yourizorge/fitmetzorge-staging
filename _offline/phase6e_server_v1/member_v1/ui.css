@@ -802,3 +802,8 @@ body[data-theme=dark] .lm .uitnodig-kaart .fgr-secondary{color:var(--nevel)}
 .lm .koppeling .knop[disabled]{opacity:.6;cursor:not-allowed;margin-top:10px}
 .lm .koppeling .knop svg{width:20px;height:20px}
 @media (prefers-reduced-motion:reduce){.lm .rc-kop .chev{transition:none}}
+.lm .maal-hint{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:14px;font-weight:600;color:var(--fjord);min-height:24px}
+body[data-theme=dark] .lm .maal-hint{color:var(--nevel)}
+.lm .maal-hint .chev{width:16px;height:16px;flex:none;transform:rotate(90deg);transition:transform .2s}
+.lm .maal-open.open .maal-hint .chev{transform:rotate(-90deg)}
+@media (prefers-reduced-motion:reduce){.lm .maal-hint .chev{transition:none}}

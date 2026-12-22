@@ -22,6 +22,7 @@
   productNameLabel:['Naam','Name','Name'],portionEaten:['Hoeveel gram heb je gegeten?','How many grams did you eat?','Wie viel Gramm hast du gegessen?'],saveAndAdd:['Opslaan en toevoegen','Save and add','Speichern und hinzufügen'],
   addedByYou:['Zelf toegevoegd','Added by you','Selbst hinzugefügt'],addTo:['Toevoegen bij','Add to','Hinzufügen zu'],
   slot_ontbijt:['Ontbijt','Breakfast','Frühstück'],slot_lunch:['Lunch','Lunch','Mittagessen'],slot_tussendoor:['Tussendoor','Snack','Zwischendurch'],slot_avond:['Avondeten','Dinner','Abendessen'],removeFood:['{n} weghalen','Remove {n}','{n} entfernen'],
+  mealShow:['Tik om te zien wat je eet','Tap to see what to eat','Tippen, um zu sehen, was du isst'],mealHide:['Verbergen','Hide','Ausblenden'],
   eatenToday:['Vandaag gegeten','Eaten today','Heute gegessen'],eatenNone:['Nog niets afgevinkt. Tik op + bij een maaltijd, of open hem om per onderdeel je portie in te vullen.','Nothing ticked off yet. Tap + on a meal, or open it to enter your portion per item.','Noch nichts abgehakt. Tippe auf + bei einer Mahlzeit oder öffne sie, um deine Portion je Zutat einzutragen.'],
   eatenLine:['Gegeten: {g} g · {k} kcal','Eaten: {g} g · {k} kcal','Gegessen: {g} g · {k} kcal'],notEatenLine:['Niet gegeten','Not eaten','Nicht gegessen'],change:['Aanpassen','Change','Ändern'],total:['Totaal','Total','Gesamt'],
   viewWorkout:['Training bekijken','View workout','Training ansehen'],
@@ -327,8 +328,10 @@
    const st=K.mealState(m),open=mem.open===m.id,kc=Math.round(K.mealEnergy(m)/1000);
    const toggle=h('button',{type:'button',class:st==='eaten'?'vinkje':'plus','aria-label':t(c,st==='eaten'?'eaten':'markEaten')+' · '+mealName(c,m),'aria-pressed':String(st==='eaten'),
     disabled:c.mealBusy(m.id)||null,on:{click:async ev=>{ev.currentTarget.disabled=true;const ok=await c.mealAll(m.id,st!=='eaten');if(!ok)c.toast(t(c,'notSaved'),true);}}},c.icon(st==='eaten'?'vink':'plus'));
-   const head=h('div','maal',h('button',{type:'button',class:'t',style:'background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(open),on:{click:()=>{mem.open=open?null:m.id;c.rerender();}}},
-    h('b',null,mealName(c,m)),h('span',null,m.moment+' · '+kc+' kcal · '+m.items.map(r=>label(c,r.label)).join(', '))),toggle);
+   // Wens Youri 2026-12-22: make it obvious that a meal opens to show what to eat (hint text + arrow).
+   const head=h('div','maal',h('button',{type:'button',class:'t maal-open'+(open?' open':''),style:'background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(open),on:{click:()=>{mem.open=open?null:m.id;c.rerender();}}},
+    h('b',null,mealName(c,m)),h('span',null,m.moment+' · '+kc+' kcal · '+m.items.map(r=>label(c,r.label)).join(', ')),
+    h('span','maal-hint',t(c,open?'mealHide':'mealShow'),c.icon('pijl','chev'))),toggle);
    const body=open?h('div',{style:'margin-top:10px'},...m.items.map(r=>itemRow(c,r))):null;
    wrap.append(card(c,'',head,body));
   }
