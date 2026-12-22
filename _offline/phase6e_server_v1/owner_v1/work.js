@@ -54,30 +54,24 @@
    return {slug,en,nl,groep:groep||null,pnl:plain(nl),pen:plain(en),words:plain([nl,en,V[slug]?.[1]||'',slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra)};});
   return INDEX;
  }
- // The exercises a PT uses most, in this order: searching a muscle group ("borst") shows these first.
- const BASIS=['Barbell Bench Press','Dumbbell Bench Press','Barbell Incline Bench Press','Incline Dumbbell Press','Push Up','Cable Crossover',
-  'Dumbbell Flyes','Leverage Chest Press','Dip','Barbell Squat','Squat','Goblet Squat','Leg Press','Barbell Deadlift','Deadlift','Romanian Deadlift',
-  'Dumbbell Lunges','Leg Extensions','Lying Leg Curls','Seated Leg Curl','Barbell Hip Thrust','Bent Over Barbell Row','Seated Cable Rows',
-  'Wide-Grip Lat Pulldown','Pull Up','Dumbbell Shoulder Press','Barbell Shoulder Press','Barbell Curl','Dumbbell Bicep Curl','Hammer Curls',
-  'Triceps Pushdown','Triceps Pushdown - Rope Attachment','Parallel Bar Dip','Plank'];
- // Stretches, throws and static holds: rarely what Youri looks for, so last.
- const BIJZAAK=/stretch|throw|\bpass\b|isometric|release|squeez|toss|slam|\bstatic\b|chest push|foam roll|\bsmr\b/i;
- // Up to max exercises for what Youri typed (2+ letters), best first: the exact Dutch name, then the basic exercises
- // above (those matching by name before those matching only by muscle group), then the rest by how well the name
- // matches (Dutch name starts with it, a word starts with it, an English or German name has it, muscle-group and
- // gym words), stretches/throws/static holds last.
+ // How well known each exercise is (oefeningen_v1/bekendheid.js, shared with the member app): the classics first.
+ const bekend=()=>root.FMZOefBekendheid||(typeof require==='function'?require('../oefeningen_v1/bekendheid.js'):null);
+ // Up to max exercises for what Youri typed (2+ letters), best first: the exact Dutch name, then by how well known it is
+ // (classics, variants, specialist, rare/stretches/throws), within that by how well it matches (Dutch name starts with it or
+ // its muscle group or gym word was typed, a word of the Dutch name, a word in the English or German name, last only
+ // inside a word: "rug" in "brug"), then by score, then A-Z.
  function zoek(q,max=10){
   const w=plain(q).split(' ').filter(Boolean);if(plain(q).length<2)return [];
-  const starts=(text,x)=>text.startsWith(x)||text.includes(' '+x);
+  const starts=(text,x)=>text.startsWith(x)||text.includes(' '+x),B=bekend();
   const out=[];
-  for(const e of index()){let rank=9;
-   if(w.every(x=>starts(e.words,x)||e.words.includes(x)))rank=e.pnl.startsWith(w.join(' '))?0:w.every(x=>starts(e.pnl,x))?1:w.every(x=>starts(e.words,x))?2:3;
-   else if(w.every(x=>starts(e.words,x)||e.words.includes(x)||starts(e.more,x)))rank=4;
-   // a basic exercise found only inside a word ("rug" in "brug") comes after the muscle-group matches
-   if(rank<9){const b=BASIS.indexOf(e.en),tier=e.pnl===w.join(' ')?0:BIJZAAK.test(e.en)?3:b>=0?1:2;
-    out.push([tier,tier===1?(rank<3?0:rank===4?1:2):rank,tier===1?b:0,e]);}}
-  return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3].nl.length-b[3].nl.length||a[3].nl.localeCompare(b[3].nl,'nl')).slice(0,max)
-   .map(([,,,e])=>({slug:e.slug,nl:e.nl,en:e.en,groep:e.groep}));
+  for(const e of index()){let rel=9;
+   if(w.every(x=>starts(e.words,x)||e.words.includes(x))){
+    rel=e.pnl===w.join(' ')?0:e.pnl.startsWith(w.join(' '))?1:(w.every(x=>starts(e.pnl,x))||(B&&B.relevantie(e.nl,q)<=2))?2:w.every(x=>starts(e.words,x))?3:5;}
+   // typed the muscle group or a gym word ("benen", "hurk"): as good as the start of the name
+   if(rel>1&&w.every(x=>starts(e.words,x)||e.words.includes(x)||starts(e.more,x))&&w.some(x=>starts(e.more,x)))rel=1;
+   if(rel<9)out.push({e,slug:e.slug,naam:e.nl,rel});}
+  const sorted=B?out.sort(B.vergelijk):out.sort((a,b)=>a.rel-b.rel||a.naam.localeCompare(b.naam,'nl'));
+  return sorted.slice(0,max).map(({e})=>({slug:e.slug,nl:e.nl,en:e.en,groep:e.groep}));
  }
  // Shown in the field: the Dutch name of a library exercise; Youri's own text stays as it is.
  function toonNaam(name){const s=String(name??'');const e=index().find(x=>x.en===s.trim());return e?e.nl:s;}
