@@ -261,28 +261,9 @@
   return out;
  }
  const logItem=f=>({name:(f.brand?f.name+' · '+f.brand:f.name).slice(0,80),kcal:Math.round(f.kcal),protein:f.protein,carbs:f.carbs,fat:f.fat});
- // Mini-Youri: a Bitmoji-style cartoon of Youri (big head, bold outline, flat cel shading,
- // buzz cut, big smile, short beard, round muscular arms, black FitMetZorge tee) in a pose per
- // badge kind. Static SVG, no scripts.
- const SK='#F3C4A0',SH='#DE9F7B',OL='#3B2A21',HR='#4A3527',HR2='#6E5241',TEE='#262D33',TEE2='#171C20',TEAL='#5BC0BE';
- const r1=n=>Math.round(n*10)/10;
- const st=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
- // Arm (shoulder -> elbow -> hand) with a round biceps; the fist is drawn separately.
- const arm=(sx,sy,ex,ey,hx,hy,big=1)=>{
-  const len=Math.hypot(ex-sx,ey-sy),ux=(ex-sx)/len,uy=(ey-sy)/len,side=hx<32?1:-1,nx=-uy*side,ny=ux*side;
-  const ang=r1(Math.atan2(uy,ux)*180/Math.PI),bx=r1(sx+ux*len*.55+nx*1.8*big),by=r1(sy+uy*len*.55+ny*1.8*big);
-  const up=`M${sx} ${sy}L${ex} ${ey}`,fo=`M${ex} ${ey}L${hx} ${hy}`;
-  return st(fo,OL,8.4)+st(up,OL,10)+st(fo,SK,6.6)+st(up,SK,8.2)
-   +`<ellipse cx="${bx}" cy="${by}" rx="${r1(len*.38)}" ry="${r1(4.3*big)}" transform="rotate(${ang} ${bx} ${by})" fill="${SK}" stroke="${OL}" stroke-width=".9"/>`
-   +`<ellipse cx="${r1(bx-nx*1.4)}" cy="${r1(by-ny*1.4)}" rx="${r1(len*.3)}" ry="${r1(1.6*big)}" transform="rotate(${ang} ${r1(bx-nx*1.4)} ${r1(by-ny*1.4)})" fill="${SH}" opacity=".55"/>`
-   +`<ellipse cx="${r1(bx+nx*1.6)}" cy="${r1(by+ny*1.6)}" rx="${r1(len*.14)}" ry=".9" transform="rotate(${ang} ${r1(bx+nx*1.6)} ${r1(by+ny*1.6)})" fill="#fff" opacity=".6"/>`;};
- const fist=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.9" fill="${SK}" stroke="${OL}" stroke-width=".9"/><path d="M${r1(x-1.8)} ${r1(y-.8)}h3.2M${r1(x-1.8)} ${r1(y+1)}h3.2" stroke="${SH}" stroke-width=".8" stroke-linecap="round"/>`;
- const cap=(x,y)=>`<circle cx="${x}" cy="${y}" r="4.8" fill="${TEE}" stroke="${OL}" stroke-width=".9"/>`;
- const body=`<path d="M5 66C5 50 9.5 44 18 42.2h28c8.5 1.8 13 7.8 13 23.8z" fill="${TEE}" stroke="${OL}" stroke-width=".9"/>`
-  +`<path d="M48 43.6c7 3 10 10 10 22.4h-7c0-11-1-17-3-22.4z" fill="${TEE2}" opacity=".8"/>`
-  +`<path d="M27 42.6q5 4 10 0" fill="${SH}" stroke="${OL}" stroke-width=".9"/>`
-  +`<g stroke="${TEAL}" fill="none" stroke-width=".8"><path d="M25.5 58h13" stroke-width="1.3"/><rect x="23.4" y="56" width="2.2" height="4" rx=".6" fill="${TEAL}" stroke="none"/><rect x="38.4" y="56" width="2.2" height="4" rx=".6" fill="${TEAL}" stroke="none"/>`
-  +`<circle cx="28.8" cy="53" r="1.3"/><rect x="31.1" y="51.6" width="1.8" height="2.8"/><circle cx="35.2" cy="53.2" r="1.3"/></g>`;
+ // Mini-Youri: the badge head (big head, bold outline, flat cel shading, buzz cut, big smile, short beard) on the
+ // animation body of oefeningen_v1/rig.js, in a pose per badge kind. Static SVG, no scripts.
+ const SK='#F3C4A0',SH='#DE9F7B',OL='#3B2A21',HR='#4A3527',HR2='#6E5241';
  const head=`<path d="M27.5 33h9v9.6q-4.5 2.4-9 0z" fill="${SH}" stroke="${OL}" stroke-width=".9"/>`
   +`<g transform="translate(32 21) scale(1.12) translate(-32 -21)">`
   +`<ellipse cx="22.4" cy="22" rx="2.2" ry="2.9" fill="${SK}" stroke="${OL}" stroke-width=".8"/><ellipse cx="41.6" cy="22" rx="2.2" ry="2.9" fill="${SK}" stroke="${OL}" stroke-width=".8"/>`
@@ -322,28 +303,19 @@
    +`<path d="M26.4 55l3 3 6.6-6.6" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
  const cheerProp=`<path d="M25.6 6.6l2.2-5.8L32 4.4 36.2.8l2.2 5.8z" fill="#F5C531" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/>`
    +`<circle cx="16" cy="9" r="1.4" fill="#F08A2C"/><circle cx="48" cy="8" r="1.4" fill="#5BC0BE"/><rect x="44.5" y="13" width="2.4" height="2.4" fill="#E85A8A" transform="rotate(20 45.7 14.2)"/><rect x="17.5" y="14" width="2.2" height="2.2" fill="#7B4FC0" transform="rotate(-25 18.6 15.1)"/>`;
- const POSES={
-  lift:liftBar
-   +`${arm(15,45,8,29,12,8)}${arm(49,45,56,29,52,8)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(12,8)}${fist(52,8)}`,
-  flame:`${arm(15,45,9,55,15,62,.8)}${arm(49,45,59,37,52,24,1.3)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(15,62)}${fist(52,24)}${flame}`,
-  cal:`${body}${arm(15,45,10,57,21,53,.8)}${arm(49,45,54,57,43,53,.8)}${cap(15,45)}${cap(49,45)}${head}`
-   +calProp+`${fist(21,53)}${fist(43,53)}`,
-  cheer:`${arm(15,45,5,35,10,20,1.25)}${arm(49,45,59,35,54,20,1.25)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(10,20)}${fist(54,20)}`
-   +cheerProp
- };
  // The badges use the same mini-Youri as the exercise animations (Youri 2026-12-22): new body, old face, seen from
  // the front. The props above keep their old place round the head: T maps the old 64-box onto the animation's coordinates.
  const T='translate(120 70.5) scale(1.05) translate(-32 -41)',art=x=>'<g transform="'+T+'">'+x+'</g>';
  const ST={hip:[120,112.5],sh:[120,70.5],foot:[110,184],footF:[130,184]};
  const RIGPOSE={
   lift:{hand:[99,36],handF:[141,36],poles:{elbow:[80,58],elbowF:[160,58]},art:{back:art(liftBar)}},
-  flame:{hand:[103,110],handF:[141,51],poles:{elbow:[84,90],elbowF:[170,74]},art:{front:art(flame)}},
-  cal:{hand:[103,90],handF:[137,90],poles:{elbow:[84,100],elbowF:[156,100]},art:{front:art(calProp)}},
-  cheer:{hand:[97,48],handF:[143,48],poles:{elbow:[74,66],elbowF:[166,66]},art:{front:art(cheerProp)}}};
- const rigDef=pose=>{const x=RIGPOSE[pose]||RIGPOSE.lift;return {view:'front',gaze:[0,0],poles:x.poles,art:x.art,keys:[{...ST,hand:x.hand,handF:x.handF}]};};
+  flame:{hand:[117,88],elbow:[107,95],handF:[139,48],poles:{elbow:[80,80],elbowF:[170,74]},art:{front:art(flame)}},
+  cal:{hand:[105,83],handF:[135,83],elbow:[102,93],elbowF:[138,93],poles:{elbow:[84,100],elbowF:[156,100]},art:{front:art(calProp)}},
+  cheer:{hand:[100,44],handF:[140,44],poles:{elbow:[74,66],elbowF:[166,66]},art:{front:art(cheerProp)}}};
+ const rigDef=pose=>{const x=RIGPOSE[pose]||RIGPOSE.lift;return {view:'front',gaze:[0,0],poles:x.poles,art:x.art,keys:[{...ST,hand:x.hand,handF:x.handF,...(x.elbow?{elbow:x.elbow}:{}),...(x.elbowF?{elbowF:x.elbowF}:{})}]};};
  function rig(){return globalThis.FMZRig||(typeof require==='function'?(()=>{try{return require('../oefeningen_v1/rig.js');}catch{return null;}})():null);}
  // Drawn in the 64-box as before, a little smaller than the old head so the shoulders and arms fit in the round badge.
- const mini=pose=>{const R=rig(),body=R?'<g transform="translate(32 36.5) scale(.8) translate(-120 -70.5)">'+R.frame(rigDef(pose),0).replace(/^<ellipse[^>]*\/>/,'')+'</g>':(POSES[pose]||POSES.lift);
+ const mini=pose=>{const R=rig(),body=R?'<g transform="translate(32 38) scale(.66) translate(-120 -70.5)">'+R.frame(rigDef(pose),0).replace(/^<ellipse[^>]*\/>/,'')+'</g>':head;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${body}</svg>`;};
  const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')||id.startsWith('habit')?'cal':'lift';
  // Achievement badges (achieve_v1 read): earned and still to get, in the catalogue order.
