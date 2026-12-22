@@ -7,8 +7,10 @@ const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=R.DAY;
 const LIMITS=Object.freeze({notifications:500,achievements:50,weeks:400,done:2000});
-const CATEGORIES=Object.freeze(['afspraak','abonnement','streak','beloning','prestatie']); // also the priority order; 'afspraak' (9C) has no setting
+const CATEGORIES=Object.freeze(['afspraak','abonnement','weekupdate','streak','beloning','prestatie']); // also the priority order; 'afspraak' (9C) has no setting
 const SETTINGS=Object.freeze(['prestatie','streak','beloning','abonnement','push']);
+// Weekupdate van Youri AI (2026-12-22): its own switch; documents and apps from before it may leave it out (then on).
+const SETTINGS_ALL=Object.freeze([...SETTINGS,'weekupdate']);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
@@ -18,7 +20,7 @@ const week=x=>day(x)&&R.weekOf(x)===x;
 const text=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max;
 const NOTE=['key','category','day','show_at','title','body','status','push'];
 
-const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false});
+const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false,weekupdate:true});
 // latch: last known member health switch, used when the member view is not known (after a restart).
 function empty(){return {revision:0,started:false,achievements:[],pauses:[],health:[],latch:false,settings:defaults(),notifications:[],done:[]};}
 
@@ -29,7 +31,7 @@ function check(m){
   case 'start':return exact(m,['op']);
   case 'achievement_put':return exact(m,['op','record'])&&exact(r,['id','at','silent'])&&Object.hasOwn(R.TITLES,r.id)&&ms(r.at)&&typeof r.silent==='boolean';
   case 'pause_add':case 'pause_remove':case 'health_add':return exact(m,['op','week'])&&week(m.week);
-  case 'settings':return exact(m,['op','settings'])&&exact(m.settings,SETTINGS)&&SETTINGS.every(k=>typeof m.settings[k]==='boolean');
+  case 'settings':return exact(m,['op','settings'])&&(exact(m.settings,SETTINGS)||exact(m.settings,SETTINGS_ALL))&&Object.values(m.settings).every(v=>typeof v==='boolean');
   case 'notification_put':return exact(m,['op','record'])&&exact(r,NOTE)&&id(r.key)&&CATEGORIES.includes(r.category)&&day(r.day)&&ms(r.show_at)
    &&text(r.title,120)&&text(r.body,400)&&r.status==='new'&&typeof r.push==='boolean';
   case 'notification_seen':return exact(m,['op','key'])&&id(m.key);
@@ -57,7 +59,7 @@ function apply(doc,key,mutations){
    case 'pause_add':addSorted(s.pauses,m.week,LIMITS.weeks);break;
    case 'pause_remove':s.pauses=s.pauses.filter(w=>w!==m.week);break;
    case 'health_add':addSorted(s.health,m.week,LIMITS.weeks);break;
-   case 'settings':s.settings={...m.settings};break;
+   case 'settings':s.settings={...s.settings,...m.settings};break;
    case 'notification_put':
     if(s.notifications.some(x=>x.key===r.key))fail('store_conflict');
     if(s.notifications.length>=LIMITS.notifications){const i=s.notifications.findIndex(x=>x.status==='seen');s.notifications.splice(i<0?0:i,1);}
@@ -101,4 +103,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({KEY,DAY,LIMITS,CATEGORIES,SETTINGS,defaults,empty,check,apply,memory,remote});
+module.exports=Object.freeze({KEY,DAY,LIMITS,CATEGORIES,SETTINGS,SETTINGS_ALL,defaults,empty,check,apply,memory,remote});

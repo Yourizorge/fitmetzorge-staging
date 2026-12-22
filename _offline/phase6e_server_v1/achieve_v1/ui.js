@@ -11,7 +11,7 @@
   pauseNote:'Ben je geblesseerd of ziek en staat dat in de app, dan staat je streak vanzelf stil.',
   pausedNow:'Pauze deze week: je streak staat stil.',healthNow:'Deze week telt als rustweek: je streak staat stil.',
   notes:'Meldingen',seen:'Gelezen',
-  kinds:{prestatie:'Prestaties',streak:'Streak',beloning:'Beloningen',abonnement:'Abonnement'},push:'Ook als pushbericht op je telefoon',
+  kinds:{prestatie:'Prestaties',streak:'Streak',beloning:'Beloningen',abonnement:'Abonnement',weekupdate:'Weekupdate van Youri AI'},push:'Ook als pushbericht op je telefoon',
   rule:'Nooit tussen 22:00 en 07:00, en hooguit 3 per dag.',saved:'Opgeslagen.',
   ownerTitle:'Streaks en prestaties',cols:['Lid','Streak','Langste','Laatste training','Prestaties'],noMembers:'Nog geen leden met trainingen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',

@@ -54,7 +54,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    for(const id of fresh)muts.push({op:'achievement_put',record:{id,at:t,silent}});
    const cand=[]; // {category,key,title,body}
    const once=(key,c)=>{if(done.has(key))return;done.add(key);muts.push({op:'done_add',key});if(c)cand.push({...c,key});};
-   for(const x of extra)once(x.key,{category:x.category==='afspraak'||x.category==='beloning'?x.category:'abonnement',title:x.title,body:x.body});
+   for(const x of extra)once(x.key,{category:['afspraak','beloning','weekupdate'].includes(x.category)?x.category:'abonnement',title:x.title,body:x.body});
    for(const r of g.rewardsUsed)once('rw-'+r.id,silent?null:{category:'beloning',title:r.id.startsWith('loy-')?'Je hebt loyaliteitskorting verdiend':'Je hebt een beloning gekregen',body:rewardText(r)});
    if(!silent&&fresh.length){const last=fresh.at(-1);cand.push({category:'prestatie',key:'ach-'+last,title:'Nieuwe prestatie: '+R.TITLES[last],body:'Mooi werk. Dit heb je zelf neergezet.'});}
    if(e.trialEnd!==null&&e.trialEnd>t&&e.trialEnd-t<=WARN_DAYS*DAY)once('trial-'+e.trialEnd,{category:'abonnement',title:'Je proefperiode loopt over 3 dagen af',body:'Wil je Youri AI houden? Kies een abonnement bij Instellingen.'});
@@ -68,7 +68,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    for(const c of cand){
     // Appointment messages (9C) are service messages: no setting, no one-per-day, outside the cap.
     if(c.category!=='afspraak'){
-     if(!doc.settings[c.category])continue;
+     if(!{...S.defaults(),...doc.settings}[c.category])continue; // weekupdate: on when an older document has no setting yet
      if(placed.some(n=>n.day===day&&n.category===c.category))continue;
      if(placed.filter(n=>n.day===day&&n.category!=='afspraak').length+youri>=CAP)continue;}
     // Appointment notices (9C) show at once, also in quiet hours: a reminder at 07:00 can be after the session.
@@ -92,7 +92,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    pauses:doc.pauses.filter(w=>w>=week),thisWeek:week,
    achievements:[...doc.achievements].sort((a,b)=>R.ORDER.indexOf(a.id)-R.ORDER.indexOf(b.id)).map(a=>({id:a.id,title:R.TITLES[a.id],at:a.at})),
    next:R.ORDER.filter(id=>!earned.has(id)).map(id=>({id,title:R.TITLES[id]})),
-   settings:{...doc.settings},
+   settings:{...S.defaults(),...doc.settings},
    notifications:shown.slice(0,20).map(n=>({key:n.key,category:n.category,day:n.day,title:n.title,body:n.body,status:n.status,push:n.push})),
    unseen:shown.filter(n=>n.status==='new').length};
  }
@@ -116,7 +116,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
   return found?read(actor):refused('not_found');
  }
  async function settings(actor,s){
-  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).sort().join()!==[...S.SETTINGS].sort().join()||!S.SETTINGS.every(k=>typeof s[k]==='boolean'))return refused('request_invalid');
+  if(!s||typeof s!=='object'||Array.isArray(s)||![S.SETTINGS,S.SETTINGS_ALL].some(k=>Object.keys(s).sort().join()===[...k].sort().join())||!Object.values(s).every(v=>typeof v==='boolean'))return refused('request_invalid');
   await change(actor,()=>[{op:'settings',settings:{...s}}]);
   return read(actor);
  }

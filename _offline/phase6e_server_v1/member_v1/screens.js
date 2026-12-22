@@ -88,9 +88,10 @@
   if(m&&IN&&IN.forAi(c)&&!IN.done(c))wrap.append(IN.card(c));
   else if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training'));
   // 4 weeks with a Youri AI schema: time for the evaluation (Youri 2026-12-22).
-  if(m&&c.d.coach?.check){const E=globalThis.FMZMemberCoach?.T?.ev;
+  if(m&&c.d.coach?.check&&!globalThis.FMZMemberWeekupdate?.hidesEval(c)){const E=globalThis.FMZMemberCoach?.T?.ev;
    if(E)wrap.append(h('a',{class:'kaart fjord cta',href:K.href('ai')},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
     h('div',null,h('h2',null,E.card[c.lang]),h('p',null,E.cardSub[c.lang])),c.icon('pijl')));}
+  const WU=globalThis.FMZMemberWeekupdate;if(m&&WU){const n=WU.card(c);if(n)wrap.append(n);} // weekupdate van Youri AI (member_v1/weekupdate.js)
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
   }else if(next){
@@ -547,7 +548,7 @@
  // ---------- Meldingen ----------
  function meldingen(c){
   const {h}=c,items=[];
-  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,title:n.title,body:n.body,icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':'lint'});
+  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,title:n.title,body:n.body,icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':n.category==='weekupdate'?'ster':'lint',href:n.category==='weekupdate'?K.href('ai'):null});
   for(const n of c.d.notify?.messages||[])items.push({key:'ai:'+(n.id||n.key),day:n.date||n.day||'',title:n.title||t(c,'ai'),body:n.body||n.text||'',icon:'ster'});
   if(c.d.member?.unread)items.unshift({key:'chat',day:today(c),title:t(c,'from'),body:'',icon:'chat',href:K.href('chat')});
   const out=[kop(c,{title:t(c,'notifications'),back:K.href('vandaag')})];
