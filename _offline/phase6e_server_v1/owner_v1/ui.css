@@ -760,3 +760,20 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .ow-mode-live{background:#8A2E1E;color:#fff}
 .ow-sure{margin-top:10px;padding:12px;border:2px solid var(--ow-fjord);border-radius:10px;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ow-sure p{flex-basis:100%;margin:0}
+/* Wens-meldingen (2026-12-22): verzetverzoeken, PT stoppen, wie haakt af, proef loopt af, melding bij nieuwe accounts. */
+.vz-lijst{margin-bottom:20px;border-left:5px solid var(--ow-fjord)}
+.vz-verzoek{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--ow-snow);border:1px solid var(--ow-mist)}
+.vz-verzoek h3{margin:0 0 2px}
+.vz-knoppen{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ow-shell .vz-verzoek .ow-small,.ow-shell .vz-stop .ow-small,.ow-shell .om-meldingen .ow-small{min-height:44px}
+.vz-stop{margin-top:24px;padding-top:14px;border-top:1px solid var(--ow-mist)}
+.vz-sure{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--ow-snow);border:1px solid var(--ow-alert)}
+.vz-sure p{margin:0 0 8px}
+.lw-afhakers,.lw-proef{margin-bottom:20px}
+.lw-stil .lw-actie{margin:2px 0 0;font-weight:600;color:var(--ow-deep)}
+.om-meldingen{margin-top:16px}
+.om-velden{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.om-velden .ow-field{min-width:220px}
+.ow-shell .om-velden select{min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--ow-line);font:inherit;background:#fff;color:inherit}
+.om-vandaag{margin:12px 0 2px;font-weight:700;color:var(--ow-deep)}
+@media (max-width:480px){.vz-knoppen>button{flex:1 1 100%}}

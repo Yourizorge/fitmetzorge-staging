@@ -52,12 +52,13 @@ function oefeningAssets(){
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js',
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/wensen.js', // wensen testklanten: tekstgrootte, thuis, inhalen, gewicht per week, sterker worden
+ 'member_v1/herinneringen.js','member_v1/verzetten.js', // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).
@@ -382,12 +383,15 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // Weekupdate + wekelijkse check-in van Youri AI (youri_coach_v1/weekupdate.cjs): Sunday 19:00 check-in, Tuesday 12:00
  // update from the numbers; free for the member (only the read-only access check), tokens counted for Youri.
  // FMZ_WEEKUPDATE=off switches it off; FMZ_WEEKUPDATE_MAX_EUR caps Youri's month cost (default 25).
+ // One push hook for the whole app (weekupdate, herinneringen, eigenaar-meldingen): the same device subscriptions and opt-in.
+ // Without FMZ_VAPID_* (online now) it is in mock mode: nothing leaves the server, notices are only in the app.
+ const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now()});
  const weekupdate=(()=>{
-  const Push=require('./pwa_v1/push_hook.cjs'),WT=require('./youri_coach_v1/weekupdate_text.cjs');
+  const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
   const setting=async a=>({...require('./achieve_v1/store.cjs').defaults(),...(await achieve.store.load(a)).settings});
   return require('./youri_coach_v1/weekupdate.cjs').create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,practice:aiMeter.mode==='sim',
-   check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:Push.create({...Push.fromEnv(),now:()=>billing.now()}),
+   check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:pushHook,
    settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
    isPt:ptOf,shares:sharesOf,onPtCheckin:(a,x)=>assistent?assistent.onCheckin(a,x):null, // review 2026-12-22 + PT-assistent
    onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackYouriCost(a,u):async()=>{},now:()=>billing.now()}); // Youri's cost, never the member's credit
@@ -423,6 +427,27 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   allowed:async a=>{const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return s.tier==='ai'&&s.source!=='personal_coaching';}});
  setInterval(()=>{bijsturen.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{bijsturen.tick().catch(()=>{});},14000).unref();
  billing.afterAge(async()=>{await bijsturen.tick();});
+ // Wens-meldingen (2026-12-22). Herinneringen (youri_coach_v1/meldingen.cjs): eten 19:30, trainingsdag, PT-afspraak 24 h / 2 h.
+ const OWNER=BillingFront.OWNER_ACTOR,langOf=a=>memberView(a)?.state?.preferences?.language||'nl';
+ const ownerAgenda=async(member,from,to)=>{const r=await coach.handle(OWNER,{operation:'agenda_list',from,to,...(member?{member}:{})});if(!r?.ok)throw Error(r?.code||'agenda');return r.rows;};
+ const meldingen=require('./youri_coach_v1/meldingen.cjs').create({store:member.store,push:pushHook,ownerActor:OWNER,now:()=>billing.now(),langFor:langOf,
+  notice:(a,n)=>achieve.notice(a,n),pushOn:async a=>(await achieve.store.load(a)).settings?.push===true,
+  appointments:(from,to)=>ownerAgenda(null,from,to)});
+ // Afspraak verzetten (coach_v1/verzet.cjs): the PT client asks, only Youri moves it (normal agenda update).
+ const verzet=require('./coach_v1/verzet.cjs').create({store:member.store,ownerActor:OWNER,now:()=>billing.now(),isPt:ptOf,clients:ptClients,nameFor:nameOf,langFor:langOf,
+  agendaMine:async m=>{const r=await coach.handle(m,{operation:'agenda_mine'});return r?.ok?r.rows:[];},
+  ownerRows:(m,dates)=>ownerAgenda(m,[...dates].sort()[0],[...dates].sort().at(-1)),
+  move:({id,revision,date,time})=>coach.handle(OWNER,{operation:'agenda_update',id,revision,date,time}),
+  notice:(a,n)=>achieve.notice(a,{...n,category:'afspraak'})});
+ // Wie haakt af + Proef loopt deze week af (owner_v1/afhakers.cjs), on #eigenaar/week.
+ const afhakers=require('./owner_v1/afhakers.cjs').create({store:member.store,ownerActor:OWNER,now:()=>billing.now(),clients:ptClients,
+  members:async()=>{const r=await coach.handle(OWNER,{operation:'coach_members'});return r?.ok?r.members:[];}});
+ // Eigenaar-meldingen (owner_v1/eigenaar_meldingen.cjs): push on Youri's own phone for new accounts and AI costs.
+ const eigenaarMeldingen=require('./owner_v1/eigenaar_meldingen.cjs').create({store:member.store,push:pushHook,ownerActor:OWNER,now:()=>billing.now(),
+  knownActors:()=>{try{return knownMembers();}catch{return [];}},nameFor,billing:{store:billing.store,aiTotal:()=>billing.svc.aiTotal()}});
+ const meldTimer=setInterval(()=>{meldingen.tick().catch(()=>{});eigenaarMeldingen.tick().catch(()=>{});},300000);meldTimer.unref();
+ setTimeout(()=>{eigenaarMeldingen.tick().catch(()=>{});},20000).unref();
+ billing.afterAge(async()=>{await meldingen.tick();await eigenaarMeldingen.tick();});
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
  const agendaTimer=setInterval(()=>{coach.agendaTick().catch(()=>{});},300000);agendaTimer.unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
@@ -568,6 +593,10 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
      if(typeof body?.operation==='string'&&ledenWeek.OPS.includes(body.operation))return reply(200,await ledenWeek.handle(actor,body)); // owner_v1 maandag-overzicht (owner only)
      if(typeof body?.operation==='string'&&assistent.OPS.includes(body.operation))return reply(200,await assistent.handle(actor,body)); // PT-assistent (owner only)
+     if(typeof body?.operation==='string'&&afhakers.OPS.includes(body.operation))return reply(200,await afhakers.handle(actor,body)); // wie haakt af (owner only)
+     if(typeof body?.operation==='string'&&eigenaarMeldingen.OPS.includes(body.operation))return reply(200,await eigenaarMeldingen.handle(actor,body)); // eigenaar-meldingen (owner only)
+     if(typeof body?.operation==='string'&&verzet.OPS.includes(body.operation))return reply(200,await verzet.handle(actor,body)); // afspraak verzetten
+     if(typeof body?.operation==='string'&&meldingen.OPS.includes(body.operation))return reply(200,await meldingen.handle(actor,body)); // herinneringen
      // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
      const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
      if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1

@@ -136,7 +136,8 @@
   const appt=(c.d.agenda?.rows||[]).filter(r=>r.status==='planned'&&(r.date>c.d.agenda.today||r.date===c.d.agenda.today&&r.end>c.d.agenda.time)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
   if(appt){
    const when=appt.date===c.d.agenda.today?t(c,'today'):appt.date===K.addDays(c.d.agenda.today,1)?t(c,'tomorrow'):K.dateText(appt.date,c.lang);
-   wrap.append(card(c,'',h('div','rijtje',h('span','ico',c.icon('cal')),h('div',{style:'flex:1'},h('p','label',t(c,'nextAppt')),h('p',{style:'font-weight:700'},when+' · '+appt.time+'–'+appt.end),h('p','label',appt.type+' · '+appt.location)))));
+   wrap.append(card(c,'',h('div','rijtje',h('span','ico',c.icon('cal')),h('div',{style:'flex:1'},h('p','label',t(c,'nextAppt')),h('p',{style:'font-weight:700'},when+' · '+appt.time+'–'+appt.end),h('p','label',appt.type+' · '+appt.location))),
+    c.d.member?.client&&!c.isOwner?globalThis.FMZMemberVerzetten?.part(c,appt):null)); // afspraak verzetten (member_v1/verzetten.js)
   }
   const tip=c.d.notify?.tip?.visible?c.d.notify.tip.tip:null;
   // PT client (review 2026-12-22): the card is the chat with Youri (the person), not a Youri AI chat.
@@ -604,6 +605,7 @@
   if(!items.length)wrap.append(card(c,'',h('p','leeg',t(c,'meldEmpty'))));
   for(const n of items.sort((a,b)=>String(b.day).localeCompare(String(a.day))))
    wrap.append(h(n.href?'a':'section',{class:'kaart'+(n.href?' tegel':''),href:n.href||null},h('div','rijtje',h('span','ico',c.icon(n.icon)),h('div',{style:'flex:1;min-width:0'},h('p',{style:'font-weight:700'},n.title),n.body?h('p',{style:'font-size:15px'},n.body):null,n.day?h('p','label',K.dateText(n.day,c.lang,{weekday:false})):null))));
+  {const hr=globalThis.FMZMemberHerinneringen?.card(c);if(hr)wrap.append(hr);} // herinneringen (member_v1/herinneringen.js)
   wrap.append(h('button',{type:'button',class:'link',on:{click:()=>c.classic('settings')}},t(c,'notifSettings')));
   return out;
  }

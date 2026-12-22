@@ -10,7 +10,8 @@
  const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',thuis:'training',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read'],
-  weekupdate:['weekupdate_read']}; // weekupdate van Youri AI
+  weekupdate:['weekupdate_read'], // weekupdate van Youri AI
+  meldingen:['meldingen_read'],verzet:['verzet_mijn']}; // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
  // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
  const PHOTO_MAX=90*1024;
  async function fitPhoto(encode,max){
@@ -327,7 +328,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate']}[route.screen];
+   const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],profiel:['billing','consent','agenda','coach'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

@@ -10,6 +10,9 @@
 // Only with the client's AI consent (d.ai.consent) and data-sharing consent of the PT relation. Owner only.
 // Cost: Youri's (youri_cost in the member document, never the member's AI credit), the same month cap as the
 // weekupdate (FMZ_WEEKUPDATE_MAX_EUR, default 25). FMZ_PT_ASSISTENT=off switches it off. One concept per key.
+// Wie haakt af (wens-meldingen 2026-12-22): a PT client (sharing + AI consent) with nothing logged for 7+ days gets one
+// short concept 'stil' (key stil:<last active day>, at most one per 7 days); no name goes to Claude, the first name is
+// put after the greeting here.
 const S=require('../member_v1/store.cjs'),WU=require('./weekupdate.cjs'),Bij=require('./bijsturen.cjs');
 const OPS=Object.freeze(['assistent_read','assistent_send','assistent_discard','assistent_accept','assistent_oefen']);
 const LANGS=['nl','en','de'];
@@ -21,6 +24,10 @@ const refused=code=>({ok:false,code});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 const monthOf=t=>dayOf(t).slice(0,7);
 const area=k=>String(k).replace('adjust_','');
+const QUIET_DAYS=7,DAY=864e5;
+const firstOf=n=>{const s=String(n||'').trim(),b=s.includes('@')?s.split('@')[0]:s,w=b.split(/[\s._-]+/)[0]||'';return /^(lid|member)$/i.test(w)?'':w.charAt(0).toUpperCase()+w.slice(1);};
+// 'Hoi,' / 'Hoi!' / 'Hi' at the start -> 'Hoi Sanne,' (the name never went to Claude).
+const greet=(msg,first)=>first?msg.replace(/^(\([^)]*\)\s*)?(Hoi|Hey|Hi|Hallo)\b[,!]?\s*/i,(_,p,g)=>(p||'')+g+' '+first+', '):msg;
 
 function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()=>true,clients=async()=>[],reply=async()=>({ok:false}),notice=async()=>{},
  langFor=()=>'nl',nameFor=()=>null,catalog=[],onUsage=async()=>{},practice=null,env=process.env,now=()=>Date.now()}){
@@ -40,7 +47,7 @@ function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()
  async function spent(){const m=monthOf(now());let sum=0;for(const {doc} of await store.list())sum+=WU.spentOf(doc,m);return sum;}
 
  // Make one concept. kind: checkin | week | month | chat.
- async function make(actor,{key,kind,week=null,end=null}){
+ async function make(actor,{key,kind,week=null,end=null,quiet=null}){
   if(off())return refused('assistent_off');
   if(!S.KEY.test(String(actor))||actor===ownerActor)return refused('request_invalid');
   return serial(actor,async()=>{
@@ -51,14 +58,14 @@ function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()
    if(!d.ai?.consent)return refused('consent_required');
    const at=now(),today=dayOf(at),l=lang(actor);
    const checkin=kind==='checkin'?(d.checkins||[]).find(c=>c.week===week)||null:null;
-   const st=WU.statsFor(d,{kind:kind==='month'?'month':'week',end:end||today});
+   const st={...WU.statsFor(d,{kind:kind==='month'?'month':'week',end:end||today}),...(kind==='stil'?{days_quiet:quiet}:{})};
    // Chat: every question since Youri's last answer; an older open chat concept is closed (this one replaces it).
    const msgs=Array.isArray(d.messages)?d.messages:[];
    const lastYouri=msgs.map(m=>m.from).lastIndexOf('youri'),questions=kind==='chat'?msgs.slice(lastYouri+1).filter(m=>m.from==='lid').map(m=>m.text):[];
    if(kind==='chat'&&!questions.length)return refused('no_question');
    // Adjustments (pure rules, free): not after a chat question; never twice for an area that already waits.
    const busy=new Set(drafts(d).flatMap(x=>x.adjust.filter(a=>a.state==='open').map(a=>area(a.kind))));
-   const adjust=kind==='chat'?[]:Bij.voorstellen(d,at,{catalog,pt:true}).filter(v=>v.aan==='youri'&&!busy.has(area(v.kind))).slice(0,2)
+   const adjust=kind==='chat'||kind==='stil'?[]:Bij.voorstellen(d,at,{catalog,pt:true}).filter(v=>v.aan==='youri'&&!busy.has(area(v.kind))).slice(0,2)
     .map(v=>({soort:v.soort,kind:v.kind,data:v.data,state:'open'}));
    let summary=null,message=null,micro=0;
    if(await spent()<WU.capMicro(env)){
@@ -66,7 +73,8 @@ function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()
      questions,chat:kind==='chat'?msgs.slice(-8).map(m=>({from:m.from,text:m.text})):[],adjust:adjust.map(a=>a.data.texts?.nl||a.data.explanation)}).catch(()=>({ok:false}));
     const u=out?.usage;
     if(u&&(u.input||u.output)){micro=Math.min(1e8,u.input*2+u.output*10);onUsage(actor,u).catch(()=>{});}
-    if(out?.ok){summary=String(out.summary||'').trim().slice(0,900)||null;message=String(out.message||'').trim().slice(0,S.LIMITS.text)||null;}
+    if(out?.ok){summary=String(out.summary||'').trim().slice(0,900)||null;message=String(out.message||'').trim().slice(0,S.LIMITS.text)||null;
+     if(message&&kind==='stil')message=greet(message,firstOf(nameFor(actor))).slice(0,S.LIMITS.text);}
    }
    if(!message&&!adjust.length){ // nothing to show Youri; the tokens (if any) still count for his cap
     if(micro)await write(actor,()=>[{op:'youri_cost',month:monthOf(at),micro}]).catch(()=>{});
@@ -84,11 +92,26 @@ function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()
  // Hooks (fire and forget: the member's own action never waits for or fails on the assistant).
  const onCheckin=(actor,{week,end,kind})=>make(actor,{key:'checkin:'+week,kind:'checkin',week,end}).catch(()=>refused('store_unavailable'));
  const onChat=(actor,msgId)=>make(actor,{key:'chat:'+msgId,kind:'chat'}).catch(()=>refused('store_unavailable'));
+ // Wie haakt af: PT clients who share their data, with AI consent and nothing logged for 7+ days.
+ async function quietTick(){
+  const t=now(),today=dayOf(t);let made=0;
+  for(const c of await clients()){
+   if(!c?.consent||!S.KEY.test(String(c.member))||c.member===ownerActor)continue;
+   try{
+    const d=await store.load(c.member);if(!d.ai?.consent)continue;
+    const last=WU.lastActive(d);if(!last)continue;
+    const days=Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(last+'T12:00:00Z'))/DAY);if(days<QUIET_DAYS)continue;
+    if(drafts(d).some(x=>x.kind==='stil'&&(x.key==='stil:'+last||t-x.at<QUIET_DAYS*DAY)))continue;
+    const r=await make(c.member,{key:'stil:'+last,kind:'stil',quiet:days});if(r.ok)made++;
+   }catch{}
+  }
+  return made;
+ }
  // Tuesday 12:00 - Wednesday 12:00 (weekupdate slot 'fallback'): the weekly concept for PT clients without one.
  async function tick(){
   if(off())return {made:0};
-  const slot=WU.slotOf(now());if(!slot||slot.phase!=='fallback')return {made:0};
-  let made=0;
+  let made=await quietTick().catch(()=>0);
+  const slot=WU.slotOf(now());if(!slot||slot.phase!=='fallback')return {made};
   for(const {key,doc} of await store.list()){
    if(!doc?.ai?.consent||key===ownerActor||drafts(doc).some(x=>x.key==='week:'+slot.week||x.key==='checkin:'+slot.week))continue;
    const answered=(doc.checkins||[]).some(c=>c.week===slot.week);

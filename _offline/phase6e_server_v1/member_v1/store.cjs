@@ -89,13 +89,38 @@ const NUDGE_KINDS=Object.freeze(['gemist','record','eiwit','stil','w1','w2','w4'
 // PT-assistent (spec 2026-12-22-pt-assistent-design.md): concepts the AI made for Youri about his PT client.
 // Only the owner ever reads them (youri_coach_v1/assistent.cjs); no member operation returns doc.assistent.
 // summary: for Youri (nl); message: the draft to the client (msg 'none' = no draft text); adjust: bijsturen proposals (aan 'youri').
-const DRAFT=Object.freeze({kinds:['checkin','week','month','chat'],msg:['open','sent','discarded','closed'],adjust:['open','accepted','discarded','closed'],max:30,
+const DRAFT=Object.freeze({kinds:['checkin','week','month','chat','stil'],msg:['open','sent','discarded','closed'],adjust:['open','accepted','discarded','closed'],max:30,
  keys:['id','key','kind','at','week','lang','summary','message','msg','adjust'],adjustKeys:['soort','kind','data','state']});
 const draftOk=r=>exact(r,DRAFT.keys)&&id(r.id)&&typeof r.key==='string'&&/^[a-z]{2,8}:[A-Za-z0-9_.:-]{1,64}$/.test(r.key)&&DRAFT.kinds.includes(r.kind)&&ms(r.at)
  &&(r.week===null||ISO_WEEK.test(r.week))&&['nl','en','de'].includes(r.lang)&&(r.summary===null||text(r.summary,900))
  &&(r.message===null?r.msg==='none':text(r.message,LIMITS.text)&&r.msg==='open')
  &&Array.isArray(r.adjust)&&r.adjust.length<=2&&r.adjust.every(a=>exact(a,DRAFT.adjustKeys)&&['progressie','licht','terug','kcal'].includes(a.soort)
   &&['adjust_training','adjust_nutrition'].includes(a.kind)&&!!a.data&&typeof a.data==='object'&&!Array.isArray(a.data)&&small(a.data)&&a.state==='open');
+// Herinneringen (wens-meldingen 2026-12-22, youri_coach_v1/meldingen.cjs): the member's own switches per kind and the
+// training-day time; sent = what was already sent (kind + key, no texts, no health data).
+const MELDING=Object.freeze({kinds:['eten','training','afspraak'],sentMax:60,from:'08:00',to:'12:00'});
+const clock=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+const meldingPrefsOk=p=>exact(p,['eten','training','afspraak','tijd'])&&['eten','training','afspraak'].every(k=>typeof p[k]==='boolean')
+ &&clock(p.tijd)&&p.tijd>=MELDING.from&&p.tijd<=MELDING.to;
+// Afspraak verzetten (coach_v1/verzet.cjs): the PT client's request to move one appointment; only Youri decides.
+const VERZET=Object.freeze({states:['open','accepted','rejected','withdrawn'],max:30,options:3,note:500,reason:300,
+ keys:['id','appt','date','time','type','options','note','at','status','reason','chosen','decided']});
+const safeDay=x=>{try{return day(x);}catch{return false;}}; // an impossible date (2026-13-01) is refused, not thrown
+const slotOk=o=>exact(o,['date','time'])&&safeDay(o.date)&&clock(o.time);
+const verzetOk=r=>exact(r,VERZET.keys)&&id(r.id)&&typeof r.appt==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(r.appt)&&safeDay(r.date)&&clock(r.time)
+ &&typeof r.type==='string'&&r.type.length>=1&&r.type.length<=40&&Array.isArray(r.options)&&r.options.length>=1&&r.options.length<=VERZET.options&&r.options.every(slotOk)
+ &&new Set(r.options.map(o=>o.date+' '+o.time)).size===r.options.length&&typeof r.note==='string'&&r.note.length<=VERZET.note&&ms(r.at)
+ &&r.status==='open'&&r.reason===null&&r.chosen===null&&r.decided===null;
+
+// Eigenaar-meldingen (owner_v1/eigenaar_meldingen.cjs): only in the OWNER's own document; no e-mail addresses, first names only.
+const EIGENAAR=Object.freeze({modes:['uit','direct','dag'],keys:['prefs','seen','since','day','pending','steps','log','digest'],seen:5000,list:50});
+const evOk=e=>exact(e,['kind','name','at'])&&['account','proef','betaald'].includes(e.kind)&&typeof e.name==='string'&&e.name.length<=40&&!e.name.includes('@')&&ms(e.at);
+const eigenaarOk=r=>exact(r,EIGENAAR.keys)&&exact(r.prefs,['mode','tijd','push'])&&EIGENAAR.modes.includes(r.prefs.mode)&&clock(r.prefs.tijd)&&typeof r.prefs.push==='boolean'
+ &&Array.isArray(r.seen)&&r.seen.length<=EIGENAAR.seen&&r.seen.every(x=>KEY.test(x))&&(r.since===null||ms(r.since))
+ &&exact(r.day,['day','account','proef','betaald'])&&(r.day.day===null||day(r.day.day))&&['account','proef','betaald'].every(k=>int(r.day[k],[0,1e6]))
+ &&Array.isArray(r.pending)&&r.pending.length<=EIGENAAR.list&&r.pending.every(evOk)&&Array.isArray(r.log)&&r.log.length<=EIGENAAR.list&&r.log.every(evOk)
+ &&exact(r.steps,['month','done'])&&(r.steps.month===null||month(r.steps.month))&&Array.isArray(r.steps.done)&&r.steps.done.every(x=>[50,80,100].includes(x))
+ &&(r.digest===null||day(r.digest));
 
 function check(m){
  const r=m?.record;
@@ -162,6 +187,12 @@ function check(m){
    :m.part==='adjust'&&int(m.index,[0,1])&&DRAFT.adjust.includes(m.from)&&DRAFT.adjust.includes(m.to));
   // Youri's own AI cost this month for this member (weekupdate + PT-assistent): added up, never wiped (also not on consent withdrawal).
   case 'youri_cost':return exact(m,['op','month','micro'])&&month(m.month)&&Number.isSafeInteger(m.micro)&&m.micro>=0&&m.micro<=1e8;
+  case 'eigenaar_state':return exact(m,['op','record'])&&eigenaarOk(r);
+  case 'melding_prefs':return exact(m,['op','prefs'])&&meldingPrefsOk(m.prefs);
+  case 'melding_sent':return exact(m,['op','kind','key','at'])&&MELDING.kinds.includes(m.kind)&&typeof m.key==='string'&&/^[A-Za-z0-9_.:-]{1,100}$/.test(m.key)&&ms(m.at);
+  case 'verzet_put':return exact(m,['op','record'])&&verzetOk(r);
+  case 'verzet_state':return exact(m,['op','id','to','reason','chosen','at'])&&id(m.id)&&['accepted','rejected','withdrawn'].includes(m.to)&&ms(m.at)
+   &&(m.to==='accepted'?int(m.chosen,[0,VERZET.options-1])&&m.reason===null:m.chosen===null&&(m.to==='withdrawn'?m.reason===null:typeof m.reason==='string'&&m.reason.trim().length>0&&m.reason.length<=VERZET.reason));
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -279,6 +310,15 @@ function apply(doc,key,mutations){
     if(!cur||(m.part==='msg'?cur.msg:cur.state)!==m.from)fail('store_conflict');
     if(m.part==='msg')cur.msg=m.to;else cur.state=m.to;break;}
    case 'youri_cost':s.youriCost=s.youriCost?.month===m.month?{month:m.month,micro:Math.min(1e9,s.youriCost.micro+m.micro)}:{month:m.month,micro:m.micro};break;
+   case 'eigenaar_state':s.eigenaar=structuredClone(m.record);break;
+   case 'melding_prefs':s.meldingen={...(s.meldingen||{}),prefs:{...m.prefs}};break;
+   case 'melding_sent':{s.meldingen||={};const l=s.meldingen.sent||=[];if(l.some(x=>x.key===m.key))fail('store_conflict');
+    l.push({kind:m.kind,key:m.key,at:m.at});if(l.length>MELDING.sentMax)l.splice(0,l.length-MELDING.sentMax);break;}
+   case 'verzet_put':{const r=m.record,l=s.verzet||=[];if(l.some(x=>x.id===r.id||x.appt===r.appt&&x.status==='open'))fail('store_conflict');
+    if(l.length>=VERZET.max){const i=l.findIndex(x=>x.status!=='open');if(i<0)fail('store_capacity');l.splice(i,1);}
+    l.push({...r,options:r.options.map(o=>({...o}))});break;}
+   case 'verzet_state':{const x=(s.verzet||[]).find(y=>y.id===m.id);if(!x||x.status!=='open')fail('store_conflict');
+    x.status=m.to;x.reason=m.reason===null?null:m.reason.trim();x.chosen=m.chosen;x.decided=m.at;break;}
   }
  }
  if(s.assistent&&!s.ai?.consent)s.assistent.drafts=[]; // PT-assistent: concepts only while there is AI consent
@@ -307,4 +347,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

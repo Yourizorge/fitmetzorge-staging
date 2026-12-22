@@ -177,3 +177,19 @@ test('eigenaar: modusbalk (owner_mode) zegt test of live; PT-uitnodiging komt al
  const a=await of.fmz.achieve.store.load(ACTOR);
  assert.equal(a.notifications.filter(n=>/Personal Coaching/.test(n.title)).length,1);
 });
+test('wens-meldingen: herinneringen, verzetten, wie haakt af and eigenaar-meldingen are dispatched (owner ops owner only)',async t=>{
+ const m=fakeBackend(),mport=await listen(m.server);t.after(()=>m.server.close());
+ const mf=createServer({backendPort:mport}),mfp=await listen(mf);t.after(()=>mf.close());
+ const ask=async(port,op,input={})=>JSON.parse((await post(port,'/api/extensions',{operation:op,input,workspace:'w1'})).raw);
+ const r=await ask(mfp,'meldingen_read');
+ assert.deepEqual(r.prefs,{eten:true,training:true,afspraak:true,tijd:'08:30'});assert.equal(r.push.key,null,'no VAPID keys here: in-app only');
+ assert.equal((await ask(mfp,'meldingen_set',{eten:false,training:true,afspraak:true,tijd:'09:00'})).prefs.eten,false);
+ assert.deepEqual(await ask(mfp,'verzet_mijn'),{ok:true,requests:[]});
+ assert.equal((await ask(mfp,'verzet_vraag',{appt:'ap1',options:[{date:'2030-01-02',time:'10:00'}],note:''})).code,'pt_only');
+ for(const op of ['verzet_lijst','owner_afhakers','eigenaar_meldingen_read'])assert.equal((await ask(mfp,op)).code,'owner_only',op);
+ const o=fakeBackend(require('./billing_v1/front.cjs').OWNER_ACTOR),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ assert.deepEqual(await ask(ofp,'verzet_lijst'),{ok:true,open:[]});
+ const a=await ask(ofp,'owner_afhakers');assert.equal(a.ok,true);assert.ok(Array.isArray(a.stil)&&Array.isArray(a.proef));
+ const e=await ask(ofp,'eigenaar_meldingen_read');assert.equal(e.prefs.mode,'direct');assert.match(e.stats.line,/met Youri AI · AI-kosten deze maand/);
+});

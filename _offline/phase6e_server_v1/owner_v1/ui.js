@@ -170,7 +170,9 @@
      // Settings live where they are used; give a clear way there.
      const box=el('div',null,'ow-card ow-settings',page);
      for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, kortingscodes en testen']]){
-      const a=el('a',null,'ow-settings-row',box);a.href=href(p);el('b',title,null,a);el('span',sub,null,a);}}
+      const a=el('a',null,'ow-settings-row',box);a.href=href(p);el('b',title,null,a);el('span',sub,null,a);}
+     // Melding bij nieuwe accounts (owner_v1/meldingen_ui.js, owner_v1/eigenaar_meldingen.cjs).
+     if(typeof FMZOwnerMeldingen==='object'){const m=FMZOwnerMeldingen.create({doc,call,errText});child.push(m);await m.render(page);}}
     else{const m=MENU.find(x=>x.id===r.page);head(page,m.label,{geld:T.geldLead,abonnementen:T.abboLead,groei:T.groeiLead}[r.page]);
      for(const fn of [].concat(mounts[r.page]||[])){const host=el('section',null,'ow-embed',page);child.push(fn(host));}}
    }catch(e){if(my!==token)return;if(!e?.code)console.error('owner_v1',e?.message); // local diagnostics: unexpected errors only
@@ -235,6 +237,8 @@
    try{if(typeof FMZOwnerLedenWeek==='object'){const tk=FMZOwnerLedenWeek.task(await call('owner_week_overview'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
    // PT-assistent: concepts waiting for Youri's click (owner_v1/ledenweek.js, youri_coach_v1/assistent.cjs).
    try{if(typeof FMZOwnerLedenWeek==='object'){const a=await call('assistent_read');if(my!==token)return;if(a?.on&&a.waiting)d.tasks=[{kind:'week',key:null,text:'Assistent: '+FMZOwnerLedenWeek.T.waiting(a.waiting)},...d.tasks];}}catch{}
+   // Verzetverzoeken van PT-klanten wachten op Youri (owner_v1/verzet.js).
+   try{if(typeof FMZOwnerVerzet==='object'){const tk=FMZOwnerVerzet.task(await call('verzet_lijst'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
@@ -242,8 +246,8 @@
    const t=card(grid,T.cards.tasks,'ow-tasks');
    if(!d.tasks.length)el('p',T.noTasks,'ow-empty',t.s);
    else{const ul=el('ul',null,'ow-list',t.s);
-    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='week'?href('week'):x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
-     if(x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full'||x.kind==='week')continue;
+    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='week'?href('week'):x.kind==='verzet'?href('pt'):x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
+     if(x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full'||x.kind==='week'||x.kind==='verzet')continue;
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
      b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht
@@ -284,6 +288,8 @@
    if(!reuse||!lists)lists=await Promise.all([call('coach_pt_list'),call('coach_members').catch(()=>({members:[]}))]);if(my!==token)return;
    const [l,mem]=lists;
    head(page,T.ptTitle,T.ptLead);
+   // Verzetverzoeken van PT-klanten (owner_v1/verzet.js, coach_v1/verzet.cjs): first, they wait for Youri.
+   if(typeof FMZOwnerVerzet==='object'&&!r.member){const v=FMZOwnerVerzet.create({doc,call,errText});child.push(v);await v.render(page);if(my!==token)return;}
    const wrap=el('div',null,'ow-split'+(r.member?' ow-has-detail':'')+(r.member&&WORK.includes(r.tab)?' ow-work':''),page);
    const left=el('div',null,'ow-split-list',wrap);
    // Add form
@@ -325,6 +331,8 @@
    for(const t of TABS){const a=el('a',t.label,'ow-tab',tabs);a.setAttribute('role','listitem');a.href=href('pt',r.member,t.id);if(t.id===r.tab)a.setAttribute('aria-current','page');}
    const panel=el('section',null,'ow-panel',box);panel.setAttribute('aria-label',TABS.find(t=>t.id===r.tab).label);
    if(flash){const f=el('p',flash,'ow-flash',panel);f.setAttribute('role','status');flash=null;}
+   // PT stoppen, under every tab (same confirm and owner_revoke as Abonnementen; owner_v1/verzet.js).
+   if(d.active&&typeof FMZOwnerVerzet==='object'&&FMZOwnerVerzet.ptStop)FMZOwnerVerzet.ptStop({doc,call,errText,host:box,member:r.member,name:d.name,done:said=>rerender(said)});
    const own=r.tab==='notities'||r.tab==='historie'||r.tab==='schema'||r.tab==='youri'||r.tab==='agenda';
    if(!own){
     if(!d.active)return;
