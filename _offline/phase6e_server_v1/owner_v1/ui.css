@@ -860,3 +860,34 @@ body[data-theme=dark] .ow-shell .fmz-geld .fg-heromain{background:#23414F}
 .ow-shell .ow-sugg-item{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:var(--ow-ink);text-align:left;font-weight:600}
 .ow-shell .ow-sugg-item:hover,.ow-shell .ow-sugg-item:focus-visible{background:var(--ow-tint)}
 .ow-sugg-en{font-size:12.5px;font-weight:400;color:var(--ow-muted)}
+/* ---- Testronde 4: contrast of hover, focus and selected states (light and dark), App-leden fits the screen ----
+   Agenda: today's weekday name was the accent colour, the same as the selected day's background (invisible). */
+.ow-shell .ag-sday[aria-current=date] .ag-wd{color:var(--ow-mist)}
+.ow-shell .ag-sday[aria-current=date] .ag-dn{color:#fff}
+/* Dark: --ow-snow stays light (it is text on fjord), so soft surfaces and hovers use the dark --ow-zacht. */
+body[data-theme=dark] .ow-shell :is(.ow-settings-row:hover,.ow-settings-row:focus-visible,.yi-proposal,.bc-item:hover,.bc-bel.lid,.lw-concept,.vz-verzoek,.vz-sure){background:var(--ow-zacht)}
+body[data-theme=dark] .ow-shell .bc-item.aan :is(.bc-tijd,.bc-laatste){color:#C9DAE1}
+body[data-theme=dark] .ow-shell .ow-head::after{background:#1F2E35}
+body[data-theme=dark] .ow-shell .ow-head::before{background:var(--ow-bg)}
+/* Dark focus rings: the light fjord ring and the embedded screens' mist ring were too faint on dark (< 3:1). */
+body[data-theme=dark] .ow-shell :is(a,button,input,select,textarea,summary,.bc-item,h2):focus-visible{outline:3px solid var(--ow-accent);outline-offset:2px}
+body[data-theme=dark] .ow-shell nav.ow-nav a.ow-link:focus-visible,body[data-theme=dark] .ow-shell .ow-bar a.ow-barout:focus-visible{outline:3px solid #C9DAE1;outline-offset:-3px}
+body[data-theme=dark] .ow-shell .bc-form textarea:focus{outline-color:var(--ow-accent)}
+/* Geld tabs in dark: the line under the open tab in the light accent; on a phone the open tab is a filled pill. */
+body[data-theme=dark] .ow-shell .fmz-geld .fg-tabon{border-bottom-color:var(--ow-accent)}
+@media (max-width:600px){body[data-theme=dark] .ow-shell .fmz-geld .fg-tabon{background:#3E6E84;border-color:#3E6E84;color:#fff}}
+/* App-leden on a computer: the table had width:100% plus the page's 40px side margins, so it ran 40px past the
+   screen and Beloningen fell off. Now it is the page width minus those margins; tighter cells, headers and the
+   package label may wrap; below 1280px the least important column (Sinds) steps aside. No sideways scrolling. */
+@media (min-width:768px){
+ .ow-page>.ow-table.ow-wide{width:calc(100% - 80px)}
+ .ow-table.ow-wide{table-layout:auto;font-size:14.5px}
+ .ow-table.ow-wide :is(th,td){padding:9px 8px;overflow-wrap:normal}
+ .ow-table.ow-wide th{line-height:1.25;vertical-align:bottom}
+ .ow-table.ow-wide :is(th,td):first-child{padding-left:14px}
+ .ow-table.ow-wide td:first-child{overflow-wrap:anywhere;min-width:7em}
+ .ow-table.ow-wide .ow-plan{white-space:normal;display:inline-block;line-height:1.3}
+}
+@media (min-width:768px) and (max-width:1279px){
+ .ow-table.ow-wide :is(th,td):nth-child(3){display:none}
+}

@@ -98,6 +98,20 @@
  const recoveryText=v=>({low:'Matig',okay:'Goed'})[v]||null;
  const vatText=v=>`Btw ${v.period.kind==='quarter'?'Q'+v.period.n+' ':v.period.kind==='month'?LONG[v.period.n-1]+' ':''}${v.period.year} indienen vóór ${longDay(v.deadline)}`;
 
+ // Testronde 4: the first Agenda load met a 503 (the server could not open a database connection for a moment).
+ // A read that fails in transport ('unavailable': no answer from the app itself) is asked once more after a
+ // short pause. Only reads from this list: a write is never repeated automatically (it could happen twice).
+ const READS=Object.freeze(new Set(['agenda_types','agenda_people','agenda_list','coach_members','coach_pt_list','owner_overview',
+  'owner_week_overview','owner_afhakers','owner_coach_waiting','owner_coach_plans','verzet_lijst','assistent_read',
+  'eigenaar_meldingen_read','member_chat_list','member_chat_thread','coach_plan_read','coach_spar_read','billing_read','owner_mode','owner_pt_codes']));
+ const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ async function ask(request,op,input={},wait=pause){
+  let r;
+  try{r=await request(op,input);}
+  catch(e){if(!READS.has(op)||e?.message!=='unavailable'||e?.code)throw e;await wait(600);r=await request(op,input);}
+  if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code,problems:r?.problems});
+  return r;
+ }
  // Browser controller.
  // The bar at the top of every owner page: test mode or live (real money), plus the AI month limit from 80%.
  function modeText(info){
@@ -112,7 +126,7 @@
   const SVG='http://www.w3.org/2000/svg';
   const icon=(d,parent)=>{const s=doc.createElementNS(SVG,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('class','ow-icon');
    const p=doc.createElementNS(SVG,'path');p.setAttribute('d',d);s.append(p);parent.append(s);return s;};
-  const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code,problems:r?.problems});return r;};
+  const call=(op,input={})=>ask(request,op,input);
   const errText=e=>ERR[e?.code]||T.failed;
   const win=doc.defaultView;
   let modeInfo=null;let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null;const agendaState={view:'dag',anchor:null}; // lists: PT page lists, kept while only the dossier/tab changes
@@ -460,5 +474,5 @@
   return {open(page='dashboard'){win.location.hash=href(page);},refresh(){if(current)rerender();},
    destroy(){alive=false;token++;drop();win.removeEventListener('hashchange',sync);shell.remove();entry.remove();doc.body.classList.remove('ow-open');}};
  }
- return Object.freeze({create,modeText,route,taskHref,euro,dayText,weeksText,eventText,nextText:FMZOwnerAgendaText,headline,hoursText,average,recoveryText,MENU,TABS,T});
+ return Object.freeze({create,ask,READS,modeText,route,taskHref,euro,dayText,weeksText,eventText,nextText:FMZOwnerAgendaText,headline,hoursText,average,recoveryText,MENU,TABS,T});
 });

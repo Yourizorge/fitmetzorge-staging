@@ -28,7 +28,7 @@ class HostedMigrate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.env=L.read_env();supabase_like(cls.env)
-        cls.tmp=tempfile.TemporaryDirectory();cls.app_password=secrets.token_urlsafe(24)
+        cls.tmp=tempfile.TemporaryDirectory();cls.app_password=M.local_test_app_password(cls.env['PGPASSWORD']) # same as proef_online: never lock a running proef out
         cls.envfile=pathlib.Path(cls.tmp.name)/'supabase-admin.env'
         cls.envfile.write_text('\n'.join([
             'PG_HOST=127.0.0.1','PG_PORT='+cls.env.get('PGPORT','5432'),'PG_ADMIN_USER='+cls.env['PGUSER'],

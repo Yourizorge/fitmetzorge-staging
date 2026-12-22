@@ -10,7 +10,7 @@ geprint. De verbinding is altijd TLS met verify-full tegen PG_CA_FILE; alleen --
 
 Online maakt de app zelf niets aan (FMZ_MODE=hosted): dit commando doet het eenmalig, als beheerder.
 """
-import argparse,json,os,pathlib,sys
+import argparse,base64,hashlib,hmac,json,os,pathlib,sys
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
@@ -18,6 +18,15 @@ from psycopg.rows import dict_row
 
 HERE=pathlib.Path(__file__).resolve().parent
 APP_ROLE='fmz_app'
+
+
+def local_test_app_password(admin_password):
+    """Only for the local PG on this laptop (proef_online.py, test_hosted_migrate.py): fmz_app is a role of the
+    whole cluster, so a new random password per start locked a proef that was already running out of new
+    connections (503 on the first Agenda load, testronde 4). Derived from the local admin password: the same
+    on every start, never the admin password itself. Online APP_PASSWORD always comes from Youri's env file."""
+    digest=hmac.new(str(admin_password).encode('utf-8'),b'fmz-proef-fmz_app-v1',hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).decode('ascii').rstrip('=')
 INTEGRATION_SCHEMA='fmz6e_integration_private'
 # Schemas the app reads and writes as itself (sessions, member list and the sidecar stores).
 APP_SCHEMAS=('fmz_app_private','fmz_achieve_local','fmz_billing_local','fmz_cijfers_local','fmz_coach_local','fmz_directory_local',
