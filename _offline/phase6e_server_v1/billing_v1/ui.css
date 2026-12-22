@@ -69,3 +69,11 @@
 .fmz-billing .fb-pt-fresh{border:2px solid var(--fb-main);border-radius:12px;padding:12px 14px;margin:10px 0 14px}
 .fmz-billing .fb-pt-code-value{font-size:1.6rem;font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums;margin:6px 0;user-select:all}
 .fmz-billing .fb-pt-form{max-width:560px}
+/* Eigenaar: test/live-balk, bevestigen, AI-totaal (2026-12-22) */
+.fmz-billing-owner .fb-mode{margin:0 0 14px;padding:10px 14px;border-radius:10px;font-weight:700}
+.fmz-billing-owner .fb-mode-test{background:#C9DAE1;color:#23414F}
+.fmz-billing-owner .fb-mode-live{background:#8A2E1E;color:#fff}
+.fmz-billing-owner .fb-confirm{margin:10px 0;padding:12px 14px;border:2px solid var(--fb-bad);border-radius:10px;background:#fff}
+.fmz-billing-owner .fb-confirm p{margin:0 0 10px}
+.fmz-billing-owner .fb-ai-total{border:2px solid #B7791F;border-radius:10px;padding:10px 14px;background:#FFF8EC}
+.fmz-billing-owner .fb-ai-total-reached{border-color:var(--fb-bad);background:#FDF0EE}

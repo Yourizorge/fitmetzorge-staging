@@ -31,8 +31,10 @@
   moneyIn:'Binnen deze maand',moneyPrev:'Vorige maand',open:'Openstaand',late:'Te laat betaald',vatNone:'Geen btw-aangifte binnenkort.',
   moneyNone:'Het geldoverzicht is nu niet te laden.',
   ptTitle:'PT-klanten',ptLead:'Je Personal Coaching-klanten. Gegevens zie je alleen als de klant dat toestaat.',
-  ptAdd:'PT-klant toevoegen',ptMember:'Lid',ptStart:'Personal Coaching starten',ptAdded:'Personal Coaching gestart.',ptPick:'Kies een lid',
-  ptNone:'Nog geen PT-klanten. Start Personal Coaching voor een lid hierboven.',
+  ptAdd:'PT-klant uitnodigen',ptMember:'Lid',ptStart:'Uitnodiging sturen',ptPick:'Kies een lid',
+  ptSure:n=>`${n} uitnodigen voor Personal Coaching? ${n} krijgt een melding in de app en kiest zelf. Pas na een ja staat ${n} hier als PT-klant.`,
+  ptYes:'Ja, uitnodiging sturen',ptNo:'Annuleren',ptAdded:n=>`Uitnodiging verstuurd. Zodra ${n} ja zegt, staat ${n} hier als PT-klant.`,
+  ptNone:'Nog geen PT-klanten. Nodig een lid uit hierboven of maak een PT-code bij Abonnementen.',
   ptCols:['Naam','Status','Volgende afspraak','Laatste training','Streak','Deze maand'],
   toAgenda:'Naar de agenda',with:(t,n)=>`${t} met ${n}`,
   status:{attention:'Aandacht',wait:'Wacht op toestemming',active:'Op koers'},
@@ -96,6 +98,14 @@
  const vatText=v=>`Btw ${v.period.kind==='quarter'?'Q'+v.period.n+' ':v.period.kind==='month'?LONG[v.period.n-1]+' ':''}${v.period.year} indienen vóór ${longDay(v.deadline)}`;
 
  // Browser controller.
+ // The bar at the top of every owner page: test mode or live (real money), plus the AI month limit from 80%.
+ function modeText(info){
+  if(!info||!['sim','sandbox','live'].includes(info.payments))return null;
+  const live=info.payments==='live',a=info.aiTotal;
+  return {kind:live?'live':'test',
+   text:live?'Live — echte betalingen. Wat je doet met abonnementen raakt echt geld van leden.':'Testmodus — er wordt niet echt betaald'+(info.payments==='sim'?' (nagebootste betalingen).':' (Stripe-testomgeving).'),
+   ai:a&&a.warn?(a.reached?'AI-hulp van leden is gepauzeerd: de maandgrens voor AI-kosten is bereikt. Zie Abonnementen.':'AI-kosten van alle leden: '+Math.round(100*(a.pct||0))+'% van je maandgrens gebruikt. Zie Abonnementen.'):null};
+ }
  function create({document:doc,request,mounts={}}){
   const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const SVG='http://www.w3.org/2000/svg';
@@ -104,7 +114,7 @@
   const call=async(op,input={})=>{const r=await request(op,input);if(!r||r.ok===false)throw Object.assign(Error(r?.code||'failed'),{code:r?.code,problems:r?.problems});return r;};
   const errText=e=>ERR[e?.code]||T.failed;
   const win=doc.defaultView;
-  let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null;const agendaState={view:'dag',anchor:null}; // lists: PT page lists, kept while only the dossier/tab changes
+  let modeInfo=null;let alive=true,token=0,child=[],current=null,lastFocusPage=null,lists=null,flash=null,work=null;const agendaState={view:'dag',anchor:null}; // lists: PT page lists, kept while only the dossier/tab changes
 
   // Shell
   const shell=el('div',null,'ow-shell');shell.hidden=true;shell.setAttribute('role','region');shell.setAttribute('aria-label',T.menu);
@@ -166,6 +176,11 @@
    }catch(e){if(my!==token)return;if(!e?.code)console.error('owner_v1',e?.message); // local diagnostics: unexpected errors only
     page.replaceChildren();head(page,MENU.find(x=>x.id===r.page)?.label||'',null);el('p',errText(e),'ow-error',page).setAttribute('role','alert');}
    if(my!==token||!alive)return;
+   // Test or live, always visible at the top (owner_mode; a failed read shows no bar rather than a guess).
+   if(pageChanged||!modeInfo)modeInfo=await Promise.resolve().then(()=>request('owner_mode',{})).catch(()=>null);
+   if(my!==token||!alive)return;
+   const mt=modeText(modeInfo&&modeInfo.ok!==false?modeInfo:null);
+   if(mt){const mb=el('div',null,'ow-mode ow-mode-'+mt.kind);mb.setAttribute('role','note');mb.dataset.owMode=mt.kind;el('p',mt.text,null,mb);if(mt.ai)el('p',mt.ai,'ow-mode-ai',mb);page.prepend(mb);}
    main.replaceChildren(page);
    if(pageChanged&&lastFocusPage!==r.page){lastFocusPage=r.page;page.querySelector('h1')?.focus();}
   }
@@ -276,9 +291,14 @@
    if(others.length){const f=el('form',null,'ow-add',left);const lab=el('label',null,null,f);el('span',T.ptAdd,null,lab);
     const s=el('select',null,null,lab);const o0=el('option',T.ptPick,null,s);o0.value='';for(const x of others){const o=el('option',x.name,null,s);o.value=x.member;}
     const b=el('button',T.ptStart,'ow-primary',f);b.type='submit';const msg=el('p',null,'ow-msg',f);msg.setAttribute('aria-live','polite');
-    f.addEventListener('submit',async e=>{e.preventDefault();if(!s.value)return;b.disabled=true;msg.textContent='';
-     try{const res=await request('owner_pt_add',{actor:s.value,end:null});if(!res||res.ok===false)throw Object.assign(Error('x'),{code:res?.code});
-      msg.textContent=T.ptAdded;lists=null;win.location.hash=href('pt',s.value);}catch(err){msg.textContent=errText(err);b.disabled=false;}});}
+    // Only the member's own yes makes a PT client: Youri sends an invitation, after a clear question.
+    f.addEventListener('submit',e=>{e.preventDefault();if(!s.value)return;const who=others.find(x=>x.member===s.value)?.name||'Dit lid',actor=s.value;
+     f.querySelector('.ow-sure')?.remove();const sure=el('div',null,'ow-sure',f);sure.setAttribute('role','alertdialog');el('p',T.ptSure(who),null,sure);
+     const yes=el('button',T.ptYes,'ow-primary',sure);yes.type='button';const no=el('button',T.ptNo,null,sure);no.type='button';
+     no.addEventListener('click',()=>sure.remove());yes.focus?.();
+     yes.addEventListener('click',async()=>{yes.disabled=true;b.disabled=true;msg.textContent='';
+      try{const res=await request('owner_pt_invite',{actor});if(!res||res.ok===false)throw Object.assign(Error('x'),{code:res?.code});
+       sure.remove();msg.textContent=T.ptAdded(who);s.value='';b.disabled=false;}catch(err){sure.remove();msg.textContent=errText(err);b.disabled=false;}});});}
    if(!l.clients.length)el('p',T.ptNone,'ow-empty',left);
    else{const table=el('table',null,'ow-table',left),thead=el('thead',null,null,table),hr=el('tr',null,null,thead);
     for(const c of T.ptCols)el('th',c,null,hr).scope='col';
@@ -430,5 +450,5 @@
   return {open(page='dashboard'){win.location.hash=href(page);},refresh(){if(current)rerender();},
    destroy(){alive=false;token++;drop();win.removeEventListener('hashchange',sync);shell.remove();entry.remove();doc.body.classList.remove('ow-open');}};
  }
- return Object.freeze({create,route,taskHref,euro,dayText,weeksText,eventText,nextText:FMZOwnerAgendaText,headline,hoursText,average,recoveryText,MENU,TABS,T});
+ return Object.freeze({create,modeText,route,taskHref,euro,dayText,weeksText,eventText,nextText:FMZOwnerAgendaText,headline,hoursText,average,recoveryText,MENU,TABS,T});
 });
