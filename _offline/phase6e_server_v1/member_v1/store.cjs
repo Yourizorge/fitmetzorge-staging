@@ -65,6 +65,8 @@ function nutritionPlan(p){
 }
 const planOf=(kind,p)=>kind==='training'?trainingPlan(p):kind==='nutrition'?nutritionPlan(p):false;
 const month=x=>typeof x==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x);
+// Duwtjes (spec 2026-12-22 online coach, 3 en 4): what Youri AI already sent (no texts, no health data).
+const NUDGE_KINDS=Object.freeze(['gemist','record','eiwit','stil','w1','w2','w4','w12']),NUDGE_MAX=40;
 
 function check(m){
  const r=m?.record;
@@ -112,6 +114,7 @@ function check(m){
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
   case 'intake_put':return exact(m,['op','record'])&&intakeOk(m.record);
+  case 'nudge_sent':return exact(m,['op','kind','at'])&&NUDGE_KINDS.includes(m.kind)&&ms(m.at);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -185,6 +188,7 @@ function apply(doc,key,mutations){
    case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
+   case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{})};break;
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
    case 'profile_put':{const t=m.record.target!==undefined?m.record.target:s.profile?.target??null; // streefgewicht stays until changed
@@ -216,4 +220,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({NUDGE_KINDS,NUDGE_MAX,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

@@ -118,3 +118,22 @@ test('the Python backend always speaks UTF-8 over the pipe (Windows defaults to 
  const e=backendEnv({PATH:'x',PYTHONIOENCODING:'cp1252'});
  assert.equal(e.PYTHONIOENCODING,'utf-8');assert.equal(e.PYTHONUTF8,'1');assert.equal(e.PATH,'x');assert.equal(e.FMZ_DURABLE_WATCH_STDIN,'1');
 });
+test('Youri AI duwtjes: only with the Youri AI package (trial too), in the bell as duwtjes; the 90-day script is served',async t=>{
+ const b=fakeBackend(),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ const st=front.fmz.member.store,now=Date.now();
+ // Consent long ago, nothing done for 10 days: 'Hoe gaat het?' (or nothing in the quiet hours).
+ await st.apply(ACTOR,0,[{op:'ai_consent',consent:{version:'2026-12-19',at:now-60*864e5,photos:false}},{op:'water',day:new Date(now-10*864e5).toISOString().slice(0,10),ml:500}]);
+ assert.deepEqual(await front.fmzDuwtjes.tick(),[],'free member: no Youri AI package, no duwtjes');
+ assert.equal(JSON.parse((await post(fport,'/api/extensions',{operation:'billing_trial_start',workspace:'w1'})).raw).ok,true);
+ const out=await front.fmzDuwtjes.tick();
+ const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',hourCycle:'h23'}).format(now));
+ if(h>=7&&h<22){
+  assert.deepEqual(out,[{actor:ACTOR,kind:'stil'}]);
+  const a=await front.fmz.achieve.store.load(ACTOR);
+  assert.equal(a.notifications.filter(n=>n.category==='duwtjes').length,1);
+  assert.deepEqual((await st.load(ACTOR)).nudges.map(n=>n.kind),['stil']);
+ }else assert.deepEqual(out,[]);
+ const js=await new Promise((res,rej)=>http.get({host:'127.0.0.1',port:fport,path:'/member_v1/eerste90.js'},r=>{let x='';r.on('data',c=>x+=c);r.on('end',()=>res({status:r.statusCode,x}));}).on('error',rej));
+ assert.equal(js.status,200);assert.match(js.x,/FMZEerste90/);
+});

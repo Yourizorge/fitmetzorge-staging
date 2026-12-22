@@ -54,7 +54,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    for(const id of fresh)muts.push({op:'achievement_put',record:{id,at:t,silent}});
    const cand=[]; // {category,key,title,body}
    const once=(key,c)=>{if(done.has(key))return;done.add(key);muts.push({op:'done_add',key});if(c)cand.push({...c,key});};
-   for(const x of extra)once(x.key,{category:x.category==='afspraak'||x.category==='beloning'?x.category:'abonnement',title:x.title,body:x.body});
+   for(const x of extra)once(x.key,{category:['afspraak','beloning','duwtjes'].includes(x.category)?x.category:'abonnement',title:x.title,body:x.body});
    for(const r of g.rewardsUsed)once('rw-'+r.id,silent?null:{category:'beloning',title:r.id.startsWith('loy-')?'Je hebt loyaliteitskorting verdiend':'Je hebt een beloning gekregen',body:rewardText(r)});
    if(!silent&&fresh.length){const last=fresh.at(-1);cand.push({category:'prestatie',key:'ach-'+last,title:'Nieuwe prestatie: '+R.TITLES[last],body:'Mooi werk. Dit heb je zelf neergezet.'});}
    if(e.trialEnd!==null&&e.trialEnd>t&&e.trialEnd-t<=WARN_DAYS*DAY)once('trial-'+e.trialEnd,{category:'abonnement',title:'Je proefperiode loopt over 3 dagen af',body:'Wil je Youri AI houden? Kies een abonnement bij Instellingen.'});
@@ -116,6 +116,8 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
   return found?read(actor):refused('not_found');
  }
  async function settings(actor,s){
+  // An older screen sends the settings without duwtjes: keep the member's current choice.
+  if(s&&typeof s==='object'&&!Array.isArray(s)&&!Object.hasOwn(s,'duwtjes'))s={...s,duwtjes:(await load(actor)).settings.duwtjes!==false};
   if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).sort().join()!==[...S.SETTINGS].sort().join()||!S.SETTINGS.every(k=>typeof s[k]==='boolean'))return refused('request_invalid');
   await change(actor,()=>[{op:'settings',settings:{...s}}]);
   return read(actor);
