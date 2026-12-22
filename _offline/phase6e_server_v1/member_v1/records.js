@@ -61,8 +61,9 @@
    kg:Math.round(growth(l)*10)/10}))
    .sort((a,b)=>b.records-a.records||b.kg-a.kg||a.exercise.localeCompare(b.exercise));
  }
- // Names: the exercise library (oefeningen_v1/names.js) if loaded, else the slug made readable.
- const exName=(lang,slug)=>{const n=root.FMZOefNames?.[slug];return n?(n[lang]||n[0]):String(slug).replace(/[-_]+/g,' ').replace(/^./,x=>x.toUpperCase());};
+ // Names: the exercise library in the member's language (oefeningen_v1/naam.js) if loaded, else the slug made readable.
+ const exName=(lang,slug)=>{const own=String(slug).replace(/[-_]+/g,' ').replace(/^./,x=>x.toUpperCase());
+  if(root.FMZOefNaam)return root.FMZOefNaam.naam(slug,lang,own);const n=root.FMZOefNames?.[slug];return n?n[0]:own;};
  const setText=(lang,s)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps:s.reps+' '+T.reps[lang];
 
  let pending=null;
@@ -79,8 +80,8 @@
   return h('div',{class:'rondleiding-scherm cadeau-scherm record-scherm'},h('div',{class:'rondleiding welkom record-pop',role:'dialog','aria-modal':'true','aria-labelledby':'rec-titel'},
    h('ul',{class:'badges record-groot',role:'presentation'},h('li',{class:'badge k-pr ja'},medal(c,'pr','pr',gain(L,pr)))),
    h('h2',{id:'rec-titel'},many?tx(L,T.titleN).replace('{n}',list.length):tx(L,T.title)),
-   ...(many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',{lang:'en'},exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
-    :[h('p',{class:'rec-oef',lang:'en'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev))]),
+   ...(many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
+    :[h('p',{class:'rec-oef'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev))]),
    ...badges.map(b=>h('p',{class:'rec-badge'},tx(L,T.badge)+': '+tx(L,T.ms[b.id]))),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},tx(L,T.ok)),
     h('button',{type:'button',class:'knop rand',on:{click:()=>close(true)}},tx(L,T.see)))));
@@ -90,7 +91,7 @@
   const {h}=c,L=c.lang,list=rows(pg);
   if(!list.length)return [card(c,'',h('p','leeg',tx(L,T.none)))];
   return [card(c,'',...list.map(r=>h('div',{class:'meting record-rij'},
-   h('div',null,h('b',{lang:'en'},exName(L,r.exercise)),
+   h('div',null,h('b',null,exName(L,r.exercise)),
     h('span',{class:'label'},tx(L,T.start)+': '+setText(L,r.first)+' · '+shortDate(r.first.day,L))),
    h('div',{class:'rec-rechts'},h('b',null,setText(L,r.best)),
     r.kg>0?h('span',{class:'pil groei'},'+'+dec(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):null))))];
@@ -105,7 +106,7 @@
      h('span','label',b.earned?'✓':tx(L,T.open).replace('{n}',b.kind==='kg'?dec(L,b.goal-b.now)+' kg':String(b.goal-b.now)))))),
    prs.length?h('p',{class:'vraag',style:'margin:18px 0 0'},tx(L,T.latest)):null,
    prs.length?h('ul',{class:'badges record-lijst',role:'list'},...show.map((p,i)=>h('li',{class:'badge k-pr ja',style:'--i:'+i,'aria-label':exName(L,p.exercise)+' '+setText(L,p)},
-    medal(c,'pr','pr',gain(L,p)),h('b',{class:'naam',lang:'en'},exName(L,p.exercise)),h('span','label',setText(L,p))))):null,
+    medal(c,'pr','pr',gain(L,p)),h('b',{class:'naam'},exName(L,p.exercise)),h('span','label',setText(L,p))))):null,
    prs.length>6&&!mem.all?h('button',{type:'button',class:'link',on:{click:()=>{mem.all=true;c.rerender();}}},tx(L,T.all).replace('{n}',prs.length)):null);
  }
  return Object.freeze({gain,milestones,unlocked,rows,latest,session,trigger,layer,tab,badgeCard,exName});

@@ -14,6 +14,7 @@
 // Free for the member (no credit), adjust_* proposals do not count as a new schema, max 1 per soort a week,
 // none while a proposal of the same area is open. No medical advice; an injury zone gets no extra weight.
 const R=require('./rules.cjs'),V=require('./veilig.cjs');
+let NAAM=null;try{NAAM=require('../oefeningen_v1/naam.js');}catch{}
 const DAY=864e5,WEEK=7*DAY,BLOCK={intermediate:49*DAY,experienced:35*DAY},LIGHT_WEEK=7*DAY,RECENT=28*DAY,ENERGY_GAP=21*DAY;
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 const LANGS=['nl','en','de'];
@@ -63,20 +64,20 @@ function progressie(d,now,cat){
   if(last.length<2||!last.every(s=>s.sets.length>=e.sets&&s.sets.every(x=>x.reps>=e.reps.max)))continue;
   const c=cat.get(e.slug)||{},muscles=[c.primary,...(c.secondary||[])];
   const loads=last[0].sets.map(x=>x.load).filter(x=>x!==null&&x>0),base=loads.length?Math.min(...loads):(e.load>0?e.load:null);
-  const name=c.name_en||e.slug;
+  const name0=c.name_en||e.slug,name=l=>NAAM?NAAM.naam(e.slug,l,name0):name0; // in the member's language (klanten 2026-12-22)
   // Only sessions done at (at least) the weight in the schema count: after a step up the old ones no longer do.
   if(e.load>0&&last.some(s=>s.sets.some(x=>x.load===null||x.load<e.load)))continue;
   if(base!==null&&!['Body Only','Bands'].includes(c.equipment)){
    if(zone&&muscles.some(m=>zone.has(m))){held=true;continue;}
    const step=BIG.has(c.primary)&&(c.secondary||[]).length>=2?2.5:base>=20?2:1,to=Math.round((base+step)*2)/2;
-   e.load=to;for(const l of LANGS)lines[l].push(name+': '+num(base,l)+' → '+num(to,l)+' kg');
+   e.load=to;for(const l of LANGS)lines[l].push(name(l)+': '+num(base,l)+' → '+num(to,l)+' kg');
   }else{
    if(e.reps.max+2>R.T.reps[1])continue;
    const was=e.reps.min+'–'+e.reps.max;e.reps={min:e.reps.min+2,max:e.reps.max+2};
    const now2=e.reps.min+'–'+e.reps.max;
-   lines.nl.push(name+': '+was+' → '+now2+' herhalingen (of kies een zwaardere variant)');
-   lines.en.push(name+': '+was+' → '+now2+' reps (or pick a harder variation)');
-   lines.de.push(name+': '+was+' → '+now2+' Wiederholungen (oder nimm eine schwerere Variante)');
+   lines.nl.push(name('nl')+': '+was+' → '+now2+' herhalingen (of kies een zwaardere variant)');
+   lines.en.push(name('en')+': '+was+' → '+now2+' reps (or pick a harder variation)');
+   lines.de.push(name('de')+': '+was+' → '+now2+' Wiederholungen (oder nimm eine schwerere Variante)');
   }
  }
  if(!lines.nl.length)return null;

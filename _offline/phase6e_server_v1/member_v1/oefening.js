@@ -1,7 +1,7 @@
 'use strict';
-// member_v1 exercise card: the moving mini-Youri, the English exercise name, the equipment and an easy
-// explanation (steps + "Let op") in the member's language. Names always stay English; an exercise we do
-// not know keeps the trainer's own text and shows no animation.
+// member_v1 exercise card: the moving mini-Youri, the exercise name, the equipment and an easy
+// explanation (steps + "Let op") in the member's language. Names show in the member's language
+// (oefeningen_v1/naam.js, klanten 2026-12-22); an exercise we do not know keeps the trainer's own text and shows no animation.
 // Spec: docs/superpowers/specs/2026-12-18-oefeninganimaties-design.md
 (function(root,factory){
  const req=typeof require==='function'&&typeof module==='object';
@@ -10,9 +10,10 @@
   root.FMZOefAliases||(req?require('../oefeningen_v1/aliases.js'):null),
   root.FMZOefNames||(req?require('../oefeningen_v1/names.js'):null),
   root.FMZRig||(req?require('../oefeningen_v1/rig.js'):null),
-  reg?reg.poses:(root.FMZPoses||{}),reg?reg.texts:(root.FMZOefText||{}));
+  reg?reg.poses:(root.FMZPoses||{}),reg?reg.texts:(root.FMZOefText||{}),
+  root.FMZOefNaam||(req?require('../oefeningen_v1/naam.js'):null));
  if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberOefening=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(A,N,R,POSES,TEXTS){
+})(typeof globalThis!=='undefined'?globalThis:this,function(A,N,R,POSES,TEXTS,NM){
  const T={
   how:['Zo doe je het','How to do it','So geht es'],play:['Afspelen','Play','Abspielen'],pause:['Pauze','Pause','Pause'],
   anim:['Animatie van {n}','Animation of {n}','Animation von {n}'],noText:['Vraag Youri hoe je deze oefening doet.','Ask Youri how to do this exercise.','Frag Youri, wie du diese Übung machst.'],
@@ -28,7 +29,7 @@
   const ex=typeof e==='string'?{exercise:e}:(e||{});
   const slug=A.resolve(ex.exercise,ex.label);
   const own=Array.isArray(ex.label)?(ex.label[lang]||ex.label[0]):ex.label;
-  const name=slug?N[slug][0]:String(own??ex.exercise??'');
+  const name=slug?(NM?NM.naam(slug,lang):N[slug][0]):String(own??ex.exercise??'');
   const t=slug&&has(TEXTS,slug)?TEXTS[slug]:null,text=t?(t[['nl','en','de'][lang]]||t.nl):null;
   return {slug,name,equipment:slug?N[slug][1]:null,pose:slug&&has(POSES,slug)?POSES[slug]:null,text};
  }
@@ -53,8 +54,8 @@
   const g=i.equipment&&GEAR[i.equipment]?GEAR[i.equipment][lang]:null;
   const body=i.text?[h('p','oef-kort',i.text.short),h('h3','oef-kop',tr('how',lang)),h('ol','oef-stappen',...i.text.steps.map(s=>h('li',null,s))),h('p','oef-let',i.text.tip)]
    :[h('p','oef-kort',tr('noText',lang))];
-  return h('section',{class:'kaart oef-kaart','data-still':reduced&&i.pose?'1':undefined,lang:'en'},
-   stage,h('div','oef-tekst',h('h2',{class:'oef-naam',lang:'en'},i.name),g?h('span','pil',g):null,h('div',{lang:['nl','en','de'][lang]},...body)));
+  return h('section',{class:'kaart oef-kaart','data-still':reduced&&i.pose?'1':undefined,lang:['nl','en','de'][lang]},
+   stage,h('div','oef-tekst',h('h2',{class:'oef-naam'},i.name),g?h('span','pil',g):null,h('div',{lang:['nl','en','de'][lang]},...body)));
  }
  // Small always-running animation for the workout header. Returns null when the exercise has no animation.
  // Reduced motion: shows one still frame. opts.onClick: what a tap does (opens the explanation).
@@ -76,11 +77,12 @@
   {key:'benen',m:['quadriceps','hamstrings','glutes','calves','adductors','abductors'],t:['Benen & billen','Legs & glutes','Beine & Po']},{key:'buik',m:['core'],t:['Buik & core','Abs & core','Bauch & Core']}];
  const groupOf=m=>GROUPS.find(g=>g.m.includes(m))?.key||null;
  function pickList(query,group,lang){
-  const words=String(query||'').toLowerCase().split(/\s+/).filter(Boolean),out=[];
+  const low=q=>NM?NM.plain(q):String(q||'').toLowerCase(),words=low(query).split(/\s+/).filter(Boolean),out=[];
   for(const [slug,[n,gear,m]] of Object.entries(N||{})){
    const g=groupOf(m);if(group&&g!==group)continue;
-   const hay=(slug+' '+n+' '+gear+' '+(GEAR[gear]?.[lang]||'')).toLowerCase();
-   if(words.every(w=>hay.includes(w)))out.push({slug,name:n,gear,gearText:GEAR[gear]?.[lang]||gear,group:g});
+   // Search on the Dutch, English and German name (klanten 2026-12-22: "opdrukken" finds the push-ups); show the member's language.
+   const hay=(NM?NM.zoekTekst(slug):'')+' '+low(slug+' '+n+' '+gear+' '+(GEAR[gear]?.[lang]||''));
+   if(words.every(w=>hay.includes(w)))out.push({slug,name:NM?NM.naam(slug,lang):n,gear,gearText:GEAR[gear]?.[lang]||gear,group:g});
   }
   return out.sort((a,b)=>a.name.localeCompare(b.name));
  }

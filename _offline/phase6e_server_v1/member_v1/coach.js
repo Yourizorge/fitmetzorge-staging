@@ -179,7 +179,8 @@
  }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
  const names=()=>root.FMZOefNames||null;
- const exName=slug=>names()?.[slug]?.[0]||slug;
+ // Exercise name in the member's language (oefeningen_v1/naam.js); without it the English library name.
+ const exName=(slug,lang)=>root.FMZOefNaam?root.FMZOefNaam.naam(slug,lang,slug):names()?.[slug]?.[0]||slug;
  const dayName=(c,d)=>K.W.weekdaysLong[c.lang][DAYS.indexOf(d)];
  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  async function call(c,op,input,{reload=false}={}){
@@ -348,7 +349,7 @@
  // "Your previous schema stays" only when there is one (browsertest 2026-12-22).
  const whereText=(L,where,hasPrev)=>{const s=T.popWhere[where][L]??T.popWhere[where][0];return hasPrev?s:s.replace(/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous schema stays under My schemas|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');};
  function planLines(c,p){
-  if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
+  if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug,c.lang)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
   return [p.kcal+' kcal'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
  }
  // Yes or no to a proposal. After a yes to a schema the member is told where it now is.
@@ -381,7 +382,7 @@
    body.push(h('section','sp-dag',h('div','sp-dagkop',h('h3',null,dayName(c,d.day)),focus?h('span','pil',focus):null),
     ...d.exercises.map(e=>{const st=O?.still?O.still(e.slug):null;
      return h('div','sp-oef',st?c.svg(st.markup,{viewBox:st.viewBox,'aria-hidden':'true',class:'sp-plaatje'}):h('span','sp-plaatje'),
-      h('span','t',h('b',{lang:'en'},exName(e.slug)),h('span',null,e.sets+' × '+reps(e)+' · '+e.rest+' s '+T.spRest[L])));})));
+      h('span','t',h('b',null,exName(e.slug,L)),h('span',null,e.sets+' × '+reps(e)+' · '+e.rest+' s '+T.spRest[L])));})));
   }
   for(const m of plan.meals||[]){
    const kc=Math.round(m.items.reduce((a,i)=>a+(i.kcal||0),0));
@@ -476,7 +477,7 @@
      return h('button',{type:'button',class:'oefkeus',on:{click:()=>{d.exercises.push({slug:x.slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
        mem.pick=null;c.toast(t(c,'pickAdded').replace('{n}',x.name));c.rerender();}}},
       st?c.svg(st.markup,{viewBox:st.viewBox,'aria-hidden':'true',class:'oefkeus-plaatje'}):h('span','oefkeus-plaatje'),
-      h('span','t',h('b',{lang:'en'},x.name),h('span',null,x.gearText)),h('span','plus',c.icon('plus')));}),
+      h('span','t',h('b',null,x.name),h('span',null,x.gearText)),h('span','plus',c.icon('plus')));}),
     list.length>pk.n?h('button',{type:'button',class:'knop rand',on:{click:()=>{pk.n+=30;pk.focus=false;c.rerender();}}},t(c,'pickMore')):null,
     list.length?null:h('p','leeg',t(c,'pickNone'))));
  }
@@ -496,10 +497,10 @@
      const sel=(vals,cur,set)=>{const list=[...new Set([...vals,cur])].filter(v=>Number.isFinite(v)).sort((a,b)=>a-b);
       const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...list.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
      const kg=h('input',{class:'veld klein',type:'text',inputmode:'decimal',maxlength:'6',value:x.load===null||x.load===undefined?'':String(x.load).replace('.',c.lang===1?'.':','),placeholder:'—',
-      'aria-label':K.W.weight[c.lang]+' (kg) · '+exName(x.slug),style:'width:80px',on:{input:ev=>{const v=String(ev.target.value).trim();if(v===''){x.load=null;return;}
+      'aria-label':K.W.weight[c.lang]+' (kg) · '+exName(x.slug,c.lang),style:'width:80px',on:{input:ev=>{const v=String(ev.target.value).trim();if(v===''){x.load=null;return;}
        const n=num(v,0,1000,false);if(n!==null)x.load=Math.round(n*10)/10;}}});
      sec.append(h('div',{class:'oefrij',style:'display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-top:1px solid var(--lijn)'},
-      h('b',{lang:'en'},exName(x.slug)),
+      h('b',null,exName(x.slug,c.lang)),
       h('div',{class:'rijtje',style:'gap:6px;flex-wrap:wrap'},
        h('label','label',t(c,'sets')+' ',sel([1,2,3,4,5,6],x.sets,v=>{x.sets=v;})),
        h('label','label',t(c,'reps')+' ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.min,v=>{x.reps.min=v;if(x.reps.max<v)x.reps.max=v;}),' – ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.max,v=>{x.reps.max=v;if(x.reps.min>v)x.reps.min=v;})),

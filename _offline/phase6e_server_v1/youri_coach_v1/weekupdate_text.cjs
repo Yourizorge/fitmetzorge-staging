@@ -4,8 +4,9 @@
 // history: only the numbers the server counted itself. sim() is the free practice text (FMZ_PROEF_AI=sim).
 const LANG={nl:'Dutch',en:'English',de:'German'};
 const V=require('./veilig.cjs');
-let NAMES=null;try{NAMES=require('../oefeningen_v1/names.js');}catch{}
-const exName=slug=>NAMES?.[slug]?.[0]||String(slug).replace(/-/g,' ');
+// Exercise names in the member's language (oefeningen_v1/naam.js; klanten 2026-12-22).
+let NAAM=null;try{NAAM=require('../oefeningen_v1/naam.js');}catch{}
+const exName=(slug,lang)=>NAAM?.naam(slug,lang)||String(slug).replace(/-/g,' ');
 const MAX_TOKENS=350,MAX_CHARS=1200;
 const SYSTEM=[
  'You are Youri AI, the in-app coach of FitMetZorge, in the voice of Youri, a Dutch personal trainer: warm, direct, coaching, informal "je/jij", encouraging without hype, never guilt or shame.',
@@ -70,7 +71,7 @@ function sim(){
  async function weekText({stats:s,kind,lang,checkin=null}){
   const i=Math.max(0,['nl','en','de'].indexOf(lang)),f=(k,v={})=>Object.entries(v).reduce((t,[a,b])=>t.split('{'+a+'}').join(String(b)),P[k][i]);
   const top=s.prs?.top?.[0],parts=[];
-  const prLine=p=>p.load!=null?f('pr',{ex:exName(p.exercise),load:p.load,reps:p.reps}):p.prev?.reps!=null?f('prReps',{ex:exName(p.exercise),prev:p.prev.reps,reps:p.reps}):f('prRepsNew',{ex:exName(p.exercise),reps:p.reps});
+  const prLine=p=>p.load!=null?f('pr',{ex:exName(p.exercise,i),load:p.load,reps:p.reps}):p.prev?.reps!=null?f('prReps',{ex:exName(p.exercise,i),prev:p.prev.reps,reps:p.reps}):f('prRepsNew',{ex:exName(p.exercise,i),reps:p.reps});
   if(checkin){const L=LABELS[['nl','en','de'][i]],tired=checkin.energy<=2||checkin.sleep<=2||checkin.stress>=4;
    const good=top?prLine(top):s.workouts>0?f('some',{n:s.workouts}):f('log');
    // A complaint in the note (pain, injury): name it, refer, and never a heavier step.

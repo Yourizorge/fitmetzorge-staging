@@ -48,7 +48,7 @@ function assets(){
 // Exercise animations: rig, equipment, names and every muscle group that has both its moves and its texts.
 function oefeningAssets(){
  const dir=path.join(__dirname,'oefeningen_v1'),groups=fs.existsSync(path.join(dir,'poses'))?fs.readdirSync(path.join(dir,'poses')).filter(f=>f.endsWith('.js')&&fs.existsSync(path.join(dir,'text',f))).sort():[];
- return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
+ return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/namen_nl_de.js','oefeningen_v1/naam.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
@@ -430,7 +430,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   notice:(a,n)=>achieve.notice(a,n),settingOn:async a=>(await achieve.store.load(a)).settings?.duwtjes!==false,
   eligible:async a=>{if(a===BillingFront.OWNER_ACTOR||await ptOf(a).catch(()=>true))return false; // unsure: no duwtjes
    const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return require('./member_v1/eerste90.js').forAi(s);},
-  langFor:a=>memberView(a)?.state?.preferences?.language||'nl',nameFor:slug=>require('./oefeningen_v1/names.js')[slug]?.[0]||null});
+  langFor:a=>memberView(a)?.state?.preferences?.language||'nl',nameFor:(slug,lang)=>require('./oefeningen_v1/naam.js').naam(slug,lang)});
  billing.afterAge(async()=>{await duwtjes.tick();}); // owner 'Testen' (time forward) also runs it
  // Automatisch bijsturen (youri_coach_v1/bijsturen.cjs): hourly proposals, only Youri AI package members, never PT clients.
  const bijsturen=require('./youri_coach_v1/bijsturen.cjs').create({store:member.store,now:()=>billing.now(),catalog:require('./oefeningen_v1/catalog.json'),isClient:ptOf, // ptOf throws when unsure: bijsturen then skips (its .catch(()=>true))
