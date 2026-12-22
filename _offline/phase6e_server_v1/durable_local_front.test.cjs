@@ -193,3 +193,52 @@ test('wens-meldingen: herinneringen, verzetten, wie haakt af and eigenaar-meldin
  const a=await ask(ofp,'owner_afhakers');assert.equal(a.ok,true);assert.ok(Array.isArray(a.stil)&&Array.isArray(a.proef));
  const e=await ask(ofp,'eigenaar_meldingen_read');assert.equal(e.prefs.mode,'direct');assert.match(e.stats.line,/met Youri AI · AI-kosten deze maand/);
 });
+
+// r3-login (2026-12-22): opening the local app as http://localhost:<poort> gave a bare 403 on every file
+// (Host check). A GET for exactly localhost:<same port> now redirects to the one origin the app uses;
+// every other Host, and any POST, is still refused.
+function raw(port,{method='GET',path='/',host}){
+ return new Promise((resolve,reject)=>{
+  const req=http.request({host:'127.0.0.1',port,method,path,headers:{Host:host}},res=>{
+   let body='';res.on('data',c=>body+=c);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body}));});
+  req.on('error',reject);req.end();
+ });
+}
+test('localhost on the same port is sent to 127.0.0.1, other hosts and POSTs stay refused',async t=>{
+ const b=fakeBackend(),bport=await listen(b.server);t.after(()=>b.server.close());
+ const front=createServer({backendPort:bport}),fport=await listen(front);t.after(()=>front.close());
+ const r=await raw(fport,{path:'/offline_sw.js?x=1',host:'localhost:'+fport});
+ assert.equal(r.status,308);assert.equal(r.headers.location,'http://127.0.0.1:'+fport+'/offline_sw.js?x=1');
+ assert.equal(r.body,'');assert.equal(r.headers['set-cookie'],undefined);
+ assert.equal((await raw(fport,{method:'POST',path:'/api/login',host:'localhost:'+fport})).status,403);
+ for(const host of ['localhost:1','evil.example:'+fport,'localhost.evil.example:'+fport,'LOCALHOST:'+fport+'@x'])
+  assert.equal((await raw(fport,{host})).status,403,host);
+ assert.equal(b.hits.today,0);
+});
+
+test('the mail-link page uses the app fonts and its wave stays above the card',()=>{
+ const {confirmPage,CONFIRM_CSP}=require('./durable_local_front.cjs');
+ const page=confirmPage('abc','signup');
+ assert.match(page,/@font-face\{font-family:Figtree;src:url\(\/owner_v1\/fonts\/figtree-latin\.woff2\)/);
+ assert.match(page,/@font-face\{font-family:"Zilla Slab";src:url\(\/owner_v1\/fonts\/zilla-slab-700-latin\.woff2\)/);
+ assert.match(page,/font:16px\/1\.5 Figtree,/);
+ assert.match(CONFIRM_CSP,/font-src 'self'/);assert.match(CONFIRM_CSP,/default-src 'none'/);assert.doesNotMatch(CONFIRM_CSP,/script-src/);
+ assert.doesNotMatch(page,/margin:-\d/,'card must not be pulled up over the header wave');
+ assert.match(page,/<header class="band">/);
+});
+
+// r3-login (2026-12-22): every login field has an explicit, programmatic label (label for= + id),
+// also after account_v1 turns the e-mail field into "e-mail of gebruikersnaam".
+test('login inputs are bound to their labels by id',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.html'),'utf8'),form=/<form id="login">([\s\S]*?)<\/form>/.exec(html)[1];
+ const inputs=[...form.matchAll(/<input [^>]*>/g)].map(m=>m[0]);
+ assert.equal(inputs.length,2);
+ for(const input of inputs){
+  const id=/ id="([^"]+)"/.exec(input)?.[1];assert.ok(id,input);
+  assert.match(form,new RegExp('<label for="'+id+'"'),id);
+ }
+});
+test('account_v1 forms bind each label to its input',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'account_v1/ui.js'),'utf8');
+ assert.match(src,/el\('label',\{htmlFor:id\}/);
+});
