@@ -569,7 +569,7 @@ body[data-theme=dark] .lm .abo .fb-price{color:var(--nevel)}
 .lm .zoek .scan .slotje svg{width:12px;height:12px}
 
 /* No zooming in the app (Youri 2026-12-22): no double-tap zoom, and iPhone does not zoom into a field under 16px. */
-html{touch-action:manipulation}
+html,body,*{touch-action:manipulation}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 /* Welkom-intake (Youri 2026-12-22): one question per screen, big tappable answers. */
 .lm .intake{gap:14px}

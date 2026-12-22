@@ -35,6 +35,14 @@
  }
  if(typeof document==='object'&&document&&typeof document.addEventListener==='function')
   document.addEventListener('change',ev=>{try{headerChoice(document,globalThis.localStorage,ev.target);}catch{}},true);
+ // No double-tap zoom (Youri 2026-12-22): iPhone ignores touch-action on <html>, so cancel the
+ // second tap of a quick double tap. Text fields and pinch (more fingers) are left alone.
+ function doubleTapGuard(){let last=0;return ev=>{
+  const tag=String(ev?.target?.tagName||'').toUpperCase(),t=Number(ev?.timeStamp)||Date.now();
+  if(ev?.touches?.length>0||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){return;}
+  if(t-last<300){ev.preventDefault?.();last=0;return;}last=t;};}
+ if(typeof document==='object'&&document&&typeof document.addEventListener==='function')
+  document.addEventListener('touchend',doubleTapGuard(),{passive:false});
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -390,5 +398,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice,doubleTapGuard});
 });
