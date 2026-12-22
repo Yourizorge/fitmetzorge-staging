@@ -25,3 +25,13 @@ test('oefening: reduced motion start stil, met de eindstand en een afspeelknop',
  assert.ok(JSON.stringify(card).includes('"tag":"button"'),'afspeelknop');
  const moving=O.card(ctx(1),{exercise:'barbell-bench-press'},{reduced:false});assert.equal(moving.props['data-still'],undefined);
 });
+test('exercise picker: filter by muscle group and search words, with the still of the animation (Youri 2026-12-22)',()=>{
+ const O=require('./oefening.js');
+ const legs=O.pickList('',' benen'.trim(),0);
+ assert.ok(legs.length>50);assert.ok(legs.every(x=>x.group==='benen'));
+ const hits=O.pickList('bench press','',0);
+ assert.ok(hits.length>0&&hits.every(x=>/bench/i.test(x.name)&&/press/i.test(x.name)));
+ assert.equal(O.pickList('bench press','benen',0).length,0);
+ assert.ok(O.GROUPS.map(g=>g.key).join()==='borst,rug,schouders,armen,benen,buik');
+ assert.equal(typeof O.still(hits[0].slug),'object');
+});

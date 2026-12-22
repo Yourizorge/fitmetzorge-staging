@@ -70,5 +70,21 @@
   if(!reduced&&win&&win.requestAnimationFrame)win.requestAnimationFrame(tick);
   return h('button',{type:'button',class:'oef-mini','aria-label':tr('anim',lang,{n:i.name})+(opts.label?' · '+opts.label:''),on:{click:()=>opts.onClick?.()}},pic);
  }
- return Object.freeze({info,name,card,mini});
+ // The exercise picker (Youri 2026-12-22: a separate screen with the animations to choose from).
+ const GROUPS=[{key:'borst',m:['chest'],t:['Borst','Chest','Brust']},{key:'rug',m:['back','lower-back','trapezius'],t:['Rug','Back','Rücken']},
+  {key:'schouders',m:['shoulders','neck'],t:['Schouders','Shoulders','Schultern']},{key:'armen',m:['biceps','triceps','forearms'],t:['Armen','Arms','Arme']},
+  {key:'benen',m:['quadriceps','hamstrings','glutes','calves','adductors','abductors'],t:['Benen & billen','Legs & glutes','Beine & Po']},{key:'buik',m:['core'],t:['Buik & core','Abs & core','Bauch & Core']}];
+ const groupOf=m=>GROUPS.find(g=>g.m.includes(m))?.key||null;
+ function pickList(query,group,lang){
+  const words=String(query||'').toLowerCase().split(/\s+/).filter(Boolean),out=[];
+  for(const [slug,[n,gear,m]] of Object.entries(N||{})){
+   const g=groupOf(m);if(group&&g!==group)continue;
+   const hay=(slug+' '+n+' '+gear+' '+(GEAR[gear]?.[lang]||'')).toLowerCase();
+   if(words.every(w=>hay.includes(w)))out.push({slug,name:n,gear,gearText:GEAR[gear]?.[lang]||gear,group:g});
+  }
+  return out.sort((a,b)=>a.name.localeCompare(b.name));
+ }
+ // A still picture of the animation (no moving parts: a long list stays light).
+ function still(slug){const pose=has(POSES,slug)?POSES[slug]:null;return pose?{viewBox:R.viewBox(pose),markup:R.frame(pose,1)}:null;}
+ return Object.freeze({info,name,card,mini,pickList,still,GROUPS});
 });

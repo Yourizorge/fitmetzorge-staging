@@ -31,7 +31,7 @@
   limit:['Je hebt deze maand al 2 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 2 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 2 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
-  agree:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
+  agreeAdvice:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
   thinking:['Youri AI denkt even na…','Youri AI is thinking…','Youri AI denkt nach…'],
   note:['Youri AI geeft voorstellen; jij beslist. Geen medisch advies.','Youri AI makes proposals; you decide. Not medical advice.','Youri AI macht Vorschläge; du entscheidest. Keine medizinische Beratung.'],
   water:['Water: +{v} ml op {d}','Water: +{v} ml on {d}','Wasser: +{v} ml am {d}'],steps:['Stappen: {v} op {d}','Steps: {v} on {d}','Schritte: {v} am {d}'],weight:['Gewicht: {v} kg op {d}','Weight: {v} kg on {d}','Gewicht: {v} kg am {d}'],
@@ -43,7 +43,9 @@
   edit:['Aanpassen','Adjust','Anpassen'],stop:['Stoppen met dit schema','Stop this schema','Diesen Plan beenden'],
   stopAsk:['Stoppen? Je gaat terug naar het schema uit je intake. Dit schema blijft bewaard in je geschiedenis.','Stop? You go back to the schema from your intake. This one stays in your history.','Beenden? Du kehrst zum Plan aus deinem Intake zurück. Dieser bleibt im Verlauf.'],
   name:['Naam van je schema','Name of your schema','Name deines Plans'],days:['Trainingsdagen','Training days','Trainingstage'],
-  add:['Oefening toevoegen','Add exercise','Übung hinzufügen'],search:['Zoek een oefening (Engels)','Search an exercise (English)','Übung suchen (Englisch)'],
+  add:['Oefening toevoegen','Add exercise','Übung hinzufügen'],pickBack:['Terug','Back','Zurück'],pickAll:['Alles','All','Alle'],pickMore:['Meer oefeningen','More exercises','Mehr Übungen'],
+  pickNone:['Geen oefening gevonden. Probeer een ander woord (Engels), bijv. squat, press of curl.','No exercise found. Try another word, e.g. squat, press or curl.','Keine Übung gefunden. Versuch ein anderes Wort (Englisch), z. B. squat, press oder curl.'],
+  pickAdded:['{n} toegevoegd','{n} added','{n} hinzugefügt'],search:['Zoek een oefening (Engels)','Search an exercise (English)','Übung suchen (Englisch)'],
   sets:['Sets','Sets','Sätze'],reps:['Herhalingen','Reps','Wdh.'],rest:['Rust','Rest','Pause'],remove:['Verwijderen','Remove','Entfernen'],
   save:['Schema opslaan','Save schema','Plan speichern'],cancel:['Annuleren','Cancel','Abbrechen'],saved:['Opgeslagen. Je training toont nu dit schema.','Saved. Your training now shows this schema.','Gespeichert. Dein Training zeigt jetzt diesen Plan.'],
   savedN:['Opgeslagen. Je voeding toont nu dit schema.','Saved. Your nutrition now shows this schema.','Gespeichert. Deine Ernährung zeigt jetzt diesen Plan.'],
@@ -64,7 +66,9 @@
   popWhere:{training:['Gebruik je hem? Dan staat hij meteen bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s.','Use it? Then it goes straight to Training. Your previous schema stays under My schemas.','Verwenden? Dann steht er sofort unter Training. Dein vorheriger Plan bleibt unter Meine Pläne.'],
    nutrition:['Gebruik je hem? Dan staat hij meteen bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s.','Use it? Then it goes straight to Nutrition. Your previous schema stays under My schemas.','Verwenden? Dann steht er sofort unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne.']},
   popOpen:['Bekijk het hele schema','View the whole schema','Ganzen Plan ansehen'],
-  popChange:['Iets aanpassen','Change something','Etwas ändern'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
+  popChange:['Iets aanpassen','Change something','Etwas ändern'],
+  spFrom:['Voorstel van Youri AI','Proposal from Youri AI','Vorschlag von Youri AI'],spWhy:['Waarom dit schema','Why this schema','Warum dieser Plan'],spDays:['trainingsdagen','training days','Trainingstage'],
+  spPerDay:['oefeningen per training','exercises per workout','Übungen pro Training'],spMeals:['maaltijden','meals','Mahlzeiten'],spRest:['rust','rest','Pause'],spLater:['Later','Later','Später'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
   changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my schema: ','Kannst du das in meinem Plan ändern: '],
   doneTitle:['Je schema staat klaar','Your schema is ready','Dein Plan ist fertig'],
   doneText:{training:['Je vindt hem nu bij Training. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Training now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Training. Später etwas ändern? Frag Youri AI einfach im Chat.'],
@@ -234,7 +238,7 @@
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
   // After the form Youri AI gives advice first; one tap says it sounds good (Youri 2026-12-22).
   if(!mem.busy&&adviceWaiting(co))log.append(h('div',{class:'snel-antwoord'},
-   h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agree'))}},c.icon('vink'),t(c,'agree'))));
+   h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agreeAdvice'))}},c.icon('vink'),t(c,'agreeAdvice'))));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
   const send=async(text,form)=>{
@@ -288,23 +292,44 @@
   c.rerender(true);
  }
  // The pop-up with the new schema: use it, change something, or look later.
+ // The new schema as a clear screen: blue head, a card per day (pictures of the exercises) or per meal, buttons fixed at the bottom (Youri 2026-12-22).
  function schemaPopup(c,p){
-  const {h}=c,mem=c.mem('coachCard'),cm=c.mem('coach'),L=c.lang,where=p.kind.includes('training')?'training':'nutrition';
+  const {h}=c,mem=c.mem('coachCard'),cm=c.mem('coach'),L=c.lang,where=p.kind.includes('training')?'training':'nutrition',plan=p.data.plan||{};
   const close=()=>{cm.popup=null;c.rerender(true);};
-  return h('div',{class:'rondleiding-scherm schema-pop',on:{click:ev=>{if(ev.target===ev.currentTarget)close();}}},
-   h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sp-titel'},
+  const O=root.FMZMemberOefening,reps=e=>e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max;
+  const facts=plan.days?[plan.days.length+' '+T.spDays[L],Math.round(plan.days.reduce((a,d)=>a+d.exercises.length,0)/plan.days.length)+' '+T.spPerDay[L]]
+   :plan.meals?[plan.kcal+' kcal',plan.meals.length+' '+T.spMeals[L]]:[];
+  const body=[];
+  if(p.data.explanation)body.push(h('section','sp-blok',h('h3',null,T.spWhy[L]),h('p',null,p.data.explanation)));
+  if(plan.cardio)body.push(h('section','sp-blok cardio-blok',h('h3',null,c.icon('vuur'),' Cardio'),h('p',null,plan.cardio)));
+  for(const d of plan.days||[]){
+   const focus=K.workoutFocus(d.exercises.map(e=>({exercise:e.slug})),L);
+   body.push(h('section','sp-dag',h('div','sp-dagkop',h('h3',null,dayName(c,d.day)),focus?h('span','pil',focus):null),
+    ...d.exercises.map(e=>{const st=O?.still?O.still(e.slug):null;
+     return h('div','sp-oef',st?c.svg(st.markup,{viewBox:st.viewBox,'aria-hidden':'true',class:'sp-plaatje'}):h('span','sp-plaatje'),
+      h('span','t',h('b',{lang:'en'},exName(e.slug)),h('span',null,e.sets+' × '+reps(e)+' · '+e.rest+' s '+T.spRest[L])));})));
+  }
+  for(const m of plan.meals||[]){
+   const kc=Math.round(m.items.reduce((a,i)=>a+(i.kcal||0),0));
+   body.push(h('section','sp-dag',h('div','sp-dagkop',h('h3',null,m.moment+' · '+m.name),h('span','pil',kc+' kcal')),
+    ...m.items.map(i=>h('div','sp-item',h('span',null,i.name),h('span','label',Math.round(i.grams)+' g · '+Math.round(i.kcal)+' kcal')))));
+  }
+  if(p.data.warning==='low_kcal')body.push(h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')));
+  if(p.data.injury)body.push(h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)));
+  body.push(h('p',{class:'sp-waar'},T.popWhere[where][L]));
+  return h('div',{class:'sp-scherm',role:'dialog','aria-modal':'true','aria-labelledby':'sp-titel'},
+   h('div','sp-kop',
+    h('div','sp-bovenrij',h('span','sp-van',c.icon('ster'),' ',T.spFrom[L]),h('button',{type:'button',class:'sp-sluit','aria-label':T.popLater[L],on:{click:close}},c.icon('kruis'))),
     h('h2',{id:'sp-titel'},T.popTitle[p.kind][L]),
-    p.data.plan?h('p',{class:'sp-naam'},p.data.plan.name):null,
-    p.data.explanation?h('p',null,p.data.explanation):null,
-    p.data.plan?.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' Cardio'),h('p',null,p.data.plan.cardio)):null,
-    h('ul',{class:'sp-lijst'},...planLines(c,p.data.plan).map(l=>h('li',null,l))),
-    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
-    p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
-    h('p',{class:'sp-waar'},T.popWhere[where][L]),
-    h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answerProposal(c,p,true)}},t(c,'use')),
+    plan.name?h('p','sp-naam',plan.name):null,
+    facts.length?h('div','sp-feiten',...facts.map(f=>h('span',null,f))):null),
+   h('div','sp-inhoud',...body),
+   h('div','sp-voet',
+    h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answerProposal(c,p,true)}},c.icon('vink'),t(c,'use')),
+    h('div','sp-voetrij',
      h('button',{type:'button',class:'knop rand',on:{click:()=>{cm.popup=null;cm.draft=T.changeDraft[L];c.rerender(true);
-      setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}}},T.popChange[L])),
-    h('button',{type:'button',class:'link sp-later',on:{click:close}},T.popLater[L])));
+      setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}}},T.popChange[L]),
+     h('button',{type:'button',class:'knop rand',on:{click:close}},T.spLater[L]))));
  }
  function donePopup(c,{kind,waiting}){
   const {h}=c,cm=c.mem('coach'),L=c.lang,close=go=>{cm.done=null;if(go)c.go(kind==='training'?'training':'voeding');else c.rerender(true);};
@@ -357,15 +382,40 @@
  const blank=(c,kind)=>kind==='training'?{name:t(c,'makeOwn'),days:[{day:'mon',exercises:[]},{day:'thu',exercises:[]}]}
   :{name:t(c,'makeOwn'),kcal:2000,meals:[{name:'Ontbijt',moment:'08:00',items:[]}]};
  function num(v,min,max,int=true){const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=min&&n<=max&&(!int||Number.isInteger(n))?n:null;}
+ // Separate screen to choose an exercise, with the picture of its animation (Youri 2026-12-22).
+ function picker(c,mem,d){
+  const {h}=c,O=root.FMZMemberOefening,pk=mem.pick,L=c.lang;
+  const close=()=>{mem.pick=null;c.rerender();};
+  const list=O?O.pickList(pk.q,pk.g,L):[];
+  const field=h('input',{class:'veld',type:'search',placeholder:t(c,'search'),value:pk.q,'aria-label':t(c,'search'),enterkeyhint:'search',
+   on:{input:ev=>{pk.q=ev.target.value;pk.n=30;pk.focus=true;c.rerender();}}});
+  if(pk.focus)setTimeout(()=>{try{field.focus();field.setSelectionRange(pk.q.length,pk.q.length);}catch{}},0);
+  const chip=(key,label)=>h('button',{type:'button','aria-pressed':String((pk.g||null)===key),on:{click:()=>{pk.g=key;pk.n=30;pk.focus=false;c.rerender();}}},label);
+  return h('div',{class:'oefkiezer',role:'dialog','aria-modal':'true','aria-labelledby':'ok-titel'},
+   h('div','oefkiezer-kop',
+    h('button',{type:'button',class:'link terug',on:{click:close}},c.icon('terug'),t(c,'pickBack')),
+    h('h2',{id:'ok-titel'},t(c,'add')+' · '+dayName(c,pk.day)),field,
+    h('div','chips oefkiezer-filter',chip(null,t(c,'pickAll')),...(O?O.GROUPS:[]).map(g=>chip(g.key,g.t[L])))),
+   h('div','oefkiezer-lijst',
+    ...list.slice(0,pk.n).map(x=>{const st=O.still(x.slug);
+     return h('button',{type:'button',class:'oefkeus',on:{click:()=>{d.exercises.push({slug:x.slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+       mem.pick=null;c.toast(t(c,'pickAdded').replace('{n}',x.name));c.rerender();}}},
+      st?c.svg(st.markup,{viewBox:st.viewBox,'aria-hidden':'true',class:'oefkeus-plaatje'}):h('span','oefkeus-plaatje'),
+      h('span','t',h('b',{lang:'en'},x.name),h('span',null,x.gearText)),h('span','plus',c.icon('plus')));}),
+    list.length>pk.n?h('button',{type:'button',class:'knop rand',on:{click:()=>{pk.n+=30;pk.focus=false;c.rerender();}}},t(c,'pickMore')):null,
+    list.length?null:h('p','leeg',t(c,'pickNone'))));
+ }
  function editor(c,mem){
   const {h}=c,e=mem.edit,p=e.plan;
+  if(mem.pick&&e.kind==='training'){const d=p.days.find(x=>x.day===mem.pick.day);if(d)return picker(c,mem,d);mem.pick=null;}
   const box=h('div','wrap');
   box.append(h('label',{class:'veldlabel'},t(c,'name'),h('input',{class:'veld',type:'text',maxlength:'80',value:p.name,on:{input:ev=>{p.name=ev.target.value;}}})));
   if(e.kind==='training'){
    box.append(h('p','label',t(c,'days')),h('div','chips',...DAYS.map(d=>{const on=p.days.some(x=>x.day===d);
     return h('button',{type:'button','aria-pressed':String(on),on:{click:()=>{if(on)p.days=p.days.filter(x=>x.day!==d);else{p.days.push({day:d,exercises:[]});p.days.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day));}c.rerender();}}},K.W.weekdaysLong[c.lang][DAYS.indexOf(d)].slice(0,2));})));
    for(const d of p.days){
-    const sec=h('section','kaart',h('h3',{style:'margin:0 0 6px'},dayName(c,d.day)));
+    const sec=h('section','kaart',h('h3',{style:'margin:0 0 6px'},dayName(c,d.day)),
+     h('button',{type:'button',class:'knop vol oef-toevoegen',on:{click:()=>{mem.pick={day:d.day,q:'',g:null,n:30};c.rerender();}}},c.icon('plus'),t(c,'add')));
     d.exercises.forEach((x,i)=>{
      const sel=(vals,cur,set)=>{const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...vals.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
      sec.append(h('div',{class:'oefrij',style:'display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-top:1px solid var(--lijn)'},
@@ -376,18 +426,7 @@
        h('label','label',t(c,'rest')+' ',sel([15,30,45,60,90,120,180,240,300],x.rest,v=>{x.rest=v;}),' s'),
        h('button',{type:'button',class:'link',on:{click:()=>{d.exercises.splice(i,1);c.rerender();}}},t(c,'remove')))));
     });
-    const q=mem.q?.[d.day]||'';
-    const field=h('input',{class:'veld',type:'search',placeholder:t(c,'search'),'aria-label':t(c,'search')+' '+dayName(c,d.day),value:q,
-     on:{input:ev=>{mem.q={...(mem.q||{}),[d.day]:ev.target.value};mem.focus=d.day;c.rerender();}}});
-    sec.append(h('p',{class:'label',style:'margin-top:8px'},t(c,'add')),field);
-    if(q.trim().length>=2&&names()){
-     const words=q.toLowerCase().split(/\s+/).filter(Boolean);
-     const hits=Object.entries(names()).filter(([slug,[n]])=>words.every(w=>(slug+' '+n.toLowerCase()).includes(w))).slice(0,8);
-     sec.append(h('div',{class:'chips',style:'margin-top:6px'},...hits.map(([slug,[n,gear]])=>h('button',{type:'button',lang:'en',on:{click:()=>{
-      d.exercises.push({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});mem.q={...mem.q,[d.day]:''};c.rerender();}}},n+' · '+gear))));
-    }
     box.append(sec);
-    if(mem.focus===d.day)setTimeout(()=>{try{field.focus();field.setSelectionRange(q.length,q.length);}catch{}},0);
    }
   }else{
    box.append(h('label',{class:'veldlabel'},t(c,'kcalDay'),h('input',{class:'veld',type:'number',inputmode:'numeric',value:String(p.kcal),on:{input:ev=>{p.kcal=Math.round(Number(ev.target.value)||0);}}})));

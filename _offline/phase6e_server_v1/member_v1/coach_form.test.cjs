@@ -79,3 +79,6 @@ test('the "Klinkt goed" button shows only right after advice on the form answers
  assert.equal(C.adviceWaiting(chat(['lid','Hoe gaat het?'],['ai','Goed!'])),false);
  assert.equal(C.adviceWaiting({...chat(['lid',form],['ai','advies']),proposals:[{status:'open'}]}),false);
 });
+test('texts: the consent button and the "sounds good" button have their own words',()=>{
+ assert.match(C.T.agree[0],/Akkoord/);assert.match(C.T.agreeAdvice[0],/Klinkt goed/);
+});
