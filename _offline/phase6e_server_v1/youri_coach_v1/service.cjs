@@ -116,9 +116,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!f||typeof f!=='object'||!['training','nutrition'].includes(f.kind)||!exact(f,['kind','answers']))return null;
   const a=f.answers;
   if(f.kind==='training'){
-   if(!exact(a,['pain','injury','goal','level','days','place','minutes','likes','dislikes'])||typeof a.pain!=='boolean')return null;
+   const TK=['pain','injury','goal','level','days','place','minutes','likes','dislikes'];
+   if(!(exact(a,TK)||exact(a,[...TK,'weekdays']))||typeof a.pain!=='boolean')return null;
    const r={goal:str(a.goal),level:str(a.level),days:int(a.days,1,7),place:str(a.place),likes:str(a.likes),dislikes:str(a.dislikes)};
    if(Object.values(r).includes(undefined)||int(a.minutes,10,180)===undefined)return null;
+   // Training days (Youri 2026-12-22): which weekdays, in week order, one per training day (older apps send none).
+   if(Object.hasOwn(a,'weekdays')){const W=['mon','tue','wed','thu','fri','sat','sun'],w=a.weekdays;
+    if(!Array.isArray(w)||!w.length||w.length!==r.days||!w.every((x,i)=>W.includes(x)&&(i===0||W.indexOf(w[i-1])<W.indexOf(x))))return null;
+    r.weekdays=[...w];}
    // Pain or an injury: only with the member's explicit consent; severe pain goes to the GP, otherwise the schema is built around it.
    let injury=null;
    if(a.pain){const j=a.injury;
