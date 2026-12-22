@@ -274,14 +274,14 @@ test('Claude sees which proposals are still waiting for the member, so it does n
  assert.deepEqual(sum.open_proposals,[{kind:'training',name:'Thuis',status:'open'}]);
 });
 
-const TF={kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
+const TF={kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
 const NF={kind:'nutrition',answers:{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip, rijst',dislikes:'champignons',sex:'v',age:31,height:168}};
 test('question form (training): answers saved as preferences and Claude is told the form was filled in',async()=>{
  const s=setup();await consent(s.svc);
  const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:TF});
  assert.equal(r.ok,true);assert.equal(s.answers[0].form,'training');
  const d=await s.store.load(A);
- assert.deepEqual(d.ai.prefs.training,{goal:'Spieropbouw',level:'Beginner',days:3,place:'Thuis met dumbbells',likes:'squats',dislikes:'burpees'});
+ assert.deepEqual(d.ai.prefs.training,{goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',likes:'squats',dislikes:'burpees'});
  assert.deepEqual(r.prefs.training,d.ai.prefs.training); // the app can fill the form in next time
 });
 test('question form (nutrition): allergies become blocked foods in the profile, body details filled in',async()=>{

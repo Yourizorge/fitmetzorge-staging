@@ -4,7 +4,7 @@
 // The data lives in the member_v1 document (member_v1/store.cjs). Youri never reads the chat:
 // the owner operations only show proposals that wait for his yes (PT clients).
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
-const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
+const S=require('../member_v1/store.cjs'),R=require('./rules.cjs'),V=require('./veilig.cjs');
 const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
@@ -15,6 +15,9 @@ const W={
  placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training schema is now under Training. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
   nutrition:['Gebruikt: {name}. Je voedingsschema staat nu bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your nutrition schema is now under Nutrition. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Ernährungsplan steht jetzt unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
   waiting:['Verstuurd naar Youri: {name}. Zodra hij het goedkeurt, staat het meteen op de juiste plek in de app.','Sent to Youri: {name}. As soon as he approves it, it goes straight to the right place in the app.','An Youri gesendet: {name}. Sobald er zustimmt, steht es direkt an der richtigen Stelle in der App.']},
+ unfit:['Dat schema paste niet bij je keuzes (dagen, maaltijden, niveau of je klacht), dus ik laat het niet zien. Vraag het gerust opnieuw; er is geen schema van je tegoed afgegaan.',
+  'That schema did not match your choices (days, meals, level or your complaint), so I am not showing it. Feel free to ask again; no schema was taken from your credit.',
+  'Dieser Plan passte nicht zu deinen Angaben (Tage, Mahlzeiten, Niveau oder Beschwerden), darum zeige ich ihn nicht. Frag gern noch einmal; es wurde kein Plan von deinem Guthaben abgezogen.'],
  ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Profiel → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Profile → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Profil → Abo gibt es ein Zusatzpaket.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','',''],
@@ -194,10 +197,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
-  const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
+  // Fixed safety route (browsertest 2026-12-22): a pain or injury question always gets the pain rule first, free, also when Claude is down.
+  const pain=!form&&V.painIn(text);
+  if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
+  const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
    limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:d.intake?.health||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
+   if(pain)return view(actor,d); // the safety text is there; no "try again" on top of it
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
@@ -205,14 +212,19 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // What the member told Youri AI before a schema is kept for next time; saving it costs nothing extra.
   if(isCheck)await change(actor,()=>[{op:'ai_checked',at}]).catch(()=>{}); // only an answered evaluation counts as done
   if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
+  // Hard check (browsertest 2026-12-22): a NEW schema follows the member's choices (weekdays, meals, level, complaint).
+  const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
+  const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,{prefs:prefsNow,injury:form?.injury||d.ai.injury||null}).length;
+  const unfit=(out.proposals||[]).some(q=>!fits(q));
+  if(unfit)out.proposals=out.proposals.filter(fits);
   const bill=await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
-  const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
-  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
+  const answer=(unfit?W.unfit[li(lang)]:(out.text||'').trim())+(bill.short?'\n\n'+W.low[li(lang)]:'');
+  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+2),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
   const v={...await view(actor,d),...(['training','nutrition'].includes(out.form)?{form:out.form}:{})};
   return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up
@@ -243,9 +255,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const withLang=exact(input,['id','yes','language']);
   if(!(withLang||exact(input,['id','yes']))||typeof input.id!=='string'||typeof input.yes!=='boolean')return refused('request_invalid');
   const lang=withLang&&['nl','en','de'].includes(input.language)?input.language:'nl';
-  let result=null,waited=false;
+  let result=null,waited=false,hadPrev=false;
   let d=await serial(actor,async()=>{
    const doc=await store.load(actor),p=doc.ai.proposals.find(x=>x.id===input.id);
+   if(p)hadPrev=!!doc.plans?.[p.kind.includes('training')?'training':'nutrition'];
    if(!p){result=refused('not_found');return doc;}
    if(p.status!=='open'){result=refused('already_answered');return doc;}
    const muts=input.yes?await carryOut(actor,doc,p):[{op:'ai_proposal_status',id:p.id,from:'open',to:'declined'}];
@@ -258,7 +271,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Say in the chat where the schema now is (or that it waits for Youri), so the member can find it.
   if(input.yes&&p&&p.kind!=='tracker'&&(p.status==='done'||p.status==='waiting')){
    placed=p.kind.includes('training')?'training':'nutrition';
-   const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80));
+   // "Your previous schema stays" only when there was one (browsertest 2026-12-22).
+   const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80))
+    .replace(hadPrev?'':/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous schema stays under My schemas|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');
    const at=now();
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:msg,at}}]).catch(()=>d);
    p=d.ai.proposals.find(x=>x.id===input.id);

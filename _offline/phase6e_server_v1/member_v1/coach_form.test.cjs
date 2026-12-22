@@ -108,3 +108,8 @@ test('a proposal from Youri (data.van youri) is labelled "Voorstel van Youri"',(
  assert.deepEqual(C.T.spFromYouri,['Voorstel van Youri','Proposal from Youri','Vorschlag von Youri']);
  assert.equal(C.fromLabel({data:{van:'youri'}},0),'Voorstel van Youri');assert.equal(C.fromLabel({data:{}},2),'Vorschlag von Youri AI');
 });
+test('browsertest 2026-12-22: the pop-up only says "your previous schema stays" when there is one',()=>{
+ const C2=require('./coach.js');
+ for(const L of [0,1,2])for(const w of ['training','nutrition']){
+  assert.doesNotMatch(C2.whereText(L,w,false),/vorige|previous|vorheriger/);assert.match(C2.whereText(L,w,true),/vorige|previous|vorheriger/);}
+});

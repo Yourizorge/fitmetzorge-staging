@@ -13,7 +13,7 @@
 // so nothing goes to the member; a later step may show it to Youri as a suggestion).
 // Free for the member (no credit), adjust_* proposals do not count as a new schema, max 1 per soort a week,
 // none while a proposal of the same area is open. No medical advice; an injury zone gets no extra weight.
-const R=require('./rules.cjs');
+const R=require('./rules.cjs'),V=require('./veilig.cjs');
 const DAY=864e5,WEEK=7*DAY,BLOCK={intermediate:49*DAY,experienced:35*DAY},LIGHT_WEEK=7*DAY,RECENT=28*DAY,ENERGY_GAP=21*DAY;
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 const LANGS=['nl','en','de'];
@@ -50,7 +50,11 @@ function sessions(d,now){
  }
  return new Map([...out].map(([s,by])=>[s,[...by].sort(([a],[b])=>a<b?1:-1).map(([day,list])=>({day,sets:list}))]));
 }
+// A complaint (pain, injury) in a check-in of the last 2 weeks: no heavier step (browsertest 2026-12-22).
+function complaint(d,now){const raw=Array.isArray(d.checkins)?d.checkins:[],w=[0,1].map(k=>isoWeek(dayOf(now-k*WEEK)));
+ return raw.some(c=>isObj(c)&&w.includes(c.week)&&V.painIn(c.note));}
 function progressie(d,now,cat){
+ if(complaint(d,now))return null;
  const tp=d.plans.training,ses=sessions(d,now),injury=d.ai?.injury?.area||null,zone=injury?zoneOf(injury):null;
  if(zone==='all')return null;
  const plan=clean(tp),lines=Object.fromEntries(LANGS.map(l=>[l,[]]));let held=false;

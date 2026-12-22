@@ -229,3 +229,10 @@ test('review 2026-12-22: een bulk die te snel gaat (> 0,5% per week) wordt iets 
  for(const l of ['en','de'])assert.ok(v[0].data.texts[l].length>20);
  assert.equal(of(B.voorstellen(weigh(70,70.3,{target:80,kcal:2600}),NOW,{catalog}),'kcal').length,0,'0,3 kg/week bij 70 kg: goed tempo');
 });
+test('browsertest 2026-12-22: a complaint in the latest check-in -> no heavier step (progressie) that week',()=>{
+ const logs=[...sets(NOW-8*DAY,'ai-1','mon',0,[12,12,12],60),...sets(NOW-1*DAY,'ai-1','mon',0,[12,12,12],60)];
+ const d=base(logs);
+ assert.equal(of(B.voorstellen(d,NOW,{catalog}),'progressie').length,1);
+ const ci={week:B.isoWeek(day(NOW-2*DAY)),energy:4,sleep:4,stress:2,hunger:3,training:4,adherence:5,note:'Knie doet pijn bij squats'};
+ assert.equal(of(B.voorstellen({...d,checkins:[ci]},NOW,{catalog}),'progressie').length,0);
+});

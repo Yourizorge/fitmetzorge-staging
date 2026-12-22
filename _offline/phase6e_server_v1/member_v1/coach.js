@@ -342,6 +342,8 @@
    h('label',{class:'vinkrij',for:'pc-main'},main,h('span',null,t(c,'consentMain'))),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
    h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{mem.ptLater=true;c.rerender();}}},t(c,'notNow')));
  }
+ // "Your previous schema stays" only when there is one (browsertest 2026-12-22).
+ const whereText=(L,where,hasPrev)=>{const s=T.popWhere[where][L]??T.popWhere[where][0];return hasPrev?s:s.replace(/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous schema stays under My schemas|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');};
  function planLines(c,p){
   if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
   return [p.kcal+' kcal'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
@@ -385,7 +387,7 @@
   }
   if(p.data.warning==='low_kcal')body.push(h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')));
   if(p.data.injury)body.push(h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)));
-  body.push(h('p',{class:'sp-waar'},T.popWhere[where][L]));
+  body.push(h('p',{class:'sp-waar'},whereText(L,where,!!c.d?.coach?.plans?.[where])));
   return h('div',{class:'sp-scherm',role:'dialog','aria-modal':'true','aria-labelledby':'sp-titel'},
    h('div','sp-kop',
     h('div','sp-bovenrij',h('span','sp-van',c.icon('ster'),' ',fromLabel(p,L)),h('button',{type:'button',class:'sp-sluit','aria-label':T.popLater[L],on:{click:close}},c.icon('kruis'))),
@@ -562,5 +564,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

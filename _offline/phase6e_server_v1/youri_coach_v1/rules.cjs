@@ -73,6 +73,28 @@ function checkNutrition(plan,person,{low=false}={}){
   if(names.some(n=>hit(String(n).toLowerCase())))problems.push('excluded:'+w);}
  return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan),low:known(person)&&plan.kcal<floorKcal(person)};
 }
+// A NEW schema must follow what the member chose (browsertest 2026-12-22, hard check whatever the AI says):
+// the chosen weekdays (or number of days), no jumping/plyometrics with a knee, hip, ankle or back complaint,
+// no advanced variants for a beginner, and the chosen number of meals. Returns a list of problems ([] = fine).
+const JUMP=/(^|-)(jump|jumps|jumping|bound|hop|hops|leap|hurdle|plyo|burpee|burpees|skip|skipping)(-|$)/;
+const ADVANCED=/(^|-)(pistol|handstand|muscle-up|planche|archer|clap|clapping|dragon-flag|front-lever|back-lever|nordic|typewriter|l-sit|human-flag|depth|plyo)(-|$)|^(decline-push-up|one-arm-chin-up|one-arm-against-wall)$/;
+const LOAD_ZONE=/knie|knee|heup|hip|h(ü|u)fte|rug|back|r(ü|u)cken|enkel|ankle|voet|foot|fu(ß|ss)|lies|groin/i;
+const isJump=slug=>JUMP.test(String(slug));
+const isAdvanced=slug=>ADVANCED.test(String(slug));
+const beginnerLevel=l=>/begin|anf(ä|a)nger/i.test(String(l||''));
+function fitsChoices(kind,plan,{prefs=null,injury=null}={}){
+ const out=[];
+ if(kind==='training'&&Array.isArray(plan?.days)){
+  const t=prefs?.training||{},W=['mon','tue','wed','thu','fri','sat','sun'],got=plan.days.map(d=>d.day);
+  if(Array.isArray(t.weekdays)&&t.weekdays.length){if(got.length!==t.weekdays.length||W.filter(d=>got.includes(d)).join()!==t.weekdays.join())out.push('weekdays');}
+  else if(Number.isSafeInteger(t.days)&&got.length!==t.days)out.push('days');
+  const slugs=plan.days.flatMap(d=>(d.exercises||[]).map(e=>e.slug));
+  if(injury?.area&&LOAD_ZONE.test(injury.area))for(const s of slugs)if(isJump(s))out.push('jump:'+s);
+  if(beginnerLevel(t.level))for(const s of slugs)if(isAdvanced(s))out.push('advanced:'+s);
+ }
+ if(kind==='nutrition'&&Array.isArray(plan?.meals)){const m=prefs?.nutrition?.meals;if(Number.isSafeInteger(m)&&plan.meals.length!==m)out.push('meals');}
+ return [...new Set(out)];
+}
 const AMS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit'});
 const monthKey=ms=>AMS.format(new Date(ms)).slice(0,7);
 function left(doc,now){
@@ -87,4 +109,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
+module.exports=Object.freeze({fitsChoices,isJump,isAdvanced,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});

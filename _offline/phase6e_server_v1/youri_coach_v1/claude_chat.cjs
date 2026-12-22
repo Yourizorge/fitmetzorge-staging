@@ -140,6 +140,9 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   if(training&&!adjust&&ctx.audience!=='trainer'&&Array.isArray(chosen)&&chosen.length&&(got.length!==chosen.length||DAYS.filter(d=>got.includes(d)).join()!==chosen.join()))
    return {ok:false,message:'a new schema uses exactly the training days the member chose: '+chosen.join(', ')+'. Put one training on each of these days and no others; no full body on two days in a row.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
+  // The member's own choices (browsertest 2026-12-22): the server checks this again before anything is shown.
+  if(!adjust&&ctx.audience!=='trainer'){const bad=R.fitsChoices(kind,input,{prefs:ctx.prefs,injury:ctx.injury});
+   if(bad.length)return {ok:false,message:'does not follow the member\'s choices: '+bad.join(', ')+'. Use exactly the chosen training days and number of meals; with a knee, hip, ankle or back complaint no jumping or plyometric exercises; for a beginner no advanced variants (decline push-ups, pistols, handstands, depth jumps and similar).'};}
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
   const plan={id:newId(),...rest,...(explanation?{about:String(explanation).slice(0,900)}:{})};
@@ -164,13 +167,14 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null,health=null}){
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null,health=null,pain=false}){
   const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,advised:{training:advised?.training===true,nutrition:advised?.nutrition===true},prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
    {type:'text',text:healthText(health,person)},
+   ...(pain?[{type:'text',text:'The member mentions pain or an injury. The app already showed them the fixed safety text (stop the exercise, red flags, 112, GP/physio or Youri). Do not repeat it in full; answer their question within the pain rules, never advise to train through pain, propose no heavier training, and refer to the GP, a physio or Youri when in doubt.'}]:[]),
    ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[]),
    ...(evaluation?[{type:'text',text:EVAL}]:[]),
    ...(ctx.injury?[{type:'text',text:'The member has an injury they can train around (from the question form, with consent): area: '+ctx.injury.area+'; seen by a physio or GP: '+(ctx.injury.seen?'yes':'no')+(ctx.injury.advice?'; their advice: '+ctx.injury.advice:'')+'. Build the schema around it: leave out every exercise that loads this area, follow the advice literally, and say to stop any exercise that hurts.'}]:[])];
@@ -206,7 +210,9 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
      else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'kind must be training or nutrition'});continue;}
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
     if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input),wd=ctx.prefs.training?.weekdays;
-     if(pr&&b.input.kind==='training'&&Array.isArray(wd)&&pr.days===wd.length)pr.weekdays=[...wd]; // keep the chosen weekdays
+     // keep the chosen weekdays (also when Claude saves days as unknown: it must not wipe the member's choice)
+     if(pr&&b.input.kind==='training'&&Array.isArray(wd)&&(pr.days===wd.length||pr.days===null)){pr.days=wd.length;pr.weekdays=[...wd];}
+     if(pr&&b.input.kind==='nutrition'&&pr.meals===null&&Number.isSafeInteger(ctx.prefs.nutrition?.meals))pr.meals=ctx.prefs.nutrition.meals;
      if(pr){ctx.prefs[b.input.kind]=pr;saved.push({kind:b.input.kind,prefs:pr});results.push({type:'tool_result',tool_use_id:b.id,content:'Saved.'});}
      else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'invalid preferences: kind training or nutrition, texts up to 200 characters, days 1-7, meals 1-8, or null'});
      continue;}

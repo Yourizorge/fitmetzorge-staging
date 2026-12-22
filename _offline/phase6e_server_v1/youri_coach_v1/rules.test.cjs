@@ -103,3 +103,20 @@ test('nutrition: the lowest firm-cut kcal the checks accept is given exactly',()
  }
  assert.equal(R.firmCutMinKcal({}),null);
 });
+// ---- Browsertest 2026-12-22 ("Marieke"): a new schema must follow the member's own choices (hard check) ----
+test('fitsChoices: chosen weekdays and number of days, no jumps with a knee/hip/back complaint, no advanced variants for a beginner, chosen number of meals',()=>{
+ const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+ const plan=days=>({name:'x',days:days.map(([day,slugs])=>({day,exercises:slugs.map(ex)}))});
+ const prefs={training:{level:'Beginner',days:2,weekdays:['tue','thu']},nutrition:{meals:3}};
+ assert.deepEqual(R.fitsChoices('training',plan([['tue',['push-ups']],['thu',['plank']]]),{prefs}),[]);
+ assert.ok(R.fitsChoices('training',plan([['mon',['push-ups']],['wed',['plank']],['fri',['plank']]]),{prefs}).includes('weekdays'));
+ assert.ok(R.fitsChoices('training',plan([['tue',['alternate-leg-diagonal-bound']],['thu',['plank']]]),{prefs,injury:{area:'knie'}}).includes('jump:alternate-leg-diagonal-bound'));
+ assert.deepEqual(R.fitsChoices('training',plan([['tue',['star-jump']],['thu',['plank']]]),{prefs:{training:{level:'Gevorderd'}},injury:{area:'schouder'}}),[],'shoulder: jumps are fine');
+ assert.ok(R.fitsChoices('training',plan([['tue',['decline-push-up']],['thu',['plank']]]),{prefs}).includes('advanced:decline-push-up'));
+ assert.deepEqual(R.fitsChoices('training',plan([['tue',['decline-push-up']],['thu',['plank']]]),{prefs:{training:{level:'Gevorderd',weekdays:['tue','thu']}}}),[]);
+ assert.ok(R.fitsChoices('training',plan([['tue',['push-ups']]]),{prefs:{training:{days:2}}}).includes('days'));
+ const food=n=>({name:'e',kcal:1500,meals:Array.from({length:n},(_,i)=>({name:'m'+i,moment:'08:00',items:[]}))});
+ assert.deepEqual(R.fitsChoices('nutrition',food(3),{prefs}),[]);assert.ok(R.fitsChoices('nutrition',food(4),{prefs}).includes('meals'));
+ assert.deepEqual(R.fitsChoices('nutrition',food(4),{prefs:{nutrition:{meals:null}}}),[]);
+ assert.ok(R.isJump('alternate-leg-diagonal-bound')&&R.isJump('rope-jumping')&&!R.isJump('tuck-crunch')&&!R.isJump('plank'));
+});

@@ -86,3 +86,32 @@ test('the intake health check goes to Claude (with AI consent): as health and in
  await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
  assert.deepEqual(s.answers[0].health,health);assert.deepEqual(JSON.parse(s.answers[0].summary).health_screening,health);
 });
+test('browsertest 2026-12-22: a new schema that ignores the member\'s choices is never offered (whatever the AI provider says)',async()=>{
+ const bad={id:'ai-9',name:'Thuis 3 dagen',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'wed',exercises:[ex('plank')]},{day:'fri',exercises:[ex('plank')]}]};
+ const s=setup({talk:()=>({ok:true,text:'Hier is je schema.',proposals:[{kind:'training',data:{plan:bad,explanation:''}}],usage:{input:1,output:1}})});await consent(s.svc);
+ const form={kind:'training',answers:{pain:false,injury:null,goal:'Afvallen',level:'Beginner',days:2,weekdays:['tue','thu'],place:null,minutes:45,likes:null,dislikes:null}};
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form});
+ assert.equal(r.ok,true);assert.equal(r.proposals.length,0);assert.match(r.chat.at(-1).text,/niet bij je keuzes/);
+ assert.ok(!s.spent.includes('coach_training'),'not charged as a schema');
+});
+test('browsertest 2026-12-22: a pain question always gets the fixed safety text first (also when Claude is down), and Claude knows',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Rust 60-90 seconden.',proposals:[],usage:{input:1,output:1}})});await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'ik heb pijn aan mijn knie, wat nu?',language:'nl'});
+ const ai=r.chat.filter(m=>m.from==='ai');
+ assert.equal(ai.length,2);assert.match(ai[0].text,/train niet door pijn/i);assert.match(ai[0].text,/112/);assert.equal(ai[1].text,'Rust 60-90 seconden.');
+ assert.equal(s.answers[0].pain,true);
+ const down=setup({talk:()=>({ok:false,reason:'claude_unavailable'})});await consent(down.svc);
+ const d=await op(down.svc,'coach_send',{text:'My knee hurts',language:'en'});
+ assert.match(d.chat.filter(m=>m.from==='ai')[0].text,/do not train through pain/i);
+ const plain=setup();await consent(plain.svc);
+ assert.equal((await op(plain.svc,'coach_send',{text:'Hoe vaak trainen?',language:'nl'})).chat.filter(m=>m.from==='ai').length,1);
+});
+test('browsertest 2026-12-22: "your previous schema stays" only when there was a previous schema',async()=>{
+ const s=setup();await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'ai_proposal',record:{id:'n1',kind:'training',data:{plan:PLAN,explanation:''},at:T,status:'open'}}]);
+ const a=await op(s.svc,'coach_answer',{id:'n1',yes:true,language:'nl'});
+ assert.match(a.chat.at(-1).text,/Training/);assert.doesNotMatch(a.chat.at(-1).text,/vorige schema/);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'ai_proposal',record:{id:'n2',kind:'training',data:{plan:{...PLAN,id:'ai-2'},explanation:''},at:T,status:'open'}}]);
+ const b=await op(s.svc,'coach_answer',{id:'n2',yes:true,language:'en'});
+ assert.match(b.chat.at(-1).text,/previous schema stays/);
+});
