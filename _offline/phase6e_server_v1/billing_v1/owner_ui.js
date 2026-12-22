@@ -39,8 +39,11 @@
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
   outbox:'Berichten aan leden en jou (Nog niet per e-mail verstuurd — kopieer ze zelf)',outboxNote:'De app verstuurt zelf nog geen e-mail. Wil je dat iemand een bericht krijgt? Kopieer de tekst en stuur hem zelf.',
   mailCopy:'Tekst kopiëren',noMail:'Nog geen berichten.',
+  prices:'Prijzen',priceRow:(n,m,y)=>`${n}: ${m} per maand of ${y} per jaar`,priceTrial:d=>`Proef: ${d} dagen Youri AI gratis, met 30 AI-acties voor de hele proef.`,
+  priceNote:'Leden zien deze prijzen bij hun abonnement. Een prijs wijzigen? Vraag Claude om het aan te passen (ook in Stripe).',
+  testOnlySim:'Testknoppen (tijd vooruit, betaling laten mislukken) staan alleen aan in de nagebootste testmodus op je eigen computer.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
-  aiUse:'AI: {used} van {monthly} deze maand',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'std.',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
+  aiUse:'AI: {used} van {monthly} deze maand',aiUseTrial:'AI: {used} van {monthly} voor de hele proef',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'std.',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
   adv:'+{n} dagen',pending:'iDEAL-betaling wacht op bevestiging',settleOk:'iDEAL bevestigen (test)',settleFail:'iDEAL laten mislukken (test)',fail:'Volgende betaling laten mislukken',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',loading:'Beheer laden…',
   errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.',
@@ -102,7 +105,7 @@
       btn(T.settleFail,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'failed'})).dataset.fbSettle='failed';}}
     // AI-tegoed: this month's use and Youri's own monthly number (empty = standard).
     if(m.aiCredit){const a=m.aiCredit,ai=el('div',null,'fb-ai-row',li);ai.dataset.fbAi=m.actor;
-     el('span',(a.monthly>0?T.aiUse.replace('{used}',a.usedMonth).replace('{monthly}',a.monthly):T.aiNone)+(a.packLeft?T.aiPack.replace('{n}',a.packLeft):''),'fb-note',ai);
+     el('span',(a.monthly>0?(a.period==='trial'?T.aiUseTrial:T.aiUse).replace('{used}',a.usedMonth).replace('{monthly}',a.monthly):T.aiNone)+(a.packLeft?T.aiPack.replace('{n}',a.packLeft):''),'fb-note',ai);
      const f=el('form',null,'fb-ai-form',ai),lab=el('label',T.aiSet+' ',null,f),inp=el('input',null,null,lab);
      inp.type='number';inp.min='0';inp.max='5000';inp.step='1';inp.inputMode='numeric';inp.placeholder=T.aiStd;inp.value=a.limit===null?'':String(a.limit);inp.dataset.fbAiLimit='';
      const sv=el('button',T.aiSave,'fb-small',f);sv.type='submit';
@@ -205,6 +208,15 @@
    el('p',T.aiTotal.replace('{used}',eurM(a.micro)).replace('{cap}',eurM(a.capMicro)).replace('{pct}',String(Math.round(100*a.micro/a.capMicro))),'fb-strong',w);
    el('p',a.reached?T.aiTotalReached:T.aiTotalWarn,'fb-note',w);
   }
+  // What members pay (testronde 3: Instellingen said prices were here, but they were not).
+  function prices(d,mode){
+   const p=d.prices;if(!p)return;
+   const sec=el('div',null,'fb-block fb-prices',box);el('h3',T.prices,null,sec);const ul=el('ul',null,'fb-list',sec);
+   for(const [k,n] of [['pro','Pro'],['ai','Youri AI']])if(p[k])el('li',T.priceRow(n,eur(p[k].month),eur(p[k].year)),null,ul);
+   if(p.trialDays)el('li',T.priceTrial(p.trialDays),null,ul);
+   el('p',T.priceNote,'fb-note',sec);
+   if(mode!=='sim')el('p',T.testOnlySim,'fb-note',sec);
+  }
   function sim(){
    const sec=el('div',null,'fb-block fb-sim',box);el('h3',T.sim,null,sec);el('p',T.simNote,'fb-note',sec);
    const row=el('div',null,'fb-actions',sec);
@@ -216,7 +228,7 @@
    box.replaceChildren();el('h2',T.title,null,box);
    const mode=['sim','sandbox','live'].includes(d.payments?.mode)?d.payments.mode:'sim';
    const bar=el('p',T.mode[mode],'fb-mode fb-mode-'+(mode==='live'?'live':'test'),box);bar.dataset.fbMode=mode;bar.setAttribute('role','note');
-   aiTotal(d);
+   aiTotal(d);prices(d,mode);
    ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();coupons(d);outbox(d);if(d.payments?.testTools===true)sim();
    if(msg)say(msg,'ok');
   }

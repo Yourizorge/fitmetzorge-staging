@@ -13,7 +13,7 @@
   notes:'Meldingen',seen:'Gelezen',
   kinds:{prestatie:'Prestaties',streak:'Reeks',beloning:'Beloningen',abonnement:'Abonnement',weekupdate:'Weekupdate van Youri AI',duwtjes:'Duwtjes van Youri AI'},push:'Ook als pushbericht op je telefoon',
   rule:'Nooit tussen 22:00 en 07:00, en hooguit 3 per dag.',saved:'Opgeslagen.',
-  ownerTitle:'Streaks en prestaties',cols:['Lid','Streak','Langste','Laatste training','Prestaties'],noMembers:'Nog geen leden met trainingen.',
+  ownerTitle:'Reeksen en prestaties',cols:['Lid','Reeks (weken)','Langste','Laatste training','Prestaties'],noMembers:'Nog geen leden met trainingen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',
   errors:{pause_past:'Een pauze kan alleen voor deze of een volgende week.',pause_limit:'Je hebt dit jaar al 4 pauzeweken gebruikt.',
    pause_exists:'Die week staat al op pauze.',pause_started:'Een week die al begonnen is kun je niet meer intrekken.',owner_only:'Alleen voor de eigenaar.'}

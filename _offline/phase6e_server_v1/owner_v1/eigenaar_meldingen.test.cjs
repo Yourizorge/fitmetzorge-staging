@@ -57,7 +57,7 @@ test('dagoverzicht: once a day at his time, with the counts of today',async()=>{
  r.actors.push(B,C);r.bills.set(A,{...empty(),trial:{start:at('2026-12-22','11:00')}});r.clock.t=at('2026-12-22','12:00');await r.svc.tick();
  assert.equal(r.push.outbox().length,0);
  r.clock.t=at('2026-12-22','20:00');await r.svc.tick();r.clock.t+=300e3;await r.svc.tick();
- assert.deepEqual(r.texts(),['Vandaag 2 nieuwe accounts, 1 proef gestart · 1 lid met Youri AI · AI-kosten deze maand €3,40 van €150']);
+ assert.deepEqual(r.texts(),['Vandaag 2 nieuwe accounts, 1 proef gestart · 1 lid met Youri AI (waarvan 1 in proef) · AI-kosten deze maand €3,40 van €150']);
 });
 test('AI cost at 50%, 80% and 100% of the cap: a separate push, each once a month (also with mode uit)',async()=>{
  const r=rig();await r.svc.handle(OWNER,{operation:'eigenaar_meldingen_set',input:{mode:'uit',tijd:'20:00',push:true}});await r.svc.tick();

@@ -9,7 +9,10 @@
   fixed:'Vaste maandomzet',fixedSub:'Lopende abonnementen en vaste PT-pakketten, per maand.',noMoney:'Geld kon niet gelezen worden. Kijk bij Geld of alles klopt.',
   inclVat:'Bedragen inclusief btw, zoals ze in Geld staan.',
   members:'Leden',membersNow:n=>n===1?'1 lid':`${n} leden`,newStopped:'Nieuw en gestopt',month:'Maand',nieuw:'Nieuw',gestopt:'Gestopt',
-  tiers:[['pt','Personal training'],['ai','Youri AI'],['pro','Pro'],['trial','Proefperiode'],['gift','Gratis van Youri'],['free','Gratis']],
+  tiers:[['pt','Personal training'],['ai','Youri AI'],['pro','Pro'],['free','Gratis']],
+  // Testronde 3: one definition on every owner screen (cijfers_v1/rules.cjs pakket).
+  aiDef:'Youri AI = leden met AI-toegang: betaald, in hun proef of gratis van jou. PT-klanten tellen apart.',
+  waarvan:(t,g)=>[t?`${t} in proef`:null,g?`${g} gratis van jou`:null].filter(Boolean).join(', '),
   trials:(p,d)=>`${p} van ${d} afgelopen proefperiodes werd betaald`,trialsPct:p=>` (${p}%)`,noTrials:'Nog geen afgelopen proefperiodes.',
   usage:'Wat leden gebruiken',usageSub:'Hoeveel verschillende leden een onderdeel gebruikten. Zonder namen.',week:'Deze week',prev:'Vorige week',
   active:n=>`${n} leden actief deze week`,fewWeek:'Deze week minder dan 5 leden actief: te weinig om te tonen.',noneWeek:'Nog niemand actief deze week.',
@@ -17,7 +20,12 @@
   quietLink:'Bekijk je PT-klanten',privacy:'“< 5” betekent: minder dan 5 leden. Je ziet alleen aantallen; wie wat deed, wordt niet bewaard.',
   ai:'AI-kosten',aiNone:'Nog niet gemeten',aiActions:n=>n+(n===1?' AI-actie':' AI-acties'),aiShare:p=>p===null?'nog geen app-omzet':p+'% van de app-omzet',
   aiEstimate:'Schatting: 1 cent per AI-actie (Claude Sonnet 5.5). Leden zien nooit kosten, alleen hun tegoed.',
-  aiMeasured:'Gemeten: wat Claude echt kostte (tokens × prijs van Sonnet 5.5, ongeveer in euro). Leden zien nooit kosten, alleen hun tegoed.',
+  aiMeasured:'Gemeten: wat Claude echt kostte (tokens × prijs, ongeveer in euro), van leden en van jouw eigen Youri AI samen. Hetzelfde bedrag als bij Instellingen. Leden zien nooit kosten, alleen hun tegoed.',
+  aiNoReal:n=>`${n} AI-acties, maar nog geen echte Claude-kosten gemeten (de testversie van Youri AI kost niets).`,
+  capLine:c=>'Plafond in de app: '+c+' per maand. Daarboven pauzeert de AI-hulp van leden tot de volgende maand.',
+  capOnly:c=>'Nog geen limiet bij Anthropic ingevuld. Tot die tijd let de app op het plafond van '+c+'.',
+  capOk:c=>'Binnen het plafond van '+c+'.',capOver:(f,c)=>'Let op: verwacht deze maand ongeveer '+f+', boven het plafond van '+c+'. Dan pauzeert de AI-hulp van leden.',
+  capNear:(s,c)=>'Je zit al op '+s+' van het plafond van '+c+'.',capReached:c=>'Het plafond van '+c+' is bereikt: de AI-hulp van leden is gepauzeerd tot volgende maand.',
   limitTitle:'Je maandlimiet bij Anthropic',limitHelp:'Vul hier dezelfde maandlimiet in als in de Anthropic Console. De app waarschuwt je als de verwachte kosten erboven komen.',
   limitLabel:'Maandlimiet in euro',limitSave:'Opslaan',limitSaved:'Opgeslagen',limitNone:'Nog geen limiet ingevuld.',limitBad:'Vul een heel bedrag in euro in, bijvoorbeeld 50.',
   limitOver:(f,l)=>'Let op: verwacht deze maand ongeveer '+f+', boven je limiet van '+l+'. Verhoog je limiet in de Anthropic Console, anders stopt Youri AI als de limiet bereikt is.',
@@ -87,7 +95,11 @@
    const m=d.members,c=card(grid,T.members,'cf-members');
    el('p',T.membersNow(m.total),'cf-mid cf-count',c);
    const ul=el('ul',null,'cf-tiers',c);
-   for(const [k,label] of T.tiers){const li=el('li',null,'cf-tier cf-tier-'+k,ul);el('span',label,null,li);el('b',String(m.counts[k]),null,li);}
+   for(const [k,label] of T.tiers){const li=el('li',null,'cf-tier cf-tier-'+k,ul);el('span',label,null,li);
+    const extra=k==='ai'?T.waarvan(m.counts.trial,0):'';
+    el('b',String(m.counts[k])+(extra?' (waarvan '+extra+')':''),null,li);}
+   if(m.counts.gift)el('p',`Waarvan gratis van jou: ${m.counts.gift}`,'cf-small',c);
+   el('p',T.aiDef,'cf-small',c);
    el('h3',T.newStopped,null,c);
    const tb=el('table',null,'cf-table',c),hr=el('tr',null,null,el('thead',null,null,tb));
    for(const h of [T.month,T.nieuw,T.gestopt])el('th',h,null,hr).scope='col';
@@ -119,10 +131,13 @@
   // AI-tegoed: estimated Claude costs per month next to the app revenue (never per member).
   // Youri's month limit at Anthropic: he types the same amount as in the Console; the server compares it with the forecast.
   function limiet(c,d){
-   const L=d.ai?.limit||null,f=d.ai?.forecast||null,box=el('div',null,'cf-limit',c);
+   const L=d.ai?.limit||null,f=d.ai?.forecast||null,box=el('div',null,'cf-limit',c),cap=d.ai?.cap??null,byCap=d.ai?.limitSource==='cap';
    el('h3',T.limitTitle,'cf-limit-kop',box);
-   if(L&&L.level!=='ok'){const w=el('p',L.level==='over'?T.limitOver(eur(f?.cents||0),eur(L.limit)):L.level==='near'?T.limitNear(eur(f?.sofar||0),eur(L.limit)):T.limitReached(eur(L.limit)),'cf-limit-warn',box);w.setAttribute('role','alert');}
-   else el('p',L?T.limitOk(eur(L.limit)):T.limitNone,'cf-small',box);
+   if(L&&L.level!=='ok'){const l=eur(L.limit),w=el('p',byCap?(L.level==='over'?T.capOver(eur(f?.cents||0),l):L.level==='near'?T.capNear(eur(f?.sofar||0),l):T.capReached(l))
+     :L.level==='over'?T.limitOver(eur(f?.cents||0),l):L.level==='near'?T.limitNear(eur(f?.sofar||0),l):T.limitReached(l),'cf-limit-warn',box);w.setAttribute('role','alert');}
+   else el('p',byCap?T.capOnly(eur(cap))+' '+T.capOk(eur(cap)):L?T.limitOk(eur(L.limit)):T.limitNone,'cf-small',box);
+   // The cap in the app (FMZ_AI_MAX_EUR_TOTAL) is the same number Instellingen and Abonnementen use.
+   if(cap&&!byCap)el('p',T.capLine(eur(cap)),'cf-small',box);
    const form=el('form',null,'cf-limit-form',box),id='cf-limit-in';
    const lab=el('label',T.limitLabel,null,form);lab.htmlFor=id;
    const inp=el('input',null,'cf-limit-in',form);Object.assign(inp,{id,type:'number',inputMode:'numeric',min:'0',max:'10000',step:'1',value:L?String(Math.round(L.limit/100)):''});
@@ -137,7 +152,8 @@
    const c=card(grid,T.ai,'cf-ai');
    if(!d.ai||!d.ai.measured){el('p',T.aiNone,'cf-mid',c);el('p',T.aiSub,'cf-small',c);limiet(c,d);return;}
    const cur=d.ai.months.at(-1);
-   const cost=m=>m.real>0?m.real:m.cents,measured=d.ai.months.some(m=>m.real>0);
+   // Only measured Claude costs: the same source as Instellingen ("AI-kosten deze maand … van € 150").
+   const cost=m=>m.real||0,measured=d.ai.months.some(m=>m.real>0);
    const top=el('div',null,'cf-now-box',c);el('span',T.thisMonth,'cf-k',top);el('strong',eur(cost(cur)),'cf-big',top);
    el('span',T.aiActions(cur.actions)+(cur.app!==null?' · '+T.aiShare(cur.app?Math.round(100*cost(cur)/cur.app):null):''),'cf-delta',top);
    if(d.ai.forecast){const f=d.ai.forecast,box=el('p',null,'cf-forecast',c);
@@ -145,7 +161,8 @@
    if(cur.over)el('p',T.aiOver(cur.over),'cf-mid',c);
    const ul=el('ul',null,'cf-reasonlist',c);
    for(const m of d.ai.months.slice(0,-1).reverse()){if(!m.actions)continue;const li=el('li',null,null,ul);el('span',mlong(m.month),null,li);el('b',eur(cost(m))+' · '+T.aiActions(m.actions),null,li);}
-   el('p',measured?T.aiMeasured:T.aiEstimate,'cf-small',c);
+   if(!measured&&cur.actions)el('p',T.aiNoReal(cur.actions),'cf-small',c);
+   el('p',T.aiMeasured,'cf-small',c);
    limiet(c,d);
   }
 

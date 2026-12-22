@@ -11,7 +11,7 @@
 // hook is in mock mode and the events only show in the app. Never an e-mail address: first name or "Nieuw lid".
 // Push hook quiet hours (22:00-07:00) apply: what came in at night goes out as one push in the morning.
 // State: the owner's own member document (member_v1 op eigenaar_state). Polls every few minutes (no billing hooks).
-const S=require('../member_v1/store.cjs'),BR=require('../billing_v1/rules.cjs');
+const S=require('../member_v1/store.cjs'),CR=require('../cijfers_v1/rules.cjs');
 const OPS=Object.freeze(['eigenaar_meldingen_read','eigenaar_meldingen_set']);
 const DAY=864e5,STEPS=[50,80,100],TIMES=Object.freeze(['07:00','08:00','09:00','12:00','17:00','18:00','19:00','20:00','21:00']);
 const KIND={account:'Nieuw lid',proef:'Proef gestart',betaald:'Betaald abonnement'};
@@ -36,7 +36,8 @@ function countsLine(c){
  return parts.join(', ');
 }
 // The stats line in every push: members with Youri AI and this month's AI cost against the cap.
-const statsLine=s=>plural(s.ai,'lid','leden')+' met Youri AI · AI-kosten deze maand '+euro(s.micro)+(s.capMicro?' van '+euroCap(s.capMicro):'');
+// Youri AI as on every owner screen (cijfers_v1/rules.cjs pakket): paid, trial or gift, without PT clients and without Youri.
+const statsLine=s=>plural(s.ai,'lid','leden')+' met Youri AI'+(s.trial?` (waarvan ${s.trial} in proef)`:'')+' · AI-kosten deze maand '+euro(s.micro)+(s.capMicro?' van '+euroCap(s.capMicro):'');
 function eventLine(evs){
  if(evs.length===1){const e=evs[0];return KIND[e.kind]+(e.name?': '+e.name:'');}
  const c={account:0,proef:0,betaald:0};for(const e of evs)c[e.kind]++;return countsLine(c).replace(/^./,x=>x.toUpperCase());
@@ -49,10 +50,16 @@ function create({store,billing,knownActors=()=>[],nameFor=()=>null,push=null,own
    try{await store.apply(ownerActor,d.revision,[{op:'eigenaar_state',record:next}]);return next;}catch(e){if(e.message!=='store_conflict'||i>=2)throw e;}}
  }
  async function stats(){
-  let ai=0;for(const {state} of await billing.store.list())try{if(BR.summary(state,now()).tier==='ai')ai++;}catch{}
+  const states=[];for(const {actor,state} of await billing.store.list())if(actor!==ownerActor)states.push(state);
+  let n={n:0,trial:0};try{n=CR.aiLeden(states,now());}catch{}
   const t=await billing.aiTotal().catch(()=>({micro:0,capMicro:null}));
-  return {ai,micro:t.micro||0,capMicro:t.capMicro||null};
+  return {ai:n.n,trial:n.trial,micro:t.micro||0,capMicro:t.capMicro||null};
  }
+ // Trials started and first payments made on Amsterdam day d, counted from the billing documents (not only from events
+ // seen by a tick: those miss what happened before the first tick or while the server was down).
+ const fromData=(bills,d)=>{let proef=0,betaald=0;for(const {actor,state} of bills){if(actor===ownerActor)continue;
+  if(Number.isFinite(state?.trial?.start)&&ams(state.trial.start).day===d)proef++;
+  for(const sub of state?.subscriptions||[])if(Number.isFinite(sub.first_paid_at)&&ams(sub.first_paid_at).day===d)betaald++;}return {proef,betaald};};
  const send=(st,text)=>{if(!push||!st.prefs.push)return false;try{return push.deliver(ownerActor,{lang:'nl',topic:'eigenaar',text})?.ok===true;}catch{return false;}};
  async function tick(){
   const t=now(),a=ams(t),out=[];
@@ -76,6 +83,7 @@ function create({store,billing,knownActors=()=>[],nameFor=()=>null,push=null,own
   // Pushes (only when allowed and outside the quiet hours; at night they wait).
   const day=st.day.day===a.day?{...st.day}:{day:a.day,account:0,proef:0,betaald:0};
   for(const e of evs)day[e.kind]++;
+  Object.assign(day,fromData(bills,a.day));
   let pending=[...st.pending,...evs].slice(-50),digest=st.digest;
   if(st.prefs.mode==='direct'&&pending.length&&!quiet(a.hhmm)){if(send(st,eventLine(pending)+' · '+statsLine(s)))out.push('direct');pending=[];}
   if(st.prefs.mode!=='direct')pending=[];
@@ -96,7 +104,9 @@ function create({store,billing,knownActors=()=>[],nameFor=()=>null,push=null,own
  }
  async function read(){
   const st=stateOf(await store.load(ownerActor)),s=await stats();
-  return {ok:true,prefs:st.prefs,times:TIMES,today:st.day.day===ams(now()).day?st.day:{day:ams(now()).day,account:0,proef:0,betaald:0},
+  const d=ams(now()).day,base=st.day.day===d?st.day:{day:d,account:0,proef:0,betaald:0};
+  const bills=await billing.store.list().catch(()=>[]);
+  return {ok:true,prefs:st.prefs,times:TIMES,today:{...base,...fromData(bills,d)},
    log:[...st.log].reverse().slice(0,20).map(e=>({kind:e.kind,label:KIND[e.kind],name:e.name||null,at:e.at})),stats:{...s,line:statsLine(s)},
    push:{key:push?.publicKey||null,devices:push?push.devices(ownerActor):0}};
  }

@@ -8,7 +8,9 @@ const K=S.OWNER_KEY,OPS=Object.freeze(['cijfers_read','cijfers_limit_set','cijfe
 const hmac=(secret,actor)=>crypto.createHmac('sha256',Buffer.from(secret,'hex')).update(actor).digest('hex').slice(0,32);
 const seenOf=w=>Object.fromEntries(Object.entries(w.seen).map(([k,v])=>[k,v.length]));
 
-function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>true,dbSize=async()=>null,dbLimitMb=500}){
+// aiTotal(): billing's total of this month (micro euro) and the cap FMZ_AI_MAX_EUR_TOTAL (capMicro) — the same numbers
+// Instellingen and Abonnementen show (testronde 3: one source for the AI costs).
+function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>true,dbSize=async()=>null,dbLimitMb=500,aiTotal=async()=>null}){
  // How full the database is (bytes from PostgreSQL); never fails the caller.
  async function db(){let b=null;try{b=await dbSize();}catch{b=null;}return R.dbLevel(b,dbLimitMb);}
  let queue=Promise.resolve(); // one write at a time in this process (fewer store conflicts)
@@ -60,17 +62,20 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
    return doc.week&&doc.week.id<week||!doc.week&&doc.prev&&doc.prev.id!==prevWeek?[{op:'roll',week}]:null;})).catch(()=>{});
  }
  // AI costs with this month's forecast and how it compares to Youri's limit at Anthropic.
- function withLimit(a,doc){
-  const limit=doc.anthropic_limit??null;
-  if(!a.measured)return limit?{...a,limit:{level:'ok',limit}}:a;
+ // The AI cap in the app (FMZ_AI_MAX_EUR_TOTAL) in cents, or null. Without an Anthropic limit it is the line to watch.
+ async function capCents(){try{const t=await aiTotal();return Number.isSafeInteger(t?.capMicro)&&t.capMicro>0?Math.round(t.capMicro/10000):null;}catch{return null;}}
+ function withLimit(a,doc,cap=null){
+  const limit=doc.anthropic_limit??null,watch=limit??cap,src=limit?'anthropic':watch?'cap':null;
+  const base={...a,cap,limitSource:src};
+  if(!a.measured)return watch?{...base,limit:{level:'ok',limit:watch}}:base;
   const forecast=R.aiForecast(a,R.amsDay(now()));
-  return {...a,forecast,limit:R.aiLimit(forecast,limit)||(limit?{level:'ok',limit}:null)};
+  return {...base,forecast,limit:R.aiLimit(forecast,watch)||(watch?{level:'ok',limit:watch}:null)};
  }
  // Light check for the owner dashboard: only billing's AI usage, no revenue.
  async function alert(){
   const doc=await store.load(K);if(!doc.anthropic_limit)return {ok:true,alert:null};
-  const t=now(),list=(await billing.store.list()).filter(x=>x.actor!==ownerActor);
-  const a=withLimit(R.aiCosts(list,R.monthsBack(R.monthOf(t),2),null),doc);
+  const t=now(),all=await billing.store.list();
+  const a=withLimit(R.aiCosts(all,R.monthsBack(R.monthOf(t),2),null),doc);
   return {ok:true,alert:a.limit&&a.limit.level!=='ok'?{...a.limit,forecast:a.forecast?.cents??null,sofar:a.forecast?.sofar??null}:null};
  }
  async function setLimit(b){
@@ -80,7 +85,7 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
  async function read(){
   await tick();
   const t=now(),month=R.monthOf(t);
-  const list=(await billing.store.list()).filter(x=>x.actor!==ownerActor);
+  const docs=await billing.store.list(),list=docs.filter(x=>x.actor!==ownerActor);
   const actors=members().filter(a=>a!==ownerActor);
   const m=R.memberStats(list,t,R.monthsBack(month,6),actors);
   let rev=null,fixed=null;
@@ -95,7 +100,7 @@ function create({store,billing,geld,now,ownerActor,members=()=>[],isMember=()=>t
   const rshown=rtotal<R.MIN_GROUP?R.masked(rtotal):rows.some(r=>r.n.few)?null:{n:rtotal};
   const dbNow=await db();
   return {ok:true,db:dbNow,month,revenue:rev,fixed,members:{...m,pct:R.pct(m.trials.paid,m.trials.done)},usage:usage(doc,m.total),
-   ai:withLimit(R.aiCosts(list,R.monthsBack(month,6),rev?.months),doc),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
+   ai:withLimit(R.aiCosts(docs,R.monthsBack(month,6),rev?.months),doc,await capCents()),reasons:{total:rshown,rows,min:R.MIN_GROUP},pctFrom:R.PCT_FROM};
  }
  async function handle(actor,b){
   if(!OPS.includes(b?.operation))return {ok:false,code:'request_invalid'};

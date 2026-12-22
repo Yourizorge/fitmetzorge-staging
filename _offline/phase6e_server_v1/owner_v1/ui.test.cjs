@@ -50,8 +50,12 @@ test('9B review: builder reports unsaved changes until saved',async()=>{
  const w=W.create({doc,call:async op=>{if(op==='coach_plan_save')saved++;return {draft:null,published:null};},errText:String,longDay:String,member:'x',name:'x',rerender(){},go(){}});
  const panel=node();await w.schema(panel);
  assert.equal(w.dirty(),false);
- const form=panel.children.find(c=>c.on&&c.on.input);assert.ok(form,'form listens for input');
- form.on.input({target:{}});assert.equal(w.dirty(),true);
+ // Testronde 3: unsaved = the plan differs from the saved one (an input event without a change is not); the full
+ // add-day / remove-day check is in owner_v1/r3_eigenaar.test.cjs.
+ const all=n=>[n,...(n.children||[]).flatMap(all)];
+ const kcal=all(panel).find(c=>c.type==='number'&&c.on&&c.on.input);assert.ok(kcal,'kcal field listens for input');
+ kcal.on.input({target:kcal});assert.equal(w.dirty(),false);
+ kcal.value='2100';kcal.on.input({target:kcal});assert.equal(w.dirty(),true);
  assert.equal(W.T.leave.length>10,true);
 });
 test('9C agenda helpers: week start, texts, lanes, hours, overlap',()=>{

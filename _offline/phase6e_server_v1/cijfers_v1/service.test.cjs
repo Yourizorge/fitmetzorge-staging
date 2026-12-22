@@ -72,7 +72,9 @@ test('revenue and fixed monthly come from Geld and billing',async()=>{
  await t.geld.recordApp({key:'p1',date:day,kind:'payment',amount:1999,actor:M(1),plan:'ai'});
  const r=await t.read();
  const cur=r.revenue.months.at(-1);assert.equal(r.revenue.months.length,12);assert.equal(cur.app,1999);assert.equal(cur.total,1999);
- assert.deepEqual(r.fixed,{app:0,pt:0,total:0});assert.deepEqual(r.ai,{measured:false});
+ assert.deepEqual(r.fixed,{app:0,pt:0,total:0});
+ // Testronde 3: the AI cap in the app (default € 150) is known on Cijfers too, as the line to watch without an Anthropic limit.
+ assert.deepEqual(r.ai,{measured:false,cap:15000,limitSource:'cap',limit:{level:'ok',limit:15000}});
  assert.equal(r.members.total,2);
 });
 test('review: quiet and reason totals never reveal a hidden 1-4 by subtraction',async()=>{

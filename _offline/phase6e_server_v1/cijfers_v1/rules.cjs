@@ -8,11 +8,11 @@ const FEATURES=Object.freeze([
  {key:'training',label:'Training loggen'},{key:'voeding',label:'Voeding'},{key:'water',label:'Water'},{key:'stappen',label:'Stappen'},
  {key:'herstel',label:'Spierpijn en herstel'},{key:'gewicht',label:'Gewicht en metingen'},{key:'doelen',label:'Doelen'},
  {key:'youri_ai',label:'Youri AI'},{key:'chat',label:'Berichten aan Youri'},{key:'schema',label:'Schema van Youri'},{key:'fotos',label:'Foto’s voor Youri'},{key:'fotocheck',label:'Fotocheck door Youri AI'},
- {key:'agenda',label:'Afspraken'},{key:'prestaties',label:'Prestaties en streak'},{key:'groei',label:'Vrienden en beloningen'}].map(Object.freeze));
+ {key:'agenda',label:'Afspraak verzetten'},{key:'prestaties',label:'Prestaties en reeks'},{key:'groei',label:'Vrienden en beloningen'}].map(Object.freeze));
 const OPS={training:['member_set','member_workout_done'],voeding:['member_meal','member_food_add','member_product_save'],water:['member_water'],
  stappen:['member_steps'],herstel:['member_sore'],gewicht:['member_body'],doelen:['member_goals'],
  youri_ai:['youri_day_propose','youri_day_decide','youri_day_register','youri_little_time_propose','youri_little_time_decide','youri_onboarding_propose','youri_onboarding_adjust'],
- chat:['member_chat_send'],schema:['coach_plan_mine'],fotos:['coach_photo_put'],fotocheck:['fotocheck_put','fotocheck_review'],agenda:['agenda_mine'],prestaties:['achieve_read'],groei:['growth_read','growth_code_enter']};
+ chat:['member_chat_send'],schema:['coach_plan_mine'],fotos:['coach_photo_put'],fotocheck:['fotocheck_put','fotocheck_review'],agenda:['verzet_vraag','verzet_intrekken'],prestaties:['achieve_read'],groei:['growth_read','growth_code_enter']};
 const FEATURE_OF=new Map(Object.entries(OPS).flatMap(([k,ops])=>ops.map(o=>[o,k])));
 const KEYS=new Set(FEATURES.map(f=>f.key));
 const REASONS=Object.freeze([{key:'te_duur',label:'Te duur'},{key:'geen_tijd',label:'Geen tijd om te trainen'},{key:'doel_bereikt',label:'Mijn doel is bereikt'},
@@ -50,7 +50,7 @@ function aiCosts(list,months,rev){
 // say too little, then last month is used. Real (measured) cost wins over the actions estimate.
 function aiForecast(ai,today){
  if(!ai||!ai.measured||!ai.months?.length)return null;
- const cost=m=>m?(m.real>0?m.real:m.cents||0):0,cur=ai.months.at(-1),prev=ai.months.at(-2),sofar=cost(cur);
+ const cost=m=>m?m.real||0:0,cur=ai.months.at(-1),prev=ai.months.at(-2),sofar=cost(cur);
  const day=Number(today.slice(8,10)),days=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
  if(day>=3&&sofar>0)return {cents:Math.round(sofar/day*days),basis:'trend',sofar};
  if(cost(prev)>0)return {cents:cost(prev),basis:'vorige',sofar};
@@ -73,15 +73,26 @@ function fixedMonthly(subs,clients,ptActors=null){
  return {app,pt,total:app+pt};
 }
 const PAID=new Set(['subscription','personal_coaching']);
+// One definition of a member's package for every owner screen (testronde 3: Instellingen, App-leden, Dashboard and
+// Cijfers each counted 'Youri AI' differently). PT clients (live Personal Coaching) count as PT, not as Youri AI.
+// Youri AI = AI access through a paid subscription, the trial or a gift from Youri; via says which one.
+function pakket(state,now){
+ if(!state)return {key:'free',via:null};
+ if(isPt(state,now))return {key:'pt',via:null};
+ const s=B.summary(state,now),key=s.tier==='ai'?'ai':s.tier==='pro'?'pro':'free';
+ return {key,via:key==='free'?null:s.source==='trial'?'trial':s.source==='subscription'?'paid':'gift'};
+}
+// How many members have Youri AI, and how many of those are in their trial (owner excluded by the caller).
+function aiLeden(states,now){let n=0,trial=0;for(const st of states){const p=pakket(st,now);if(p.key==='ai'){n++;if(p.via==='trial')trial++;}}return {n,trial};}
 // list: billing docs [{actor,state}]; actors: every known member (no billing doc = free).
 function memberStats(list,now,months,actors=[]){
  const counts={free:0,pro:0,ai:0,trial:0,pt:0,gift:0},by=new Map(months.map(m=>[m,{month:m,new:0,stopped:0}]));
  const states=new Map(list.map(x=>[x.actor,x.state]));for(const a of actors)if(!states.has(a))states.set(a,null);
  let done=0,paid=0;
  for(const state of states.values()){
-  if(!state){counts.free++;continue;}
-  const s=B.summary(state,now);
-  const k=s.source==='subscription'?s.tier:s.source==='trial'?'trial':s.source==='personal_coaching'?'pt':s.source?'gift':'free';counts[k]++;
+  // counts.trial and counts.gift are part of ai/pro ("waarvan"), so pt+ai+pro+free = total.
+  const p=pakket(state,now);counts[p.key]++;if(p.via==='trial')counts.trial++;if(p.via==='gift')counts.gift++;
+  if(!state)continue;
   // A fully ended (canceled) paid subscription has no grant any more; stats still need it.
   const ended=state.subscriptions.filter(x=>!LIVE.has(x.status)&&Number.isSafeInteger(x.first_paid_at))
    .map(x=>({kind:'subscription',start:x.period_start,end:x.cancel_at||x.period_end,revoked:false}));
@@ -102,4 +113,4 @@ function dbLevel(bytes,limitMb){
  const used=Math.round(bytes/1048576),raw=bytes/(limitMb*1048576)*100,pct=Math.round(raw);
  return {level:raw>=90?'urgent':raw>=70?'near':'ok',pct,used_mb:used,limit_mb:limitMb};
 }
-module.exports=Object.freeze({isPt,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast,aiLimit,dbLevel});
+module.exports=Object.freeze({isPt,pakket,aiLeden,MIN_GROUP,PCT_FROM,FEATURES,REASONS,featureOf,isFeature,isReason,masked,pct,amsDay,monthOf,weekOf,monthsBack,revenue,fixedMonthly,memberStats,aiCosts,aiForecast,aiLimit,dbLevel});
