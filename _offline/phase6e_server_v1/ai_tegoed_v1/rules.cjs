@@ -5,7 +5,8 @@
 // Only a real (or locally simulated) Claude call spends credit; rule-based coaching is free.
 const MONTHLY=Object.freeze({subscription:300,trial:30,personal_coaching:300,complimentary:300,referral:300});
 const COST=Object.freeze({youri_little_time_propose:1,youri_day_propose:1,youri_onboarding_propose:2,youri_onboarding_adjust:1,fotocheck_review:5,
- coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5}); // coach_*: Youri AI-coach (spec 2026-12-19-ai-coach-design.md)
+ coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5, // coach_*: Youri AI-coach (spec 2026-12-19-ai-coach-design.md)
+ meal_read:1}); // meal_read: eten uitlezen uit gewone woorden of een foto (member_v1/maaltijd_lezen.cjs, 2026-12-22)
 const PACK=Object.freeze({actions:200,amount:499,validMs:365*86400000,lookupKey:'fmz_ai_pack'});
 const WARN=0.8,MAX_LIMIT=5000;
 // Youri's gift: when the month's 300 are used, 100 extra once per month (about € 1), with a notice.

@@ -734,3 +734,51 @@ body[data-theme=dark] .lm .uitnodig-kaart .fgr-secondary{color:var(--nevel)}
 .lm .verzet-optie legend{font-weight:700;font-size:14.5px;padding:0;margin-bottom:6px}
 .lm .verzet-optie .link{grid-column:1/-1;text-align:left;padding:4px 0}
 .lm .verzet textarea.veld{height:auto;min-height:88px;padding:12px 14px;font:inherit}
+/* Recepten + boodschappenlijst (member_v1/recepten.js), eten invoeren met Youri AI (member_v1/maaltijd.js), koppeling-kopje (Profiel), 2026-12-22. */
+.lm .recepten .rc-filters{margin:12px 0 4px}
+.lm .recepten .rc-zoek{margin:12px 0 0;padding-right:18px}
+.lm .recepten .rc-maaltijd{margin-bottom:0}
+.lm .recepten .rc-aantal{margin:8px 0 0}
+.lm .recepten .rc-meer{width:100%;min-height:44px;margin-top:12px}
+.lm .rc-recept{border-top:1px solid var(--lijn)}
+.lm .rc-recept:first-of-type{margin-top:8px}
+.lm .rc-kop{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 0;background:none;border:0;text-align:left;color:inherit;cursor:pointer}
+.lm .rc-kop .t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lm .rc-kop .chev{width:18px;height:18px;flex:none;color:var(--grijs);transition:transform .2s}
+.lm .rc-recept.open .rc-kop .chev{transform:rotate(90deg)}
+.lm .rc-kop:focus-visible,.lm .bl-item:focus-visible{outline:3px solid var(--fjord);outline-offset:2px;border-radius:10px}
+.lm .rc-detail{padding:0 0 14px}
+.lm .rc-macro{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--zacht);border-radius:14px;padding:10px 8px;text-align:center}
+.lm .rc-macro b{display:block;font-size:18px;color:var(--fjord)}
+.lm .rc-macro .label{font-size:12.5px}
+.lm .rc-sub{font:700 15px var(--tekst);margin:14px 0 6px;color:var(--inkt)}
+.lm .rc-ing,.lm .bl-lijst{list-style:none;margin:0;padding:0}
+.lm .rc-ing li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--lijn)}
+.lm .rc-stappen{margin:0;padding-left:22px}
+.lm .rc-stappen li{padding:4px 0}
+.lm .boodschappen .rij{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lm .bl-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 0;background:none;border:0;border-top:1px solid var(--lijn);text-align:left;color:inherit;cursor:pointer}
+.lm .bl-item .t{flex:1}
+.lm .bl-vak{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--nevel);display:grid;place-items:center;color:#F7F8F6}
+.lm .bl-item.klaar .bl-vak{background:var(--fjord);border-color:var(--fjord)}
+.lm .bl-vak svg{width:16px;height:16px}
+.lm .bl-item.klaar .t{text-decoration:line-through;color:var(--grijs)}
+.lm .bl-knoppen{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lm .ml-keuze{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.lm .ml-keuze .knop{min-height:52px;font-size:15px;padding:0 10px}
+.lm .ml-keuze .knop svg{width:20px;height:20px;flex:none}
+.lm .maaltijd textarea.veld{width:100%;min-height:84px;resize:vertical;font:inherit}
+.lm .ml-kosten{margin:10px 0}
+.lm .ml-foto{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:14px;border:2px dashed var(--nevel);border-radius:14px;cursor:pointer;min-height:140px}
+.lm .ml-foto:focus-within{outline:3px solid var(--fjord);outline-offset:2px}
+.lm .ml-foto.gekozen{border-style:solid;border-color:var(--fjord)}
+.lm .ml-foto svg{width:30px;height:30px;color:var(--fjord)}
+.lm .ml-foto img{max-width:100%;max-height:220px;border-radius:10px;object-fit:cover}
+.lm .ml-rij{display:grid;grid-template-columns:1fr 84px auto 44px;align-items:end;gap:8px;padding:8px 0;border-top:1px solid var(--lijn)}
+.lm .ml-rij .veldlabel{margin-top:0}
+.lm .ml-rij .ml-kcal{align-self:center;padding-top:20px;font-weight:600;white-space:nowrap;font-size:14px}
+.lm .ml-rij .weg{margin:0;align-self:center}
+.lm .ml-status:empty{display:none}
+.lm .koppeling .knop[disabled]{opacity:.6;cursor:not-allowed;margin-top:10px}
+.lm .koppeling .knop svg{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){.lm .rc-kop .chev{transition:none}}

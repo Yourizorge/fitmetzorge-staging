@@ -46,7 +46,10 @@
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
   photoNote:['Korte notitie (mag leeg)','Short note (optional)','Kurze Notiz (optional)'],statusNew:['Youri bekijkt hem nog','Youri will look at it','Youri schaut es sich noch an'],
   statusSeen:['Bekeken door Youri','Seen by Youri','Von Youri angesehen'],consentNeeded:['Zet eerst "Youri mag je gegevens zien" aan in Profiel.','First turn on "Youri may see your data" in Profile.','Aktiviere zuerst „Youri darf deine Daten sehen“ im Profil.'],
-  tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
+  tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],
+  linkTitle:['Koppelen met Apple Gezondheid / Google Health Connect','Connect with Apple Health / Google Health Connect','Mit Apple Health / Google Health Connect verbinden'],
+  linkText:['Straks komen je stappen en slaap vanzelf in de app. Daarvoor is de FitMetZorge-app uit de App Store of Play Store nodig; die komt eraan. Wat je zelf invult, blijft altijd staan.','Soon your steps and sleep will come into the app by themselves. That needs the FitMetZorge app from the App Store or Play Store, which is on its way. What you fill in yourself always stays.','Bald kommen deine Schritte und dein Schlaf von selbst in die App. Dafür braucht es die FitMetZorge-App aus dem App Store oder Play Store; sie ist unterwegs. Was du selbst einträgst, bleibt immer stehen.'],
+  linkSoon:['Binnenkort beschikbaar','Coming soon','Bald verfügbar'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
  };
  // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
  const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
@@ -294,6 +297,7 @@
    on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{c.food.typed(ev.target.value);}}});
   wrap.append(h('form',{class:'zoek',role:'search',on:{submit:ev=>{ev.preventDefault();c.food.search(q.value);}}},c.icon('zoek'),q,
    h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),on:{click:()=>c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
+  {const ml=globalThis.FMZMemberMaaltijd?.card(c);if(ml)wrap.append(ml);} // eten invoeren met Youri AI (member_v1/maaltijd.js)
   if(mem.scan)wrap.append(scanPanel(c,mem));
   if(mem.results)wrap.append(resultsPanel(c,mem));
   if(mem.unknown)wrap.append(unknownPanel(c,mem));
@@ -324,6 +328,7 @@
    h('span','waarde',e.kcal+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))));
   wrap.append(h('h2','sectie',t(c,'eatenToday')));
   wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',ate.reduce((a,e)=>a+e.kcal,0)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
+  {const RC=globalThis.FMZMemberRecepten;if(RC){wrap.append(RC.section(c),RC.listCard(c));}} // recepten + boodschappenlijst (member_v1/recepten.js)
   return out;
  }
  function itemRow(c,r){
@@ -568,6 +573,9 @@
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,
    h('button',{type:'button',class:'r rood',on:{click:()=>c.logout()}},h('span','ico',c.icon('uit')),h('span','t',h('b',null,t(c,'logout'))),null)));
+  // Stappen en slaap automatisch (spec 2026-12-22-gezondheid-koppeling.md): prepared, not on yet; needs an app from the App Store / Play Store.
+  wrap.append(h('section',{class:'kaart koppeling','aria-labelledby':'kp-titel'},h('h2',{class:'vraag',id:'kp-titel',style:'margin:0'},t(c,'linkTitle')),
+   h('p','label',t(c,'linkText')),h('button',{type:'button',class:'knop rand',disabled:'','aria-disabled':'true'},c.icon('voet'),t(c,'linkSoon'))));
   if(globalThis.FMZMemberUitleg)wrap.append(globalThis.FMZMemberUitleg.list(c)); // uitlegkaartjes (member_v1/uitleg.js)
   wrap.append(h('p','notitie',t(c,'counting'))); // fase 11: anonymous usage counts (privacy)
   return out;
