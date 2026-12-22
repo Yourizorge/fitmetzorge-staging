@@ -38,3 +38,12 @@ test('review: leftover photos are always deletable',()=>{
  assert.equal(F.state({...base,eligible:{ok:false,code:'not_eligible'},hasData:true}),'leftover');
  assert.equal(F.state({...base,eligible:{ok:false,code:'not_ai'},hasData:true}),'leftover');
 });
+// Testronde 4: in the proef the check said "nu even niet beschikbaar"; the proef now has a fake key (proef_online.py) and
+// the text explains it instead.
+test('testronde 4: the proef key is accepted and "off" explains itself',()=>{
+ const C=require('../fotocheck_v1/crypto.cjs'),crypto=require('node:crypto');
+ const key=C.parseKey(crypto.createHash('sha256').update('fmz-proef-fotocheck:fmz_staging_lokaal_proef').digest('hex'));
+ assert.equal(key?.length,32);
+ const src=require('node:fs').readFileSync(require.resolve('./fotocheck.js'),'utf8');
+ assert.doesNotMatch(src,/nu even niet beschikbaar/);assert.match(src,/staat in deze versie van de app nog niet aan/);
+});

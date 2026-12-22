@@ -106,7 +106,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    const lastAi=[...(d.ai?.chat||[])].reverse().find(m=>m.from==='ai'),from=lastAi?dayOf(lastAi.at):'';
    const body=(d.body||[]).filter(b=>b.weight!==null||b.waist!==null),b0=body[0],b1=body.at(-1);
    const trend=k=>{const a=body.find(b=>b[k]!==null),z=[...body].reverse().find(b=>b[k]!==null);return a&&z&&a!==z?a[k]+' -> '+z[k]:null;};
-   return {records_total:pg.count,
+   return {records_total:S.recordTotal(pg),
     lifts:Object.entries(pg.lifts).map(([ex,l])=>({exercise:ex,start:st(l.first)+' ('+l.first.day+')',best:st(l.best)+' ('+l.best.day+')',records:pg.prs.filter(p=>p.exercise===ex).length}))
      .sort((a,b)=>b.records-a.records).slice(0,25),
     new_records_since_last_answer:pg.prs.filter(p=>p.day>=from).slice(-10).map(p=>({exercise:p.exercise,day:p.day,now:st(p),before:st(p.prev)})),

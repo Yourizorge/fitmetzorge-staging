@@ -238,6 +238,8 @@ function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done
 // Testklanten 2026-12-22: the whole first training of an exercise is its start (warm-up sets are no records); a record is a
 // higher estimated 1RM (Epley: kg x (1 + reps/30), so 90x12 and 100x5 compare fairly) or a heavier weight than ever;
 // without weight: more reps than ever. Several record sets of one exercise on one day count as one record (count, badges).
+// Records shown to the member (badges, Youri AI): one start record per exercise plus the records after it (testronde 4).
+const recordTotal=pg=>Math.max(0,pg?.count||0)+Object.keys(pg?.lifts||{}).length;
 const progress=s=>{if(!s.progress)s.progress={lifts:{},prs:[],count:0};return s.progress;};
 const score=x=>x.load?[1,x.load*(1+x.reps/30)]:[0,x.reps];
 const above=(a,b)=>{const x=score(a),y=score(b);return x[0]!==y[0]?x[0]>y[0]:x[1]>y[1]+1e-9;};
@@ -377,4 +379,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({recordTotal,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

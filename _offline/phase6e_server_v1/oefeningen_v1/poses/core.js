@@ -105,8 +105,10 @@
   'seated-barbell-twist':def([K([112,118],90,[104,68],[154,168],{bar:[86,66]}),K([112,118],90,[120,68],[154,168],{bar:[138,66]})],
    {gear:[{id:'bench_flat',x0:70,x1:150,y:126},{id:'barbell',at:'bar',r:15}],knee:[150,100],elbow:[112,110],timing:{total:3,down:.42,hold:.06,up:.42}}),
   // --- Planks, bridges, crawls (belly down, head right) ---
-  'plank':def([{hip:onLine([152,140],[42,166]),sh:[152,140],hand:[176,165],foot:[42,166]},{hip:add(onLine([152,140],[42,166]),[0,-1.4]),sh:[152,139.4],hand:[176,165],foot:[42,166]}],
-   {gear:[MAT],knee:[80,200],elbow:[150,190],gaze:[1,.6],footDir:[.3,1],timing:HOLD}),
+  // Testronde 4: one straight line from shoulder to heel (hips and knees stayed low): the feet sit a full leg length
+  // (thigh + shin, 74) behind the hip, and a slack knee would bend up, never down to the floor.
+  'plank':def([{hip:onLine([152,139],[39,166]),sh:[152,139],hand:[176,165],foot:[39,166]},{hip:add(onLine([152,139],[39,166]),[0,-1]),sh:[152,138.6],hand:[176,165],foot:[39,166]}],
+   {gear:[MAT],knee:[80,90],elbow:[150,190],gaze:[1,.6],footDir:[.3,1],timing:HOLD}),
   'butt-ups':def([{hip:onLine(FA.sh,FA.foot),sh:FA.sh,hand:FA.hand,foot:FA.foot},{hip:[100,124],sh:[138.8,140],hand:FA.hand,foot:FA.foot}],
    {gear:[MAT],knee:[80,200],elbow:[150,190],gaze:[1,.5],footDir:[.3,1]}),
   'side-bridge':def([{hip:[111,155],sh:[150,140],hand:[114,150],handF:[174,165],foot:[40,166]},{hip:[110,146],sh:[150,140],hand:[113,140],handF:[174,165],foot:[40,166]}],

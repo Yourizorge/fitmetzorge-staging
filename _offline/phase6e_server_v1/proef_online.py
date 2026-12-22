@@ -8,7 +8,7 @@
   niet verstuurd: de bevestigingslinks staan in deze console.
 - Alles is nep: geen echte leden, geen echte sleutels. Youri's proefaccount staat in proef_auth.py.
 """
-import json,os,pathlib,secrets,subprocess,sys,tempfile
+import hashlib,json,os,pathlib,secrets,subprocess,sys,tempfile
 import durable_local as L
 import hosted_migrate as M
 from proef_auth import FakeGoTrue,OWNER_EMAIL,OWNER_ID,OWNER_PASSWORD
@@ -44,6 +44,13 @@ def prepare(env):
     return password
 
 
+def proef_foto_key(db):
+    """Testronde 4: the photo check said "nu even niet beschikbaar" in the proef (no FMZ_FOTO_KEY). A fixed, fake test key
+    per proef database (not a secret, never used online) keeps sealed proef photos readable after a restart. With
+    FMZ_PROEF_AI=sim the review uses the fixed rules, so no real AI is called."""
+    return hashlib.sha256(('fmz-proef-fotocheck:'+db).encode('utf-8')).hexdigest()
+
+
 def main():
     env=L.read_env()
     app_password=prepare(env)
@@ -54,7 +61,7 @@ def main():
         'FMZ_SUPABASE_URL':auth.base[:-len('/auth/v1')],'FMZ_SUPABASE_ANON_KEY':'proef-anon',
         'FMZ_PG_HOST':'127.0.0.1','FMZ_PG_PORT':str(env.get('PGPORT','5432')),'FMZ_PG_USER':'fmz_app','FMZ_PG_PASSWORD':app_password,
         'FMZ_PG_DATABASE':DB,'FMZ_PG_CA_PEM':FAKE_PEM,'FMZ_SESSION_KEY':secrets.token_hex(32),'FMZ_OWNER_ACTOR':OWNER_ID,
-        'FMZ_STRIPE_KEY':'sk_test_proefNietEcht0000','FMZ_AI_PROVIDER':os.environ.get('FMZ_PROEF_AI','claude'),'FMZ_PYTHON':sys.executable})
+        'FMZ_STRIPE_KEY':'sk_test_proefNietEcht0000','FMZ_FOTO_KEY':proef_foto_key(DB),'FMZ_AI_PROVIDER':os.environ.get('FMZ_PROEF_AI','claude'),'FMZ_PYTHON':sys.executable})
     print('[proef] open %s  —  Youri: %s / %s (nep-account)'%(origin,OWNER_EMAIL,OWNER_PASSWORD),flush=True)
     front=subprocess.Popen(['node','durable_local_front.cjs'],cwd=HERE,env=front_env)
     try:return front.wait()
