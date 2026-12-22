@@ -266,7 +266,10 @@ test('9C create, list, repeat, overlap and member view without the private note'
  assert.equal((await t.call(A,'agenda_list',{from:today,to:today})).code,'owner_only');
 });
 test('9C move, stale revision, cancel following, attendance, dashboard, PT list and dossier',async()=>{
- const t=setup();await subscribe(t,A,'ai');await pt(t);const today=G.dayOf(t.now());
+ const t=setup();
+ // The 00:00 appointment below must already be over: never run this test in the first half hour of a day.
+ {const hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t.now())).split(':').map(Number);if(hm[0]===0&&hm[1]<30)t.billing.stripe.sim.advance(31*60*1000);}
+await subscribe(t,A,'ai');await pt(t);const today=G.dayOf(t.now());
  await t.call(OWNER,'agenda_create',APPT(t,{repeat:'weekly'}));
  let rows=(await t.call(OWNER,'agenda_list',{from:today,to:G.addDays(today,30)})).rows;
  const first=rows[0];
