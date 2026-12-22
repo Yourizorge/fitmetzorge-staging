@@ -23,7 +23,7 @@
   sec:['sec','sec','Sek.'],skip:['Overslaan','Skip','Überspringen'],plus30:['+30 sec','+30 sec','+30 Sek.'],
   howHeavy:['Hoe zwaar voelde het?','How hard did it feel?','Wie schwer war es?'],
   efforts:[['Licht','Ok','Pittig','Zwaar','Max'],['Easy','Ok','Hard','Very hard','Max'],['Leicht','Ok','Fordernd','Schwer','Max']],
-  lastTime:['Grijs = wat er gepland staat. Tik om aan te passen.','Grey = what is planned. Tap to change.','Grau = was geplant ist. Tippen zum Ändern.'],
+  lastTime:['Grijs = je doel van vandaag. Vul in wat je echt deed; onder elke set staat wat je de vorige keer deed.','Grey = your target for today. Fill in what you really did; under each set you see what you did last time.','Grau = dein Ziel für heute. Trag ein, was du wirklich gemacht hast; unter jedem Satz steht, was du letztes Mal gemacht hast.'],
   nextEx:['Volgende oefening','Next exercise','Nächste Übung'],finish:['Training afronden','Finish workout','Training abschließen'],
   finished:['Training opgeslagen. Goed gedaan!','Workout saved. Well done!','Training gespeichert. Gut gemacht!'],
   wholePlan:['Hele schema bekijken','See whole plan','Ganzen Plan ansehen'],week:['week','week','Woche'],restDay:['Rustdag','Rest day','Ruhetag'],
@@ -334,8 +334,16 @@
   const from=addDays(today,-dayIndex(today)),days=Object.keys(log||{}).filter(d=>d>=from&&d<=today).sort();
   const sets={},done=new Set(),meals=(log||{})[today]?.meals||{};
   for(const d of days){Object.assign(sets,log[d].sets||{});for(const w of log[d].done||[])done.add(w);}
+  // An own schema that was changed this week gets a new id (testklanten 2026-12-22): sets logged under the old id stay,
+  // matched on weekday, exercise and set number; a finished workout stays finished on its weekday.
+  const ids=new Set((view.state.records||[]).map(r=>r.id)),spare=new Map(),OWN=/^own:(.+):(mon|tue|wed|thu|fri|sat|sun):(\d+):(\d+)$/;
+  for(const [k,v] of Object.entries(sets)){const m=OWN.exec(k);if(!m||ids.has(k)||!v?.exercise)continue;
+   const at=m[2]+'|'+v.exercise+'|'+m[4];if(!spare.has(at))spare.set(at,[]);spare.get(at).push(k);}
+  const doneDays=new Set([...done].map(w=>/^own:.+:(mon|tue|wed|thu|fri|sat|sun)$/.exec(w)?.[1]).filter(Boolean));
+  for(const r of view.state.records||[])if(r.kind==='training'&&/^own:/.test(r.workout||'')&&doneDays.has(r.day))done.add(r.workout);
   const records=(view.state.records||[]).map(r=>{
-   if(r.kind==='training'){const s=sets[r.id];return {...r,actual:s?{load:s.load,reps:s.reps,rir:null,rpe:s.rpe}:{load:null,reps:null,rir:null,rpe:null}};}
+   if(r.kind==='training'){let key=r.id;if(!sets[key]&&/^own:/.test(key))key=spare.get(r.day+'|'+r.exercise+'|'+r.index)?.shift()||key;
+    const s=sets[key];return {...r,...(s&&key!==r.id?{from:key}:{}),actual:s?{load:s.load,reps:s.reps,rir:null,rpe:s.rpe}:{load:null,reps:null,rir:null,rpe:null}};}
    if(r.kind==='nutrition'){const m=meals[r.id];return {...r,actual:m?{state:m.state,grams:m.grams}:{state:'missing',grams:null}};}
    return r;});
   let totals=null;
@@ -346,6 +354,16 @@
   for(const x of (log||{})[today]?.extra||[]){totals=totals||{energy:0,protein:0,carb:0,fat:0};
    totals.energy+=Math.round(x.kcal*1000*x.grams/100);totals.protein+=Math.round(x.protein*1000*x.grams/100);totals.carb+=Math.round(x.carbs*1000*x.grams/100);totals.fat+=Math.round(x.fat*1000*x.grams/100);}
   return {...view,state:{...view.state,records,finishedWorkouts:[...done],foodSummary:{...(view.state.foodSummary||{}),totals}}};
+ }
+ // "Vorige keer" (testklanten 2026-12-22): the sets of the last day before today on which this exercise was logged,
+ // in set order. Older diary rows without exercise match on the plan keys of that exercise (ids).
+ function lastTime(log,slug,today,ids=[]){
+  const keys=new Set(ids),no=k=>Number(String(k).split(':').at(-1))||0;
+  for(const d of Object.keys(log||{}).filter(x=>x<today).sort().reverse()){
+   const hit=Object.entries(log[d]?.sets||{}).filter(([k,v])=>v&&(v.reps!==null||v.load!==null)&&(v.exercise?v.exercise===slug:keys.has(k)));
+   if(hit.length)return {day:d,sets:hit.sort((a,b)=>no(a[0])-no(b[0])).map(([,v])=>({load:v.load,reps:v.reps}))};
+  }
+  return null;
  }
  const minutes=sec=>Math.max(5,Math.round((sec||0)/60/5)*5);
  const repsText=p=>p?.reps?(p.reps.min===p.reps.max?String(p.reps.min):p.reps.min+'–'+p.reps.max):'—';
@@ -438,5 +456,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

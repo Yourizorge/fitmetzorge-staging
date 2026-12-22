@@ -63,7 +63,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     const counts=ex&&Number.isSafeInteger(input.reps)&&input.reps>=1;
     const same=p=>p.day===input.day&&p.key===input.key;
     const old=((await store.load(actor)).progress?.prs||[]).find(same)||null;
-    const doc=await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe},{op:'lift_undo',day:input.day,key:input.key},
+    const doc=await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe,...(ex?{exercise:input.exercise}:{})},{op:'lift_undo',day:input.day,key:input.key},
      ...(counts?[{op:'lift',day:input.day,key:input.key,exercise:input.exercise,load:input.load,reps:input.reps}]:[])]);
     const pr=(doc.progress?.prs||[]).find(same)||null;
     // Only a new record (or a set changed into a bigger one) is celebrated; the same set saved again is not.

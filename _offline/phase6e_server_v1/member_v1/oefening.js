@@ -86,5 +86,7 @@
  }
  // A still picture of the animation (no moving parts: a long list stays light).
  function still(slug){const pose=has(POSES,slug)?POSES[slug]:null;return pose?{viewBox:R.viewBox(pose),markup:R.frame(pose,1)}:null;}
- return Object.freeze({info,name,card,mini,pickList,still,GROUPS});
+ // Bodyweight exercise (library equipment 'Body Only'): the set screen shows no kg field (testklanten 2026-12-22).
+ function bodyweight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label);return !!slug&&has(N||{},slug)&&N[slug][1]==='Body Only';}
+ return Object.freeze({info,name,card,mini,pickList,still,GROUPS,bodyweight});
 });

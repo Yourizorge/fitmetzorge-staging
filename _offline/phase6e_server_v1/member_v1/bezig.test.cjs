@@ -1,0 +1,87 @@
+'use strict';
+// Bezig (sets loggen), testklanten 2026-12-22: lege set niet stil opslaan, RPE per set, "vorige keer" per set.
+
+function fakeDoc(){
+ class Node{
+  constructor(tag){this.nodeType=1;this.tagName=String(tag).toUpperCase();this.attrs={};this.children=[];this.listeners={};this.className='';this._text='';}
+  setAttribute(k,v){this.attrs[k]=String(v);if(k==='value')this._value=String(v);}
+  getAttribute(k){return this.attrs[k]??null;}
+  addEventListener(e,f){(this.listeners[e]=this.listeners[e]||[]).push(f);}
+  append(...kids){for(const k of kids)this.children.push(k);}
+  set textContent(v){this._text=String(v);this.children=[];}
+  get textContent(){return this._text+this.children.map(c=>c.textContent??'').join('');}
+  set innerHTML(v){this._html=v;}
+  get name(){return this.attrs.name;}
+  get value(){return this._value??'';}
+  set value(v){this._value=String(v);}
+  all(pred,out=[]){if(pred(this))out.push(this);for(const c of this.children)if(c instanceof Node)c.all(pred,out);return out;}
+  fire(e,extra={}){const ev={target:this,currentTarget:this,preventDefault(){},...extra};return Promise.all((this.listeners[e]||[]).map(f=>f(ev)));}
+ }
+ class Text{constructor(t){this.nodeType=3;this.textContent=String(t);}}
+ return {createElement:t=>new Node(t),createElementNS:(_,t)=>new Node(t),createTextNode:t=>new Text(t),Node};
+}
+const test=require('node:test'),assert=require('node:assert/strict');
+const K=require('./kit.js'),S=require('./screens.js');
+const TODAY='2026-12-18'; // a Friday
+const ex=(slug,load=60)=>({slug,sets:2,reps:{min:8,max:10},rest:90,load});
+function ctx({log={},exercises=[ex('barbell-bench-press')]}={}){
+ const doc=fakeDoc(),{h,icon,svg}=K.dom(doc);
+ const plans={training:{id:'own-a',name:'Mijn schema',source:'zelf',days:[{day:'fri',exercises}]},nutrition:null};
+ const base={version:3,state:{records:[],active:{training:{sessions:[]},nutrition:{meals:[]}},foodSummary:{totals:null,goal:{totals:{}}}}};
+ const state=K.overlay(base,log,TODAY,plans).state;
+ const calls=[],toasts=[];
+ const c={h,icon,svg,K,lang:0,view:{state},d:{member:{today:TODAY,goals:{},water:{},steps:{},sore:{},body:[],log,plans}},route:{a:'own:own-a:fri',b:'0'},input:{},
+  img:{logo:'/l.png',ai:'/a.webp',youri:'/y.webp'},initial:'S',firstName:'Sam',store:{},
+  mem(k){return this.store[k]||(this.store[k]={});},go:()=>{},toast:(m,err)=>toasts.push({m,err}),rerender:()=>{},startRest:()=>{},stopRest:()=>{},restNode:()=>h('div'),
+  record:async(id,a)=>{calls.push({id,a});return true;}};
+ return {c,calls,toasts};
+}
+const find=(nodes,pred)=>[].concat(nodes).flatMap(n=>n.all?n.all(pred):[]);
+const text=nodes=>[].concat(nodes).map(n=>n.textContent||'').join(' ');
+const inputs=out=>find(out,n=>n.tagName==='INPUT');
+const tick=(out,i)=>find(out,n=>n.tagName==='BUTTON'&&String(n.attrs['aria-label']||'').startsWith(S.t({lang:0},'recordSet')))[i];
+
+test('an empty set is not saved silently: the member is asked to fill it in',async()=>{
+ const {c,calls,toasts}=ctx();
+ const out=S.bezig(c);
+ await tick(out,0).fire('click');
+ assert.deepEqual(calls,[]);assert.equal(toasts.length,1);assert.equal(toasts[0].m,S.t(c,'fillSet'));
+});
+test('reps without weight while weight is planned: asked too; typed values are saved without a made-up RPE',async()=>{
+ const {c,calls,toasts}=ctx();
+ let out=S.bezig(c);
+ const [load,reps]=inputs(out);
+ reps.value='8';await reps.fire('input');
+ await tick(out,0).fire('click');
+ assert.deepEqual(calls,[]);assert.equal(toasts.at(-1).m,S.t(c,'fillSet'));
+ load.value='62,5';await load.fire('input');
+ await tick(out,0).fire('click');
+ assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:62.5,reps:8,rir:null,rpe:null}}]);
+});
+test('a bodyweight exercise has no kg field and saves reps only',async()=>{
+ const {c,calls}=ctx({exercises:[ex('pushups',null)]});
+ const out=S.bezig(c);
+ const ins=inputs(out);
+ assert.equal(ins.length,2); // one reps field per set
+ assert.ok(!/\bkg\b/.test(text(find(out,n=>n.className==='setkop'||n.attrs?.class==='setkop'))));
+ ins[0].value='12';await ins[0].fire('input');
+ await tick(out,0).fire('click');
+ assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:null,reps:12,rir:null,rpe:null}}]);
+});
+test('RPE is chosen per set, after ticking it off',async()=>{
+ const log={[TODAY]:{sets:{'own:own-a:fri:0:1':{load:60,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
+ const {c,calls}=ctx({log});
+ const out=S.bezig(c);
+ const choice=find(out,n=>n.tagName==='BUTTON'&&/^RPE 8/.test(n.attrs['aria-label']||''));
+ assert.equal(choice.length,1,'one choice row: only for the ticked set');
+ assert.ok(!text(out).includes(S.t(c,'howHeavy')+' '),'no general effort card under the sets');
+ await choice[0].fire('click');
+ assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:60,reps:9,rir:null,rpe:8}}]);
+});
+test('"vorige keer" shows per set what was done the last time',()=>{
+ const log={'2026-12-11':{sets:{'own:old:fri:0:1':{load:57.5,reps:10,rpe:null,exercise:'barbell-bench-press'},'own:old:fri:0:2':{load:57.5,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
+ const {c}=ctx({log});
+ const t=text(S.bezig(c));
+ assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 10'})),t);
+ assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 9'})));
+});

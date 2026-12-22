@@ -33,7 +33,11 @@
   youriSaid:['Youri:','Youri:','Youri:'],tipFrom:['Tip van Youri AI','Tip from Youri AI','Tipp von Youri AI'],askAi:['Vraag Youri AI','Ask Youri AI','Frag Youri AI'],
   notifSettings:['Meldingen instellen','Notification settings','Mitteilungen einstellen'],
   weightNow:['Nu','Now','Jetzt'],change:['sinds de eerste meting','since the first measurement','seit der ersten Messung'],
-  recordSet:['Set opslaan','Save set','Satz speichern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
+  recordSet:['Set opslaan','Save set','Satz speichern'],
+  fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
+  fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
+  prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
+  rpeOf:['RPE {r} · {e}','RPE {r} · {e}','RPE {r} · {e}'],rpeChange:['Zwaarte van set {n} aanpassen','Change effort of set {n}','Anstrengung von Satz {n} ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
   results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
@@ -193,7 +197,7 @@
   if(!w)return training(c);
   let i=c.route.b!==null?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
   if(!Number.isInteger(i)||i<0||i>=w.exercises.length)i=0;
-  const e=w.exercises[i],mem=c.mem('bezig'),effort=mem.effort??1;
+  const e=w.exercises[i],mem=c.mem('bezig');
   const open0=mem.uitleg===e.exercise;
   const anim=O&&O.mini?O.mini(c,e,{label:t(c,open0?'howClose':'howOpen'),onClick:()=>{mem.uitleg=open0?null:e.exercise;c.rerender();}}):null;
   const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+focusName(c,w),back:K.href('training'),aside:anim,cls:anim?'oefkop':null})];
@@ -203,27 +207,40 @@
   if(O){const open=mem.uitleg===e.exercise;
    wrap.append(h('button',{type:'button',class:'knop rand oef-open','aria-expanded':String(open),on:{click:()=>{mem.uitleg=open?null:e.exercise;c.rerender();}}},c.icon('info'),t(c,open?'howClose':'howOpen')));
    if(open)wrap.append(O.card(c,e));}
-  const rows=e.sets.map(r=>{
-   const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps';
+  // Testklanten 2026-12-22: a set is saved with what the member typed (the grey placeholder is the plan, not a value);
+  // RPE is chosen per set after ticking it off (no hidden default); "vorige keer" under each set; no kg field for bodyweight.
+  const bw=e.sets.every(r=>r.planned.load===null||r.planned.load===undefined)&&!!O?.bodyweight?.(e);
+  const prev=K.lastTime(c.d.member?.log,e.exercise,today(c),e.sets.map(r=>r.id));
+  const fmt=x=>{const v=String(Math.round(x*10)/10);return c.lang===1?v:v.replace('.',',');};
+  const setTxt=x=>x.load!==null&&x.load!==undefined?fmt(x.load)+' kg × '+(x.reps??'—'):(x.reps??'—')+' '+t(c,'reps').toLowerCase();
+  const rows=e.sets.flatMap(r=>{
+   const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps',hasPlanLoad=r.planned.load!==null&&r.planned.load!==undefined;
    const lv=c.input[keyL]??(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
-   const load=h('input',{class:'vak',type:'number',inputmode:'decimal',step:'0.5',min:'0',value:String(lv),placeholder:r.planned.load!==null&&r.planned.load!==undefined?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
+   const load=bw?null:h('input',{class:'vak',type:'number',inputmode:'decimal',step:'0.5',min:'0',value:String(lv),placeholder:hasPlanLoad?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
    const reps=h('input',{class:'vak',type:'number',inputmode:'numeric',min:'0',value:String(rv),placeholder:K.repsText(r.planned),'aria-label':t(c,'set')+' '+r.index+' '+t(c,'reps'),on:{input:ev=>{c.input[keyR]=ev.target.value;}}});
    const vink=h('button',{type:'button',class:done?'vink ja':'vink','aria-label':t(c,'recordSet')+' '+r.index,'aria-pressed':String(done),on:{click:async()=>{
     if(done){vink.disabled=true;const ok=await c.record(r.id,null);if(!ok){vink.disabled=false;c.toast(t(c,'notSaved'),true);}return;}
     const num=(v,int)=>{if(v===''||v===null||v===undefined)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0&&(!int||Number.isInteger(n))?n:NaN;};
-    let L=num(load.value,false),R=num(reps.value,true);
+    const L=load?num(load.value,false):null,R=num(reps.value,true);
     if(Number.isNaN(L)||Number.isNaN(R))return c.toast(t(c,'notSaved'),true);
-    if(L===null)L=r.planned.load??null;if(R===null)R=r.planned.reps?.max??r.planned.reps?.min??null;
-    if(L===null&&R===null)return c.toast(t(c,'notSaved'),true);
+    if(R===null||!bw&&L===null&&hasPlanLoad){const f=R===null&&(bw||L!==null||!hasPlanLoad)?'fillReps':'fillSet';c.toast(t(c,f),true);try{(L===null&&load&&hasPlanLoad?load:reps).focus();}catch{}return;}
     vink.disabled=true;
-    const ok=await c.record(r.id,{load:L,reps:R,rir:null,rpe:EFFORT[effort]});
+    const ok=await c.record(r.id,{load:L,reps:R,rir:null,rpe:null});
     if(ok){delete c.input[keyL];delete c.input[keyR];c.startRest(e.rest);}else{vink.disabled=false;c.toast(t(c,'notSaved'),true);}
    }}},c.icon('vink'));
-   return h('div',done?'set klaar':'set',h('span','n',String(r.index)),load,reps,vink);
+   const out=[h('div',(done?'set klaar':'set')+(bw?' geen-kg':''),h('span','n',String(r.index)),load,reps,vink)];
+   const last=prev?.sets[r.index-1];
+   if(last)out.push(h('p','set-extra',t(c,'prevSet',{v:setTxt(last)})));
+   if(done){const rpe=r.actual.rpe,pick=rpe===null||rpe===undefined||mem.rpeEdit===r.id;
+    if(pick)out.push(h('div',{class:'set-rpe',role:'group','aria-label':t(c,'setHowHard',{n:r.index})},h('span','label',t(c,'setHowHard',{n:r.index})),
+     h('div','keuze klein',...EFFORT.map((x,j)=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':'RPE '+x+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
+      ev.currentTarget.disabled=true;const ok=await c.record(r.id,{load:r.actual.load,reps:r.actual.reps,rir:null,rpe:x});
+      if(ok){if(mem.rpeEdit===r.id)mem.rpeEdit=null;c.rerender();}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},h('b',null,String(x)),K.W.efforts[c.lang][j])))));
+    else out.push(h('button',{type:'button',class:'link set-extra','aria-label':t(c,'rpeChange',{n:r.index}),on:{click:()=>{mem.rpeEdit=r.id;c.rerender();}}},t(c,'rpeOf',{r:rpe,e:K.W.efforts[c.lang][EFFORT.indexOf(rpe)]??''})));}
+   return out;
   });
-  wrap.append(card(c,'',h('div','setkop',h('span',{style:'text-align:center'},t(c,'set')),h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
+  wrap.append(card(c,'',h('div','setkop'+(bw?' geen-kg':''),h('span',{style:'text-align:center'},t(c,'set')),bw?null:h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
    h('p',{class:'label',style:'margin-top:6px'},t(c,'lastTime')),c.restNode()));
-  wrap.append(card(c,'',h('p','vraag',t(c,'howHeavy')),h('div','keuze',...EFFORT.map((rpe,j)=>h('button',{type:'button','aria-pressed':String(j===effort),on:{click:()=>{mem.effort=j;c.rerender();}}},h('b',null,String(rpe)),K.W.efforts[c.lang][j])))));
   {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
   const last=i===w.exercises.length-1;
   if(!last)wrap.append(h('button',{type:'button',class:'knop vol',on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));

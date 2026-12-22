@@ -107,7 +107,8 @@ function check(m){
   case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
   case 'lift':return exact(m,['op','day','key','exercise','load','reps'])&&day(m.day)&&id(m.key)&&id(m.exercise)&&opt(m.load,RANGE.load)&&int(m.reps,[1,RANGE.reps[1]]);
   case 'lift_undo':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
-  case 'set_put':return exact(m,['op','day','key','load','reps','rpe'])&&day(m.day)&&id(m.key)&&opt(m.load,RANGE.load)&&(m.reps===null||int(m.reps,RANGE.reps))
+  // exercise (optional, 2026-12-22): which exercise the set was, for "vorige keer" and to keep the week's log when the schema changes.
+  case 'set_put':return (exact(m,['op','day','key','load','reps','rpe'])||exact(m,['op','day','key','load','reps','rpe','exercise'])&&id(m.exercise))&&day(m.day)&&id(m.key)&&opt(m.load,RANGE.load)&&(m.reps===null||int(m.reps,RANGE.reps))
    &&(m.load!==null||m.reps!==null)&&(m.rpe===null||typeof m.rpe==='number'&&m.rpe>=1&&m.rpe<=10&&Number.isInteger(m.rpe*2));
   case 'set_remove':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
   case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
@@ -222,7 +223,7 @@ function apply(doc,key,mutations){
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
    case 'lift':lift(s,m);break;
    case 'lift_undo':liftUndo(s,m);break;
-   case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe};break;}
+   case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe,...(m.exercise?{exercise:m.exercise}:{})};break;}
    case 'set_remove':delete entry(s,m.day).sets[m.key];break;
    case 'food_add':{const e=entry(s,m.day);e.extra||=[];if(e.extra.some(x=>x.id===m.record.id))fail('store_conflict');if(e.extra.length>=LIMITS.extra)fail('store_capacity');e.extra.push({...m.record,name:m.record.name.trim()});break;}
    case 'food_remove':{const e=entry(s,m.day);e.extra=(e.extra||[]).filter(x=>x.id!==m.id);break;}

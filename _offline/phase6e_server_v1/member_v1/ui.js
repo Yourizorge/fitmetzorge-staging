@@ -61,7 +61,8 @@
   const row=id=>(viewNow()?.state?.records||[]).find(r=>r.id===id);
   async function record(id,actual){
    const r=row(id);if(!r)return false;
-   if(r.kind==='training')return actual===null?(async()=>{const on=K.setDayOf(d.member?.log,id,day());return on?quiet('member_set_remove',{day:on,key:id}):true;})()
+   // r.from: the set was logged under the schema's old id this week (K.overlay); untick removes that one too.
+   if(r.kind==='training')return actual===null?(async()=>{for(const key of [id,r.from].filter(Boolean)){const on=K.setDayOf(d.member?.log,key,day());if(on&&!await quiet('member_set_remove',{day:on,key}))return false;}return true;})()
     :saveSet(r,id,actual);
    return quiet('member_meal',{day:day(),key:id,state:actual.state,grams:actual.grams});
   }
