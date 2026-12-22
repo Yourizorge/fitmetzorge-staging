@@ -200,6 +200,15 @@
   const rank=f=>{const w=fold(f.name);return w.startsWith(n)?0:w.split(/[\s,()]+/).some(x=>x.startsWith(n))?1:2;};
   return all.filter(f=>fold(f.name).includes(n)).sort((a,b)=>rank(a)-rank(b)||(b.own?1:0)-(a.own?1:0)||a.name.localeCompare(b.name)).slice(0,8);
  }
+ // Product catalog (Open Food Facts, server side): basics and own products first, then catalog products,
+ // without products that only differ in barcode (same name, brand and kcal). Youri 2026-12-22.
+ const foodKey=f=>f.barcode||f.name;
+ function mergeFoods(local,remote,max=30){
+  const seen=new Set(),out=[...(local||[])];
+  for(const f of remote||[]){const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
+  return out.slice(0,max);
+ }
+ const logItem=f=>({name:(f.brand?f.name+' · '+f.brand:f.name).slice(0,80),kcal:Math.round(f.kcal),protein:f.protein,carbs:f.carbs,fat:f.fat});
  // Mini-Youri: a Bitmoji-style cartoon of Youri (big head, bold outline, flat cel shading,
  // buzz cut, big smile, short beard, round muscular arms, black FitMetZorge tee) in a pose per
  // badge kind. Static SVG, no scripts.
@@ -421,5 +430,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

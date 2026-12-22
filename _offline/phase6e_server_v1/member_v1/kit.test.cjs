@@ -152,3 +152,16 @@ test('barcode scannen alleen bij Pro, Youri AI, Personal Coaching of de eigenaar
  assert.equal(K.canScan({tier:'free',source:'personal_coaching'}),true);
  assert.equal(K.canScan({tier:'free',source:null,isOwner:true}),true);
 });
+test('catalog: own and basic foods first, then catalog products without doubles; a product is logged with brand and whole kcal (Youri 2026-12-22)',()=>{
+ const local=[{name:'Magere kwark',kcal:60,protein:10,carbs:4,fat:0.2}];
+ const remote=[{barcode:'1',name:'Magere kwark',brand:'Milbona',unit:'g',kcal:52.4,protein:9.1,carbs:3.5,fat:0.2,source:'off'},
+  {barcode:'2',name:'Magere kwark',brand:'Milbona',unit:'g',kcal:52.4,protein:9.1,carbs:3.5,fat:0.2,source:'off'},
+  {barcode:'3',name:'Skyr',brand:'Arla',unit:'g',kcal:63,protein:11,carbs:4,fat:0.2,source:'off'}];
+ const all=K.mergeFoods(local,remote,20);
+ assert.deepEqual(all.map(x=>x.name+'|'+(x.brand||'')),['Magere kwark|','Magere kwark|Milbona','Skyr|Arla']);
+ assert.equal(K.mergeFoods(local,remote,2).length,2);
+ assert.equal(K.foodKey(remote[0]),'1');assert.equal(K.foodKey(local[0]),'Magere kwark');
+ const it=K.logItem(remote[0]);
+ assert.deepEqual(it,{name:'Magere kwark · Milbona',kcal:52,protein:9.1,carbs:3.5,fat:0.2});
+ assert.equal(K.logItem({name:'x'.repeat(78),brand:'Merk',kcal:1,protein:0,carbs:0,fat:0}).name.length,80);
+});

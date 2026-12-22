@@ -1,0 +1,35 @@
+'use strict';
+// Product catalog for Voeding (Youri 2026-12-22): 24,458 Dutch products from Open Food Facts
+// (ODbL-1.0, "Open Food Facts contributors"), built by catalogus_maken.py into catalogus.tsv.
+// Search runs on the server in memory: the 2 MB file is read once, on the first question.
+const fs=require('node:fs'),path=require('node:path');
+const norm=s=>' '+String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const LIMIT=30;
+function load(text){
+ const items=[],byCode=new Map();
+ for(const line of String(text).split('\n')){
+  if(!line||line[0]==='#')continue;
+  const [code,name,brand,size,unit,kcal,protein,carbs,fat,alt]=line.split('\t');
+  const it=Object.freeze({barcode:code,
+   name:name.charAt(0).toUpperCase()+name.slice(1),brand:brand||'',size:size||'',unit:unit==='ml'?'ml':'g',kcal:+kcal,protein:+protein,carbs:+carbs,fat:+fat,source:'off'});
+  items.push({it,n:norm(name),h:norm(name+' '+(brand||'')+' '+(alt||''))});byCode.set(code,it);
+ }
+ function search(q){
+  const words=norm(q).trim().split(' ').filter(Boolean);
+  if(!words.length||words.join('').length<2)return [];
+  const hits=[];
+  for(const x of items){
+   if(!words.every(w=>x.h.includes(' '+w)))continue;
+   let s=0;for(const w of words){if(x.n.includes(' '+w+' '))s+=4;else if(x.n.includes(' '+w))s+=2;}
+   if(x.n.startsWith(' '+words[0]))s+=1;
+   hits.push([s,x.n.length,x.it]);
+  }
+  hits.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  return hits.slice(0,LIMIT).map(h=>h[2]);
+ }
+ function barcode(code){const c=String(code||'').replace(/\D/g,'');if(c.length<8||c.length>14)return null;return byCode.get(c.padStart(14,'0'))||null;}
+ return Object.freeze({search,barcode,size:items.length});
+}
+let cache=null;
+const shared=()=>cache||(cache=load(fs.readFileSync(path.join(__dirname,'catalogus.tsv'),'utf8')));
+module.exports=Object.freeze({load,shared,norm});

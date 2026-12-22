@@ -556,11 +556,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
 }
 
 // Start the Python backend as a child owned through stdin (EOF => it shuts down).
+// The backend reads and writes JSON lines on a pipe: force UTF-8 (on Windows Python would use cp1252).
+const backendEnv=env=>({...env,FMZ_DURABLE_WATCH_STDIN:'1',FMZ_NODE:process.execPath,PYTHONIOENCODING:'utf-8',PYTHONUTF8:'1'});
 function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG_DATABASE}={}){
  const cmd=python||'py',args=python?[]:['-3.13'];
  args.push(path.join(__dirname,'durable_local.py'),'serve');if(database)args.push('--database',database);
  const child=spawn(cmd,args,{cwd:__dirname,stdio:['pipe','pipe','inherit'],windowsHide:true,
-  env:{...process.env,FMZ_DURABLE_WATCH_STDIN:'1',FMZ_NODE:process.execPath}});
+  env:backendEnv(process.env)});
  // Youri AI notifications: after the ready line, stdout carries only replies to
  // Youri store requests sent as JSON lines on the same private stdin pipe.
  const pending=new Map();let nextId=1,started=false;
@@ -586,7 +588,7 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
 const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
-module.exports={createServer,startBackend,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
+module.exports={createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
  // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
  const hosted=require('./hosted_config.cjs').load(process.env);

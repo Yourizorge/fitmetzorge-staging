@@ -1,0 +1,39 @@
+'use strict';
+// Product catalog (Open Food Facts, 24,458 Dutch products): search by words and by barcode (Youri 2026-12-22).
+const test=require('node:test'),assert=require('node:assert/strict');
+const C=require('./catalogus.cjs');
+const MINI='# kop\n'+[
+ ['00000000041560','Kip braadworst','Ah','300 gram','g','175','15','3','11',''],
+ ['08710400000001','Halfvolle melk','Campina','1 l','ml','46','3.5','4.7','1.5','melk halfvol'],
+ ['08710400000002','Volle melk','Campina','1 l','ml','62','3.4','4.6','3.5',''],
+ ['08710400000003','Melkchocolade reep','Tony\'s Chocolonely','180 g','g','545','7.8','55','32',''],
+ ['00012345678905','Crème fraîche','Ah','200 ml','ml','300','2.4','3','30',''],
+].map(r=>r.join('\t')).join('\n')+'\n';
+const cat=C.load(MINI);
+test('search: every word must match the start of a word; name matches rank first',()=>{
+ const r=cat.search('melk');
+ assert.deepEqual(r.map(x=>x.name),['Volle melk','Halfvolle melk','Melkchocolade reep'],'whole word first, shorter first; only-a-prefix last');
+ assert.deepEqual(cat.search('campina volle').map(x=>x.name),['Volle melk']);
+ assert.deepEqual(cat.search('kip').map(x=>x.name),['Kip braadworst']);
+});
+test('search: accents and capitals do not matter; too short or nothing found gives []',()=>{
+ assert.deepEqual(cat.search('CREME FRAICHE').map(x=>x.name),['Crème fraîche']);
+ assert.deepEqual(cat.search('m'),[]);assert.deepEqual(cat.search('pizza'),[]);
+});
+test('an item carries values per 100 g or ml, brand and source',()=>{
+ const x=cat.search('halfvolle')[0];
+ assert.deepEqual(x,{barcode:'08710400000001',name:'Halfvolle melk',brand:'Campina',size:'1 l',unit:'ml',kcal:46,protein:3.5,carbs:4.7,fat:1.5,source:'off'});
+});
+test('barcode: EAN-13, EAN-8 and UPC-A all find the product; unknown gives null',()=>{
+ assert.equal(cat.barcode('8710400000001').name,'Halfvolle melk');
+ assert.equal(cat.barcode('00041560').name,'Kip braadworst');
+ assert.equal(cat.barcode('012345678905').name,'Crème fraîche');
+ assert.equal(cat.barcode('8710400999999'),null);assert.equal(cat.barcode('abc'),null);
+});
+test('the real catalog loads and finds common Dutch products',()=>{
+ const real=C.shared();
+ assert.ok(real.size>24000);
+ assert.ok(real.search('kwark').length>=10);
+ assert.equal(real.barcode('00041560').name,'Kip braadworst');
+ assert.ok(real.search('kwark').length<=30);
+});

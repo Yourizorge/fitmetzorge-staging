@@ -147,14 +147,23 @@
     const r=await Z.readBarcodes(g.getImageData(0,0,cv.width,cv.height),opts);return r.find(x=>x.isValid!==false&&x.text)?.text||null;};
   }
   const food={
-   search:q=>{q=String(q||'').trim();const m=mem('voeding');m.query=q;m.pick=null;m.unknown=null;
-    m.results=q.length<2?null:{items:K.searchFoods(q,products())};if(m.results&&!m.results.items.length)m.results={error:K.W.noFood[lang()]};paint();},
-   barcode:code=>{code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
+   // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
+   async search(q){q=String(q||'').trim();const m=mem('voeding');m.query=q;m.pick=null;m.unknown=null;
+    if(q.length<2){m.results=null;paint();return;}
+    const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
+    let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
+    if(m.query!==q)return; // a newer search is running
+    const items=K.mergeFoods(local,remote,30);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
+   typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
+   async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
-    const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=p.name;}else{m.results=null;m.unknown={barcode:code};}paint();},
+    const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=K.foodKey(p);paint();return;}
+    m.results={items:[],busy:true};m.unknown=null;paint();
+    let item=null;try{const r=await R('member_food_barcode',{code});if(r?.ok)item=r.item;}catch{}
+    if(item){m.results={items:[item]};m.pick=K.foodKey(item);}else{m.results=null;m.unknown={barcode:code};}paint();},
    async add(item,grams){
     const id='x'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-    const ok=await quiet('member_food_add',{day:day(),id,name:item.name,grams,kcal:item.kcal,protein:item.protein,carbs:item.carbs,fat:item.fat});
+    const ok=await quiet('member_food_add',{day:day(),id,grams,...K.logItem(item)});
     if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;}return ok;},
    remove:id=>quiet('member_food_remove',{day:day(),id}),
    async saveProduct(p,grams){
@@ -230,6 +239,8 @@
    const parts=Array.isArray(out)?{main:out,nav:true}:out;
    const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0;
    const focusId=doc.activeElement&&root.contains(doc.activeElement)?doc.activeElement.getAttribute('aria-label')||doc.activeElement.textContent:null;
+   // Typing while the screen redraws (live food search): keep the cursor where it was, not at the start.
+   let caret=null;try{const ae=doc.activeElement;if(focusId&&ae&&typeof ae.selectionStart==='number')caret=[ae.selectionStart,ae.selectionEnd];}catch{}
    const main=h('main',{class:'lm-main',id:'lm-main',tabindex:'-1'},parts.head||null,...(parts.main||[]));
    if(toastMsg)main.prepend(h('div',{class:'melding'+(toastMsg.err?' fout':''),role:toastMsg.err?'alert':'status'},toastMsg.msg));
    const nav=parts.nav===false?null:navBar(c);
@@ -250,7 +261,7 @@
    if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
-   else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});}catch{}}
+   else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});if(caret&&again&&typeof again.setSelectionRange==='function')again.setSelectionRange(...caret);}catch{}}
    back.textContent=K.W.backToApp[c.lang];
   }
   function navBar(c){

@@ -9,7 +9,9 @@
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
   howOpen:['Zo doe je het','How to do it','So geht es'],aboutPlan:['Waarom dit schema','Why this schema','Warum dieser Plan'],cardio:['Cardio','Cardio','Cardio'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
-  ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
+  ownProduct:['eigen product','own product','eigenes Produkt'],searchingMore:['Meer producten zoeken…','Searching more products…','Weitere Produkte suchen…'],
+  offSource:['Productgegevens: Open Food Facts (ODbL). Controleer bij twijfel de verpakking.','Product data: Open Food Facts (ODbL). When in doubt, check the package.','Produktdaten: Open Food Facts (ODbL). Im Zweifel die Verpackung prüfen.'],
+  per100ml:['per 100 ml','per 100 ml','pro 100 ml'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
   newProduct:['Nieuw product','New product','Neues Produkt'],newProductHelp:['Barcode {code} staat nog niet in je lijst. Neem de waarden per 100 gram over van de verpakking; de volgende keer herkent de app hem meteen.','Barcode {code} is not in your list yet. Copy the values per 100 grams from the package; next time the app knows it right away.','Barcode {code} ist noch nicht in deiner Liste. Übernimm die Werte pro 100 Gramm von der Verpackung; beim nächsten Mal erkennt die App ihn sofort.'],
   productNameLabel:['Naam','Name','Name'],portionEaten:['Hoeveel gram heb je gegeten?','How many grams did you eat?','Wie viel Gramm hast du gegessen?'],saveAndAdd:['Opslaan en toevoegen','Save and add','Speichern und hinzufügen'],
@@ -242,7 +244,7 @@
   {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
-   on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{mem.query=ev.target.value;}}});
+   on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{c.food.typed(ev.target.value);}}});
   wrap.append(h('form',{class:'zoek',role:'search',on:{submit:ev=>{ev.preventDefault();c.food.search(q.value);}}},c.icon('zoek'),q,
    h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),on:{click:()=>c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
   if(mem.scan)wrap.append(scanPanel(c,mem));
@@ -304,19 +306,23 @@
  function resultsPanel(c,mem){
   const {h}=c,res=mem.results;
   if(res.error)return card(c,'',h('p','leeg',res.error),h('button',{type:'button',class:'link',on:{click:()=>{mem.results=null;c.rerender();}}},t(c,'close')));
-  const items=res.items||[];
+  const items=res.items||[],off=items.some(it=>it.source==='off');
   return card(c,'',h('p','vraag',t(c,'results')),
    ...items.map(it=>{
-    const pick=mem.pick===it.name,key='add:'+it.name;
+    const k=K.foodKey(it),pick=mem.pick===k,key='add:'+k,unit=it.unit==='ml'?'ml':'g';
     const g=pick?gramsField(c,key,100):null;
+    const sub=[it.brand,it.size].filter(Boolean).join(' · ');
     return h('div',{class:'vondst'},
-     h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:it.name;c.rerender();}}},
-      h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),h('span',null,it.kcal+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+t(c,'per100'))),c.icon('plus','chev')),
+     h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:k;c.rerender();}}},
+      h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),sub?h('span',{class:'merk'},sub):null,
+       h('span',null,Math.round(it.kcal)+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+(unit==='ml'?t(c,'per100ml'):t(c,'per100')))),c.icon('plus','chev')),
      pick?h('div',{class:'veldrij',style:'margin-top:8px'},g,h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{
       const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
       const ok=await c.food.add(it,p.grams);if(ok){delete c.input[key];c.toast(t(c,'foodAdded',{n:it.name}));}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'add'))):null);
    }),
+   res.busy?h('p',{class:'label','aria-live':'polite',style:'margin-top:10px'},t(c,'searchingMore')):null,
    h('p',{class:'label',style:'margin-top:10px'},t(c,'guideValues')),
+   off?h('p',{class:'label bron'},t(c,'offSource')):null,
    h('button',{type:'button',class:'link',on:{click:()=>{mem.results=null;mem.pick=null;c.rerender();}}},t(c,'close')));
  }
  // A barcode the member has not saved yet: copy the values from the package once.

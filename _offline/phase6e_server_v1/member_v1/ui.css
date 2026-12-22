@@ -644,3 +644,4 @@ html{touch-action:manipulation}
 .lm .sp-scherm .sp-waar{background:transparent;border:none;padding:0 4px;color:var(--grijs);font-size:13.5px;margin:0}
 body[data-theme=dark] .lm .sp-scherm{background:var(--sneeuw)}
 .lm .evaluatie h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}.lm .evaluatie h3 svg{width:20px;height:20px;flex:none}.lm .evaluatie .vraag{margin-top:12px}
+.lm .vondst .merk{display:block;color:var(--grijs);font-size:13.5px}.lm .bron{font-size:12.5px;margin-top:4px}

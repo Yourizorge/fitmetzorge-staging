@@ -146,3 +146,16 @@ test('welkom-intake: antwoorden bewaren en teruglezen, alleen geldige keuzes',as
   assert.equal((await call(A,'member_intake_save',{...a,...wrong})).code,'request_invalid',JSON.stringify(wrong));
  assert.equal((await call(A,'member_intake_save',{...a,wish:''})).intake.wish,'');
 });
+test('product catalog: every member can search; the barcode lookup follows the scanner rights (Youri 2026-12-22)',async()=>{
+ const {call}=make();
+ const r=await call(A,'member_food_search',{q:'magere kwark'});
+ assert.equal(r.ok,true);assert.ok(r.items.length>0&&r.items.length<=30);assert.match(r.items[0].name,/kwark/i);assert.equal(r.items[0].source,'off');
+ assert.deepEqual(await call(A,'member_food_search',{q:'k'}),{ok:true,items:[]});
+ assert.equal((await call(A,'member_food_search',{q:'x'.repeat(81)})).code,'request_invalid');
+ assert.equal((await call(A,'member_food_search',{q:5})).code,'request_invalid');
+ assert.equal((await call(A,'member_food_barcode',{code:'00041560'})).item.name,'Kip braadworst');
+ assert.deepEqual(await call(A,'member_food_barcode',{code:'8710400999999'}),{ok:true,item:null});
+ const locked=Svc.create({store:S.memory(),ownerActor:O,canScan:async()=>false,now:()=>T});
+ assert.equal((await locked.handle(A,{operation:'member_food_barcode',code:'00041560'})).code,'scan_locked');
+ assert.equal((await locked.handle(A,{operation:'member_food_search',q:'kwark'})).ok,true);
+});

@@ -113,3 +113,8 @@ test('pipe: every store tag routes its reply (coach included)',()=>{
  for(const t of ['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck'])assert.equal(replyTag({[t]:1,id:1}),t);
  assert.equal(replyTag({other:1}),null);assert.equal(replyTag(null),null);
 });
+test('the Python backend always speaks UTF-8 over the pipe (Windows defaults to cp1252: "·" became "Â·")',()=>{
+ const {backendEnv}=require('./durable_local_front.cjs');
+ const e=backendEnv({PATH:'x',PYTHONIOENCODING:'cp1252'});
+ assert.equal(e.PYTHONIOENCODING,'utf-8');assert.equal(e.PYTHONUTF8,'1');assert.equal(e.PATH,'x');assert.equal(e.FMZ_DURABLE_WATCH_STDIN,'1');
+});

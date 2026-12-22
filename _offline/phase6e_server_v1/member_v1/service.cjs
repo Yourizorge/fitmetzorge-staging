@@ -3,9 +3,9 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs');
+const S=require('./store.cjs'),Cat=require('./catalogus.cjs');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save']);
+ 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode']);
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -79,6 +79,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_intake_save':need(['goal','level','days','place','minutes','food','meals','wish']);
     if(typeof input.wish!=='string')bad();
     await change(actor,()=>[{op:'intake_put',record:{...input,at:now()}}]);return read(actor);
+   // Product catalog (Open Food Facts): search for everyone, barcode with the scanner rights (Youri 2026-12-22).
+   case 'member_food_search':need(['q']);if(typeof input.q!=='string'||input.q.length>80)bad();return {ok:true,items:Cat.shared().search(input.q)};
+   case 'member_food_barcode':need(['code']);if(typeof input.code!=='string'||!/^\d{8,14}$/.test(input.code))bad();
+    if(!(await canScan(actor)))return refused('scan_locked');return {ok:true,item:Cat.shared().barcode(input.code)};
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);
