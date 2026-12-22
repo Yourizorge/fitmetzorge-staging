@@ -9,7 +9,8 @@
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
   howOpen:['Zo doe je het','How to do it','So geht es'],aboutPlan:['Waarom dit schema','Why this schema','Warum dieser Plan'],cardio:['Cardio','Cardio','Cardio'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
-  ownProduct:['eigen product','own product','eigenes Produkt'],searchingMore:['Meer producten zoeken…','Searching more products…','Weitere Produkte suchen…'],
+  ownProduct:['eigen product','own product','eigenes Produkt'],recentTitle:['Recent toegevoegd','Recently added','Kürzlich hinzugefügt'],addAgain:['{g} g opnieuw toevoegen','Add {g} g again','{g} g erneut hinzufügen'],
+  searchingMore:['Meer producten zoeken…','Searching more products…','Weitere Produkte suchen…'],
   offSource:['Productgegevens: Open Food Facts (ODbL). Controleer bij twijfel de verpakking.','Product data: Open Food Facts (ODbL). When in doubt, check the package.','Produktdaten: Open Food Facts (ODbL). Im Zweifel die Verpackung prüfen.'],
   per100ml:['per 100 ml','per 100 ml','pro 100 ml'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
@@ -250,6 +251,12 @@
   if(mem.scan)wrap.append(scanPanel(c,mem));
   if(mem.results)wrap.append(resultsPanel(c,mem));
   if(mem.unknown)wrap.append(unknownPanel(c,mem));
+  // Recently added: one tap adds the last portion again (Youri 2026-12-22).
+  const recent=!mem.results&&!mem.unknown&&!mem.scan?K.recentFoods(c.d.member?.log,5):[];
+  if(recent.length)wrap.append(card(c,'',h('p','vraag',t(c,'recentTitle')),...recent.map(it=>h('div','gegeten',
+   h('span',null,h('b',null,it.name),h('span','label',Math.round(it.kcal*it.grams/100)+' kcal · '+it.grams+' g')),
+   h('button',{type:'button',class:'knop rand klein','aria-label':t(c,'addAgain',{g:it.grams})+' · '+it.name,on:{click:async ev=>{ev.currentTarget.disabled=true;
+    const ok=await c.food.add(it,it.grams);if(ok)c.toast(t(c,'foodAdded',{n:it.name}));else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},c.icon('plus'),it.grams+' g')))));
   // maaltijden
   for(const m of K.meals(s.records)){
    const st=K.mealState(m),open=mem.open===m.id,kc=Math.round(K.mealEnergy(m)/1000);

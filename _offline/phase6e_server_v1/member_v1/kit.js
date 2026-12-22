@@ -208,6 +208,14 @@
   for(const f of remote||[]){const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
   return out.slice(0,max);
  }
+ // Recently added foods (the member's own diary), newest first, for one-tap adding again.
+ function recentFoods(log,max=6){
+  const out=[],seen=new Set();
+  for(const day of Object.keys(log||{}).sort().reverse())for(const x of [...(log[day]?.extra||[])].reverse()){
+   const k=x.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+   out.push({name:x.name,kcal:x.kcal,protein:x.protein,carbs:x.carbs,fat:x.fat,grams:x.grams,recent:true});if(out.length>=max)return out;}
+  return out;
+ }
  const logItem=f=>({name:(f.brand?f.name+' · '+f.brand:f.name).slice(0,80),kcal:Math.round(f.kcal),protein:f.protein,carbs:f.carbs,fat:f.fat});
  // Mini-Youri: a Bitmoji-style cartoon of Youri (big head, bold outline, flat cel shading,
  // buzz cut, big smile, short beard, round muscular arms, black FitMetZorge tee) in a pose per
@@ -430,5 +438,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

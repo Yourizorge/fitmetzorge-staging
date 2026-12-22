@@ -165,3 +165,11 @@ test('catalog: own and basic foods first, then catalog products without doubles;
  assert.deepEqual(it,{name:'Magere kwark · Milbona',kcal:52,protein:9.1,carbs:3.5,fat:0.2});
  assert.equal(K.logItem({name:'x'.repeat(78),brand:'Merk',kcal:1,protein:0,carbs:0,fat:0}).name.length,80);
 });
+test('recently added: newest first, one row per product, with the last portion (Youri 2026-12-22)',()=>{
+ const e=(id,name,grams,kcal=100)=>({id,name,grams,kcal,protein:1,carbs:2,fat:3});
+ const log={'2026-12-20':{extra:[e('a','Skyr · Arla',150),e('b','Banaan',120)]},'2026-12-22':{extra:[e('c','Skyr · Arla',200)]},'2026-12-21':{sets:{}}};
+ const r=K.recentFoods(log,5);
+ assert.deepEqual(r.map(x=>[x.name,x.grams]),[['Skyr · Arla',200],['Banaan',120]]);
+ assert.deepEqual(Object.keys(r[0]).sort(),['carbs','fat','grams','kcal','name','protein','recent']);
+ assert.equal(K.recentFoods(log,1).length,1);assert.deepEqual(K.recentFoods(null,5),[]);
+});
