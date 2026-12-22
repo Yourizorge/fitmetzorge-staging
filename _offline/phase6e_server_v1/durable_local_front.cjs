@@ -59,6 +59,8 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'member_v1/weekupdate.css','member_v1/weekupdate.js', // weekupdate + check-in van Youri AI
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
+ // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).
+ 'member_v1/eerste90.js',
  // pwa_v1 (fase 12): offline bar + page title for both apps.
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
  // skin_v1: the classic screens (login, account, intake, history, settings) in the app style.
@@ -336,8 +338,16 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const weekupdateTimer=setInterval(()=>{weekupdate.tick().catch(()=>{});},3600000);weekupdateTimer.unref();
  setTimeout(()=>{weekupdate.tick().catch(()=>{});},15000).unref();
  billing.afterAge(async()=>{await weekupdate.tick();});
- const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
+ const coachTimer=setInterval(()=>{coach.tick().catch(()=>{}).then(()=>duwtjes.tick()).catch(()=>{});},3600000);coachTimer.unref(); // + Youri AI duwtjes
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
+ // Youri AI duwtjes + eerste 90 dagen (spec 2026-12-22 online coach, 3 en 4): fixed texts, no AI, in the bell
+ // (category 'duwtjes'). Only the Youri AI package (also its trial); never PT clients (Youri is their coach).
+ const duwtjes=require('./youri_coach_v1/duwtjes.cjs').runner({store:member.store,now:()=>billing.now(),
+  notice:(a,n)=>achieve.notice(a,n),settingOn:async a=>(await achieve.store.load(a)).settings?.duwtjes!==false,
+  eligible:async a=>{if(a===BillingFront.OWNER_ACTOR||await coach.isClient(a))return false;
+   const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return require('./member_v1/eerste90.js').forAi(s);},
+  langFor:a=>memberView(a)?.state?.preferences?.language||'nl',nameFor:slug=>require('./oefeningen_v1/names.js')[slug]?.[0]||null});
+ billing.afterAge(async()=>{await duwtjes.tick();}); // owner 'Testen' (time forward) also runs it
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
  const agendaTimer=setInterval(()=>{coach.agendaTick().catch(()=>{});},300000);agendaTimer.unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
@@ -574,6 +584,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(!res.headersSent)reply(error?.code==='ECONNREFUSED'||error?.message==='backend_timeout'?503:409,{code:KNOWN.includes(error?.message)?error.message:error?.code==='ECONNREFUSED'?'server_unavailable':'request'});else res.end();}
  });
  server.fmz=Object.freeze({growth,achieve,coach,member,nameFor,knownMembers}); // for tests
+ server.fmzDuwtjes=duwtjes; // for tests (Youri AI duwtjes)
  return server;
 }
 

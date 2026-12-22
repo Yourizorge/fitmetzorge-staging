@@ -78,6 +78,8 @@ const checkinOk=r=>exact(r,CHECKIN)&&ISO_WEEK.test(r.week)&&CHECKIN.slice(1,7).e
 const updateOk=r=>exact(r,['week','kind','at','stats','text','cost'])&&ISO_WEEK.test(r.week)&&UPDATE_KINDS.includes(r.kind)&&ms(r.at)
  &&!!r.stats&&typeof r.stats==='object'&&!Array.isArray(r.stats)&&JSON.stringify(r.stats).length<=3000&&(r.text===null||text(r.text,2000))
  &&exact(r.cost,['month','micro'])&&month(r.cost.month)&&Number.isSafeInteger(r.cost.micro)&&r.cost.micro>=0&&r.cost.micro<=1e9;
+// Duwtjes (spec 2026-12-22 online coach, 3 en 4): what Youri AI already sent (no texts, no health data).
+const NUDGE_KINDS=Object.freeze(['gemist','record','eiwit','stil','w1','w2','w4','w12']),NUDGE_MAX=40;
 
 function check(m){
  const r=m?.record;
@@ -128,6 +130,7 @@ function check(m){
   case 'ai_update':return exact(m,['op','record'])&&updateOk(m.record); // weekupdate van Youri AI (youri_coach_v1/weekupdate.cjs)
   case 'checkin_invite':return exact(m,['op','record'])&&exact(r,['week','kind','end'])&&ISO_WEEK.test(r.week)&&['week','month'].includes(r.kind)&&day(r.end)&&new Date(r.end+'T00:00:00Z').getUTCDay()===0;
   case 'checkin_put':return exact(m,['op','record'])&&checkinOk(r);
+  case 'nudge_sent':return exact(m,['op','kind','at'])&&NUDGE_KINDS.includes(m.kind)&&ms(m.at);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -201,6 +204,7 @@ function apply(doc,key,mutations){
    case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
+   case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{})};break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
@@ -237,4 +241,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

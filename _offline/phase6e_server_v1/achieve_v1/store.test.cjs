@@ -20,7 +20,7 @@ test('duplicate achievement conflicts',async()=>{
 test('pauses, health, settings, notifications, done keys',async()=>{
  const s=S.memory();
  await s.apply(A,0,[{op:'pause_add',week:'2026-12-21'},{op:'health_add',week:'2026-12-14'},{op:'health_add',week:'2026-12-14'},
-  {op:'settings',settings:{prestatie:true,streak:false,beloning:true,abonnement:true,push:true}},
+  {op:'settings',settings:{prestatie:true,streak:false,beloning:true,abonnement:true,duwtjes:true,push:true}},
   {op:'notification_put',record:note('k1')},{op:'done_add',key:'trial-1'}]);
  await s.apply(A,1,[{op:'notification_seen',key:'k1'},{op:'pause_remove',week:'2026-12-21'}]);
  const d=await s.load(A);

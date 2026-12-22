@@ -7,10 +7,11 @@ const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=R.DAY;
 const LIMITS=Object.freeze({notifications:500,achievements:50,weeks:400,done:2000});
-const CATEGORIES=Object.freeze(['afspraak','abonnement','weekupdate','streak','beloning','prestatie']); // also the priority order; 'afspraak' (9C) has no setting
+const CATEGORIES=Object.freeze(['afspraak','abonnement','weekupdate','streak','beloning','prestatie','duwtjes']); // also the priority order; 'afspraak' (9C) has no setting
 const SETTINGS=Object.freeze(['prestatie','streak','beloning','abonnement','push']);
-// Weekupdate van Youri AI (2026-12-22): its own switch; documents and apps from before it may leave it out (then on).
-const SETTINGS_ALL=Object.freeze([...SETTINGS,'weekupdate']);
+// Newer switches (2026-12-22): weekupdate and duwtjes of Youri AI. Documents and apps from before may leave them out (then on).
+const EXTRA=Object.freeze(['weekupdate','duwtjes']);
+const SETTINGS_ALL=Object.freeze([...SETTINGS,...EXTRA]);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
@@ -20,7 +21,9 @@ const week=x=>day(x)&&R.weekOf(x)===x;
 const text=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max;
 const NOTE=['key','category','day','show_at','title','body','status','push'];
 
-const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false,weekupdate:true});
+const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false,weekupdate:true,duwtjes:true});
+// A document from before a new setting gets its default.
+const withDefaults=doc=>({...empty(),...doc,settings:{...defaults(),...(doc.settings||{})}});
 // latch: last known member health switch, used when the member view is not known (after a restart).
 function empty(){return {revision:0,started:false,achievements:[],pauses:[],health:[],latch:false,settings:defaults(),notifications:[],done:[]};}
 
@@ -31,7 +34,7 @@ function check(m){
   case 'start':return exact(m,['op']);
   case 'achievement_put':return exact(m,['op','record'])&&exact(r,['id','at','silent'])&&Object.hasOwn(R.TITLES,r.id)&&ms(r.at)&&typeof r.silent==='boolean';
   case 'pause_add':case 'pause_remove':case 'health_add':return exact(m,['op','week'])&&week(m.week);
-  case 'settings':return exact(m,['op','settings'])&&(exact(m.settings,SETTINGS)||exact(m.settings,SETTINGS_ALL))&&Object.values(m.settings).every(v=>typeof v==='boolean');
+  case 'settings':return exact(m,['op','settings'])&&SETTINGS.every(k=>Object.hasOwn(m.settings,k))&&Object.keys(m.settings).every(k=>SETTINGS_ALL.includes(k))&&Object.values(m.settings).every(v=>typeof v==='boolean');
   case 'notification_put':return exact(m,['op','record'])&&exact(r,NOTE)&&id(r.key)&&CATEGORIES.includes(r.category)&&day(r.day)&&ms(r.show_at)
    &&text(r.title,120)&&text(r.body,400)&&r.status==='new'&&typeof r.push==='boolean';
   case 'notification_seen':return exact(m,['op','key'])&&id(m.key);
@@ -95,12 +98,12 @@ function memory(){
 function remote(call){
  if(typeof call!=='function')fail('store_transport');
  const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
- const load=async key=>{if(!KEY.test(key))fail('request_invalid');const r=need(await call({op:'load',key}));return r.doc?{...empty(),...r.doc}:empty();};
+ const load=async key=>{if(!KEY.test(key))fail('request_invalid');const r=need(await call({op:'load',key}));return r.doc?withDefaults(r.doc):empty();};
  return Object.freeze({kind:'postgresql',load,
   async apply(key,revision,mutations){
    const current=await load(key);if(current.revision!==revision)fail('store_conflict');
    const next=apply(current,key,mutations);need(await call({op:'put',key,revision,doc:next}));return next.revision;},
-  async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
+  async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:withDefaults(d.doc)}));}
  });
 }
-module.exports=Object.freeze({KEY,DAY,LIMITS,CATEGORIES,SETTINGS,SETTINGS_ALL,defaults,empty,check,apply,memory,remote});
+module.exports=Object.freeze({KEY,DAY,LIMITS,CATEGORIES,SETTINGS,SETTINGS_ALL,EXTRA,defaults,empty,check,apply,memory,remote});
