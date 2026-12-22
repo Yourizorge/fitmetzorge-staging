@@ -92,7 +92,7 @@ function checkNutrition(plan,person,{low=false,protein=null}={}){
 const JUMP=/(^|-)(jump|jumps|jumping|bound|hop|hops|leap|hurdle|plyo|burpee|burpees|skip|skipping)(-|$)/;
 const ADVANCED=/(^|-)(pistol|handstand|muscle-up|planche|archer|clap|clapping|dragon-flag|front-lever|back-lever|nordic|typewriter|l-sit|human-flag|depth|plyo)(-|$)|^(decline-push-up|one-arm-chin-up|one-arm-against-wall)$/;
 const LOAD_ZONE=/knie|knee|heup|hip|h(ü|u)fte|rug|back|r(ü|u)cken|enkel|ankle|voet|foot|fu(ß|ss)|lies|groin/i;
-const isJump=slug=>JUMP.test(String(slug));
+const isJump=slug=>JUMP.test(String(slug))||JUMP_NO.has(String(slug));
 const isAdvanced=slug=>ADVANCED.test(String(slug));
 const beginnerLevel=l=>/begin|anf(ä|a)nger/i.test(String(l||''));
 // Browsertest nepklanten 2026-12-22 (Kees 67, bloeddruk + betablokkers; Sophie net bevallen): the schema must fit the person.
@@ -102,9 +102,37 @@ const beginnerLevel=l=>/begin|anf(ä|a)nger/i.test(String(l||''));
 const STRETCH=/(^|-)stretch(-|$)/;
 const DIP=/(^|-)dips?(-|$)/;
 const HOLD=/^(plank|side-bridge|push-up-to-side-plank|wall-sit)$/;
-const HEAD_DOWN=/^decline-|(^|-)handstand(-|$)|-feet-elevated$/;
-const CRUNCH=/(^|-)(crunch|crunches|sit-up|sit-ups|jackknife|v-up|toe-touchers|heel-touchers|rollout|gorilla-chin)(-|$)/;
-const PRONE=/^(superman|hip-circles-prone)$|-prone$/;
+const HEAD_DOWN=/(^|-)decline(-|$)|(^|-)handstand(-|$)|-feet-elevated$|-feet-on-an-exercise-ball$|(^|-)hyperextensions?(-|$)/;
+const CRUNCH=/(^|-)(crunch|crunches|sit-up|sit-ups|jackknife|v-up|toe-touchers|heel-touchers|rollout|ab-roller|fallout|gorilla-chin|leg-raise|leg-pull-in|pull-in|leg-tucks|flutter-kicks|scissor-kick|mountain-climbers|russian-twists?|plate-twist|barbell-twist|full-twist|windmill|wood-chop|side-bend|side-bends)(-|$)/;
+const PRONE=/^(superman|hip-circles-prone)$|-prone$|(^|-)prone-|(^|-)lying-face-down(-|$)/;
+// Review r4 (2026-12-22): every one of the 898 catalog slugs was looked at once (script over oefeningen_v1/catalog.json);
+// these are the ones the patterns above do not catch. Pregnant / after a birth: crunch and sit-up movements, lifting
+// the legs, rotation or side bending under load, plank and support holds (hands and feet on the floor) and lying on
+// the belly. High blood pressure / heart / beta-blockers: holding still (isometric), pressing hard with the breath held
+// (strongman lifts, partial and band/chain max-effort lifts) and the head below the heart.
+const POSTNATAL_NO=new Set(['ab-roller','air-bike','advanced-kettlebell-windmill','alternating-renegade-row','barbell-side-bend','bear-crawl-sled-drags',
+ 'bent-knee-hip-raise','bent-press','bottoms-up','butt-ups','cable-judo-flip','cocoons','downward-facing-balance','dumbbell-side-bend','elbow-to-knee',
+ 'exercise-ball-pull-in','flat-bench-leg-pull-in','flat-bench-lying-leg-raise','hanging-leg-raise','hanging-pike','inchworm','knee-hip-raise-on-parallel-bars',
+ 'kettlebell-turkish-get-up-lunge-style','kettlebell-turkish-get-up-squat-style','landmine-180-s','leg-pull-in','leg-raise','lower-back-curl',
+ 'medicine-ball-full-twist','one-arm-high-pulley-cable-side-bends','one-arm-medicine-ball-slam','otis-up','pallof-press-with-rotation','plate-twist',
+ 'russian-twist','cable-russian-twists','scissor-kick','seated-barbell-twist','seated-flat-bench-leg-pull-in','seated-leg-tucks','sledgehammer-swings',
+ 'smith-machine-hip-raise','spell-caster','spider-crawl','standing-cable-lift','standing-cable-wood-chop','supine-one-arm-overhead-throw',
+ 'supine-two-arm-overhead-throw','suspended-fallout','torso-rotation','weighted-ball-side-bend','wind-sprints','flutter-kicks','mountain-climbers',
+ 'one-half-locust','lying-prone-quadriceps','prone-manual-hamstring','lying-leg-curls','lying-t-bar-row','lying-cambered-barbell-row','incline-bench-pull',
+ 'dumbbell-incline-row','dumbbell-prone-incline-curl','barbell-curls-lying-against-an-incline','spider-curl','lying-high-bench-barbell-curl','lying-rear-delt-raise',
+ 'dumbbell-lying-rear-lateral-raise','lying-face-down-plate-neck-resistance','hyperextensions-back-extensions','hyperextensions-with-no-hyperextension-bench',
+ 'reverse-hyperextension','weighted-ball-hyperextension','hug-a-ball']);
+const STRAIN_NO=new Set(['isometric-wipers','isometric-chest-squeezes','isometric-neck-exercise-front-and-back','isometric-neck-exercise-sides','superman',
+ 'one-half-locust','stomach-vacuum','downward-facing-balance','one-handed-hang','plate-pinch','lying-face-down-plate-neck-resistance','lying-face-up-plate-neck-resistance',
+ 'seated-head-harness-neck-resistance','atlas-stone-trainer','atlas-stones','keg-load','yoke-walk','tire-flip','log-lift','car-deadlift','rickshaw-carry',
+ 'rickshaw-deadlift','conan-s-wheel','sandbag-load','circus-bell','axle-deadlift','board-press','pin-presses','power-partials','rack-pulls','rack-pull-with-bands',
+ 'reverse-band-deadlift','reverse-band-sumo-deadlift','reverse-band-bench-press','reverse-band-box-squat','reverse-band-power-squat','deadlift-with-chains',
+ 'sumo-deadlift-with-chains','bench-press-with-chains','floor-press-with-chains','box-squat-with-chains','squat-with-chains','deficit-deadlift',
+ 'standing-toe-touches','inchworm','hanging-pike']);
+// Plyometric drills the jump pattern does not catch by name.
+const JUMP_NO=new Set(['double-leg-butt-kick','clock-push-up','drop-push','side-to-side-box-shuffle','single-leg-push-off','power-stairs']);
+const postnatalNo=s=>CRUNCH.test(s)||HOLD.test(s)||PRONE.test(s)||isJump(s)||POSTNATAL_NO.has(s);
+const strainNo=s=>DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)||STRAIN_NO.has(s);
 // Testronde 3 (Ingrid 67): balance work means standing balance (on one leg, on your toes, a balance board); a single-leg
 // glute bridge lies on the floor and lunges are no beginner balance exercise, so they no longer count.
 const BALANCE=new Set(['balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift',
@@ -152,10 +180,26 @@ function slugProblems(s,{prefs=null,injury=null,health=null,age=null,goal=null,p
  if(injury?.area&&LOAD_ZONE.test(injury.area)&&isJump(s))out.push('jump:'+s);
  if(beginnerLevel(lv)&&isAdvanced(s))out.push('advanced:'+s);
  if(isStretch(s))out.push('stretch:'+s);
- if(hs.strain&&(DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)))out.push('strain:'+s);
- if(hs.mother&&(CRUNCH.test(s)||HOLD.test(s)||PRONE.test(s)||isJump(s)))out.push('postnatal:'+s);
+ if(hs.strain&&strainNo(s))out.push('strain:'+s);
+ if(hs.mother&&postnatalNo(s))out.push('postnatal:'+s);
  if(Number.isFinite(age)&&age>=65&&(beginnerLevel(lv)||hs.strain)&&((FLOOR_PUSH.test(s)&&!/^incline-push-up/.test(s))||GENTLE_NO.test(s)))out.push('gentle:'+s);
  return out;
+}
+// Review r4 (2026-12-22): an ADJUSTMENT of the current training schema skips the weekday, number-of-days and minutes checks,
+// but never the health rules. Every exercise that is new compared with the current schema (or held for a different time)
+// must fit the member: complaint (jump), blood pressure/heart/medication (strain), pregnant or after a birth (postnatal),
+// gentle from 65 and holds in seconds (timed). Exercises already in the current schema (Youri's or the member's own) stay.
+const HEALTH_CODE=/^(jump|strain|postnatal|gentle):/;
+function adjustProblems(plan,current,{prefs=null,injury=null,health=null,age=null,goal=null,postpartum=null,level=null}={}){
+ if(!Array.isArray(plan?.days))return [];
+ const had=new Map();for(const d of current?.days||[])for(const e of d.exercises||[])(had.get(e.slug)||had.set(e.slug,[]).get(e.slug)).push(e);
+ const out=[];
+ for(const d of plan.days)for(const e of d.exercises||[]){
+  const s=String(e?.slug),old=had.get(s)||[];
+  if(!old.length)out.push(...slugProblems(s,{prefs,injury,health,age,goal,postpartum,level}).filter(x=>HEALTH_CODE.test(x)));
+  if(isTimed(s)&&!(e.reps?.min>=10)&&!old.some(o=>o.reps?.min===e.reps?.min))out.push('timed:'+s);
+ }
+ return [...new Set(out)];
 }
 function fitsChoices(kind,plan,{prefs=null,injury=null,health=null,age=null,goal=null,minutes=null,postpartum=null,level=null,place=null}={}){
  const out=[];
@@ -210,4 +254,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({fitsChoices,slugProblems,isTimed,TIMED,maxRpe,cutText,advancedLevel,gymPlace,fullBodyDay,isBarbell,nextTo,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,blockedBy,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
+module.exports=Object.freeze({fitsChoices,adjustProblems,slugProblems,POSTNATAL_NO,STRAIN_NO,JUMP_NO,isTimed,TIMED,maxRpe,cutText,advancedLevel,gymPlace,fullBodyDay,isBarbell,nextTo,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,blockedBy,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});

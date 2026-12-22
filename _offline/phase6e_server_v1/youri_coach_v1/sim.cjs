@@ -9,6 +9,7 @@
 // everything in the member's language, a split and barbell basics for advanced members, standing balance work,
 // holds in seconds, "meestal vegetarisch" without meat or fish, and a change request really changes the schema.
 const R=require('./rules.cjs');
+let NAAM=null;try{NAAM=require('../oefeningen_v1/naam.js');}catch{}
 const LANGS={Dutch:0,English:1,German:2};
 // Food per 100 g: Dutch name (also used for the "does not eat" check), kcal, protein, carbs, fat, English and German name.
 const F={havermout:['Havermout',370,13,60,7,'Oats','Haferflocken'],melk:['Halfvolle melk',46,3.5,4.7,1.5,'Semi-skimmed milk','Fettarme Milch'],sojadrink:['Sojadrink ongezoet',36,3.3,0.5,1.8,'Unsweetened soy drink','Ungesüßter Sojadrink'],
@@ -174,6 +175,40 @@ const ST={practice:['(Oefenmodus)','(Practice mode)','(Übungsmodus)'],
  plain:['Goede vraag! Rust tussen sets meestal 60 tot 90 seconden; bij zware oefeningen mag het 2 minuten zijn. Vraag gerust verder.',
   'Good question! Rest between sets is usually 60 to 90 seconds; with heavy exercises it may be 2 minutes. Feel free to ask more.',
   'Gute Frage! Die Pause zwischen den Sätzen ist meist 60 bis 90 Sekunden; bei schweren Übungen dürfen es 2 Minuten sein. Frag gern weiter.']};
+// Review r4 (2026-12-22): "voeg een plank toe" / "doe er sit-ups bij" for the current training schema. The practice coach
+// follows the same health rules as the server (rules.cjs adjustProblems): an exercise that does not fit gets a kind no
+// with a safe alternative; one that fits becomes an adjustment (training_aanpassen) with the exercise on the first day.
+const ADD=/\b(voeg|doe|zet|add|put|f(ü|u)ge?|mach)\b[^.?!\n]*\b(toe|bij|erbij|erin|to|in|hinzu|dazu|rein)\b|\b(erbij|toevoegen|hinzuf(ü|u)gen)\b/i;
+const SAFE=['dead-bug','pelvic-tilt-into-bridge','standing-pelvic-tilt','butt-lift-bridge','standing-calf-raises','step-up-with-knee-raise','bodyweight-squat'];
+const plainText=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const shown=(c,L)=>(NAAM&&NAAM.naam(c.slug,['nl','en','de'][L]))||c.name_en;
+// The catalog exercise the member names (the longest name found as whole words: "sit-ups" -> sit-up), or null.
+function named(raw,catalog){const t=' '+plainText(raw)+' ';let best=null,len=0;
+ for(const c of catalog)for(const n of [c.slug,c.name_en,NAAM&&NAAM.naam(c.slug,'nl'),NAAM&&NAAM.naam(c.slug,'de')].filter(Boolean)){
+  const p=plainText(n);if(p.length<4)continue;
+  if((t.includes(' '+p+' ')||t.includes(' '+p+'s ')||t.includes(' '+p+'es '))&&p.length>len){best=c;len=p.length;}}
+ return best;}
+const AT={why:{strain:['je gezondheidsantwoorden (bloeddruk, hart of medicijnen)','your health answers (blood pressure, heart or medication)','deine Gesundheitsantworten (Blutdruck, Herz oder Medikamente)'],
+  postnatal:['je zwangerschap of bevalling','your pregnancy or recent birth','deine Schwangerschaft oder Geburt'],
+  gentle:['je leeftijd en ervaring','your age and experience','dein Alter und deine Erfahrung'],jump:['je klacht','your complaint','deine Beschwerde'],timed:['de regels','the rules','die Regeln']},
+ no:[(x,why,alt)=>'Goed dat je meedenkt! '+x+' past nu niet bij '+why+', dus die zet ik er liever niet in.'+(alt?' Een veilig alternatief is '+alt+'. Zeg "voeg '+alt+' toe" als je die erbij wilt.':' Vraag Youri gerust wat wel kan.'),
+  (x,why,alt)=>'Good thinking! '+x+' does not fit '+why+' right now, so I would rather not add it.'+(alt?' A safe alternative is '+alt+'. Say "add '+alt+'" if you want it.':' Feel free to ask Youri what does work.'),
+  (x,why,alt)=>'Gut mitgedacht! '+x+' passt gerade nicht zu '+why+', deshalb nehme ich sie lieber nicht auf.'+(alt?' Eine sichere Alternative ist '+alt+'. Sag "füge '+alt+' hinzu", wenn du sie möchtest.':' Frag Youri gern, was geht.')],
+ added:[x=>x+' staat erbij op je eerste trainingsdag.',x=>x+' is added to your first training day.',x=>x+' ist an deinem ersten Trainingstag dazugekommen.'],
+ full:['Je eerste trainingsdag zit al vol (10 oefeningen). Vervang liever een oefening.','Your first training day is already full (10 exercises). Better swap an exercise.','Dein erster Trainingstag ist schon voll (10 Übungen). Tausch lieber eine Übung.']};
+function addExercise(md,catalog,raw,injury,L){
+ const cur=md.own_training,c=named(raw,catalog);if(!c||!Array.isArray(cur?.days)||!cur.days.length)return null;
+ const p=personOf(md),ik=md.intake||{},t=md.member_prefs?.training||{};
+ const choices={prefs:{training:t},injury:injury?{area:injury}:null,health:md.health_screening,age:p.age,goal:t.goal||ik.goal||null,postpartum:ik.postpartum||null,level:t.level||ik.level||null};
+ const entry={slug:c.slug,sets:2,reps:R.isTimed(c.slug)?{min:20,max:30}:{min:10,max:12},rest:60,load:null};
+ const plan={name:cur.name,days:cur.days.map((d,i)=>({day:d.day,exercises:[...(d.exercises||[]).map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load??null})),...(i===0?[entry]:[])]})),...(cur.cardio?{cardio:cur.cardio}:{})};
+ const bad=R.adjustProblems(plan,cur,choices);
+ if(bad.length){const code=bad[0].split(':')[0],slugs=new Set(catalog.map(x=>x.slug));
+  const alt=SAFE.find(s=>s!==c.slug&&slugs.has(s)&&!R.slugProblems(s,choices).length),altC=alt&&catalog.find(x=>x.slug===alt);
+  return {text:AT.no[L](shown(c,L),(AT.why[code]||AT.why.timed)[L],altC?shown(altC,L).toLowerCase():null)};}
+ if(plan.days[0].exercises.length>R.T.exercises)return {text:AT.full[L]};
+ return {tool:['training_aanpassen',{...plan,explanation:AT.added[L](shown(c,L))}]};
+}
 const FORM_T=/^(mijn antwoorden voor een nieuw trainingsschema|my answers for a new training (schema|plan)|meine antworten für einen neuen trainingsplan)/i;
 const FORM_N=/^(mijn antwoorden voor een nieuw voedingsschema|my answers for a new nutrition (schema|plan)|meine antworten für einen neuen ernährungsplan)/i;
 const AGREE=/klinkt goed|sounds good|klingt gut/i;
@@ -205,6 +240,9 @@ function create({catalog}){
    if(lines.some(l=>FORM_T.test(l)))list.push(['schema_voorstel',training(md,catalog,injury,L)]);
    if(lines.some(l=>FORM_N.test(l)))list.push(['voeding_voorstel',nutrition(md,L)]);
    if(list.length)return tools(list);}
+  // Adding an exercise to the current training schema: only when it fits the member's health (review r4).
+  if(md.own_training&&ADD.test(raw)&&!/nieuw|new|neu/.test(q)){const a=addExercise(md,catalog,raw,injury,L);
+   if(a)return a.tool?tools([a.tool]):text(pre+a.text);}
   // A change of the current nutrition schema ("zonder kip en vis"): an adjustment that really leaves those foods out.
   const change=CHANGE.exec(raw);
   if(md.own_nutrition&&change&&!/nieuw|new|neu/.test(q)&&!/training|oefening|exercise|übung/.test(q)){
