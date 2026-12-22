@@ -123,3 +123,11 @@ test('a schema can carry its explanation and cardio advice (Youri 2026-12-22)',a
  for(const plan of [{...TRAIN,cardio:'x'.repeat(901)},{...TRAIN,cardio:5},{...TRAIN,extra:'x'}])
   await assert.rejects(s.apply(A,1,[{op:'plan_put',kind:'training',plan,source:'ai'}]),/mutation_invalid/);
 });
+test('evaluation: a schema remembers since when, and the last evaluation is kept (Youri 2026-12-22)',async()=>{
+ const s=S.memory(),T0=Date.UTC(2026,11,1);
+ await s.apply(A,0,[{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:T0}]);
+ assert.equal((await s.load(A)).plans.training.since,T0);
+ await s.apply(A,1,[{op:'ai_checked',at:T0+5}]);
+ assert.equal((await s.load(A)).ai.checked,T0+5);
+ await assert.rejects(s.apply(A,2,[{op:'ai_checked',at:'gisteren'}]),/mutation_invalid/);
+});

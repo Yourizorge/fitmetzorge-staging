@@ -67,6 +67,15 @@
    nutrition:['Gebruik je hem? Dan staat hij meteen bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s.','Use it? Then it goes straight to Nutrition. Your previous schema stays under My schemas.','Verwenden? Dann steht er sofort unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne.']},
   popOpen:['Bekijk het hele schema','View the whole schema','Ganzen Plan ansehen'],
   popChange:['Iets aanpassen','Change something','Etwas ändern'],
+  ev:{title:['Hoe gaat het met je schema?','How is your schema going?','Wie läuft dein Plan?'],
+   intro:['Je traint nu een tijdje met je schema van Youri AI. Tijd om even te kijken hoe het gaat, zodat je blijft groeien.','You have been training with your Youri AI schema for a while. Time to check how it goes, so you keep growing.','Du trainierst jetzt eine Weile mit deinem Youri-AI-Plan. Zeit zu schauen, wie es läuft, damit du weiter wächst.'],
+   head:['Mijn evaluatie van de afgelopen weken:','My evaluation of the last weeks:','Meine Bewertung der letzten Wochen:'],
+   feelQ:['Hoe gaat het','How is it going','Wie läuft es'],feel:[['Super','Goed','Gaat wel','Lastig'],['Great','Good','Okay','Hard'],['Super','Gut','Geht so','Schwer']],
+   progressQ:['Vooruitgang','Progress','Fortschritt'],progress:[['Ja, duidelijk','Een beetje','Nog niet'],['Yes, clearly','A little','Not yet'],['Ja, deutlich','Ein bisschen','Noch nicht']],
+   wishQ:['Wat wil je','What do you want','Was möchtest du'],wish:[['Zo doorgaan','Meer uitdaging','Minder tijd per training','Andere oefeningen','Voeding aanpassen'],['Keep going','More challenge','Less time per workout','Other exercises','Change nutrition'],['So weitermachen','Mehr Herausforderung','Weniger Zeit pro Training','Andere Übungen','Ernährung anpassen']],
+   noteQ:['Nog iets dat Youri AI moet weten? (mag leeg)','Anything else Youri AI should know? (optional)','Noch etwas, das Youri AI wissen sollte? (optional)'],
+   send:['Stuur naar Youri AI','Send to Youri AI','An Youri AI senden'],later:['Later','Later','Später'],
+   card:['Tijd voor je evaluatie','Time for your check-in','Zeit für deine Bewertung'],cardSub:['Vertel Youri AI hoe het gaat, dan kijkt hij wat je volgende stap is.','Tell Youri AI how it goes and he will look at your next step.','Erzähl Youri AI, wie es läuft, dann schaut er nach deinem nächsten Schritt.']},
   spFrom:['Voorstel van Youri AI','Proposal from Youri AI','Vorschlag von Youri AI'],spWhy:['Waarom dit schema','Why this schema','Warum dieser Plan'],spDays:['trainingsdagen','training days','Trainingstage'],
   spPerDay:['oefeningen per training','exercises per workout','Übungen pro Training'],spMeals:['maaltijden','meals','Mahlzeiten'],spRest:['rust','rest','Pause'],spLater:['Later','Later','Später'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
   changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my schema: ','Kannst du das in meinem Plan ändern: '],
@@ -221,6 +230,26 @@
   return box;
  }
  // ---------- Chat ----------
+ // The 4-weekly evaluation (Youri 2026-12-22).
+ const evalReady=a=>Number.isInteger(a.feel)&&Number.isInteger(a.progress)&&Number.isInteger(a.wish);
+ function evalOut(lang,a){
+  const E=T.ev,note=String(a.note??'').trim().slice(0,400);
+  return [E.head[lang],'- '+E.feelQ[lang]+': '+E.feel[lang][a.feel],'- '+E.progressQ[lang]+': '+E.progress[lang][a.progress],'- '+E.wishQ[lang]+': '+E.wish[lang][a.wish],
+   ...(note?['- '+E.noteQ[lang].replace(/\s*\(.*\)\s*$/,'').replace(/\?$/,'')+': '+note]:[])].join('\n');
+ }
+ function evalCard(c,mem,send){
+  const {h}=c,L=c.lang,E=T.ev,a=mem.ev||(mem.ev={feel:null,progress:null,wish:null,note:''});
+  const pick=(key,opts)=>h('div','chips',...opts.map((o,i)=>h('button',{type:'button','aria-pressed':String(a[key]===i),on:{click:()=>{a[key]=i;c.rerender(true);}}},o)));
+  return h('section',{class:'kaart vraagkaart evaluatie','aria-label':E.title[L]},
+   h('h3',null,c.icon('ster'),' ',E.title[L]),h('p','label',E.intro[L]),
+   h('div','vraag',h('p','vraag-kop',E.feelQ[L]+'?'),pick('feel',E.feel[L])),
+   h('div','vraag',h('p','vraag-kop',E.progressQ[L]+'?'),pick('progress',E.progress[L])),
+   h('div','vraag',h('p','vraag-kop',E.wishQ[L]+'?'),pick('wish',E.wish[L])),
+   h('label',{class:'veldlabel'},E.noteQ[L],h('textarea',{class:'veld',rows:'2',maxlength:'400',style:'height:auto;padding:10px 14px',on:{input:ev=>{a.note=ev.target.value;}}},a.note)),
+   h('div',{class:'rijtje',style:'gap:8px;margin-top:10px'},
+    h('button',{type:'button',class:'knop vol',style:'flex:1',disabled:!evalReady(a),on:{click:()=>{const text=evalOut(L,a);mem.ev=null;send(text,null,true);}}},c.icon('stuur'),E.send[L]),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.evLater=true;c.rerender(true);}}},E.later[L])));
+ }
  function adviceWaiting(co){
   const a=co.chat.at(-1),q=co.chat.at(-2);
   if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'))return false;
@@ -236,16 +265,17 @@
    log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));}
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
+  else if(co.check&&!mem.busy&&!mem.evLater)log.append(evalCard(c,mem,(x,f,k)=>send(x,f,k)));
   // After the form Youri AI gives advice first; one tap says it sounds good (Youri 2026-12-22).
   if(!mem.busy&&adviceWaiting(co))log.append(h('div',{class:'snel-antwoord'},
    h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agreeAdvice'))}},c.icon('vink'),t(c,'agreeAdvice'))));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
-  const send=async(text,form)=>{
+  const send=async(text,form,check)=>{
    text=String(text||'').trim();if(!text||mem.busy)return;
    const before=new Set(co.proposals.map(p=>p.id));
    mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
-   const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:{})});
+   const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:check?{check:true}:{})});
    if(r?.ok&&r.form)mem.form={kind:r.form}; // Youri AI asks for the question form: show it
    const fresh=r?.ok?(r.proposals||[]).find(p=>p.status==='open'&&p.kind!=='tracker'&&!before.has(p.id)):null;
    if(fresh)mem.popup=fresh.id; // a new schema: show it in a pop-up
@@ -492,5 +522,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,adviceWaiting,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({T,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

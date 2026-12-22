@@ -7,15 +7,15 @@ const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
 const PLAN={id:'ai-1',name:'Thuis',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('plank')]}]};
 const FOOD={id:'ai-2',name:'Eten',kcal:1800,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4}]}]};
 function setup({credit=300,client=false,access=true,talk}={}){
- const store=S.memory(),spent=[],notes=[];let left=credit;
+ const store=S.memory(),spent=[],notes=[],clock={t:T};let left=credit;
  const COST={coach_chat:1,coach_adjust:1,coach_training:5,coach_nutrition:5};
  const answers=[];
  const coach={talk:async input=>{answers.push(input);return talk?talk(input):{ok:true,text:'Antwoord.',proposals:[],usage:{input:10,output:5}};}};
- const svc=Svc.create({store,coach,mode:'sim',slugs:new Set(['push-ups','plank']),ownerActor:OWNER,now:()=>T,
+ const svc=Svc.create({store,coach,mode:'sim',slugs:new Set(['push-ups','plank']),ownerActor:OWNER,now:()=>clock.t,
   check:async(a,op)=>!access?{ok:false,code:'ai_no_access'}:left>=COST[op]?{ok:true}:{ok:false,code:'ai_credit_empty'},
   spend:async(a,op)=>{if(left<COST[op])return {ok:false,code:'ai_credit_empty'};left-=COST[op];spent.push(op);return {ok:true,cost:COST[op],left};},
   isClient:async()=>client,personFor:async()=>({age:40,height:160,weight:50}),notifyOwner:async(a,text)=>{notes.push(text);}});
- return {svc,store,spent,notes,answers,left:()=>left};
+ return {svc,store,spent,notes,answers,clock,left:()=>left};
 }
 const op=(svc,operation,input={},actor=A)=>svc.handle(actor,{operation,input});
 const consent=svc=>op(svc,'coach_consent',{consent:true,photos:false});
@@ -423,4 +423,22 @@ test('advice first: the injury of the training form is still known when the memb
  await op(s.svc,'coach_send',{text:'Nieuwe antwoorden',language:'nl',form:TF});
  await op(s.svc,'coach_send',{text:'Klinkt goed',language:'nl'});
  assert.equal(s.answers[3].injury,null);
+});
+test('evaluation: 4 weeks after a Youri AI schema the member is asked how it goes; answering resets it (Youri 2026-12-22)',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const id=(await op(s.svc,'coach_send',{text:'Maak',language:'nl'})).proposals[0].id;
+ let v=await op(s.svc,'coach_answer',{id,yes:true});
+ assert.equal(v.check,false);assert.equal(v.plans.training.since,T);
+ s.clock.t=T+29*864e5;
+ v=await op(s.svc,'coach_read',{});assert.equal(v.check,true);
+ v=await op(s.svc,'coach_send',{text:'Mijn evaluatie: goed',language:'nl',check:true});
+ assert.equal(v.ok,true);assert.equal(v.check,false);assert.equal((await s.store.load(A)).ai.checked,T+29*864e5);
+ assert.equal(s.answers.at(-1).evaluation,true);
+ s.clock.t=T+29*864e5+27*864e5;assert.equal((await op(s.svc,'coach_read',{})).check,false);
+ s.clock.t=T+29*864e5+29*864e5;assert.equal((await op(s.svc,'coach_read',{})).check,true);
+});
+test('no evaluation for own schemas or without a schema',async()=>{
+ const s=setup();await consent(s.svc);
+ s.clock.t=T+60*864e5;assert.equal((await op(s.svc,'coach_read',{})).check,false);
 });

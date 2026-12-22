@@ -276,3 +276,12 @@ test('an injury from the form: Claude is told to build around it and the schema 
 test('the safety rule no longer refuses every injury, but still sends severe signs to the GP',()=>{
  assert.match(C.SYSTEM,/build the schema around/i);assert.match(C.SYSTEM,/pain at rest/i);
 });
+test('advice says it gives the most progress for now; an evaluation turn is a real coach check-in (Youri 2026-12-22)',async()=>{
+ const client=fake([text('ok'),text('ok')]);
+ await coach(client).talk({...base,form:null});
+ const sys=client.calls[0].system.map(b=>b.text).join('\n');
+ assert.match(sys,/most progress/i);
+ await coach(client).talk({...base,form:null,evaluation:true});
+ const sys2=client.calls[1].system.map(b=>b.text).join('\n');
+ assert.match(sys2,/evaluation/i);assert.doesNotMatch(sys,/This message is the member's evaluation/);
+});

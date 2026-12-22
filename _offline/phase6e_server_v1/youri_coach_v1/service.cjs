@@ -51,7 +51,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Chats are kept 30 days (spec): older messages go when the member opens Youri AI.
   const before=now()-KEEP_DAYS*864e5;
   if(d.ai.chat.some(m=>m.at<before))d=await change(actor,()=>[{op:'ai_prune',before}]);
-  return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},
+  return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},check:checkDue(d,now()),
    left:R.left(d,now()),profile:d.profile,prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
  }
  async function summary(actor,d,p){
@@ -144,9 +144,12 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const words=String(allergies||'').toLowerCase().split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean);
   return {kind:'nutrition',pain:false,prefs:r,body,words,weight,target};
  }
+ // Evaluation (Youri 2026-12-22): 4 weeks after a Youri AI schema (or the last evaluation) Youri AI asks how it goes.
+ const EVAL_MS=28*864e5;
+ function checkDue(d,t){return ['training','nutrition'].some(k=>{const p=d.plans?.[k];return !!p&&p.source==='ai'&&Number.isFinite(p.since)&&t-Math.max(p.since,d.ai?.checked||0)>=EVAL_MS;});}
  async function send(actor,input){
-  const withForm=exact(input,['text','language','form']);
-  if(!(withForm||exact(input,['text','language']))||typeof input.text!=='string')return refused('request_invalid');
+  const withForm=exact(input,['text','language','form']),isCheck=exact(input,['text','language','check'])&&input.check===true;
+  if(!(withForm||isCheck||exact(input,['text','language']))||typeof input.text!=='string')return refused('request_invalid');
   const form=withForm?formOf(input.form):null;
   if(withForm&&!form)return refused('request_invalid');
   if(form?.severe)return refused('pain_refer'); // severe pain: no schema, Youri or the GP first
@@ -162,13 +165,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
     ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
     ...(form?.kind==='training'?[{op:'ai_injury',injury:form.injury||null}]:[]),
+    ...(isCheck?[{op:'ai_checked',at}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
      excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20),...(form.target!==null?{target:form.target}:{})}}]:[]),
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
@@ -204,7 +208,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
   if(fresh&&!byOwner&&await isClient(actor).catch(()=>false))return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];
-  return [{op:'plan_put',kind,plan:ok.plan,source:'ai'},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  return [{op:'plan_put',kind,plan:ok.plan,source:'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
  }
  async function answer(actor,input){
   const withLang=exact(input,['id','yes','language']);
@@ -274,7 +278,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   const at=now();
   const stale=(d0.ai.proposals||[]).filter(q=>['open','waiting'].includes(q.status)&&q.kind.replace('adjust_','')===input.kind).map(q=>({op:'ai_proposal_status',id:q.id,from:q.status,to:'expired'}));
-  await change(input.member,()=>[...stale,{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer'},
+  await change(input.member,()=>[...stale,{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer',at:now()},
    {op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:'Youri heeft je '+KIND_NL[input.kind]+' aangepast. Je ziet het bij Mijn schema\'s.',at}}]);
   return ownerPlans({member:input.member});
  }
@@ -313,7 +317,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
      const plan={...(input.plan||{}),id:idOf('own-',now())};
      const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):S.planOf('nutrition',plan)?{ok:true,plan}:{ok:false,problems:['shape']};
      if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
-     return await view(actor,await change(actor,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'zelf'}]));}
+     return await view(actor,await change(actor,()=>[{op:'plan_put',kind:input.kind,plan:ok.plan,source:'zelf',at:now()}]));}
     case 'coach_own_stop':{
      if(!exact(input,['kind'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
      return await view(actor,await change(actor,()=>[{op:'plan_clear',kind:input.kind}]));}

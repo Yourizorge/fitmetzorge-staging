@@ -92,6 +92,7 @@ function check(m){
    &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
   case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
   case 'ai_clear':return exact(m,['op']);
+  case 'ai_checked':return exact(m,['op','at'])&&Number.isSafeInteger(m.at)&&m.at>0;
   case 'ai_injury':return exact(m,['op','injury'])&&(m.injury===null||exact(m.injury,['area','seen','advice'])&&typeof m.injury.area==='string'&&m.injury.area.length>=1&&m.injury.area.length<=60
    &&typeof m.injury.seen==='boolean'&&(m.injury.advice===null||typeof m.injury.advice==='string'&&m.injury.advice.length<=400));
   case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&exact(m.prefs,PREFS[m.kind])
@@ -100,7 +101,7 @@ function check(m){
   case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
    &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
   case 'ai_proposal_status':return exact(m,['op','id','from','to'])&&id(m.id)&&PROPOSAL_STATES.includes(m.from)&&PROPOSAL_STATES.includes(m.to);
-  case 'plan_put':return exact(m,['op','kind','plan','source'])&&PLAN_SOURCES.includes(m.source)&&planOf(m.kind,m.plan);
+  case 'plan_put':return (exact(m,['op','kind','plan','source'])||exact(m,['op','kind','plan','source','at'])&&Number.isSafeInteger(m.at)&&m.at>0)&&PLAN_SOURCES.includes(m.source)&&planOf(m.kind,m.plan);
   case 'plan_count':return exact(m,['op','kind','month'])&&['training','nutrition'].includes(m.kind)&&month(m.month);
   case 'profile_sex':return exact(m,['op','sex'])&&['m','v','x'].includes(m.sex);
   case 'profile_put':return exact(m,['op','record'])&&(exact(r,['sex','age','height','excluded'])||exact(r,['sex','age','height','excluded','target'])&&(r.target===null||typeof r.target==='number'&&Number.isFinite(r.target)&&r.target>=30&&r.target<=300))&&(r.sex===null||['m','v','x'].includes(r.sex))
@@ -168,6 +169,7 @@ function apply(doc,key,mutations){
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
    case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
+   case 'ai_checked':coach(s).checked=m.at;break; // last evaluation with Youri AI
    case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};delete s.ai.injury;break;
    // The injury of the last training form (health data, with consent): used when the schema is made after the advice.
    case 'ai_injury':if(m.injury)coach(s).injury={...m.injury};else delete coach(s).injury;break;
@@ -177,7 +179,7 @@ function apply(doc,key,mutations){
     if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}
    case 'ai_proposal_status':{const p=coach(s).proposals.find(x=>x.id===m.id);if(!p||p.status!==m.from)fail('store_conflict');p.status=m.to;break;}
    case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
-    pl[m.kind]={...structuredClone(m.plan),source:m.source};break;}
+    pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim()};break;
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;

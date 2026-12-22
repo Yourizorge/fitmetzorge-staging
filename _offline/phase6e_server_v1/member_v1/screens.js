@@ -84,6 +84,10 @@
   const IN=globalThis.FMZMemberIntake;
   if(m&&IN&&IN.forAi(c)&&!IN.done(c))wrap.append(IN.card(c));
   else if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training'));
+  // 4 weeks with a Youri AI schema: time for the evaluation (Youri 2026-12-22).
+  if(m&&c.d.coach?.check){const E=globalThis.FMZMemberCoach?.T?.ev;
+   if(E)wrap.append(h('a',{class:'kaart fjord cta',href:K.href('ai')},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
+    h('div',null,h('h2',null,E.card[c.lang]),h('p',null,E.cardSub[c.lang])),c.icon('pijl')));}
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
   }else if(next){

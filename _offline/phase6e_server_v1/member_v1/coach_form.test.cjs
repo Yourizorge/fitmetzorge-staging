@@ -82,3 +82,9 @@ test('the "Klinkt goed" button shows only right after advice on the form answers
 test('texts: the consent button and the "sounds good" button have their own words',()=>{
  assert.match(C.T.agree[0],/Akkoord/);assert.match(C.T.agreeAdvice[0],/Klinkt goed/);
 });
+test('evaluation form: the answers become one clear message (Youri 2026-12-22)',()=>{
+ const m=C.evalOut(0,{feel:1,progress:0,wish:2,note:' knie doet beter mee '});
+ assert.match(m,/^Mijn evaluatie van de afgelopen weken:/);
+ assert.match(m,/Hoe gaat het: Goed/);assert.match(m,/Vooruitgang: Ja, duidelijk/);assert.match(m,/Minder tijd per training/);assert.match(m,/knie doet beter mee/);
+ assert.equal(C.evalReady({feel:1,progress:0,wish:null}),false);assert.equal(C.evalReady({feel:1,progress:0,wish:0}),true);
+});
