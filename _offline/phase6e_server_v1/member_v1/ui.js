@@ -16,6 +16,8 @@
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
+  // The server's placeholder for a member without a name ("Lid 1a2b") is no first name (browsertest 2026-12-22).
+  if(/^(lid|member|mitglied)(\s+[0-9a-f]{1,8})?$/i.test(name.trim()))return '';
   const base=name.includes('@')?name.split('@')[0]:name.trim();const word=base.split(/[\s._-]+/)[0]||'';
   return word?word.charAt(0).toUpperCase()+word.slice(1):'';
  }
