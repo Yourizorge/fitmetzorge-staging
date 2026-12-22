@@ -17,7 +17,7 @@
    'Tipp: Leg die App auf deinen Home-Bildschirm (Teilen, dann "Zum Home-Bildschirm"). Dann kann Youri AI dir eine Mitteilung schicken, wenn dein Update da ist.'],
   ok:['Oké','OK','OK'],pushOn:['Top, je krijgt voortaan een seintje.','Great, you will get a notice from now on.','Super, du bekommst ab jetzt eine Mitteilung.'],
   pushOff:['Geen probleem. Je ziet je update altijd hier en in je meldingen.','No problem. You always see your update here and in your notifications.','Kein Problem. Du siehst dein Update immer hier und in deinen Mitteilungen.'],
-  practice:['Oefenmodus: maak nu een update (geen echte Claude, gratis).','Practice mode: make an update now (not real Claude, free).','Übungsmodus: Jetzt ein Update machen (kein echtes Claude, kostenlos).'],
+  practice:['Oefenmodus: maak nu een update (oefenen, gratis).','Practice mode: make an update now (practice, free).','Übungsmodus: Jetzt ein Update machen (Übung, kostenlos).'],
   makeWeek:['Maak weekupdate','Make weekly update','Wochen-Update machen'],makeMonth:['Maak maandterugblik','Make monthly review','Monatsrückblick machen'],
   made:['Je update staat klaar.','Your update is ready.','Dein Update ist da.'],
   ci:['Je check-in staat klaar','Your check-in is ready','Dein Check-in ist da'],ciMonth:['Je maandcheck-in staat klaar','Your monthly check-in is ready','Dein Monats-Check-in ist da'],

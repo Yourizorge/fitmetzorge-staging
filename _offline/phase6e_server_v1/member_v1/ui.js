@@ -7,7 +7,7 @@
  const CLASSIC='fmz-lid-klassiek';
  const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
  const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
- const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',thuis:'training',profiel:null,chat:null,abonnement:null};
+ const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',herinneringen:'vandaag',thuis:'training',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],maaltijd:['meal_read_status'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read'],
   weekupdate:['weekupdate_read'], // weekupdate van Youri AI
@@ -24,6 +24,17 @@
  const prefNow=(l,theme,p)=>({language:LANGS[l]||'nl',theme:theme==='dark'?'dark':'light',units:p?.units==='imperial'?'imperial':'metric'});
  function loadPref(store){try{const p=JSON.parse(store?.getItem(PREF_KEY)||'null');return p&&LANGS.includes(p.language)&&['light','dark'].includes(p.theme)?{language:p.language,theme:p.theme}:null;}catch{return null;}}
  function savePref(store,p){try{store?.setItem(PREF_KEY,JSON.stringify({language:p.language,theme:p.theme}));}catch{}}
+ // Testronde 3: the theme (or language) picked in the header on the login screen was lost at login (the account's
+ // stored theme came back). A choice made there is kept in this browser and laid over the account's after login.
+ function headerChoice(doc,store,target){
+  const id=target?.id;if(id!=='theme'&&id!=='lang')return null;
+  const theme=(id==='theme'?target.value:doc.getElementById?.('theme')?.value)||doc.body?.dataset?.theme;
+  const language=LANGS[Number(id==='lang'?target.value:doc.getElementById?.('lang')?.value)]||'nl';
+  if(!['light','dark'].includes(theme))return null;
+  const p={language,theme};savePref(store,p);return p;
+ }
+ if(typeof document==='object'&&document&&typeof document.addEventListener==='function')
+  document.addEventListener('change',ev=>{try{headerChoice(document,globalThis.localStorage,ev.target);}catch{}},true);
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -95,9 +106,10 @@
    const keys=new Set(w?w.exercises.flatMap(e=>e.sets.flatMap(r=>[r.id,r.from].filter(Boolean))):[]);
    const ok=await quiet('member_workout_done',{day:day(),workout});
    const R=globalThis.FMZMemberRecords;
-   if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout,keys),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
+   if(ok&&R?.session){const pg=d.member?.progress,exs=new Set(w?w.exercises.map(e=>e.exercise).filter(Boolean):[]),s=R.session(pg,day(),workout,keys,exs),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
     for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
-    R.trigger(fresh,s.before,pg,R.stats?R.stats(w):null);paint();}
+    const firsts=(s.firsts||[]).filter(p=>!shownPr.has('start|'+p.day+'|'+p.exercise));for(const p of firsts)shownPr.add('start|'+p.day+'|'+p.exercise);
+    R.trigger(fresh,s.before,pg,R.stats?R.stats(w):null,firsts);paint();}
    if(ok)load(['achieve']).catch?.(()=>{}); // streak and "Eerste training" on Voortgang (browsertest 2026-12-22)
    return ok;
   }
@@ -334,14 +346,22 @@
   }
   function backToApp(){try{win.sessionStorage.removeItem(CLASSIC);}catch{}delete doc.body.dataset.lidKlassiek;back.hidden=true;location.hash=K.href('vandaag');show();}
   back.addEventListener('click',backToApp);
+  // Testronde 3 (toegankelijkheid): the classic page behind the app (old prototype screens, status lines, tabs) is left
+  // out of the accessibility tree and focus while the app shows.
+  const behind=[];
+  function hideBehind(){
+   for(const n of [...(doc.body?.children||[])])if(n!==root&&n!==back&&typeof n.setAttribute==='function'&&!n.getAttribute?.('aria-hidden')&&!/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName||'')){
+    n.setAttribute('aria-hidden','true');n.inert=true;behind.push(n);}
+  }
+  function showBehind(){for(const n of behind.splice(0)){n.removeAttribute('aria-hidden');n.inert=false;}}
   function show(){
-   if(shown)return;shown=true;root.hidden=false;delete doc.body.dataset.lidKlassiek;doc.body.classList.add('lm-open');
+   if(shown)return;shown=true;root.hidden=false;delete doc.body.dataset.lidKlassiek;doc.body.classList.add('lm-open');hideBehind();
    if(!/^#(lid|eigenaar)/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search+K.href('vandaag'));
    route=K.route(location.hash)||route;onRoute();paint();
   }
-  function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
+  function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');showBehind();}
   function onRoute(){
-   const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],profiel:['billing','consent','agenda','coach'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach','maaltijd','member'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
+   const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],herinneringen:['meldingen'],profiel:['billing','consent','agenda','coach'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach','maaltijd','member'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }
@@ -365,10 +385,10 @@
   }
   function destroy(){
    alive=false;win.removeEventListener('hashchange',onHash);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);
-   blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();doc.body.classList.remove('lm-open');root.remove();back.remove();
+   blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();doc.body.classList.remove('lm-open');showBehind();root.remove();back.remove();
    if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice});
 });

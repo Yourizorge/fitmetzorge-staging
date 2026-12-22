@@ -50,7 +50,7 @@ test('workout done counts the sets of this weekday also when the schema got a ne
  for(const [k,s] of [['own:ai-old:fri:0:1',1],['own:ai-old:fri:0:2',2],['own:ai-new:fri:1:1',1]])
   await svc.handle(A,{operation:'member_set',day:'2026-12-18',key:k,load:50,reps:8,rpe:null});
  await svc.handle(A,{operation:'member_workout_done',day:'2026-12-18',workout:'own:ai-new:fri'});
- assert.deepEqual(seen,[{sets:3}]);
+ assert.deepEqual(seen,[{sets:3,finished:true}]);
 });
 test('after finishing a training the app reloads achievements (streak, first training)',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.js'),'utf8');

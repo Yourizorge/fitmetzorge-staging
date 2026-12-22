@@ -38,7 +38,7 @@ test('no nutrition goal: the ring shows what you ate, without "van 0 kcal", and 
 });
 test('with a goal the ring shows it; Vandaag shows the same protein goal as Voeding',()=>{
  const c=ctx({energy:2000000,protein:110000,carb:0,fat:0});
- assert.ok(text(S.voeding(c)).includes('van 2000 kcal'));
+ assert.ok(text(S.voeding(c)).includes('van 2.000 kcal'));
  assert.ok(text(S.voeding(c)).includes('30 / 110 g'));
  assert.ok(text(S.vandaag(c)).includes('/ 110 g'));
 });

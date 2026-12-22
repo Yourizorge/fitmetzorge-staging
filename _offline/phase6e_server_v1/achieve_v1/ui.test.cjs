@@ -5,7 +5,7 @@ const U=require('./ui.js');
 test('streak line',()=>{
  assert.equal(U.streakLine({current:7}),'7 weken op rij getraind');
  assert.equal(U.streakLine({current:1}),'1 week op rij getraind');
- assert.equal(U.streakLine({current:0}),'Train deze week om je streak te starten.');
+ assert.equal(U.streakLine({current:0}),'Train deze week om je reeks te starten.');
  assert.equal(U.bestLine({best:12}),'Langste: 12 weken');assert.equal(U.bestLine({best:1}),'Langste: 1 week');
 });
 test('pauses left line',()=>{

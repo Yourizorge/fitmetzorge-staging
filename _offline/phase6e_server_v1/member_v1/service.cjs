@@ -87,7 +87,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
      const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);
      for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(ours(key))keys.add(key);
      // The home workout (15 minuten thuis, member_v1/wensen.js) has no set rows: it counts with its fixed number of sets.
-     try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size});}catch{}
+     try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size,finished:true});}catch{}
     }
     return read(actor);}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();

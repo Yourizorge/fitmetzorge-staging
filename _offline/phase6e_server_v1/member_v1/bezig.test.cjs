@@ -72,7 +72,7 @@ test('RPE is chosen per set, after ticking it off',async()=>{
  const log={[TODAY]:{sets:{'own:own-a:fri:0:1':{load:60,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
  const {c,calls}=ctx({log});
  const out=S.bezig(c);
- const choice=find(out,n=>n.tagName==='BUTTON'&&/^RPE 8/.test(n.attrs['aria-label']||''));
+ const choice=find(out,n=>n.tagName==='BUTTON'&&/^Zwaarte 8 van 10/.test(n.attrs['aria-label']||''));
  assert.equal(choice.length,1,'one choice row: only for the ticked set');
  assert.ok(!text(out).includes(S.t(c,'howHeavy')+' '),'no general effort card under the sets');
  await choice[0].fire('click');

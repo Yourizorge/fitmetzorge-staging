@@ -156,19 +156,31 @@
    h('div','knoppen-rij',h('button',{type:'button',class:'knop vol',on:{click:pick('inhalen')}},tx(T.catchUp,L)),
     h('button',{type:'button',class:'knop rand',on:{click:pick('overslaan')}},tx(T.skip,L))));
  }
+ // Week names under the x-axis, never on top of each other (at least 64 units apart).
+ const xml=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ function weekLabels(dots,weeks,L){
+  let last=-1e9;const out=[];
+  dots.forEach((d,i)=>{const x=Math.min(306,Math.max(34,d.x));if(x-last<64&&i!==dots.length-1)return;if(x-last<64)out.pop();last=x;
+   out.push(`<text x="${x}" y="152" text-anchor="middle" font-size="12" fill="var(--grijs)">${xml(K.shortDate(weeks[i].week,L))}</text>`);});
+  return out.join('');
+ }
  // Voortgang → Gewicht: weekly average line over faint daily dots.
  function weightCard(c,pts,{card}){
   const {h}=c,L=c.lang,weeks=weekAverages(pts.map(p=>({day:p.day,weight:p.value})));
   if(weeks.length<1)return null;
-  const all=[...pts.map(p=>({day:p.day,value:p.value})),...weeks.map(w=>({day:K.addDays(w.week,3),value:w.value}))],ch=K.chart(all,340,130,14);
+  // Testronde 3: a week point sits at the middle of that week's own weighings (not on a Thursday still to come), and the
+  // weeks are named under the x-axis.
+  const mid=w=>{const d=pts.map(p=>p.day).filter(x=>x>=w.week&&x<=K.addDays(w.week,6)).sort();return d[Math.floor((d.length-1)/2)]||w.week;};
+  const all=[...pts.map(p=>({day:p.day,value:p.value})),...weeks.map(w=>({day:mid(w),value:w.value}))],ch=K.chart(all,340,130,14);
   const dayDots=ch.dots.slice(0,pts.length),weekDots=ch.dots.slice(pts.length),line=weekDots.map((d,i)=>(i?'L':'M')+d.x+' '+d.y).join(' ');
   const last=weeks.at(-1);
   return card(c,'grafiek weekgrafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',tx(T.weekAvg,L)),
     h('p','waarde',K.decimal(last.value,1,L),h('small',null,' kg'))),weeks.length>1?h('span','pil',(last.value-weeks[0].value>0?'+':'')+K.decimal(last.value-weeks[0].value,1,L)+' kg'):null),
    c.svg(dayDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="3" fill="var(--nevel)"/>`).join('')
     +(weekDots.length>1?`<path d="${line}" fill="none" stroke="var(--fjord)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`:'')
-    +weekDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="3"/>`).join(''),
-    {viewBox:'0 0 340 130',role:'img','aria-label':weekText(weeks,L)}),
+    +weekDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="3"/>`).join('')
+    +`<path d="M4 136H336" stroke="var(--lijn)" stroke-width="1"/>`+weekLabels(weekDots,weeks,L),
+    {viewBox:'0 0 340 156',role:'img','aria-label':weekText(weeks,L)}),
    h('p',{class:'legenda label'},h('span',{class:'stip-dag','aria-hidden':'true'}),tx(T.days,L),' ',h('span',{class:'stip-week','aria-hidden':'true'}),tx(T.avgLine,L)),
    h('p',{class:'notitie'},c.icon('info'),tx(T.weekNote,L)));
  }

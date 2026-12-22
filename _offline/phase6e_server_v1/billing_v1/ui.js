@@ -91,7 +91,8 @@
  const L=x=>[0,1,2].includes(x)?x:0,CODES=['nl','en','de'];
  // A success message survives the app's re-render after a change (one time, 10 s).
  let flash=null;
- const eur=c=>'€'+(c/100).toFixed(2).replace('.',',');
+ // English: €19.99; Dutch and German: €19,99 (testronde 3).
+ const eur=(c,lang=0)=>'€'+(c/100).toFixed(2).replace('.',lang===1?'.':',');
  const fmt=(ms,lang)=>new Date(ms).toLocaleDateString(['nl-NL','en-GB','de-DE'][lang],{day:'numeric',month:'long',year:'numeric'});
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'');
  // Return from the (simulated) Stripe page: /?billing=paid|pending. Read once.
@@ -136,7 +137,7 @@
    if(d.trial&&d.source==='trial')el('p',fill(t('trialLeft'),{n:d.trial.daysLeft,date:fmt(d.trial.end,lang)}),'fb-note',s);
    const sub=d.subscription;
    if(sub){const price=d.prices[sub.plan][sub.interval];
-    el('p',W.plan[sub.plan][lang]+' · '+eur(price)+' '+(sub.interval==='year'?t('perYear'):t('perMonth')),'fb-note',s);
+    el('p',W.plan[sub.plan][lang]+' · '+eur(price,lang)+' '+(sub.interval==='year'?t('perYear'):t('perMonth')),'fb-note',s);
     el('p',sub.cancelAtPeriodEnd||sub.accessUntil<sub.periodEnd?fill(t('ends'),{date:fmt(sub.accessUntil,lang)}):fill(t('renews'),{date:fmt(sub.periodEnd,lang)}),'fb-note',s).dataset.fbRenew=sub.cancelAtPeriodEnd?'ends':'renews';
    }
    if(d.flags.includes('past_due'))el('p',t('pastDue'),'fb-warn',s).dataset.fbFlag='past_due';
@@ -153,7 +154,7 @@
     const o=d.offers.find(x=>x.plan===p&&x.interval===interval);
     const lab=el('label',null,'fb-card'+(p==='ai'?' fb-main':''),cards);const r=el('input',null,null,lab);r.type='radio';r.name='fb_plan';r.value=p;r.checked=p==='ai';r.dataset.fbPlan=p;
     r.onchange=()=>{plan=p;sum.textContent=o2().lines.join(' ');};
-    const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',eur(o.amount)+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
+    const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',eur(o.amount,lang)+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
    }
    const o2=()=>d.offers.find(x=>x.plan===plan&&x.interval===interval);
    const pl=el('label',t('promo'),'fb-field',form),pi=el('input',null,null,pl);pi.name='fb_promo';pi.autocomplete='off';pi.maxLength=20;pi.dataset.fbPromo='';
@@ -202,7 +203,7 @@
    else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
    el('p',t('aiWhatIs'),'fb-note fb-small',wrap);
    if(!c.access)return;
-   const p=c.pack,open=btn(fill(t('aiPackBtn'),{n:p.actions,price:eur(p.amount)}),c.total<=0?'fb-primary':'',wrap,()=>{
+   const p=c.pack,open=btn(fill(t('aiPackBtn'),{n:p.actions,price:eur(p.amount,lang)}),c.total<=0?'fb-primary':'',wrap,()=>{
     open.remove();const f=el('form',null,'fb-form',wrap);
     el('p',fill(t('aiPackNote'),{days:p.validDays}),'fb-note',f);
     const cl=el('label',null,'fb-check',f),cb=el('input',null,null,cl);cb.type='checkbox';cb.name='fb_pack_consent';cb.dataset.fbPackConsent=p.consent.version;el('span',p.consent.text,null,cl);
@@ -240,7 +241,9 @@
   }
   box.textContent=t('loading');
   request('billing_read',{language:code}).then(d=>{if(!alive)return;paint(d);if(flash&&Date.now()-flash.at<10000)say(flash.text,'ok');flash=null;if(returned==='paid')onPaid(d);}).catch(()=>{if(alive)box.textContent=t('failed');});
-  return {destroy(){alive=false;host.replaceChildren();}};
+  // Testronde 3: a trial started elsewhere (Vandaag, Youri AI) showed the old texts here until a new login: read again.
+  const refresh=()=>request('billing_read',{language:code}).then(d=>{if(!alive)return;paint(d);if(flash&&Date.now()-flash.at<10000)say(flash.text,'ok');}).catch(()=>{});
+  return {destroy(){alive=false;host.replaceChildren();},refresh};
  }
  // Used by the Vandaag tip's trial button.
  async function startTrial(request,lang=0){
