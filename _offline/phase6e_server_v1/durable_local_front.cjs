@@ -57,6 +57,7 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js',
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
+ 'member_v1/wensen.js', // wensen testklanten: tekstgrootte, thuis, inhalen, gewicht per week, sterker worden
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).

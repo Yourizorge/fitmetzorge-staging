@@ -79,6 +79,10 @@
  const today=c=>c.d.member?.today||K.amsDay(Date.now());
  const plan=c=>{const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
   for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;return list;};
+ // Wensen 2026-12-22 (member_v1/wensen.js): a missed workout that is caught up today shows first, marked; the schema stays the same.
+ const WN=()=>globalThis.FMZMemberWensen||null;
+ const planToday=c=>{const l=plan(c),w=WN();return w?w.withCatchup(l,c.d.member?.catchup):l;};
+ const nextToday=list=>list.find(w=>w.caught&&!w.finished)||K.nextWorkout(list);
  const latest=(c,metric)=>(c.view.state.recovery?.rows||[]).filter(r=>r.metric===metric).sort((a,b)=>a.day-b.day).at(-1)||null;
  // Named after what it trains ("Benen & billen"); "Training A" only when the exercises are unknown.
  function focusName(c,w){return K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter});}
@@ -87,7 +91,7 @@
 
  // ---------- Vandaag ----------
  function vandaag(c){
-  const {h}=c,m=c.d.member,list=plan(c),next=K.nextWorkout(list),hour=K.amsHour(Date.now());
+  const {h}=c,m=c.d.member,list=planToday(c),next=nextToday(list),hour=K.amsHour(Date.now());
   const name=c.firstName?', '+c.firstName:'';
   const out=[kop(c,{title:t(c,K.greetingKey(hour))+name,sub:K.dateText(today(c),c.lang),big:true})];
   const wrap=h('div','wrap');out.push(wrap);
@@ -102,17 +106,19 @@
   const WU=globalThis.FMZMemberWeekupdate;if(m&&WU){const n=WU.card(c);if(n)wrap.append(n);} // weekupdate van Youri AI (member_v1/weekupdate.js)
   // Eerste 90 dagen met Youri AI (week 1, 2, 4, 12; week 4 = the evaluation card above, never twice).
   {const N90=m&&globalThis.FMZEerste90?.card(c);if(N90)wrap.append(N90);}
+  {const mc=m&&WN()?.missedCard(c,list,w=>workoutName(c,w));if(mc)wrap.append(mc);} // gisteren gemist: inhalen of overslaan
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
   }else if(next){
    const sets=next.total,mins=next.seconds?K.minutes(next.seconds):Math.max(20,Math.round(sets*2.5/5)*5);
-   wrap.append(card(c,'fjord',h('p','label',t(c,'nextTraining')),h('h2','groot',workoutName(c,next)),
+   wrap.append(card(c,'fjord',h('p','label',t(c,'nextTraining'),next.caught?h('span',{class:'pil ingehaald'},WN().T.caught[c.lang]):null),h('h2','groot',workoutName(c,next)),
     h('p',{class:'label',style:'margin-top:4px'},next.exercises.length+' '+t(c,'exercises')+' · '+t(c,'about')+' '+mins+' '+t(c,'minutes')),
     next.recorded?h('div',{style:'margin-top:10px'},bar(c,K.pct(next.recorded,next.total))):null,
     h('a',{class:'knop licht',href:K.href('bezig',next.id),style:'margin-top:14px'},c.icon('play'),t(c,next.recorded?'resume':'start'))));
   }else if(list.length){
    wrap.append(card(c,'fjord',h('h2','groot',t(c,'allDone')),h('p',{class:'label',style:'margin-top:4px'},t(c,'allDoneSub'))));
   }
+  if(m&&WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
   wrap.append(h('h2','sectie',t(c,'yourDay')));
   const dash=v=>m?v:'—';
   const water=m?.water?.[today(c)]||0,steps=m?.steps?.[today(c)]||0,goals=m?.goals||{water:2000,steps:8000};
@@ -176,14 +182,15 @@
    withCardio&&p.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' ',t(c,'cardio')),h('p',null,p.cardio),globalThis.FMZMemberUitleg?.link(c,'cardio')||null):null);
  }
  function training(c){
-  const {h}=c,list=plan(c),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
+  const {h}=c,list=planToday(c).slice().sort((a,b)=>(b.caught&&!b.finished?1:0)-(a.caught&&!a.finished?1:0)),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
   const own=c.d.member?.plans?.training;
   const out=[kop(c,{title:t(c,'training'),sub:own?own.name:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(schemaCta(c,'training'));
   const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
+  if(WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
   wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
-   const w=list.find(x=>x.day===K.DAYS[i]);
+   const w=list.find(x=>x.day===K.DAYS[i])||(i===idx?list.find(x=>x.caught&&!x.finished):null); // a caught-up workout shows on today
    const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
    return h('span',{class:cls,'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):'')},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
   })));
@@ -193,7 +200,7 @@
    wrap.append(card(c,'',
     h('div',{class:'rijtje',style:'margin-bottom:6px'},h('div',{style:'flex:1'},h('h2',{style:'font-size:20px'},workoutName(c,w)),
      h('p','label',w.exercises.length+' '+t(c,'exercises')+' · '+t(c,'setsDone',{a:w.recorded,b:w.total}))),
-     done?h('span','pil',c.icon('vink'),t(c,'done')):null),
+     done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
       h('span','t',h('b',{lang:'en'},exName(c,e)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
@@ -252,6 +259,9 @@
   });
   wrap.append(card(c,'',h('div','setkop'+(bw?' geen-kg':''),h('span',{style:'text-align:center'},t(c,'set')),bw?null:h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
    h('p',{class:'label',style:'margin-top:6px'},t(c,'lastTime')),c.restNode()));
+  // Sterker worden (wensen 2026-12-22): estimated max per week + tip from the latest session (today when all sets are ticked, else last time).
+  {const all=e.sets.every(K.isDone),last=all?e.sets.map(r=>({load:r.actual.load,reps:r.actual.reps})):prev?.sets||[];
+   const sc=WN()?.strengthCard(c,e,{sets:last,max:e.sets[0]?.planned?.reps?.max,bw:bw||last.every(x=>!x.load)});if(sc)wrap.append(sc);}
   {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
   const last=i===w.exercises.length-1;
   if(!last)wrap.append(h('button',{type:'button',class:'knop vol',on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
@@ -447,6 +457,7 @@
      c.svg(`<path d="${ch.path}" fill="none" stroke="var(--fjord)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+ch.dots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="4.5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="2.5"/>`).join(''),
       {viewBox:'0 0 340 130',role:'img','aria-label':t(c,'weight')+': '+pts.map(p=>K.shortDate(p.day,c.lang)+' '+K.decimal(p.value,1,c.lang)+' kg').join(', ')}),
      h('div',{class:'rijtje',style:'justify-content:space-between'},h('span','label',K.shortDate(pts[0].day,c.lang)),h('span','label',K.shortDate(pts.at(-1).day,c.lang)))));
+    const wc=WN()?.weightCard(c,pts,{card});if(wc)wrap.append(wc); // gewicht per week
    }
   }else if(tab==='measures'){
    const rows=body.slice().reverse().slice(0,12);
@@ -541,7 +552,9 @@
   wrap.append(h('div','lijst',
    h('div','r',h('span','ico',c.icon('maan')),h('span','t',h('b',null,t(c,'dark'))),sw(pref.theme==='dark',()=>c.prefs({...pref,theme:pref.theme==='dark'?'light':'dark'}),t(c,'dark'))),
    h('div','r',h('span','ico',c.icon('chat')),h('span','t',h('b',null,t(c,'language'))),sel(pref.language,[['nl','Nederlands'],['en','English'],['de','Deutsch']],v=>c.prefs({...pref,language:v}),t(c,'language'))),
-   h('div','r',h('span','ico',c.icon('lijn')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units')))));
+   h('div','r',h('span','ico',c.icon('lijn')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units'))),
+   WN()&&c.setTextSize?WN().sizeRow(c,c.textSize||'normaal',c.setTextSize):null)); // tekstgrootte
+  {const inv=WN()?.inviteBlock(c);if(inv)wrap.append(inv);} // vriend uitnodigen (growth_v1)
   wrap.append(h('div','lijst',
    row('lint',t(c,'subscription'),tierText,{on:{click:()=>c.go('abonnement')}}),
    // AI-tegoed: what is left; details and the extra pack live in Abonnement.

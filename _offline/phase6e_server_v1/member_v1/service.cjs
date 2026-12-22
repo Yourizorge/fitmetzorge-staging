@@ -3,10 +3,11 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js');
+const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Wens=require('./wensen.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
- 'member_habit_set','member_habit_tick','member_habit_clear']); // gewoonte van de week (2026-12-22)
+ 'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
+ 'member_catchup']); // gemiste training inhalen of overslaan (wensen 2026-12-22)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -36,7 +37,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
-   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today())};
+   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
+   // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
+   catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
+   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()})};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
  async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}
@@ -54,6 +58,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_habit_tick':need(['day','done']);if(input.day!==today()&&input.day!==dayOf(now()-DAY)||typeof input.done!=='boolean')bad();
     await habitFull(actor,await change(actor,d=>{if(!d.habit)bad();return [{op:'habit_tick',day:input.day,done:input.done}];}));return read(actor);
    case 'member_habit_clear':need([]);await change(actor,d=>d.habit?[{op:'habit_clear'}]:[]);return read(actor);
+   case 'member_catchup':need(['workout','choice']);if(!Wens.CHOICES.includes(input.choice))bad();
+    await change(actor,()=>[{op:'catchup',day:today(),workout:input.workout,choice:input.choice}]);return read(actor);
    case 'member_sleep':need(['day','minutes']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sleep',day:input.day,minutes:input.minutes}]);return read(actor);
    case 'member_feel':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'feel',day:input.day,value:input.value}]);return read(actor);
    case 'member_sore':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sore',day:input.day,value:input.value}]);return read(actor);
@@ -78,7 +84,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
      const d=await store.load(actor),prefix=input.workout+':',keys=new Set(),own=/^own:.+:(mon|tue|wed|thu|fri|sat|sun)$/.exec(input.workout);
      const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);
      for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(ours(key))keys.add(key);
-     try{await onWorkoutDone(actor,{sets:keys.size});}catch{}
+     // The home workout (15 minuten thuis, member_v1/wensen.js) has no set rows: it counts with its fixed number of sets.
+     try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size});}catch{}
     }
     return read(actor);}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();

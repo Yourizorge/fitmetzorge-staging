@@ -680,3 +680,49 @@ body[data-theme=dark] .lm .sp-scherm{background:var(--sneeuw)}
 .lm .uitleg-lijst details{border-top:1px solid var(--lijn);padding:4px 0}
 .lm .uitleg-lijst summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .lm .uitleg-lijst details p{padding:0 0 10px;color:var(--inkt)}
+/* Wensen testklanten 2026-12-22 (member_v1/wensen.js) */
+/* 1. Tekstgrootte: the whole column scales (text, icons and tap targets together); pinch zoom stays possible. */
+.lm[data-tekst=groot] .lm-col{zoom:1.15}
+.lm[data-tekst=xgroot] .lm-col{zoom:1.3}
+.lm .lijst .r.tekstgrootte{flex-wrap:wrap}
+.lm .r.tekstgrootte .aa{font:700 17px var(--kop);color:var(--fjord)}
+body[data-theme=dark] .lm .r.tekstgrootte .aa{color:var(--nevel)}
+.lm .keuze.grootte{grid-template-columns:repeat(3,1fr);width:100%;gap:8px}
+.lm .keuze.grootte button{min-height:48px;font-size:15px;color:var(--inkt);font-weight:600}
+.lm .keuze.grootte button[aria-pressed=true]{color:#F7F8F6}
+.lm .keuze.grootte button[data-size=groot]{font-size:17px}.lm .keuze.grootte button[data-size=xgroot]{font-size:19px}
+/* 2. 15 minuten thuis + gemiste training */
+.lm .thuis-knop{margin-bottom:12px}
+.lm .thuis-kop{font-size:19px;margin-bottom:6px}
+.lm .thuis-lijst{list-style:none;margin:0;padding:0}
+.lm .thuis-oef{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--lijn);padding:8px 0}
+.lm .thuis-oef:first-child{border-top:0}
+.lm .thuis-oef .label{white-space:nowrap}
+.lm .inhalen{border-color:var(--nevel);border-width:2px}
+.lm .inhalen-kop{font-size:20px}
+.lm .knoppen-rij{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.lm .pil.ingehaald{margin-left:6px}
+/* 3. Gewicht per week */
+.lm .legenda{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.lm .stip-dag,.lm .stip-week{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--nevel)}
+.lm .stip-week{background:var(--wit);border:3px solid var(--fjord);margin-left:8px}
+/* 4. Sterker worden */
+.lm .sterker-kop{font-size:19px;margin-bottom:4px}
+.lm .sterker-lijst{list-style:none;margin:6px 0 0;padding:0}
+.lm .sterker-lijst li{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:10px;min-height:32px}
+.lm .sterker-balk{display:block;height:8px;border-radius:999px;background:var(--zacht);overflow:hidden}
+.lm .sterker-balk i{display:block;height:100%;border-radius:999px;background:var(--fjord)}
+body[data-theme=dark] .lm .sterker-balk i{background:var(--nevel)}
+.lm .notitie.tip{align-items:flex-start}
+/* 5. Vriend uitnodigen (growth_v1 card inside Profiel) */
+.lm .uitnodig-kaart .fgr-card{border:0;padding:0;margin:0;background:none}
+.lm .uitnodig-kaart .fgr-card+.fgr-card{margin-top:16px;padding-top:16px;border-top:1px solid var(--lijn)}
+.lm .uitnodig-kaart .fgr-h{font:700 19px var(--kop);margin:0 0 6px}
+.lm .uitnodig-kaart .fgr-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.lm .uitnodig-kaart button{min-height:48px;padding:0 18px;border-radius:999px;font-weight:600}
+.lm .uitnodig-kaart .fgr-primary{background:var(--fjord);color:#F7F8F6}
+.lm .uitnodig-kaart .fgr-secondary{border:2px solid var(--lijn);background:var(--wit);color:var(--fjord)}
+body[data-theme=dark] .lm .uitnodig-kaart .fgr-secondary{color:var(--nevel)}
+.lm .uitnodig-kaart .fgr-input{border:1.5px solid var(--lijn);border-radius:12px;min-height:48px;padding:0 12px;background:var(--wit);margin:6px 8px 6px 0}
+.lm .uitnodig-kaart .fgr-note,.lm .uitnodig-kaart .fgr-status{font-size:14px;color:var(--grijs);margin-top:8px}
+.lm .uitnodig-kaart .fgr-bar{height:8px;border-radius:999px;background:var(--zacht);overflow:hidden;margin-top:8px}.lm .uitnodig-kaart .fgr-bar span{display:block;height:100%;background:var(--fjord)}
