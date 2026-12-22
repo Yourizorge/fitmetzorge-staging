@@ -237,7 +237,10 @@ def serve_hosted(port):
     sessions=SessionStore(lambda:side.connect(autocommit=True),cfg.session_key)
     app=build_hosted_app(dsn,auth,sessions,cfg=cfg)
     app.store.connect=pool.connect
-    durable_speed.install(durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),APP/'domain_worker.cjs',size=3))
+    workers=durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),APP/'domain_worker.cjs',size=3)
+    durable_speed.install(workers)
+    # The first member after a (re)start otherwise waits for Node workers and new database connections.
+    durable_speed.warm_up(workers,pool,side)
     lookup=PrimaryLookup(lambda:side.connect(autocommit=True))
     stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn),pool=HOSTED_POOLS['stores'])
     for s in stores:

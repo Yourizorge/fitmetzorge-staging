@@ -155,20 +155,31 @@ function snapshotModel(){
 // The page behind a mail link: one button that POSTs the code back (token and type already checked: [A-Za-z0-9_.-]).
 const CONFIRM_LABELS=Object.freeze({signup:['Bevestig je account','Account bevestigen'],recovery:['Nieuw wachtwoord','Nieuw wachtwoord instellen'],
  invite:['Je bent uitgenodigd','Uitnodiging openen'],email:['Bevestig je e-mailadres','E-mailadres bevestigen']});
+// Same look as the app (skin_v1): Figtree + Zilla Slab from our own origin, fjord band with the piste wave,
+// the card below the wave (not pulled over it). Inline <style> only: no scripts, the strict CSP stays.
+const CONFIRM_CSP="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+const CONFIRM_STYLE='@font-face{font-family:Figtree;src:url(/owner_v1/fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}'+
+ '@font-face{font-family:"Zilla Slab";src:url(/owner_v1/fonts/zilla-slab-700-latin.woff2) format("woff2");font-weight:700;font-display:swap}'+
+ 'body{margin:0;min-height:100vh;background:#F7F8F6;font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1C2E37;-webkit-font-smoothing:antialiased}'+
+ '.band{position:relative;isolation:isolate;background:#30566A;color:#F7F8F6;padding:max(16px,env(safe-area-inset-top)) 20px 46px}'+
+ '.band::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34px;background:#F7F8F6;clip-path:polygon(0 100%,100% 18%,100% 100%);z-index:-1}'+
+ '.band::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:#C9DAE1;clip-path:polygon(0 100%,100% 0,100% 22%,0 100%);opacity:.9;z-index:-1}'+
+ '.band p{margin:0;font:700 22px/1.2 "Zilla Slab",Rockwell,Georgia,serif}'+
+ 'main{max-width:24rem;margin:8px auto 0;padding:0 16px 32px}'+
+ '.card{background:#fff;border:1px solid #D6E0E4;border-radius:18px;padding:24px 20px;text-align:center}'+
+ 'h1{font:700 24px/1.2 "Zilla Slab",Rockwell,Georgia,serif;margin:0 0 .5rem}'+
+ '.card p{margin:0 0 1.5rem;color:#4E626C}'+
+ 'button{width:100%;min-height:52px;padding:0 1.5rem;border:0;border-radius:999px;background:#30566A;color:#fff;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer}'+
+ 'button:focus-visible{outline:3px solid #C9DAE1;outline-offset:2px}';
 function confirmPage(token_hash,type){
  const [title,button]=CONFIRM_LABELS[type],esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-  '<title>'+esc(title)+' · FitMetZorge</title></head>'+
-  // App style (fjord band, card, pill button) with inline styles only: the strict CSP of this page stays as it is.
-  '<body style="margin:0;min-height:100vh;background:#F7F8F6;font:16px/1.5 system-ui,-apple-system,\'Segoe UI\',sans-serif;color:#1C2E37">'+
-  '<div style="background:#30566A;color:#F7F8F6;padding:28px 20px 56px;clip-path:polygon(0 0,100% 0,100% 78%,0 100%)">'+
-  '<p style="margin:0;font:700 22px/1.2 \'Zilla Slab\',Rockwell,Georgia,serif">FitMetZorge</p></div>'+
-  '<main style="max-width:24rem;margin:-24px auto 0;padding:0 16px"><div style="background:#fff;border:1px solid #D6E0E4;border-radius:18px;padding:24px 20px;text-align:center">'+
-  '<h1 style="font:700 24px/1.2 \'Zilla Slab\',Rockwell,Georgia,serif;margin:0 0 .5rem">'+esc(title)+'</h1>'+
-  '<p style="margin:0 0 1.5rem;color:#4E626C">Druk op de knop om verder te gaan.</p>'+
+  '<title>'+esc(title)+' · FitMetZorge</title><style>'+CONFIRM_STYLE+'</style></head><body>'+
+  '<header class="band"><p>FitMetZorge</p></header>'+
+  '<main><div class="card"><h1>'+esc(title)+'</h1><p>Druk op de knop om verder te gaan.</p>'+
   '<form method="post" action="/auth/bevestig"><input type="hidden" name="token_hash" value="'+esc(token_hash)+'">'+
   '<input type="hidden" name="type" value="'+esc(type)+'">'+
-  '<button type="submit" style="width:100%;min-height:52px;padding:0 1.5rem;border:0;border-radius:999px;background:#30566A;color:#fff;font:inherit;font-weight:600;cursor:pointer">'+esc(button)+'</button>'+
+  '<button type="submit">'+esc(button)+'</button>'+
   '</form></div></main></body></html>';
 }
 function newAccountRule({hosted,ownerActor,fixtureName}){
@@ -530,6 +541,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    // Health check for the hosting platform: no Host check, no session, nothing else.
    if(req.method==='GET'&&route==='/healthz'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});return res.end('ok');}
    const host=hosted?hosted.host:'127.0.0.1:'+server.address().port,origin=hosted?hosted.publicOrigin:'http://'+host;
+   // On this laptop (local app and proef) http://localhost:<same port> is the same machine: a GET is sent to
+   // the one origin the app uses (cookies, Origin checks and mail links all use 127.0.0.1). Nothing is served
+   // under localhost itself; every other Host and every POST stays refused.
+   if((!hosted||hosted.proef)&&(req.method==='GET'||req.method==='HEAD')&&req.url.startsWith('/')&&req.headers.host==='localhost:'+host.split(':')[1]){
+    res.writeHead(308,{Location:'http://'+host+req.url,'Cache-Control':'no-store','Content-Length':'0'});return res.end();}
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
@@ -544,7 +560,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      // same-origin (not no-referrer): the button's POST must carry our Origin; nothing leaves the site.
      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin',
       'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY',
-      'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"});
+      'Content-Security-Policy':CONFIRM_CSP});
      return res.end(confirmPage(token_hash,type));
     }
     if(req.headers.origin!==hosted.publicOrigin)return reply(403,{code:'origin'});
@@ -737,7 +753,7 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
 const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
-module.exports={countedSets,readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
+module.exports={confirmPage,CONFIRM_CSP,countedSets,readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
  // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
  const hosted=require('./hosted_config.cjs').load(process.env);

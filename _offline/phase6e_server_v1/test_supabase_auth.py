@@ -43,6 +43,19 @@ class SupabaseAuthTests(unittest.TestCase):
         now[0]+=31;a.verify(t);self.assertEqual(len(fake.calls),2)
         a.forget(t);a.verify(t);self.assertEqual(len(fake.calls),3)
 
+    # Traag inloggen (r3, 2026-12-22): login deed /user twee keer (verify + ledenlijst). Het profiel
+    # van een zojuist gecontroleerd token wordt hergebruikt; zonder recente controle vraagt user() het zelf.
+    def test_user_after_verify_reuses_the_same_user_answer(self):
+        now=[time.time()];t=token(exp=int(now[0])+3600)
+        fake=Fake({('GET','/user'):(200,{'id':USER,'email':'Anna@Example.nl','user_metadata':{'name':'Anna'}})})
+        a=SupabaseAuth(URL,'anon-key',request=fake,clock=lambda:now[0])
+        a.verify(t)
+        self.assertEqual(a.user(t),{'id':USER,'email':'anna@example.nl','name':'Anna'})
+        self.assertEqual(len(fake.calls),1)
+        now[0]+=31;a.user(t);self.assertEqual(len(fake.calls),2)       # cache over: vraagt Supabase opnieuw
+        a.verify(t);a.forget(t);a.user(t);self.assertEqual(len(fake.calls),4)   # uitgelogd: niet hergebruiken
+        a.user('ander-token');self.assertEqual(len(fake.calls),5)
+
     def test_password_login_and_verify(self):
         t=token()
         a,f=self.auth({('POST','/token'):(200,{'access_token':t,'refresh_token':'r1'}),('GET','/user'):(200,{'id':USER})})
@@ -166,7 +179,11 @@ class SupabaseAuthTests(unittest.TestCase):
 
     def test_redirect_refused(self):
         class H(http.server.BaseHTTPRequestHandler):
-            def do_POST(self):self.send_response(302);self.send_header('Location','https://example.com/');self.end_headers()
+            def do_POST(self):
+                # Read the body first: answering before it is read makes Windows reset the connection
+                # (a race: the client then sees a network error, auth_unavailable, instead of the 302).
+                self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                self.send_response(302);self.send_header('Location','https://example.com/');self.end_headers()
             def log_message(self,*a):pass
         srv=http.server.HTTPServer(('127.0.0.1',0),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
         try:

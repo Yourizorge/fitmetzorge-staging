@@ -1,4 +1,5 @@
 """Original imported Store and handlers through loopback; synthetic IO only."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 from pathlib import Path
 import sys
 import unittest

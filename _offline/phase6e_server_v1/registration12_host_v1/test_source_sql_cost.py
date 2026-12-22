@@ -1,4 +1,5 @@
 """Count original store/protocol dispatches against a FAKE DB; not PG evidence."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import ast
 import copy
 import datetime

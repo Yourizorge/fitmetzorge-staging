@@ -12,7 +12,11 @@ DRY = ('db', 'push', '--local', '--dry-run', '--skip-vault')
 
 
 def canonical(files):
-    paths = sorted(p for p in files if p.startswith('supabase/migrations/'))
+    # The canonical set is frozen at the quota migration; product migrations added later
+    # (e.g. 20261219100000, security fix) come after this cut and are not part of it.
+    cut = QUOTA.split('_')[0]
+    paths = sorted(p for p in files if p.startswith('supabase/migrations/')
+                   and pathlib.PurePosixPath(p).name.split('_')[0] <= cut)
     versions = [pathlib.PurePosixPath(p).name.split('_')[0] for p in paths]
     if len(paths) != CANONICAL_COUNT or len(set(versions)) != CANONICAL_COUNT or \
        pathlib.PurePosixPath(paths[-1]).name != QUOTA:

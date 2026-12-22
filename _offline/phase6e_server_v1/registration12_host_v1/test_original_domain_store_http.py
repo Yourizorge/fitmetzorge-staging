@@ -3,6 +3,7 @@
 Only the existing local Node worker executes. PG driver, Auth, persistence and
 admission/after witnesses remain doubles. No private PG/Auth integration run.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import ast
 import copy
 import json

@@ -41,6 +41,16 @@ class DomainWorkersTest(unittest.TestCase):
         for proc in self.w.processes():proc.kill()
         self.assertEqual(self.w.call(raw),first)
 
+    # Traag inloggen (r3): de eerste /api/today na een (her)start wachtte op het opstarten van Node
+    # (~0,5-2 s per worker). warm() start ze vooraf en laat ze hun code laden.
+    def test_warm_starts_every_worker_once_and_calls_reuse_them(self):
+        self.w.warm()
+        self.assertEqual(self.w.started,2)
+        self.assertTrue(all(p.poll() is None for p in self.w.processes()))
+        raw=json.dumps({'op':'initial','route':'A'})
+        self.assertEqual(json.loads(self.w.call(raw)),one_shot(raw))
+        self.w.warm();self.assertEqual(self.w.started,2)
+
     def test_many_calls_reuse_the_workers(self):
         raw=json.dumps({'op':'initial','route':'A'})
         for _ in range(20):self.w.call(raw)
@@ -92,6 +102,18 @@ class PoolTest(unittest.TestCase):
         for h in hs:h.close()
         self.assertEqual(sum(not c.closed for c in self.made),2)
 
+    def test_warm_opens_idle_connections_within_the_caps(self):
+        self.pool.warm()
+        self.assertEqual(len(self.made),2)
+        self.pool.connect().close();self.assertEqual(len(self.made),2)
+        capped=S.ConnectionPool(lambda:self.made.append(FakeConn()) or self.made[-1],size=4,max_open=3)
+        capped.warm();self.assertEqual(len(self.made),5)
+        held=[capped.connect() for _ in range(3)]
+        for h in held:h.close()
+        self.assertEqual(len(self.made),5)
+        broken=S.ConnectionPool(lambda:(_ for _ in ()).throw(OSError('down')),size=2)
+        broken.warm()   # a database that is not there yet must not stop the start
+
     def test_close_all(self):
         a=self.pool.connect();a.close();self.pool.close_all()
         self.assertTrue(all(c.closed for c in self.made))
@@ -129,6 +151,19 @@ class StoreConnectionsTest(unittest.TestCase):
     def test_parallel_connections_get_their_own_handle(self):
         a=self.sc.connect();b=self.sc.connect()
         with a as x,b as y:self.assertIsNot(x._conn,y._conn)
+
+
+class WarmUpTest(unittest.TestCase):
+    def test_warm_up_runs_in_the_background_and_survives_failures(self):
+        import threading
+        done=threading.Event();seen=[]
+        class Bad:
+            def warm(self):seen.append('bad');raise OSError('down')
+        class Good:
+            def warm(self):seen.append('good');done.set()
+        t=S.warm_up(Bad(),None,Good())
+        self.assertTrue(t.daemon);self.assertTrue(done.wait(5));t.join(5)
+        self.assertEqual(seen,['bad','good'])
 
 
 class LinesTest(unittest.TestCase):

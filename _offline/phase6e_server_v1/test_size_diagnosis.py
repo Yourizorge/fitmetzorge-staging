@@ -1,4 +1,4 @@
-import copy,json,unittest
+import copy,importlib.util,json,unittest
 from size_diagnosis import numeric,capacity,run,Probe,GUARD,INVENTORY,ALL_STATS,INSTANCE
 
 class Tests(unittest.TestCase):
@@ -21,6 +21,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(v['pages_at_8192'],13);self.assertGreater(v['planned_json_frame_bytes'],6400000)
         for rows in ([],[{'i':'1','n':'1'}],[{'i':'0','n':'-1'}],[{'i':'0','n':'1','secret':'x'}]):
             with self.assertRaises(ValueError):capacity(rows,plans)
+    @unittest.skipUnless(importlib.util.find_spec('pglast'),'pglast is niet geinstalleerd (SQL-parser van de oude 6E11-bewijstools; staat niet in requirements.txt, CI installeert pglast==7.20)')
     def test_failure_always_rolls_back_and_never_retries(self):
         for phase in ('guard','inventory','exact_numeric_count','final_guard'):
             commands=[];saved={};samples=0

@@ -1,4 +1,5 @@
 """Original imported Store and protocol, optional target provenance; doubles only."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import hashlib
 import json

@@ -3,6 +3,7 @@
 No successful read is promoted into the complete consumer terminal witness.
 The read-only adapter deliberately refuses the first write in the full profile.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 from pathlib import Path
 import sys

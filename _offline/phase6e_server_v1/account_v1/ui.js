@@ -36,8 +36,9 @@
   let j={};try{j=await r.json();}catch{}
   return {ok:r.ok,code:j.code||null};
  };
- const field=(key,name,type,auto)=>{const span=el('span',{textContent:t(key)});span.dataset.accountWord=key;
-  return el('label',{},span,el('input',{name,type,required:true,autocomplete:auto,...(type==='password'?{minLength:8,maxLength:128}:{}),...(name==='name'?{maxLength:80}:{}),...(name==='username'?{minLength:3,maxLength:20,pattern:'[A-Za-z0-9._]{3,20}',autocapitalize:'none',spellcheck:false}:{})}));};
+ let fieldIds=0;
+ const field=(key,name,type,auto)=>{const span=el('span',{textContent:t(key)});span.dataset.accountWord=key;const id='account-'+name+'-'+(++fieldIds);
+  return el('label',{htmlFor:id},span,el('input',{id,name,type,required:true,autocomplete:auto,...(type==='password'?{minLength:8,maxLength:128}:{}),...(name==='name'?{maxLength:80}:{}),...(name==='username'?{minLength:3,maxLength:20,pattern:'[A-Za-z0-9._]{3,20}',autocapitalize:'none',spellcheck:false}:{})}));};
  const button=(key,props={})=>{const b=el('button',{type:'button',textContent:t(key),...props});b.dataset.accountWord=key;return b;};
  const login=$('#login');if(!login)return;
  // Inloggen kan met e-mail of gebruikersnaam: het veld heet nog "email" (de server kijkt of er een @ in staat).

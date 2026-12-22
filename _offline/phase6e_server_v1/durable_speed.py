@@ -51,6 +51,23 @@ class DomainWorkers:
         return w
     def processes(self):
         with self.lock:return [w.proc for w in self.all]
+    def warm(self):
+        """Start every worker that has not started yet and let it load its code (one cheap
+        call it refuses), so the first member after a (re)start does not wait for Node."""
+        tokens=[]
+        try:
+            for _ in range(self.size):
+                try:tokens.append(self.idle.get_nowait())
+                except queue.Empty:break   # in use by a request: that one is already warm
+            for i,w in enumerate(tokens):
+                if w is not None and w.alive():continue
+                try:
+                    w=self._start();tokens[i]=w;w.call('{"op":"warm"}',self.timeout)
+                except (OSError,ValueError,queue.Empty):
+                    if w is not None:w.kill()
+                    tokens[i]=None
+        finally:
+            for w in tokens:self.idle.put(w)
     def call(self,payload):
         w=self.idle.get()
         try:
@@ -137,6 +154,21 @@ class ConnectionPool:
             raise
     def connect(self):
         return _Pooled(self,self._take())
+    def warm(self):
+        """Open idle connections ahead of the first request (up to `size`, within `max_open`).
+        Best effort: a database that is not reachable yet is simply tried again on first use."""
+        held=[]
+        try:
+            with self._lock:missing=self.size-len(self._idle)
+            for _ in range(max(0,missing)):
+                if self._slots is not None and not self._slots.acquire(blocking=False):break
+                try:conn=self._connect();conn.prepare_threshold=None
+                except Exception:
+                    if self._slots is not None:self._slots.release()
+                    break
+                held.append(conn)
+        finally:
+            for conn in held:self._release(conn)
     def _release(self,conn):
         try:
             reusable=False
@@ -195,6 +227,17 @@ def serve_lines(lines,handlers,write,workers=6):
             if reply:write(reply);return
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for line in lines:pool.submit(one,line)
+
+
+def warm_up(*things):
+    """Warm domain workers and connection pools in a background thread (best effort, never blocks a start)."""
+    def run():
+        for thing in things:
+            if thing is None:continue
+            try:thing.warm()
+            except Exception:pass
+    t=threading.Thread(target=run,name='fmz-warm-up',daemon=True);t.start()
+    return t
 
 
 def install(workers):
