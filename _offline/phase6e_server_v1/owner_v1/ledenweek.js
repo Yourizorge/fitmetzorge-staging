@@ -8,7 +8,14 @@
 // Edited texts stay in page memory only (never in browser storage). Owner texts are Dutch, like the rest of the owner app.
 // All text through textContent. Rendered by owner_v1/ui.js (page 'week').
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerLedenWeek=api;})(globalThis,()=>{
- const T={title:'Je leden deze week',lead:w=>`Je PT-klanten over de afgelopen 7 dagen (week ${String(w||'').slice(6)}). Leden met alleen Youri AI staan hier niet: dat zijn niet jouw klanten.`,
+ // The 7 days the lights look at, as dates (testronde 3: "week 51" next to "deze week" in week 52 was confusing).
+ const MAANDEN=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ function periode(today){
+  if(typeof today!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(today))return '';
+  const d=n=>{const x=new Date(Date.parse(today+'T00:00:00Z')+n*864e5);return {d:x.getUTCDate(),m:MAANDEN[x.getUTCMonth()]};};
+  const a=d(-7),b=d(-1);return a.m===b.m?`${a.d} t/m ${b.d} ${b.m}`:`${a.d} ${a.m} t/m ${b.d} ${b.m}`;
+ }
+ const T={title:'Je leden deze week',lead:today=>`Je PT-klanten over de afgelopen 7 dagen${periode(today)?' ('+periode(today)+')':''}. Leden met alleen Youri AI staan hier niet: dat zijn niet jouw klanten.`,
   attention:'Hier is je aandacht nodig',allGood:'Iedereen is op koers. Mooi.',all:'Alle PT-klanten',none:'Nog geen PT-klanten.',
   color:{groen:'Op schema',oranje:'Let op',rood:'Aandacht nodig',grijs:'Geen toestemming'},
   trained:(a,b)=>b?`${a} van ${b} trainingen`:`${a} trainingen`,lastActive:d=>'Laatst actief: '+d,never:'Nog niets gelogd',
@@ -177,7 +184,7 @@
    const r=await call('owner_week_overview');if(!alive)return;
    let a=null;try{a=await call('assistent_read');}catch{a=null;} // an older server without the assistant: the page still works
    if(!alive)return;
-   head(host,T.title,T.lead(r.week));
+   head(host,T.title,T.lead(r.today));
    if(a)assistentTop(host,a);
    let ah=null;try{ah=await call('owner_afhakers');}catch{ah=null;} // an older server without the list: the page still works
    if(!alive)return;
@@ -207,5 +214,5 @@
   }
   return {page,destroy(){alive=false;}};
  }
- return Object.freeze({T,A,task,check,create,actieText,lastText,proefText});
+ return Object.freeze({T,A,task,check,create,actieText,lastText,proefText,periode});
 });

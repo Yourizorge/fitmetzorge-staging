@@ -78,7 +78,9 @@
      const hits=mk('div',{cls:'ow-chips'});
      const q=mk('input',{type:'search',placeholder:T.search,'aria-label':T.search,on:{input:e=>{
       hits.replaceChildren();const NM=root.FMZOefNaam,low=v=>NM?NM.plain(v):String(v).toLowerCase(),w=low(e.target.value).split(/\s+/).filter(Boolean);if(!names()||e.target.value.trim().length<2)return;
-      for(const [slug,[nm,gear]] of Object.entries(names()).filter(([s,[nm]])=>w.every(x=>((NM?NM.zoekTekst(s):'')+' '+low(s+' '+nm)).includes(x))).slice(0,8))
+      // Best match on the Dutch name first, then the best-known exercises (oefeningen_v1/bekendheid.js), then A-Z.
+      const found=Object.entries(names()).filter(([s,[nm]])=>w.every(x=>((NM?NM.zoekTekst(s):'')+' '+low(s+' '+nm)).includes(x))),B=root.FMZOefBekendheid;
+      for(const [slug,[nm,gear]] of (B?B.sorteer(found,e.target.value,{slug:([s])=>s,naam:([s])=>exName(s)}):found).slice(0,8))
        hits.append(mk('button',{type:'button',cls:'ow-chip',on:{click:()=>{d.exercises.push({slug,sets:3,reps:{min:8,max:12},rest:90,load:null});drawApp();}}},exName(slug)+(gear?' · '+gear:'')));}}});
      sec.append(q,hits,mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{p.days.splice(di,1);drawApp();}}},T.removeDay));
      box.append(sec);

@@ -26,8 +26,9 @@
   back:'← Naar de app',menu:'Eigenaar-menu',open:'Eigenaar',go:'Ga naar',
   cards:{tasks:'Te doen',attention:'Aandacht PT-klanten',counts:'Leden in cijfers',money:'Geld deze maand',today:'Vandaag'},
   noTasks:'Alles is bijgewerkt. Niets dat nu op je wacht.',noAttention:'Alle PT-klanten zijn op koers.',later:'Later',laterFor:'Morgen weer tonen: ',
-  members:'leden',tiers:[['free','Free'],['pro','Pro'],['ai','Youri AI']],
-  countRows:[['pt','Personal Coaching'],['trial','In proefperiode'],['new_month','Nieuw deze maand'],['cancelled_month','Opgezegd, loopt af']],
+  members:'leden',tiers:[['free','Free'],['pro','Pro'],['ai','Youri AI'],['pt','Personal Coaching']],
+  countRows:[['trial','Youri AI in proef'],['new_month','Nieuw deze maand'],['cancelled_month','Opgezegd, loopt af']],
+  aiDef:'Youri AI = AI-toegang: betaald, in proef of gratis van jou. PT-klanten tellen apart.',
   moneyIn:'Binnen deze maand',moneyPrev:'Vorige maand',open:'Openstaand',late:'Te laat betaald',vatNone:'Geen btw-aangifte binnenkort.',
   moneyNone:'Het geldoverzicht is nu niet te laden.',
   ptTitle:'PT-klanten',ptLead:'Je Personal Coaching-klanten. Gegevens zie je alleen als de klant dat toestaat.',
@@ -35,14 +36,14 @@
   ptSure:n=>`${n} uitnodigen voor Personal Coaching? ${n} krijgt een melding in de app en kiest zelf. Pas na een ja staat ${n} hier als PT-klant.`,
   ptYes:'Ja, uitnodiging sturen',ptNo:'Annuleren',ptAdded:n=>`Uitnodiging verstuurd. Zodra ${n} ja zegt, staat ${n} hier als PT-klant.`,
   ptNone:'Nog geen PT-klanten. Nodig een lid uit hierboven of maak een PT-code bij Abonnementen.',
-  ptCols:['Naam','Status','Volgende afspraak','Laatste training','Streak','Deze maand'],
+  ptCols:['Naam','Status','Volgende afspraak','Laatste training','Reeks','Deze maand'],
   toAgenda:'Naar de agenda',with:(t,n)=>`${t} met ${n}`,
   status:{attention:'Aandacht',wait:'Wacht op toestemming',active:'Op koers'},
   allClients:'← Alle PT-klanten',since:'PT sinds ',ended:'Personal Coaching is gestopt. Je ziet alleen nog je notities en de historie.',
   noConsent:n=>`${n} heeft nog geen toestemming gegeven om gegevens te delen.`,
   unavailable:'De gegevens zijn nu niet te laden. Probeer het later opnieuw.',missing:'Nog niet in de nieuwe app',
   pickClient:'Kies links een klant om het dossier te openen.',
-  streak:'Streak',best:'langste ',weeks8:'Trainingen per week',lastNote:'Laatste notitie',noNotes:'Nog geen notities.',
+  streak:'Reeks (weken op rij getraind)',best:'langste ',weeks8:'Trainingen per week',lastNote:'Laatste notitie',noNotes:'Nog geen notities.',
   plan:'Schema',planVersion:v=>'Versie '+v,review:'Beoordeling',reviews:{ready:'Klaar om te beoordelen',none:'Geen open beoordeling'},
   workouts:'Laatste trainingen',sets:n=>n===1?'1 set':n+' sets',noWorkouts:'Nog geen trainingen afgerond.',
   health:'Blessure of ziekte',healthYes:'Gemeld',healthNo:'Niets gemeld',recovery:'Herstel (laatste check-in)',achievements:'Prestaties',noAch:'Nog geen prestaties.',
@@ -54,11 +55,11 @@
   weight:'Gewicht, metingen en stappen',weightLater:'Nog niet in de nieuwe app. Komt mee bij de overstap van appfmz.',
   plan:'Voedingsplan per dag',planText:(k,p)=>`${k} kcal en ${p} g eiwit`,today:'Vandaag gegeten',todayText:(a,b)=>`${a} van ${b} onderdelen afgevinkt`,
   closedDays:'Afgesloten dagen',dayCols:['Dag','Afgevinkt','Energie','Eiwit'],noDays:'Nog geen dag afgesloten.',noPlan:'Nog geen voedingsplan.',
-  ledenTitle:'App-leden',ledenLead:'Wie welk pakket gebruikt. Gezondheidsgegevens staan hier nooit.',all:'Alle',search:'Zoek op naam',
-  ledenCols:['Naam','Pakket','Sinds','Proef tot','Stopt op','Laatst getraind','Streak','Prestaties','Beloningen'],noLeden:'Geen leden gevonden.',
+  ledenTitle:'App-leden',ledenLead:'Wie welk pakket gebruikt. Youri AI = AI-toegang: betaald, in proef of gratis van jou; PT-klanten staan bij Personal Coaching. Gezondheidsgegevens staan hier nooit.',all:'Alle',search:'Zoek op naam',
+  ledenCols:['Naam','Pakket','Sinds','Proef tot','Stopt op','Laatst getraind','Reeks','Prestaties','Beloningen'],noLeden:'Geen leden gevonden.',
   geldLead:'Facturen, uitgaven en btw.',abboLead:'Abonnementen, proefperiodes, gratis toegang, PT-aanvragen en kortingscodes.',
-  groeiLead:'Loyaliteit, uitnodigingen, streaks en prestaties.',
-  settingsLead:'Bedrijfsgegevens, btw-periode en factuurnummers stel je in bij Geld. Prijzen, codes en testen staan bij Abonnementen.',
+  groeiLead:'Loyaliteit, uitnodigingen, reeksen en prestaties.',
+  settingsLead:'Bedrijfsgegevens, btw-periode en factuurnummers stel je in bij Geld. Prijzen, PT-codes en kortingscodes staan bij Abonnementen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',loading:'Laden…'};
  const ERR={owner_only:'Alleen voor de eigenaar.',not_found:'Niet gevonden.',request_invalid:'Controleer wat je invulde.',store_capacity:'De lijst is vol.',
   store_conflict:'Dit is intussen gewijzigd. Probeer het opnieuw.'};
@@ -169,7 +170,7 @@
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
      // Settings live where they are used; give a clear way there.
      const box=el('div',null,'ow-card ow-settings',page);
-     for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, kortingscodes en testen']]){
+     for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, PT-codes, kortingscodes en test- of live-stand']]){
       const a=el('a',null,'ow-settings-row',box);a.href=href(p);el('b',title,null,a);el('span',sub,null,a);}
      // Melding bij nieuwe accounts (owner_v1/meldingen_ui.js, owner_v1/eigenaar_meldingen.cjs).
      if(typeof FMZOwnerMeldingen==='object'){const m=FMZOwnerMeldingen.create({doc,call,errText});child.push(m);await m.render(page);}}
@@ -267,6 +268,7 @@
    for(const [k,label] of T.tiers){const row=el('div',null,'ow-leg ow-leg-'+k,legend);el('dt',label,null,row);el('dd',String(n[k]),null,row);}
    const facts=el('dl',null,'ow-facts',c.s);
    for(const [k,label] of T.countRows){const row=el('div',null,null,facts);el('dt',label,null,row);el('dd',String(n[k]),null,row);}
+   el('p',T.aiDef,'ow-sub ow-def',c.s);
    // Geld
    const g=card(grid,T.cards.money,'ow-money');const m=d.money;
    if(!m)el('p',T.moneyNone,'ow-empty',g.s);

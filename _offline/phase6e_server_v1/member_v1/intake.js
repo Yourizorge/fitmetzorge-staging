@@ -287,13 +287,19 @@
   const choice=(key,value,[title,sub])=>h('button',{type:'button',class:'keuze','aria-pressed':String(a[key]===value),
    on:{click:()=>{a[key]=value;c.rerender();}}},h('b',null,title),sub?h('span',null,sub):null);
   const chip=(key,value,text)=>h('button',{type:'button','aria-pressed':String(a[key]===value),on:{click:()=>{a[key]=value;c.rerender();}}},text);
-  const field=(key,label,{mode='text',max=60,hint=''}={})=>h('label',{class:'veldlabel'},label,
-   h('input',{class:'veld',type:'text',inputmode:mode,maxlength:String(max),placeholder:hint,value:String(a[key]??''),on:{input:ev=>{a[key]=ev.target.value;nextBtn&&(nextBtn.disabled=!READY[m.step](a));
+  // Testronde 3 (toegankelijkheid): every field has an id and a <label for>; with byTitle the visible question title
+  // names the field (aria-labelledby), so the question is not shown twice.
+  const field=(key,label,{mode='text',max=60,hint='',byTitle=false}={})=>h('label',{class:'veldlabel',for:'iv-'+key},byTitle?null:label,
+   h('input',{class:'veld',type:'text',id:'iv-'+key,inputmode:mode,maxlength:String(max),placeholder:hint,value:String(a[key]??''),...(byTitle?{'aria-labelledby':'iv-vraag'}:{}),on:{input:ev=>{a[key]=ev.target.value;nextBtn&&(nextBtn.disabled=!READY[m.step](a));
     if(hint2){const p=bodyProblem(a,L);hint2.textContent=p;hint2.hidden=!p;}}}}));
   let hint2=null;
   let nextBtn=null;
   // null kids are left out: DOM append(null) writes the text "null" (browsertest 2026-12-22, questions 3 and 8).
-  const q=(title,...kids)=>body.append(h('h1',{class:'intake-vraag'},title),...kids.filter(x=>x!=null&&x!==false));
+  // A consent checkbox: one real <label> around box and text, side by side (inline, so no other rule stacks them);
+  // the text is the name for screen readers (was read as "on").
+  const check=(id,checked,change,text,cls='toestemming')=>h('label',{class:cls,for:id,style:'display:flex;flex-direction:row;align-items:flex-start;gap:12px'},
+   h('input',{type:'checkbox',id,checked:!!checked,'aria-labelledby':id+'-tekst',on:{change}}),h('span',{id:id+'-tekst'},text));
+  const q=(title,...kids)=>body.append(h('h1',{class:'intake-vraag',id:'iv-vraag'},title),...kids.filter(x=>x!=null&&x!==false));
   switch(m.step){
    case 'goal':q(tx(c,T.goal),h('div','keuzes',...GOALS.map(g=>choice('goal',g,T.goals[g][L]))));break;
    case 'level':q(tx(c,T.level),h('div','keuzes',...LEVELS.map(g=>choice('level',g,T.levels[g][L]))));break;
@@ -309,7 +315,7 @@
      a.allergies=(has?list.filter(x=>x.toLowerCase()!==w.toLowerCase()):[...list,w]).join(', ');c.rerender();};
     const on=w=>a.allergies.split(',').some(x=>x.trim().toLowerCase()===w.toLowerCase());
     q(tx(c,T.allergies),h('p','label',tx(c,T.optional)),h('div','chips',...T.common[L].map(w=>h('button',{type:'button','aria-pressed':String(on(w)),on:{click:()=>toggle(w)}},w))),
-     field('allergies',tx(c,T.allergies),{max:300,hint:tx(c,T.allergiesHint)}));break;}
+     field('allergies',tx(c,T.allergies),{max:300,hint:tx(c,T.allergiesHint),byTitle:true}));break;}
    case 'body':hint2=h('p',{class:'notitie',role:'alert','aria-live':'polite'},bodyProblem(a,L));hint2.hidden=!bodyProblem(a,L);
     q(tx(c,T.body),h('p','label',text(c,'bodyWhy')),
     h('p','vraag-kop',tx(c,T.sex)),h('div','chips groot',chip('sex','m',T.sexes[L][0]),chip('sex','v',T.sexes[L][1])),
@@ -329,7 +335,7 @@
       body.append(h('p','vraag-kop',tx(c,T.seen)),h('div','chips groot',h('button',{type:'button','aria-pressed':String(j.seen===false),on:{click:()=>{j.seen=false;c.rerender();}}},tx(c,T.no)),
        h('button',{type:'button','aria-pressed':String(j.seen===true),on:{click:()=>{j.seen=true;c.rerender();}}},tx(c,T.yes))));
       if(j.seen===true)body.append(h('label',{class:'veldlabel'},tx(c,T.advice),h('textarea',{class:'veld',rows:'3',maxlength:'400',style:'height:auto;padding:10px 14px',on:{input:ev=>{j.advice=ev.target.value;}}},j.advice)));
-      body.append(h('label',{class:'toestemming'},h('input',{type:'checkbox',checked:j.consent,on:{change:ev=>{j.consent=ev.target.checked;c.rerender();}}}),h('span',null,tx(c,T.injConsent))));
+      body.append(check('iv-blessure',j.consent,ev=>{j.consent=ev.target.checked;c.rerender();},tx(c,T.injConsent)));
      }
     }
     break;}
@@ -342,7 +348,7 @@
      h('button',{type:'button','aria-pressed':String(pp[key]===v&&(v!==null||pp[key+'Set']===true)),on:{click:()=>{pp[key]=v;pp[key+'Set']=true;c.rerender();}}},tx(c,t))))];
     const follow=askPregnant(a)&&a.health.pregnant===true?[h('p','vraag-kop',tx(c,T.pp)),h('div','chips groot',...['zwanger','bevallen'].map((s,i)=>
       h('button',{type:'button','aria-pressed':String(pp.state===s),on:{click:()=>{pp.state=s;c.rerender();}}},T.ppStates[L][i]))),
-     ...(pp.state==='bevallen'?[h('label',{class:'veldlabel'},tx(c,T.ppWeeks),h('input',{class:'veld',type:'text',inputmode:'numeric',maxlength:'3',value:String(pp.weeks??''),
+     ...(pp.state==='bevallen'?[h('label',{class:'veldlabel',for:'iv-weken'},tx(c,T.ppWeeks),h('input',{class:'veld',type:'text',id:'iv-weken',inputmode:'numeric',maxlength:'3',value:String(pp.weeks??''),
        on:{input:ev=>{pp.weeks=ev.target.value;if(nextBtn)nextBtn.disabled=!READY.health(a);}}})),...tri('diastase',tx(c,T.ppDiastase))]:[]),
      ...(pp.state?tri('pelvic',tx(c,T.ppPelvic)):[])]:[];
     q(tx(c,T.health),h('p','label',tx(c,T.healthWhy)),...HEALTH.filter(k=>!(k==='pregnant'&&!askPregnant(a))).flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k),...(k==='pregnant'?follow:[])]),
@@ -369,7 +375,7 @@
     if(ai){
      const needConsent=!c.d.coach?.consent;
      body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
-      needConsent?h('label',{class:'toestemming licht'},h('input',{type:'checkbox',checked:a.aiConsent,on:{change:ev=>{a.aiConsent=ev.target.checked;c.rerender();}}}),h('span',null,tx(c,T.aiConsent))):null,
+      needConsent?check('iv-ai',a.aiConsent,ev=>{a.aiConsent=ev.target.checked;c.rerender();},tx(c,T.aiConsent),'toestemming licht'):null,
       h('button',{type:'button',class:'knop licht',disabled:needConsent&&!a.aiConsent,on:{click:()=>save(c,{ai:true})}},c.icon('ster'),tx(c,T.make)),
       h('p',{class:'label',style:'margin-top:8px'},tx(c,T.costs))));
     }else if(tier==='free'||tier==='pro'){

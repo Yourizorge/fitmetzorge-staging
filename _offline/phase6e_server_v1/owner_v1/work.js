@@ -5,6 +5,7 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerWork=api;})(globalThis,root=>{
  const T={
   inLibrary:'In de bibliotheek: met animatie en uitleg',ownExercise:'Eigen oefening: zonder animatie',
+  suggest:'Oefeningen uit de bibliotheek',searchEx:'Zoek, bijv. bankdrukken, roeien of borst',
   schemaLead:'Maak of wijzig het schema. Opslaan bewaart een concept dat alleen jij ziet; publiceren zet het in de app van je klant.',
   published:(v,d)=>`Gepubliceerd: versie ${v} op ${d}`,notPublished:'Nog niet gepubliceerd',draftAt:d=>`Concept opgeslagen ${d}`,
   training:'Training',day:'Dag',dayName:'Naam van de dag',addDay:'Dag toevoegen',removeDay:'Dag verwijderen',addEx:'Oefening toevoegen',
@@ -33,6 +34,51 @@
  let LIST=null;const exercises=()=>{if(!LIST||!LIST.length)LIST=Object.values(lib().names).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));return LIST;};
  const fixName=v=>{const A=lib().al;return (A&&A.libraryName(v))||v;};
  const known=v=>{const A=lib().al;return !!(A&&A.libraryName(v)===String(v).trim());};
+ // Testronde 3: Youri zoekt en leest Nederlands. The field shows the Dutch name (oefeningen_v1/namen_nl_de.js) and
+ // finds Dutch, English and German names plus muscle-group words ("borst", "buik") and gym words ("hurk" = squat).
+ // What is saved stays the English library name, so animations and the member app keep working.
+ const nlNames=()=>root.FMZOefNamenNlDe||(typeof require==='function'?require('../oefeningen_v1/namen_nl_de.js'):{});
+ const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
+ const SPIER={abductors:'heup heupen buitenkant abductoren',adductors:'binnenkant dij dijen liezen adductoren',back:'rug rugspieren lats',biceps:'biceps arm armen',
+  calves:'kuit kuiten',chest:'borst borstspieren',core:'buik buikspieren core romp',forearms:'onderarm onderarmen grip',glutes:'bil billen',
+  hamstrings:'hamstrings achterkant bovenbeen benen',"lower-back":'onderrug rug',neck:'nek',quadriceps:'bovenbeen dijen quadriceps benen',
+  shoulders:'schouder schouders',trapezius:'trapezius nek schouders',triceps:'triceps arm armen'};
+ const SYN=[[/squat/i,'hurk hurken kniebuiging'],[/\brow\b|rowing/i,'roeien'],[/bench press/i,'bankdrukken'],[/push ?-?ups?\b/i,'opdrukken'],
+  [/lunge/i,'uitvalspas'],[/crunch|sit ?-?up/i,'buik'],[/pull ?-?ups?|chin ?-?ups?/i,'optrekken'],[/deadlift/i,'deadlift']];
+ let INDEX=null;
+ function index(){
+  if(INDEX&&INDEX.length)return INDEX;
+  const N=lib().names,V=nlNames();
+  INDEX=Object.entries(N).map(([slug,[en,,groep]])=>{const nl=V[slug]?.[0]||en;
+   const extra=SYN.filter(([re])=>re.test(en)).map(([,w])=>w).join(' ');
+   return {slug,en,nl,groep:groep||null,pnl:plain(nl),pen:plain(en),words:plain([nl,en,V[slug]?.[1]||'',slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra)};});
+  return INDEX;
+ }
+ // How well known each exercise is (oefeningen_v1/bekendheid.js, shared with the member app): the classics first.
+ const bekend=()=>root.FMZOefBekendheid||(typeof require==='function'?require('../oefeningen_v1/bekendheid.js'):null);
+ // Up to max exercises for what Youri typed (2+ letters), best first: the exact Dutch name, then by how well known it is
+ // (classics, variants, specialist, rare/stretches/throws), within that by how well it matches (Dutch name starts with it or
+ // its muscle group or gym word was typed, a word of the Dutch name, a word in the English or German name, last only
+ // inside a word: "rug" in "brug"), then by score, then A-Z.
+ function zoek(q,max=10){
+  const w=plain(q).split(' ').filter(Boolean);if(plain(q).length<2)return [];
+  const starts=(text,x)=>text.startsWith(x)||text.includes(' '+x),B=bekend();
+  const out=[];
+  for(const e of index()){let rel=9;
+   if(w.every(x=>starts(e.words,x)||e.words.includes(x))){
+    rel=e.pnl===w.join(' ')?0:e.pnl.startsWith(w.join(' '))?1:(w.every(x=>starts(e.pnl,x))||(B&&B.relevantie(e.nl,q)<=2))?2:w.every(x=>starts(e.words,x))?3:5;}
+   // typed the muscle group or a gym word ("benen", "hurk"): as good as the start of the name
+   if(rel>1&&w.every(x=>starts(e.words,x)||e.words.includes(x)||starts(e.more,x))&&w.some(x=>starts(e.more,x)))rel=1;
+   if(rel<9)out.push({e,slug:e.slug,naam:e.nl,rel});}
+  const sorted=B?out.sort(B.vergelijk):out.sort((a,b)=>a.rel-b.rel||a.naam.localeCompare(b.naam,'nl'));
+  return sorted.slice(0,max).map(({e})=>({slug:e.slug,nl:e.nl,en:e.en,groep:e.groep}));
+ }
+ // Shown in the field: the Dutch name of a library exercise; Youri's own text stays as it is.
+ function toonNaam(name){const s=String(name??'');const e=index().find(x=>x.en===s.trim());return e?e.nl:s;}
+ // What is saved for what Youri typed or picked: the English library name, or null for an own exercise.
+ function bibNaam(text){const p=plain(text);if(!p)return null;
+  const e=index().find(x=>x.pnl===p||x.pen===p);if(e)return e.en;
+  const A=lib().al;return (A&&A.libraryName(text))||null;}
  const emptyPlan=()=>({training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''});
  const newDay=n=>({name:'Dag '+'ABCDEFG'[n],exercises:[newEx()]});
  const newEx=()=>({name:'',sets:3,reps:'8-10',rest:90,load:'',note:''});
@@ -48,7 +94,8 @@
    const i=el('input',null,null,l);i.type=type;i.value=value??'';if(max)i.maxLength=max;if(list)i.setAttribute('list',list);
    if(min!==undefined)i.min=String(min);if(maxv!==undefined)i.max=String(maxv);if(step)i.step=String(step);return i;};
   const btn=(parent,text,cls,onClick,label)=>{const b=el('button',text,cls,parent);b.type='button';if(label)b.setAttribute('aria-label',label);b.addEventListener('click',onClick);return b;};
-  const blobs=[];let dirty=false;
+  // Unsaved work = the plan differs from what was loaded or last saved (testronde 3: add a day and remove it again is not a change).
+  const blobs=[];let changed=()=>false;
   const ask=text=>{const w=doc.defaultView;return !w||typeof w.confirm!=='function'||w.confirm(text);};
   function destroy(){for(const u of blobs)URL.revokeObjectURL(u);blobs.length=0;}
 
@@ -60,7 +107,6 @@
    const st=el('p',null,'ow-statusline',panel);
    el('span',d.published?T.published(d.published.version,longDay(d.published.at)):T.notPublished,d.published?'ow-pill ow-pill-active':'ow-pill ow-pill-wait',st);
    if(d.draft)el('span',T.draftAt(longDay(d.draft.at)),'ow-sub',st);
-   if(!doc.getElementById('ow-exercises')){const dl=el('datalist',null,null,doc.body);dl.id='ow-exercises';for(const x of exercises()){const o=el('option',null,null,dl);o.value=x;}}
    const form=el('form',null,'ow-builder',panel);form.noValidate=true;
    const tr=el('section',null,'ow-build-part',form);el('h3',T.training,'ow-build-h',tr);
    const daysBox=el('div',null,'ow-days',tr);
@@ -86,10 +132,19 @@
      const ul=el('ol',null,'ow-exlist',card);
      day.exercises.forEach((x,xi)=>{
       const li=el('li',null,'ow-exrow',ul);
-      const nm=field(li,T.exCols[0],x.name,{max:60,list:'ow-exercises',cls:'ow-c-name'});nm.addEventListener('input',()=>{x.name=nm.value;tag();});
-      // Picked or typed a known exercise: use its English library name; otherwise it stays the own name (no animation).
-      const hint=el('span','',known(x.name)?'ow-libhint ow-ok':'ow-libhint',li);const tag=()=>{const ok=known(nm.value);hint.className=ok?'ow-libhint ow-ok':'ow-libhint';hint.textContent=nm.value.trim()?(ok?T.inLibrary:T.ownExercise):'';};tag();
-      nm.addEventListener('change',()=>{const f=fixName(nm.value);if(f!==nm.value){nm.value=f;x.name=f;}tag();});
+      // The field shows the Dutch name and suggests while typing; x.name keeps the English library name (own text stays own).
+      const nm=field(li,T.exCols[0],toonNaam(x.name),{max:60,cls:'ow-c-name'});
+      const sug=el('div',null,'ow-sugg',nm.parentNode);sug.hidden=true; /* a dropdown under the field */const sid='ow-sugg-'+di+'-'+xi;sug.id=sid;sug.setAttribute('aria-label',T.suggest);
+      nm.setAttribute('aria-controls',sid);nm.setAttribute('aria-expanded','false');nm.autocomplete='off';nm.placeholder=T.searchEx;
+      const hint=el('span','',known(x.name)?'ow-libhint ow-ok':'ow-libhint',li);const tag=()=>{const ok=known(x.name);hint.className=ok?'ow-libhint ow-ok':'ow-libhint';hint.textContent=nm.value.trim()?(ok?T.inLibrary:T.ownExercise):'';};tag();
+      const pickEx=h=>{x.name=h.en;nm.value=h.nl;sug.replaceChildren();sug.hidden=true;nm.setAttribute('aria-expanded','false');tag();nm.focus();};
+      const suggest=()=>{sug.replaceChildren();const hits=zoek(nm.value,8);sug.hidden=!hits.length;nm.setAttribute('aria-expanded',String(!!hits.length));
+       for(const h of hits){const b=btn(sug,null,'ow-sugg-item',e=>{e.preventDefault();pickEx(h);});el('span',h.nl,'ow-sugg-nl',b);if(h.en!==h.nl)el('span',h.en,'ow-sugg-en',b);}};
+      nm.addEventListener('input',()=>{x.name=bibNaam(nm.value)||nm.value;tag();suggest();});
+      nm.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sug.hidden){e.preventDefault();sug.querySelector('button')?.focus();}else if(e.key==='Escape'&&!sug.hidden){e.stopPropagation();sug.hidden=true;nm.setAttribute('aria-expanded','false');}});
+      sug.addEventListener('keydown',e=>{const all=[...sug.querySelectorAll('button')],i=all.indexOf(doc.activeElement);
+       if(e.key==='ArrowDown'&&i<all.length-1){e.preventDefault();all[i+1].focus();}else if(e.key==='ArrowUp'){e.preventDefault();(i>0?all[i-1]:nm).focus();}else if(e.key==='Escape'){e.stopPropagation();sug.hidden=true;nm.focus();}});
+      nm.addEventListener('change',()=>{const f=bibNaam(nm.value)||fixName(nm.value);if(f!==x.name)x.name=f;if(known(f))nm.value=toonNaam(f);tag();});
       const s=field(li,T.exCols[1],x.sets,{type:'number',min:1,maxv:10,cls:'ow-c-num'});s.addEventListener('input',()=>{x.sets=num(s.value);});
       const r=field(li,T.exCols[2],x.reps,{max:20,cls:'ow-c-reps'});r.addEventListener('input',()=>{x.reps=r.value;});
       const rs=field(li,T.exCols[3],x.rest,{type:'number',min:0,maxv:600,step:15,cls:'ow-c-num'});rs.addEventListener('input',()=>{x.rest=num(rs.value)??0;});
@@ -131,12 +186,11 @@
    async function send(publish){
     save.disabled=pub.disabled=true;msg.textContent='';
     try{await call('coach_plan_save',{member,plan});if(publish)await call('coach_plan_publish',{member});
-     dirty=false;rerender(publish?T.publishedNow(name):T.saved);}
+     changed=()=>false;rerender(publish?T.publishedNow(name):T.saved);}
     catch(e){msg.textContent=e.code==='plan_invalid'?T.invalid:errText(e);save.disabled=pub.disabled=false;}
    }
    form.addEventListener('submit',e=>{e.preventDefault();});
-   form.addEventListener('input',()=>{dirty=true;});
-   form.addEventListener('click',e=>{const b=e.target?.closest?.('button');if(b&&b!==save&&b!==pub)dirty=true;});
+   const base=JSON.stringify(plan);changed=()=>JSON.stringify(plan)!==base;
   }
 
   // ---------- Sparring with Youri AI ----------
@@ -191,7 +245,7 @@
      cap.firstChild.textContent=T.status.bekeken;cap.firstChild.className='ow-pill ow-pill-active';}catch(err){msg.textContent=errText(err);}b.disabled=false;});
    }
   }
-  return {schema,youri:spar,fotos,destroy,dirty:()=>dirty};
+  return {schema,youri:spar,fotos,destroy,dirty:()=>changed()};
  }
- return Object.freeze({create,emptyPlan,totals,num,get EXERCISES(){return exercises();},T,fixName,known});
+ return Object.freeze({create,emptyPlan,totals,num,get EXERCISES(){return exercises();},T,fixName,known,zoek,toonNaam,bibNaam});
 });

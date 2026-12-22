@@ -51,7 +51,7 @@ function assets(){
 // Exercise animations: rig, equipment, names and every muscle group that has both its moves and its texts.
 function oefeningAssets(){
  const dir=path.join(__dirname,'oefeningen_v1'),groups=fs.existsSync(path.join(dir,'poses'))?fs.readdirSync(path.join(dir,'poses')).filter(f=>f.endsWith('.js')&&fs.existsSync(path.join(dir,'text',f))).sort():[];
- return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/namen_nl_de.js','oefeningen_v1/naam.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
+ return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/namen_nl_de.js','oefeningen_v1/naam.js','oefeningen_v1/bekendheid.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
@@ -731,6 +731,8 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
  const pending=new Map();let nextId=1,started=false;
  const ready=new Promise((resolve,reject)=>{
   let buffer='';
+  // Decode as one UTF-8 stream: a reply larger than one pipe chunk may split a character (é, –) over two chunks.
+  child.stdout.setEncoding('utf8');
   child.stdout.on('data',chunk=>{buffer+=chunk;let i;
    while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
     if(!started){started=true;try{resolve(JSON.parse(line));}catch(e){reject(e);}continue;}

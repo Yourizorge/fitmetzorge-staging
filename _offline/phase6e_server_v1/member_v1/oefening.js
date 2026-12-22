@@ -11,9 +11,10 @@
   root.FMZOefNames||(req?require('../oefeningen_v1/names.js'):null),
   root.FMZRig||(req?require('../oefeningen_v1/rig.js'):null),
   reg?reg.poses:(root.FMZPoses||{}),reg?reg.texts:(root.FMZOefText||{}),
-  root.FMZOefNaam||(req?require('../oefeningen_v1/naam.js'):null));
+  root.FMZOefNaam||(req?require('../oefeningen_v1/naam.js'):null),
+  ()=>root.FMZOefBekendheid||(req?require('../oefeningen_v1/bekendheid.js'):null));
  if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberOefening=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(A,N,R,POSES,TEXTS,NM){
+})(typeof globalThis!=='undefined'?globalThis:this,function(A,N,R,POSES,TEXTS,NM,BK){
  const T={
   how:['Zo doe je het','How to do it','So geht es'],play:['Afspelen','Play','Abspielen'],pause:['Pauze','Pause','Pause'],
   anim:['Animatie van {n}','Animation of {n}','Animation von {n}'],noText:['Vraag Youri hoe je deze oefening doet.','Ask Youri how to do this exercise.','Frag Youri, wie du diese Übung machst.'],
@@ -82,9 +83,18 @@
    const g=groupOf(m);if(group&&g!==group)continue;
    // Search on the Dutch, English and German name (klanten 2026-12-22: "opdrukken" finds the push-ups); show the member's language.
    const hay=(NM?NM.zoekTekst(slug):'')+' '+low(slug+' '+n+' '+gear+' '+(GEAR[gear]?.[lang]||''));
-   if(words.every(w=>hay.includes(w)))out.push({slug,name:NM?NM.naam(slug,lang):n,gear,gearText:GEAR[gear]?.[lang]||gear,group:g});
+   if(!words.every(w=>hay.includes(w)))continue;
+   const name=NM?NM.naam(slug,lang):n,B=BK();
+   // How well it matches: on the name in the member's language (0 exact, 1 start, 2 a word), else 3 when every
+   // typed word starts a word in another language, else 4 (only inside a word).
+   let rel=B?B.relevantie(name,query):3;
+   if(rel===3&&!words.every(w=>(' '+hay).includes(' '+w)))rel=4;
+   out.push({slug,name,gear,gearText:GEAR[gear]?.[lang]||gear,group:g,rel});
   }
-  return out.sort((a,b)=>a.name.localeCompare(b.name));
+  // Best match first, then the best-known exercises (oefeningen_v1/bekendheid.js, Youri 2026-12-22), then A-Z.
+  const B=BK();
+  const sorted=B?B.sorteer(out,query,{naam:x=>x.name,rel:x=>x.rel}):out.sort((a,b)=>a.name.localeCompare(b.name));
+  return sorted.map(({rel,...x})=>x);
  }
  // A still picture of the animation (no moving parts: a long list stays light).
  function still(slug){const pose=has(POSES,slug)?POSES[slug]:null;return pose?{viewBox:R.viewBox(pose),markup:R.frame(pose,1)}:null;}

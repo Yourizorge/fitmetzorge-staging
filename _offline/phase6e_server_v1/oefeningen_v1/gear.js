@@ -33,8 +33,11 @@
   sled:i=>{const x=i.x??150;return out('back',rect(x,150,46,14,FRAME,3)+`<path d="M${x-4} 168H${x+52}" stroke="${OL}" stroke-width="3"/>`+disc([x+23,140],12,PLATE,RIM));},
   // Free weights, at a pose point
   barbell:(i,p)=>out(i.layer||'front',disc(pt(i,p),i.r??17,PLATE,RIM)+(i.chains?`<path d="M${P(pt(i,p))}v${i.chains}" stroke="${STEEL}" stroke-width="3" stroke-dasharray="3 2"/>`:'')),
+  // A barbell seen from the front: the bar across, a plate standing at each end.
+  barbell_front:(i,p)=>{const c=pt(i,p),w=(i.w??112)/2;return out(i.layer||'front',line([c[0]-w-6,c[1]],[c[0]+w+6,c[1]],STEEL,3)+rect(c[0]-w-4,c[1]-(i.r??17),8,2*(i.r??17),PLATE,3)+rect(c[0]+w-4,c[1]-(i.r??17),8,2*(i.r??17),PLATE,3));},
   ez_bar:(i,p)=>out(i.layer||'front',disc(pt(i,p),14,'#5F707A',STEEL2)),
-  dumbbell:(i,p)=>{const c=pt(i,p);if(i.side){const a=i.angle??0;return out(i.layer||'front',`<g transform="translate(${P(c)}) rotate(${a})">${rect(-11,-2,22,4,STEEL,1)}${rect(-17,-7,7,14,BELL,2)}${rect(10,-7,7,14,BELL,2)}</g>`);}
+  // A dumbbell head at the 'ham' point is a sledgehammer: it gets a wooden handle to the hand.
+  dumbbell:(i,p)=>{const c=pt(i,p);if(i.at==='ham'&&p.hand){const o=D.dumbbell({...i,at:undefined},{hand:c});return {...o,[i.layer||'front']:line(p.hand,c,WOOD,2.4)+o[i.layer||'front']};}if(i.side){const a=i.angle??0;return out(i.layer||'front',`<g transform="translate(${P(c)}) rotate(${a})">${rect(-11,-2,22,4,STEEL,1)}${rect(-17,-7,7,14,BELL,2)}${rect(10,-7,7,14,BELL,2)}</g>`);}
    return out(i.layer||'front',`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${i.r??9}" fill="${BELL}" stroke="${OL}" stroke-width="1.2"/><circle cx="${r(c[0])}" cy="${r(c[1])}" r="${(i.r??9)-4}" fill="none" stroke="#5F6A70" stroke-width="1.5"/>`);},
   kettlebell:(i,p)=>{const c=pt(i,p),u=i.up?-1:1;return out(i.layer||'front',`<path d="M${r(c[0]-5)} ${r(c[1])}q5 ${-6*u} 10 0" fill="none" stroke="${OL}" stroke-width="3.4"/><circle cx="${r(c[0])}" cy="${r(c[1]+11*u)}" r="10" fill="${BELL}" stroke="${OL}" stroke-width="1.2"/>`);},
   medicine_ball:(i,p)=>{const c=pt(i,p);return out(i.layer||'front',`<circle cx="${r(c[0])}" cy="${r(c[1])}" r="${i.r??11}" fill="${MED}" stroke="${OL}" stroke-width="1.2"/><path d="M${r(c[0]-11)} ${r(c[1])}h22" stroke="${OL}" stroke-width=".9"/>`);},

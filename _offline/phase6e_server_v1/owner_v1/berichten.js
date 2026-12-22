@@ -43,7 +43,10 @@
     }
    }
    async function loadThread(){
-    pane.replaceChildren();if(!open){el('p',threads.length?T.pick:T.empty,'ow-empty',pane);return;}
+    pane.replaceChildren();
+    // No conversations yet: the list already says so; the empty thread pane goes (testronde 3: the text showed twice).
+    pane.hidden=!threads.length;grid.classList?.toggle?.('bc-leeg',!threads.length);
+    if(!open){if(threads.length)el('p',T.pick,'ow-empty',pane);return;}
     const me=open;let r;
     try{r=await call('member_chat_thread',{member:me});}catch(e){if(alive&&open===me)el('p',errText(e),'ow-error',pane).setAttribute('role','alert');return;}
     if(!alive||open!==me)return;

@@ -232,7 +232,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    openRequests:state.requests.filter(r=>r.status==='open').length,
    pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor),
    ptInvite:(i=>i?{id:i.id,at:i.at}:null)((state.pt_invites||[]).find(x=>x.status==='open')),
-   aiCredit:(({monthly,usedMonth,leftMonth,packLeft,limit})=>({monthly,usedMonth,leftMonth,packLeft,limit}))(T.balance(state,sum,t))};
+   // period 'trial': the 30 actions are for the whole trial, not per month (testronde 3: Abonnementen said 'deze maand').
+   aiCredit:(({monthly,usedMonth,leftMonth,packLeft,limit,period})=>({monthly,usedMonth,leftMonth,packLeft,limit,period}))(T.balance(state,sum,t))};
  };
  const target=b=>{if(typeof b.actor!=='string'||!b.actor||b.actor===S.OWNER_DOC)fail('request_invalid');return b.actor;};
  const owner={
@@ -241,7 +242,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const members=[];for(const {actor,state} of list)if(actor!==ownerActor)members.push(await row(actor,state,t));
    // Known accounts without a billing record yet (so Youri can give them access too).
    for(const actor of knownActors())if(actor!==ownerActor&&!list.some(x=>x.actor===actor))members.push(await row(actor,S.empty(),t));
-   return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},aiTotal:await aiTotal(),
+   // prices: what members pay (Instellingen points here for them; testronde 3).
+   return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},aiTotal:await aiTotal(),prices:{pro:{...R.PRICES.pro},ai:{...R.PRICES.ai},trialDays:Math.round(R.TRIAL_MS/R.DAY)},
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
     coupons:own.coupons,
     // Local outbox: mails to Youri and to members, newest first (later in a list = newer).
