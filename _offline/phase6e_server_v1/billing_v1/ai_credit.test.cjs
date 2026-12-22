@@ -106,3 +106,17 @@ test('billing_read keeps Youri\'s gift secret until the 300 are used up',async()
  c=(await s.call(M,'billing_read')).aiCredit;
  assert.equal(c.giftActive,true);assert.equal(c.giftLeft,100);assert.equal(c.total,100);
 });
+// Youri 2026-12-22: 30 AI actions for the whole trial. Start 21 December, all 30 used, 1 January: still 0 left.
+test('proef: 30 AI-acties voor de hele proef, ook na 1 januari; eerlijke 80%-mail',async()=>{
+ const store=S.memory(),DEC21=Date.UTC(2026,11,21,12);let t=DEC21;
+ const stripe=createStripe({driver:'sim',now:()=>t,secret:'whsec_test_local_ai',baseUrl:'http://h',onEvent:async()=>{}});
+ const svc=Svc.create({store,stripe,now:()=>t,ownerActor:OWNER,origin:'http://h',nameFor:a=>a});
+ assert.equal((await svc.handle(M,{operation:'billing_trial_start',language:'nl'})).ok,true);
+ for(let i=0;i<30;i++)assert.equal((await svc.spendAi(M,'coach_chat')).ok,true,'actie '+(i+1));
+ const st=await store.load(M),mail=st.mails.find(m=>m.kind==='ai_credit_low');
+ assert.ok(mail);assert.match(mail.body,/proef/);assert.match(mail.body,/20 januari 2027/);assert.doesNotMatch(mail.body,/deze maand|nieuw tegoed/);
+ t=Date.UTC(2027,0,1,12);
+ assert.deepEqual(await svc.spendAi(M,'coach_chat'),{ok:false,code:'ai_credit_empty'});
+ const r=await svc.handle(M,{operation:'billing_read',language:'nl'});
+ assert.deepEqual({left:r.aiCredit.leftMonth,total:r.aiCredit.total,period:r.aiCredit.period,renews:r.aiCredit.renewsAt},{left:0,total:0,period:'trial',renews:DEC21+30*DAY});
+});

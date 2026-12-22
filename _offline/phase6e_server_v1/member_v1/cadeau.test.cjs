@@ -37,3 +37,12 @@ test('credit fully used (300 + gift, or the 4 euro stop): pop-up "op" with a buy
  assert.equal(G.layer(ctx({access:true,month:MON,total:0})),null,'once a month');
  const G2=fresh();G2.empty();assert.ok(G2.layer(ctx(undefined)),'coach answer "empty" opens it too');
 });
+// Youri 2026-12-22: 30 AI actions for the whole trial, so no "new credit on the 1st of the month" for a trial member.
+test('proef op: eerlijke tekst (geen nieuw tegoed op de 1e), en één keer per proef',()=>{
+ const G=fresh(),END=Date.UTC(2027,0,20,12);
+ const n=G.layer(ctx({access:true,period:'trial',month:'2026-12',total:0,renewsAt:END}));
+ assert.ok(n);const s=text(n);
+ assert.match(s,/hele proef/);assert.match(s,/20 januari/);assert.doesNotMatch(s,/1e van de maand|deze maand/);
+ find(n,x=>x.tag==='button'&&/Later/.test(text(x))).attrs.on.click();
+ assert.equal(G.layer(ctx({access:true,period:'trial',month:'2027-01',total:0,renewsAt:END})),null,'niet opnieuw in januari');
+});

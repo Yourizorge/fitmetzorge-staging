@@ -366,7 +366,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   try{return await change(actor,s=>{const t=now(),sum=R.summary(s,t),r=T.plan(s,sum,t,cost,o);
    if(!r.ok)return {result:{ok:false,code:r.code}};
    const muts=[...r.mutations];
-   if(r.notice){const m=C.mail('ai_credit_low',{renewsAt:T.nextMonthStart(t)});muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t)));}
+   if(r.notice){const b=T.balance(s,sum,t,o),m=C.mail('ai_credit_low',{renewsAt:b.renewsAt,trial:b.period==='trial'});muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t)));}
    return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice,gift:r.gift}};});}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }

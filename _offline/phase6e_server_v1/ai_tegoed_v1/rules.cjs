@@ -43,18 +43,30 @@ function allowance(summary,limit){
  return MONTHLY[summary.source]||0;
 }
 const usageFor=(state,month)=>(state.ai_usage||[]).find(u=>u.month===month)||{month,used:0,cents:0,notified:false};
+// Trial (Youri 2026-12-22): 30 AI actions for the WHOLE trial, not 30 per calendar month. Each action stays in its
+// real month (Cijfers, the € 4 stop and the total limit keep working per month); the trial adds up the months
+// from the trial start to now. A trial lasts 30 days (billing_v1/rules.cjs TRIAL_MS) and starts only once.
+const TRIAL_MS=30*86400000;
+const trialEnd=summary=>summary?.source==='trial'&&Number.isFinite(summary.trial?.end)?summary.trial.end:null;
+function periodUsage(state,summary,now){
+ const end=trialEnd(summary),month=monthKey(now);
+ if(end===null)return usageFor(state,month);
+ const from=monthKey(end-TRIAL_MS),rows=(state.ai_usage||[]).filter(u=>u.month>=from&&u.month<=month);
+ return {used:rows.reduce((n,u)=>n+(u.used||0),0),notified:rows.some(u=>u.notified),gifted:rows.some(u=>u.gifted),real:usageFor(state,month).real||0};
+}
 const livePacks=(state,now)=>(state.ai_packs||[]).filter(p=>p.expires_at>now&&p.used<p.actions).sort((a,b)=>a.expires_at-b.expires_at||a.at-b.at);
 const giftFor=(state,summary,monthly)=>summary?.tier==='ai'&&(state.ai_limit??null)===null&&monthly>=300?GIFT:0;
 // opts.totalCapped: the month limit for all members together is reached (Youri's bill); the month credit then
 // pauses for everyone like the own € 4 stop. cappedBy says which one ('member' or 'total') for an honest text.
 function balance(state,summary,now,opts={}){
- const month=monthKey(now),u=usageFor(state,month),monthly=allowance(summary,state.ai_limit??null),gift=giftFor(state,summary,monthly);
+ const month=monthKey(now),u=periodUsage(state,summary,now),tEnd=trialEnd(summary),monthly=allowance(summary,state.ai_limit??null),gift=giftFor(state,summary,monthly);
  const own=(u.real||0)>=CAP_MICRO,capped=own||opts.totalCapped===true,giftActive=gift>0&&u.used>=monthly;
  const giftLeft=capped||!gift?0:Math.max(0,monthly+gift-Math.max(u.used,monthly));
  const leftMonth=capped?0:Math.max(0,monthly-u.used),packs=livePacks(state,now).map(p=>({id:p.id,left:p.actions-p.used,expiresAt:p.expires_at}));
  const packLeft=packs.reduce((n,p)=>n+p.left,0);
  return {access:summary?.tier==='ai',month,monthly,usedMonth:Math.min(u.used,monthly),leftMonth,packs,packLeft,total:leftMonth+giftLeft+packLeft,
-  gift,giftActive,giftLeft,capped,cappedBy:own?'member':capped?'total':null,renewsAt:nextMonthStart(now),pct:monthly?Math.min(1,u.used/monthly):0,warn:monthly>0&&u.used>=monthly*WARN,limit:state.ai_limit??null};
+  gift,giftActive,giftLeft,capped,cappedBy:own?'member':capped?'total':null,
+  period:tEnd===null?'month':'trial',renewsAt:tEnd===null?nextMonthStart(now):tEnd,capUntil:nextMonthStart(now),pct:monthly?Math.min(1,u.used/monthly):0,warn:monthly>0&&u.used>=monthly*WARN,limit:state.ai_limit??null};
 }
 // What one AI action of `cost` takes: month credit first, then Youri's gift, then the pack that expires first.
 // The gift counts on the month usage (used may run from 300 to 400).
@@ -65,7 +77,7 @@ function plan(state,summary,now,cost,opts={}){
  const from_month=Math.min(b.leftMonth+b.giftLeft,cost);let rest=cost-from_month;const packs=[];
  for(const p of b.packs){if(!rest)break;const n=Math.min(rest,p.left);packs.push({id:p.id,n});rest-=n;}
  const mutations=[{op:'ai_use',month:b.month,from_month,packs,cents:cost*CENTS_PER_ACTION}];
- const u=usageFor(state,b.month),notice=b.monthly>0&&!u.notified&&u.used+from_month>=b.monthly*WARN;
+ const u=periodUsage(state,summary,now),notice=b.monthly>0&&!u.notified&&u.used+from_month>=b.monthly*WARN;
  if(notice)mutations.push({op:'ai_notice',month:b.month});
  const gift=b.gift>0&&!u.gifted&&from_month>0&&u.used+from_month>b.monthly;
  if(gift)mutations.push({op:'ai_gift',month:b.month});

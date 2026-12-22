@@ -15,7 +15,7 @@
   pastDue:['Je laatste betaling is niet gelukt. We proberen het opnieuw; lukt het binnen 7 dagen niet, dan ga je terug naar Gratis.','Your last payment failed. We will retry; if it does not succeed within 7 days, you go back to Free.','Deine letzte Zahlung ist fehlgeschlagen. Wir versuchen es erneut; klappt es nicht innerhalb von 7 Tagen, wechselst du zu Gratis.'],
   payingAndFree:['Je hebt gratis toegang van Youri én een betaald abonnement. Youri zet het betaalde abonnement voor je stop.','You have free access from Youri and a paid subscription. Youri will stop the paid one for you.','Du hast gratis Zugang von Youri und ein bezahltes Abo. Youri beendet das bezahlte Abo für dich.'],
   trialBtn:['Probeer Youri AI 30 dagen gratis','Try Youri AI free for 30 days','Youri AI 30 Tage gratis testen'],
-  trialNote:['Je krijgt 30 AI-acties per kalendermaand om Youri AI uit te proberen. Geen betaalgegevens nodig; na 30 dagen stopt het vanzelf. Neem je daarna een abonnement, dan krijg je elke maand 300 AI-acties.','You get 30 AI actions per calendar month to try Youri AI. No payment details needed; it stops by itself after 30 days. If you then take a subscription, you get 300 AI actions every month.','Du bekommst 30 KI-Aktionen pro Kalendermonat zum Ausprobieren von Youri AI. Keine Zahlungsdaten nötig; nach 30 Tagen endet es von selbst. Nimmst du danach ein Abo, bekommst du jeden Monat 300 KI-Aktionen.'],
+  trialNote:['Je krijgt 30 AI-acties voor je hele proef van 30 dagen om Youri AI uit te proberen. Geen betaalgegevens nodig; na 30 dagen stopt het vanzelf. Neem je daarna een abonnement, dan krijg je elke maand 300 AI-acties.','You get 30 AI actions for your whole 30-day trial to try Youri AI. No payment details needed; it stops by itself after 30 days. If you then take a subscription, you get 300 AI actions every month.','Du bekommst 30 KI-Aktionen für deine ganze 30-tägige Testphase zum Ausprobieren von Youri AI. Keine Zahlungsdaten nötig; nach 30 Tagen endet es von selbst. Nimmst du danach ein Abo, bekommst du jeden Monat 300 KI-Aktionen.'],
   trialDone:['Je proefperiode is gestart. Veel plezier met Youri AI!','Your trial has started. Enjoy Youri AI!','Deine Testphase hat begonnen. Viel Spaß mit Youri AI!'],
   choose:['Kies je abonnement','Choose your subscription','Wähle dein Abo'],
   aiCta:['Word gecoacht door Youri AI','Get coached by Youri AI','Lass dich von Youri AI coachen'],
@@ -69,9 +69,9 @@
   aiTitle:['AI-tegoed','AI credit','KI-Guthaben'],
   aiLeft:['{left} van {monthly} AI-acties over deze maand','{left} of {monthly} AI actions left this month','{left} von {monthly} KI-Aktionen übrig diesen Monat'],
   aiRenews:['Vernieuwt op {date}.','Renews on {date}.','Erneuert sich am {date}.'],
-  // Trial (browsertest nepklanten 2026-12-22: "Vernieuwd op 1 januari" while the trial ran until 21 January): the real dates.
-  aiTrialEnds:['Geldig tot het einde van je proef op {end}.','Valid until your trial ends on {end}.','Gültig bis zum Ende deiner Testphase am {end}.'],
-  aiTrialRenews:['Op {date} krijg je weer 30 nieuwe AI-acties; je proef loopt tot {end}.','On {date} you get 30 new AI actions; your trial runs until {end}.','Am {date} bekommst du wieder 30 neue KI-Aktionen; deine Testphase läuft bis {end}.'],
+  // Trial (Youri 2026-12-22): 30 AI actions for the whole trial, never new ones on the 1st of a month.
+  aiLeftTrial:['{left} van {monthly} AI-acties over voor je hele proef (tot {end})','{left} of {monthly} AI actions left for your whole trial (until {end})','{left} von {monthly} KI-Aktionen übrig für deine ganze Testphase (bis {end})'],
+  aiTrialEnds:['Tijdens je proef komen er geen nieuwe bij. Neem je daarna een abonnement, dan krijg je elke maand 300 AI-acties.','No new ones are added during your trial. If you then take a subscription, you get 300 AI actions every month.','Während der Testphase kommen keine neuen dazu. Nimmst du danach ein Abo, bekommst du jeden Monat 300 KI-Aktionen.'],
   aiPacks:['Plus {n} acties uit je extra pakket (geldig tot {date}).','Plus {n} actions from your extra pack (valid until {date}).','Plus {n} Aktionen aus deinem Zusatzpaket (gültig bis {date}).'],
   aiWarn:['Je tegoed is bijna op. Je coaching blijft gewoon werken; alleen de extra AI-hulp pauzeert als het op is.','Your credit is almost used up. Your coaching keeps working; only the extra AI help pauses when it runs out.','Dein Guthaben ist fast aufgebraucht. Dein Coaching läuft weiter; nur die zusätzliche KI-Hilfe pausiert, wenn es aufgebraucht ist.'],
   aiEmpty:['Je AI-tegoed is op. Je coaching werkt gewoon door. Wil je de extra AI-hulp nu al terug? Koop dan een extra pakket.','Your AI credit is used up. Your coaching keeps working. Want the extra AI help back now? Buy an extra pack.','Dein KI-Guthaben ist aufgebraucht. Dein Coaching läuft weiter. Willst du die zusätzliche KI-Hilfe jetzt zurück? Kauf ein Zusatzpaket.'],
@@ -189,15 +189,15 @@
    const c=d.aiCredit;if(!c||!c.access&&!c.packLeft)return;
    const wrap=el('div',null,'fb-credit',parent);wrap.dataset.fbCredit='';el('h3',t('aiTitle'),null,wrap);
    if(c.monthly>0){
-    const line=el('p',null,'fb-credit-line',wrap);line.append(Object.assign(document.createElement('strong'),{textContent:fill(t('aiLeft'),{left:c.leftMonth,monthly:c.monthly})}));
+    const trialEnd=d.source==='trial'&&Number.isFinite(d.trial?.end)?d.trial.end:null;
+    const line=el('p',null,'fb-credit-line',wrap);line.append(Object.assign(document.createElement('strong'),{textContent:fill(t(trialEnd===null?'aiLeft':'aiLeftTrial'),{left:c.leftMonth,monthly:c.monthly,end:trialEnd===null?'':fmt(trialEnd,lang)})}));
     const bar=el('div',null,'fb-bar'+(c.warn?' fb-bar-low':''),wrap);bar.setAttribute('role','meter');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(c.monthly));bar.setAttribute('aria-valuenow',String(c.leftMonth));
     bar.setAttribute('aria-label',t('aiTitle'));el('span',null,null,bar).style.width=Math.round(100*c.leftMonth/c.monthly)+'%';
-    const trialEnd=d.source==='trial'&&Number.isFinite(d.trial?.end)?d.trial.end:null;
-    el('p',trialEnd===null?fill(t('aiRenews'),{date:fmt(c.renewsAt,lang)}):fill(t(trialEnd<=c.renewsAt?'aiTrialEnds':'aiTrialRenews'),{date:fmt(c.renewsAt,lang),end:fmt(trialEnd,lang)}),'fb-note',wrap).dataset.fbRenew2=trialEnd===null?'month':'trial';
+    el('p',trialEnd===null?fill(t('aiRenews'),{date:fmt(c.renewsAt,lang)}):t('aiTrialEnds'),'fb-note',wrap).dataset.fbRenew2=trialEnd===null?'month':'trial';
    }
    if(c.packLeft>0)el('p',fill(t('aiPacks'),{n:c.packLeft,date:fmt(Math.max(...c.packs.map(p=>p.expiresAt)),lang)}),'fb-note',wrap).dataset.fbPackLeft=String(c.packLeft);
    // The € 4 month stop (or the app's total limit) can come before the counter: say so honestly, with the date.
-   if(c.access&&c.capped){const p=el('p',fill(t(c.cappedBy==='total'?'aiCappedTotal':'aiCapped'),{date:fmt(c.renewsAt,lang)})+(c.packLeft>0?' '+t('aiCappedPack'):''),'fb-warn',wrap);p.dataset.fbAiCapped=c.cappedBy||'member';}
+   if(c.access&&c.capped){const p=el('p',fill(t(c.cappedBy==='total'?'aiCappedTotal':'aiCapped'),{date:fmt(c.capUntil??c.renewsAt,lang)})+(c.packLeft>0?' '+t('aiCappedPack'):''),'fb-warn',wrap);p.dataset.fbAiCapped=c.cappedBy||'member';}
    else if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
    else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
    el('p',t('aiWhatIs'),'fb-note fb-small',wrap);

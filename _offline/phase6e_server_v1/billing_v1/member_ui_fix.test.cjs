@@ -68,15 +68,20 @@ test('Doorgaan naar betalen zonder vinkje: melding staat bij het vakje en het va
 test('proef: de knop zegt eerlijk dat het 30 AI-acties zijn',async()=>{
  const s=await mount(read({trialAvailable:true}));
  assert.match(byData(s.host,'fbTrial')[0].parent.textContent,/30 AI-acties/);
+ assert.match(byData(s.host,'fbTrial')[0].parent.textContent,/voor je hele proef/);assert.doesNotMatch(byData(s.host,'fbTrial')[0].parent.textContent,/kalendermaand/);
+ for(const x of U.T?U.T.trialNote:[])assert.doesNotMatch(x,/kalendermaand|calendar month|Kalendermonat/);
 });
 // Browsertest nepklanten 2026-12-22: "Vernieuwd op 1 januari" while the trial ran until 21 January; "startplan 2" no longer exists.
 test('nepklanten: AI-tegoed in de proef noemt de echte data en geen startplan',async()=>{
  const tr=read({tier:'ai',source:'trial',trial:{end:Date.UTC(2027,0,21,12),daysLeft:30},aiCredit:credit({monthly:30,usedMonth:12,leftMonth:18,total:18,gift:0})});
  const s=await mount(tr);const box=byData(s.host,'fbCredit')[0];assert.ok(box);
  const t=box.textContent;
- assert.match(t,/18 van 30/);assert.match(t,/1 januari 2027/);assert.match(t,/21 januari 2027/);assert.doesNotMatch(t,/startplan/i);assert.match(t,/advies na je intake 2/);
+ // Youri 2026-12-22: 30 AI actions for the WHOLE trial, so no "on 1 January you get 30 new ones".
+ assert.match(t,/18 van 30 AI-acties over voor je hele proef/);assert.match(t,/tot 21 januari 2027/);assert.doesNotMatch(t,/(^|\D)1 januari 2027|nieuwe AI-acties|deze maand/);assert.doesNotMatch(t,/startplan/i);assert.match(t,/advies na je intake 2/);
  const end=await mount(read({tier:'ai',source:'trial',trial:{end:Date.UTC(2026,11,28,12),daysLeft:6},aiCredit:credit({monthly:30,leftMonth:18,total:18,gift:0})}));
- assert.match(byData(end.host,'fbCredit')[0].textContent,/Geldig tot het einde van je proef op 28 december 2026/);
+ assert.match(byData(end.host,'fbCredit')[0].textContent,/tot 28 december 2026/);
+ const capped=await mount(read({tier:'ai',source:'trial',trial:{end:Date.UTC(2027,0,21,12),daysLeft:30},aiCredit:credit({monthly:30,leftMonth:0,total:0,gift:0,capped:true,cappedBy:'total',renewsAt:Date.UTC(2027,0,21,12),capUntil:Date.UTC(2026,11,31,23)})}));
+ assert.match(byData(capped.host,'fbAiCapped')[0].textContent,/1 januari 2027/,'de pauze eindigt bij de nieuwe maand, niet bij het einde van de proef');
  const sub=await mount(read({tier:'ai',source:'subscription',aiCredit:credit()}));
  assert.match(byData(sub.host,'fbCredit')[0].textContent,/Vernieuwt op 1 januari 2027/);
 });

@@ -14,6 +14,10 @@
   emptyText:['Je hebt je AI-tegoed van deze maand helemaal gebruikt. Je training, voeding en schema\'s werken gewoon door. Op de 1e van de maand krijg je weer nieuw tegoed.',
    'You have used all your AI credit for this month. Your training, nutrition and schemas keep working. New credit arrives on the 1st of the month.',
    'Du hast dein KI-Guthaben für diesen Monat aufgebraucht. Training, Ernährung und Pläne laufen weiter. Am 1. des Monats bekommst du neues Guthaben.'],
+  // Trial (Youri 2026-12-22): 30 AI actions for the whole trial, no new credit on the 1st of the month.
+  emptyTrialText:['Je hebt de 30 AI-acties van je proef gebruikt. Ze golden voor je hele proef (tot {end}); tijdens de proef komen er geen nieuwe bij. Je training, voeding en schema\'s werken gewoon door.',
+   'You have used the 30 AI actions of your trial. They were for your whole trial (until {end}); no new ones are added during the trial. Your training, nutrition and schemas keep working.',
+   'Du hast die 30 KI-Aktionen deiner Testphase genutzt. Sie galten für deine ganze Testphase (bis {end}); während der Testphase kommen keine neuen dazu. Training, Ernährung und Pläne laufen weiter.'],
   packText:['Wil je nu al verder met Youri AI? Koop een extra pakket: {n} AI-acties voor {p}.','Want to continue with Youri AI now? Buy an extra pack: {n} AI actions for {p}.','Möchtest du jetzt schon weiter mit Youri AI? Kauf ein Zusatzpaket: {n} KI-Aktionen für {p}.'],
   packPlain:['Wil je nu al verder met Youri AI? Dan kun je tegoed bijkopen.','Want to continue with Youri AI now? You can buy extra credit.','Möchtest du jetzt schon weiter mit Youri AI? Dann kannst du Guthaben nachkaufen.'],
   buy:['Tegoed bijkopen','Buy credit','Guthaben kaufen'],later:['Later','Later','Später']
@@ -27,15 +31,16 @@
  // The coach answer said the gift started just now / the credit is empty.
  function trigger(){pending=true;}
  function empty(){pendingEmpty=true;}
+ const day=(c,ms)=>new Intl.DateTimeFormat(['nl-NL','en-GB','de-DE'][c.lang]||'nl-NL',{day:'numeric',month:'long',timeZone:'Europe/Amsterdam'}).format(ms);
  const eur=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100);
  function emptyCard(c,ac,month){
-  const {h}=c,k='fmz.tegoedop.'+month;
+  const {h}=c,trial=ac?.period==='trial',k='fmz.tegoedop.'+(trial?'proef':month);
   let done=true;try{done=!!store()?.getItem(k);}catch{}
   if(!(pendingEmpty||ac?.access&&typeof ac.total==='number'&&ac.total<=0)||done)return null;
   const close=open=>{pendingEmpty=false;try{store()?.setItem(k,'gezien');}catch{}c.rerender();if(open)c.classic?.('settings');};
   const pk=ac?.pack,more=pk&&pk.actions&&pk.amount?tx(c,T.packText).replace('{n}',String(pk.actions)).replace('{p}',eur(pk.amount)):tx(c,T.packPlain);
   return h('div',{class:'rondleiding-scherm cadeau-scherm'},h('div',{class:'rondleiding welkom tegoed-op',role:'dialog','aria-modal':'true','aria-labelledby':'op-titel'},
-   h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,tx(c,T.emptyText)),h('p',null,more),
+   h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,trial&&Number.isFinite(ac.renewsAt)?tx(c,T.emptyTrialText).replace('{end}',day(c,ac.renewsAt)):tx(c,T.emptyText)),h('p',null,more),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},tx(c,T.buy)),
     h('button',{type:'button',class:'knop rand',on:{click:()=>close(false)}},tx(c,T.later)))));
  }

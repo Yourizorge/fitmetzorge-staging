@@ -303,7 +303,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   return s;};
  const aiMeter=AiMeter.create({mode:aiMode,enrich:enrichAi,check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
   notify:a=>achieve.notice(a,{key:'ai-low-'+AiRules.monthKey(billing.now()),title:'Je AI-tegoed is bijna op',
-   body:'Je hebt 80% van je AI-tegoed van deze maand gebruikt. Je coaching blijft gewoon werken. Kijk in Profiel → Abonnement.',category:'abonnement'})});
+   body:'Je hebt 80% van je AI-tegoed gebruikt. Je coaching blijft gewoon werken. Kijk in Profiel → Abonnement.',category:'abonnement'})});
  if(aiMeter.mode==='sim')console.log('AI-tegoed: nagebootste Claude actief (geen echte AI, geen kosten).');
  if(aiMeter.mode==='claude')console.log('AI-tegoed: echte Claude actief ('+claude.model+'); kost geld per AI-actie.');
  if(hosted)console.log(hosted.stripeLive?'Stripe: ECHTE betalingen actief (live).':'Stripe: testmodus (sandbox), geen echt geld.');
