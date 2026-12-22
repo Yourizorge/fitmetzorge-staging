@@ -251,7 +251,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     if(j.seen===true)box.append(h('label',{class:'veldlabel'},F.injAdvice[L],h('textarea',{class:'veld',rows:'3',maxlength:'400',style:'height:auto;padding:10px 14px',on:{input:ev=>{j.advice=ev.target.value;}}},j.advice||'')));
     if(j.seen===false)box.append(h('p','oef-let',F.injNotSeen[L]));
     box.append(h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},F.injLiab[L]));
-    box.append(h('label',{class:'vinkrij'},h('input',{type:'checkbox',checked:!!j.consent,on:{change:ev=>{j.consent=ev.target.checked;}}}),h('span',null,F.injConsent[L])));
+    box.append(h('label',{class:'vinkrij',for:'cf-blessure',style:ROW},h('input',{type:'checkbox',id:'cf-blessure','aria-labelledby':'cf-blessure-tekst',checked:!!j.consent,on:{change:ev=>{j.consent=ev.target.checked;}}}),h('span',{id:'cf-blessure-tekst'},F.injConsent[L])));
    }
    box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.weekdays[L],weekdayChips(c,a),a.weekdays?.length?h('p','label',perWeekText(L,a.weekdays.length)):null),
     q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[15,20,30,45,60,90].map(x=>x+' min'),[15,20,30,45,60,90])),
@@ -362,15 +362,17 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   mem.form={kind};c.rerender(true);
  }
  const PRIVACY='https://www.fitmetzorge.com/privacy.html';
+ // Testronde 3 (toegankelijkheid): box and text side by side in one real label, whatever other CSS does with labels.
+ const ROW='display:flex;flex-direction:row;align-items:flex-start;gap:12px';
  function consentCard(c){
   const {h}=c,mem=c.mem('coachConsent');
-  const main=h('input',{type:'checkbox',id:'cc-main',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
-  const photos=h('input',{type:'checkbox',id:'cc-photos',checked:!!mem.photos,on:{change:ev=>{mem.photos=ev.target.checked;}}});
+  const main=h('input',{type:'checkbox',id:'cc-main','aria-labelledby':'cc-main-tekst',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
+  const photos=h('input',{type:'checkbox',id:'cc-photos','aria-labelledby':'cc-photos-tekst',checked:!!mem.photos,on:{change:ev=>{mem.photos=ev.target.checked;}}});
   const btn=h('button',{type:'button',class:'knop vol',disabled:!mem.main,on:{click:async()=>{btn.disabled=true;
    const r=await call(c,'coach_consent',{consent:true,photos:!!mem.photos});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},c.icon('ster'),t(c,'agree'));
   return h('div',{class:'gesprek'},h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 8px'},t(c,'consentTitle')),h('p',null,t(c,'consentText')),
-   h('label',{class:'vinkrij',for:'cc-main'},main,h('span',null,t(c,'consentMain'))),
-   h('label',{class:'vinkrij',for:'cc-photos'},photos,h('span',null,t(c,'consentPhotos'))),
+   h('label',{class:'vinkrij',for:'cc-main',style:ROW},main,h('span',{id:'cc-main-tekst'},t(c,'consentMain'))),
+   h('label',{class:'vinkrij',for:'cc-photos',style:ROW},photos,h('span',{id:'cc-photos-tekst'},t(c,'consentPhotos'))),
    h('p','label',t(c,'consentVoice')),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
    h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{c.mem('ai').classic=true;c.rerender();}}},t(c,'notNow'))));
  }
@@ -378,11 +380,11 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  function ptConsentCard(c){
   const {h}=c,mem=c.mem('coachConsent');
   if(c.d.coach?.consent||mem.ptLater||!c.d.coach)return null;
-  const main=h('input',{type:'checkbox',id:'pc-main',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
+  const main=h('input',{type:'checkbox',id:'pc-main','aria-labelledby':'pc-main-tekst',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
   const btn=h('button',{type:'button',class:'knop vol',disabled:!mem.main,on:{click:async()=>{btn.disabled=true;
    const r=await call(c,'coach_consent',{consent:true,photos:false});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},t(c,'ptAgree'));
   return h('section','kaart',h('h2',{style:'font-size:18px;margin:0 0 8px'},t(c,'ptConsentTitle')),h('p',null,t(c,'ptConsentText')),
-   h('label',{class:'vinkrij',for:'pc-main'},main,h('span',null,t(c,'consentMain'))),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
+   h('label',{class:'vinkrij',for:'pc-main',style:ROW},main,h('span',{id:'pc-main-tekst'},t(c,'consentMain'))),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
    h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{mem.ptLater=true;c.rerender();}}},t(c,'notNow')));
  }
  // "Your previous plan stays" only when there is one (browsertest 2026-12-22).
@@ -621,5 +623,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });
