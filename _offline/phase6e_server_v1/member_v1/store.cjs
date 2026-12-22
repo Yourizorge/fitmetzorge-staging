@@ -6,10 +6,15 @@
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const Habit=require('./gewoonte.js'); // Gewoonte van de week: habit_put / habit_tick / habit_clear (2026-12-22)
+const Recepten=require('./recepten.js'); // boodschappenlijst: shop_add / shop_tick / shop_clear (2026-12-22)
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS=Object.freeze({prs:300,lifts:200,days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
 const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000],kcal:[0,900],macro:[0,100]});
 const MEAL_STATES=Object.freeze(['eaten','not_eaten','missing']);
+// Steps and sleep per day have a source (spec 2026-12-22-gezondheid-koppeling.md): 'zelf' (typed by the member) or a link
+// ('apple', 'google', 'opdracht'). doc.bron {steps:{day:source},sleep:{day:source}} holds only link values: a day without
+// an entry is 'zelf' (also every older value), and a link never overwrites it (health_put skips that day).
+const SOURCES=Object.freeze(['zelf','apple','google','opdracht']),LINKS=Object.freeze(SOURCES.slice(1));
 const SENDERS=Object.freeze(['lid','youri']);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -155,6 +160,8 @@ function check(m){
   case 'checkin_clear':return exact(m,['op']); // Youri AI consent withdrawn by a member who is not a PT client (review 2026-12-22)
   case 'nudge_sent':return exact(m,['op','kind','at'])&&NUDGE_KINDS.includes(m.kind)&&ms(m.at);
   case 'habit_put':case 'habit_tick':case 'habit_clear':return Habit.check(m); // gewoonte van de week
+  case 'shop_add':case 'shop_tick':case 'shop_clear':return Recepten.check(m); // boodschappenlijst (member_v1/recepten.js)
+  case 'health_put':return exact(m,['op','kind','day','value','source'])&&['steps','sleep'].includes(m.kind)&&day(m.day)&&int(m.value,m.kind==='steps'?RANGE.steps:[0,1440])&&LINKS.includes(m.source);
   case 'pt_draft_put':return exact(m,['op','record'])&&draftOk(r); // PT-assistent
   case 'pt_draft_state':return exact(m,['op','id','part','index','from','to'])&&id(m.id)&&(m.part==='msg'?m.index===null&&DRAFT.msg.includes(m.from)&&DRAFT.msg.includes(m.to)
    :m.part==='adjust'&&int(m.index,[0,1])&&DRAFT.adjust.includes(m.from)&&DRAFT.adjust.includes(m.to));
@@ -164,6 +171,8 @@ function check(m){
  }})();
  if(!ok)fail('mutation_invalid');
 }
+// The member typed this day's value: it is 'zelf' again (no link source), so a link keeps away from it.
+function own(s,kind,d){const b=s.bron?.[kind];if(b){delete b[d];for(const k of Object.keys(b))if(!Object.hasOwn(kind==='steps'?s.steps:s.sleep||{},k))delete b[k];}}
 // Keep the newest LIMITS.days days of a {day:value} map.
 function setDay(map,d,v,keep=LIMITS.days){map[d]=v;const keys=Object.keys(map).sort();for(const k of keys.slice(0,Math.max(0,keys.length-keep)))delete map[k];}
 
@@ -220,9 +229,12 @@ function apply(doc,key,mutations){
   check(m);
   switch(m.op){
    case 'water':setDay(s.water,m.day,m.ml);break;
-   case 'steps':setDay(s.steps,m.day,m.steps);break;
+   case 'steps':setDay(s.steps,m.day,m.steps);own(s,'steps',m.day);break;
    case 'sore':setDay(s.sore,m.day,m.value);break;
-   case 'sleep':setDay(s.sleep||=({}),m.day,m.minutes);break;
+   case 'sleep':setDay(s.sleep||=({}),m.day,m.minutes);own(s,'sleep',m.day);break;
+   case 'health_put':{const map=m.kind==='steps'?s.steps:(s.sleep||=({}));
+    if(Object.hasOwn(map,m.day)&&!s.bron?.[m.kind]?.[m.day])break; // typed by the member: a link never overwrites it
+    setDay(map,m.day,m.value);s.bron||={};const b=s.bron[m.kind]||={};b[m.day]=m.source;for(const k of Object.keys(b))if(!Object.hasOwn(map,k))delete b[k];break;}
    case 'feel':setDay(s.feel||=({}),m.day,m.value);break;
    case 'body_put':s.body=s.body.filter(b=>b.day!==m.record.day);s.body.push({...m.record});s.body.sort((a,b)=>a.day<b.day?-1:1);
     if(s.body.length>LIMITS.body)s.body.splice(0,s.body.length-LIMITS.body);break;
@@ -268,6 +280,7 @@ function apply(doc,key,mutations){
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
    case 'habit_put':case 'habit_tick':case 'habit_clear':Habit.apply(s,m);break; // gewoonte van de week
+   case 'shop_add':case 'shop_tick':case 'shop_clear':Recepten.apply(s,m);break; // boodschappenlijst
    case 'pt_draft_put':{const a=assistent(s);if(!s.ai?.consent||a.drafts.some(x=>x.id===m.record.id||x.key===m.record.key))fail('store_conflict');
     a.drafts.push(structuredClone(m.record));
     while(a.drafts.length>DRAFT.max){const i=a.drafts.findIndex(x=>!waiting(x));a.drafts.splice(i>=0?i:0,1);} // oldest handled one first
@@ -304,4 +317,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({SOURCES,LINKS,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

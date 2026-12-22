@@ -134,5 +134,5 @@
   box.append(remove());
   return box;
  }
- return Object.freeze({T,POSES,state,canReview,card});
+ return Object.freeze({T,POSES,state,canReview,card,shrink}); // shrink: also for the photo of a plate (member_v1/maaltijd.js)
 });

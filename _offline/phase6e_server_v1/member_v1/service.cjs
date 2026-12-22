@@ -3,10 +3,12 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js');
+const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Recepten=require('./recepten.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
- 'member_habit_set','member_habit_tick','member_habit_clear']); // gewoonte van de week (2026-12-22)
+ 'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
+ 'member_shop_add','member_shop_tick','member_shop_clear', // boodschappenlijst (member_v1/recepten.js)
+ 'member_health_sync']); // stappen en slaap van een koppeling: voorbereid, standaard uit (spec 2026-12-22-gezondheid-koppeling.md)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -14,7 +16,8 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null}){
+// koppeling: FMZ_GEZONDHEID_KOPPELING (default off): without it member_health_sync is refused ('koppeling_uit').
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null,koppeling=false}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -35,7 +38,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   const d=await store.load(actor);
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
-   plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
+   plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,shop:Recepten.view(d),bron:{steps:recent(d.bron?.steps||{}),sleep:recent(d.bron?.sleep||{})},
    progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today())};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
@@ -99,6 +102,23 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_food_search':need(['q']);if(typeof input.q!=='string'||input.q.length>80)bad();return {ok:true,items:Cat.shared().search(input.q)};
    case 'member_food_barcode':need(['code']);if(typeof input.code!=='string'||!/^\d{8,14}$/.test(input.code))bad();
     if(!(await canScan(actor)))return refused('scan_locked');return {ok:true,item:Cat.shared().barcode(input.code)};
+   // Boodschappenlijst: the ingredients of a recipe for 1-8 portions, added up per ingredient; tick; clear the ticked ones or all.
+   case 'member_shop_add':{need(['recipe','portions']);const r=Recepten.byId(input.recipe);if(!r||!Number.isSafeInteger(input.portions)||input.portions<1||input.portions>8)bad();
+    await change(actor,()=>[{op:'shop_add',recipe:r.id,items:Recepten.itemsFor(r,input.portions)}]);return read(actor);}
+   case 'member_shop_tick':need(['key','done']);await change(actor,()=>[{op:'shop_tick',key:input.key,done:input.done}]);return read(actor);
+   case 'member_shop_clear':need(['which']);await change(actor,()=>[{op:'shop_clear',which:input.which}]);return read(actor);
+   // Day values from a link (Apple Gezondheid, Health Connect): only with FMZ_GEZONDHEID_KOPPELING on. Days the member typed
+   // themselves stay as they are (store health_put); at most the last 14 days, never in the future.
+   case 'member_health_sync':{need(['source','days']);if(!koppeling)return refused('koppeling_uit');
+    if(!['apple','google'].includes(input.source)||!Array.isArray(input.days)||!input.days.length||input.days.length>14)bad();
+    const muts=[];
+    for(const x of input.days){const ks=Object.keys(x||{});if(!x||typeof x!=='object'||!ks.includes('day')||ks.length<2||!ks.every(k=>['day','steps','sleep'].includes(k)))bad();
+     if(!S.isDay(x.day)||x.day>today()||x.day<dayOf(now()-14*DAY))bad();
+     if('steps' in x)muts.push({op:'health_put',kind:'steps',day:x.day,value:x.steps,source:input.source});
+     if('sleep' in x)muts.push({op:'health_put',kind:'sleep',day:x.day,value:x.sleep,source:input.source});}
+    let kept=0;
+    await change(actor,d=>{kept=muts.filter(m=>{const map=m.kind==='steps'?d.steps:d.sleep||{};return Object.hasOwn(map,m.day)&&!d.bron?.[m.kind]?.[m.day];}).length;return muts;});
+    return {...await read(actor),synced:muts.length-kept,kept};}
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);

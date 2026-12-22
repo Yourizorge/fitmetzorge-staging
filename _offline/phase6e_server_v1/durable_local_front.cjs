@@ -55,7 +55,7 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
- 'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js',
+ 'member_v1/ui.css','member_v1/foods.js','member_v1/recepten.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/maaltijd.js',
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
@@ -104,7 +104,7 @@ function html(raw,{hosted=false}={}){
 // Read-only operations the member app may ask together in one 'batch' request (5G speed).
 const BATCH_READS=new Set(['member_read','billing_read','achieve_read','agenda_mine','youri_notify_read','coach_consent_read',
  'coach_photo_mine','fotocheck_read','youri_day_read','member_chat_read','coach_read','youri_onboarding_read',
- 'weekupdate_read']);
+ 'weekupdate_read','meal_read_status']);
 // Fase 12: cache policy per static file (null = no-store). Never the page, manifest or worker.
 const NO_STORE=new Set(['/','/manifest.webmanifest','/offline_sw.js']);
 // 5G speed: content version (sha1, 12 hex) per static file, kept while the file is unchanged.
@@ -340,7 +340,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    return require('./member_v1/kit.js').canScan(BR.summary(await billing.store.load(actor),billing.now()));},
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
   onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);},
-  onHabitFull:actor=>achieve.award(actor,'habit-7')}); // gewoonte van de week 7/7 (member_v1/gewoonte.js)
+  onHabitFull:actor=>achieve.award(actor,'habit-7'), // gewoonte van de week 7/7 (member_v1/gewoonte.js)
+  // Stappen en slaap van Apple Gezondheid / Health Connect: prepared, OFF unless FMZ_GEZONDHEID_KOPPELING=aan (spec 2026-12-22-gezondheid-koppeling.md).
+  koppeling:['aan','on','1','true'].includes(String(process.env.FMZ_GEZONDHEID_KOPPELING||'').toLowerCase())});
  coach.useChat(()=>member.unreadThreads());
  // Maandag-overzicht for the owner: only PT clients (coach_v1 relations), data only with their consent (owner_v1/ledenoverzicht.cjs).
  const ptClients=async()=>{const r=await coach.handle(BillingFront.OWNER_ACTOR,{operation:'coach_pt_list',input:{}});
@@ -377,6 +379,14 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     excluded:require('./youri_coach_v1/rules.cjs').allergyWords(known(n?.allergies))};},
    summaryExtra:async actor=>{const {t}=intake(actor);return t?{goal:t.goal,experience:t.experience,equipment:t.equipment,minutes_per_workout:t.minutes,workouts_per_week:t.frequency}:{};},
   });
+ })();
+ // Eten uitlezen uit gewone woorden of een foto (member_v1/maaltijd_lezen.cjs): a proposal the member confirms; 1 AI action
+ // from the credit (Youri AI). sim = fixed practice outcome; claude = Haiku (FMZ_CLAUDE_MEAL_MODEL), same key as the coach.
+ const maaltijd=(()=>{
+  const ML=require('./member_v1/maaltijd_lezen.cjs'),model=process.env.FMZ_CLAUDE_MEAL_MODEL||'claude-haiku-5-5';
+  const provider=aiMeter.mode==='sim'?ML.sim():aiMeter.mode==='claude'&&coachLlm?ML.claude({client:coachLlm.client,model,onUsage:(a,u,m)=>billing.svc.trackAiCost(a,u,m)}):null;
+  return ML.create({mode:provider?aiMeter.mode:'off',provider,ownerActor:BillingFront.OWNER_ACTOR,check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
+   allowed:async a=>require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now()).tier==='ai'});
  })();
  // Weekupdate + wekelijkse check-in van Youri AI (youri_coach_v1/weekupdate.cjs): Sunday 19:00 check-in, Tuesday 12:00
  // update from the numbers; free for the member (only the read-only access check), tokens counted for Youri.
@@ -579,6 +589,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
      if(typeof body?.operation==='string'&&weekupdate.OPS.includes(body.operation))return counted(await weekupdate.handle(actor,body)); // weekupdate + check-in (youri_coach_v1)
      if(typeof body?.operation==='string'&&(youriCoach.OPS.includes(body.operation)||youriCoach.OWNER_OPS.includes(body.operation)))return counted(await youriCoach.handle(actor,body)); // youri_coach_v1
+     if(typeof body?.operation==='string'&&maaltijd.OPS.includes(body.operation))return counted(await maaltijd.handle(actor,body)); // eten uitlezen (member_v1/maaltijd_lezen.cjs)
      if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
      if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));
      if(typeof body?.operation==='string'&&youriDay.OPS.includes(body.operation)){
