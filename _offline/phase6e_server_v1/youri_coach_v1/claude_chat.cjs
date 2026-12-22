@@ -122,7 +122,7 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   const kind=training?'training':'nutrition',current=ctx.current?.[kind]||null;
   // A new schema for a member only right after the question form in the chat (pain, goal, days, allergies, likes...).
   // ...or later, after the advice, when the answers of that form are known (member_prefs).
-  if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind&&!ctx.prefs?.[kind]){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
+  if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind&&!ctx.advised?.[kind]){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
@@ -146,8 +146,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false}){
-  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null}){
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,advised:{training:advised?.training===true,nutrition:advised?.nutrition===true},prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},

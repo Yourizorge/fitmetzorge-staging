@@ -442,3 +442,18 @@ test('no evaluation for own schemas or without a schema',async()=>{
  const s=setup();await consent(s.svc);
  s.clock.t=T+60*864e5;assert.equal((await op(s.svc,'coach_read',{})).check,false);
 });
+test('after the question form Youri AI may make that schema for 24 hours, not later (review 2026-12-22)',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ const first=s.answers.at(-1);
+ if(first?.form==='training'){
+  s.clock.t=T+3600e3;await op(s.svc,'coach_send',{text:'Klinkt goed',language:'nl'});assert.equal(s.answers.at(-1).advised.training,true);
+  s.clock.t=T+25*3600e3;await op(s.svc,'coach_send',{text:'Nieuw schema',language:'nl'});assert.equal(s.answers.at(-1).advised.training,false);
+ }else assert.fail('form not accepted: '+JSON.stringify(first));
+});
+test('an emptied target weight field clears the target weight (review 2026-12-22)',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'a',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:72}}});
+ await op(s.svc,'coach_send',{text:'b',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:null}}});
+ assert.equal((await s.store.load(A)).profile.target??null,null);
+});

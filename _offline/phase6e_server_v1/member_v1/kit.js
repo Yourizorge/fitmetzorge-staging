@@ -204,8 +204,8 @@
  // without products that only differ in barcode (same name, brand and kcal). Youri 2026-12-22.
  const foodKey=f=>f.barcode||f.name;
  function mergeFoods(local,remote,max=30){
-  const seen=new Set(),out=[...(local||[])];
-  for(const f of remote||[]){const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
+  const seen=new Set(),out=[...(local||[])],own=new Set(out.map(f=>f.barcode).filter(Boolean).map(b=>String(b).padStart(14,'0')));
+  for(const f of remote||[]){if(f.barcode&&own.has(String(f.barcode).padStart(14,'0')))continue;const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
   return out.slice(0,max);
  }
  // Recently added foods (the member's own diary), newest first, for one-tap adding again.

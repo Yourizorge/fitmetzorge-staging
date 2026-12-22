@@ -88,3 +88,10 @@ test('evaluation form: the answers become one clear message (Youri 2026-12-22)',
  assert.match(m,/Hoe gaat het: Goed/);assert.match(m,/Vooruitgang: Ja, duidelijk/);assert.match(m,/Minder tijd per training/);assert.match(m,/knie doet beter mee/);
  assert.equal(C.evalReady({feel:1,progress:0,wish:null}),false);assert.equal(C.evalReady({feel:1,progress:0,wish:0}),true);
 });
+test('"Klinkt goed" not after a reply that asks nothing (limit reached) or once a proposal came from that advice (review 2026-12-22)',()=>{
+ const form=C.formOut(0,'training',{pain:false,goal:'Fit',level:null,days:3,place:null,minutes:null,likes:'',dislikes:''}).text;
+ const co=(ai,proposals=[])=>({chat:[{from:'lid',text:form,at:10},{from:'ai',text:ai,at:11}],proposals});
+ assert.equal(C.adviceWaiting(co('Je hebt deze maand al 3 schema\'s gemaakt.')),false);
+ assert.equal(C.adviceWaiting(co('Mijn advies: 3 dagen. Klinkt dat goed?',[{status:'done',at:12}])),false);
+ assert.equal(C.adviceWaiting(co('Mijn advies: 3 dagen. Klinkt dat goed?',[{status:'done',at:5}])),true);
+});

@@ -173,3 +173,8 @@ test('recently added: newest first, one row per product, with the last portion (
  assert.deepEqual(Object.keys(r[0]).sort(),['carbs','fat','grams','kcal','name','protein','recent']);
  assert.equal(K.recentFoods(log,1).length,1);assert.deepEqual(K.recentFoods(null,5),[]);
 });
+test('a product the member saved wins over the same barcode from the catalog (review 2026-12-22)',()=>{
+ const own=[{barcode:'8710400000001',name:'Mijn melk',kcal:46,protein:3.5,carbs:4.7,fat:1.5,own:true}];
+ const r=K.mergeFoods(own,[{barcode:'08710400000001',name:'Halfvolle melk',brand:'Campina',kcal:46,protein:3.5,carbs:4.7,fat:1.5,source:'off'}]);
+ assert.deepEqual(r.map(x=>x.name),['Mijn melk']);
+});

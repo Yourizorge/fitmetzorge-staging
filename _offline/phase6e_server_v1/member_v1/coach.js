@@ -252,7 +252,8 @@
  }
  function adviceWaiting(co){
   const a=co.chat.at(-1),q=co.chat.at(-2);
-  if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'))return false;
+  if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'||(Number.isFinite(p.at)&&Number.isFinite(q.at)&&p.at>q.at)))return false;
+  if(!/\?\s*$/.test(String(a.text).trim()))return false; // only when Youri AI asks whether it sounds good
   return Object.values(F.msgHead).some(l=>l.some(x=>String(q.text).startsWith(x)));
  }
  function chat(c,{head,typ}){

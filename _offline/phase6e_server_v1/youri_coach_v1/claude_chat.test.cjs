@@ -249,7 +249,7 @@ test('after the question form Youri AI first gives advice and asks if it sounds 
 });
 test('when the member agrees later, the schema is made without a new form, because the answers are known',async()=>{
  const client=fake([tool('schema_voorstel',GOOD),text('Dit schema heb ik zo gemaakt omdat... Is het goed zo, of wil je iets anders?')]);
- const r=await coach(client).talk({...base,form:null,prefs:{training:TP,nutrition:null},history:[{from:'lid',text:'Klinkt goed, maak maar'}]});
+ const r=await coach(client).talk({...base,form:null,advised:{training:true,nutrition:false},prefs:{training:TP,nutrition:null},history:[{from:'lid',text:'Klinkt goed, maak maar'}]});
  assert.equal(r.proposals.length,1);assert.equal(r.form,undefined);
 });
 test('instructions: advice first, then make, then explain and ask; exercise list and target weight in the prompt',async()=>{
@@ -284,4 +284,9 @@ test('advice says it gives the most progress for now; an evaluation turn is a re
  await coach(client).talk({...base,form:null,evaluation:true});
  const sys2=client.calls[1].system.map(b=>b.text).join('\n');
  assert.match(sys2,/evaluation/i);assert.doesNotMatch(sys,/This message is the member's evaluation/);
+});
+test('old answers alone do not open a new schema: the form (with the pain check) must be recent (review 2026-12-22)',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),text('x')]);
+ const r=await coach(client).talk({...base,form:null,advised:{training:false,nutrition:false},prefs:{training:TP,nutrition:null},history:[{from:'lid',text:'Maak een nieuw schema'}]});
+ assert.equal(r.proposals.length,0);assert.equal(r.form,'training');
 });

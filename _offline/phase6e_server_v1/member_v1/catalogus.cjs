@@ -10,6 +10,7 @@ function load(text){
  for(const line of String(text).split('\n')){
   if(!line||line[0]==='#')continue;
   const [code,name,brand,size,unit,kcal,protein,carbs,fat,alt]=line.split('\t');
+  if(!/^\d{14}$/.test(code||'')||!name||![kcal,protein,carbs,fat].every(x=>x!==undefined&&Number.isFinite(+x)))continue; // a broken row is skipped
   const it=Object.freeze({barcode:code,
    name:name.charAt(0).toUpperCase()+name.slice(1),brand:brand||'',size:size||'',unit:unit==='ml'?'ml':'g',kcal:+kcal,protein:+protein,carbs:+carbs,fat:+fat,source:'off'});
   items.push({it,n:norm(name),h:norm(name+' '+(brand||'')+' '+(alt||''))});byCode.set(code,it);

@@ -142,11 +142,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const body={sex:a.sex===null||['m','v'].includes(a.sex)?a.sex:undefined,age:int(a.age,18,120),height:int(a.height,100,250)},allergies=str(a.allergies,300);
   if([...Object.values(r),...Object.values(body),allergies].includes(undefined))return null;
   const words=String(allergies||'').toLowerCase().split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean);
-  return {kind:'nutrition',pain:false,prefs:r,body,words,weight,target};
+  return {kind:'nutrition',pain:false,prefs:r,body,words,weight,target,hasTarget:Object.hasOwn(a,'target')};
  }
  // Evaluation (Youri 2026-12-22): 4 weeks after a Youri AI schema (or the last evaluation) Youri AI asks how it goes.
  const EVAL_MS=28*864e5;
  function checkDue(d,t){return ['training','nutrition'].some(k=>{const p=d.plans?.[k];return !!p&&p.source==='ai'&&Number.isFinite(p.since)&&t-Math.max(p.since,d.ai?.checked||0)>=EVAL_MS;});}
+ // A new schema only shortly after the question form (with its pain check): 24 hours (review 2026-12-22).
+ const ADVISED_MS=24*3600e3;
+ const advisedNow=(d,t)=>Object.fromEntries(['training','nutrition'].map(k=>[k,Number.isFinite(d.ai?.advised?.[k])&&t-d.ai.advised[k]<ADVISED_MS]));
  async function send(actor,input){
   const withForm=exact(input,['text','language','form']),isCheck=exact(input,['text','language','check'])&&input.check===true;
   if(!(withForm||isCheck||exact(input,['text','language']))||typeof input.text!=='string')return refused('request_invalid');
@@ -165,14 +168,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
     ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
     ...(form?.kind==='training'?[{op:'ai_injury',injury:form.injury||null}]:[]),
-    ...(isCheck?[{op:'ai_checked',at}]:[]),
+    ...(form?[{op:'ai_advised',kind:form.kind,at}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
-     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20),...(form.target!==null?{target:form.target}:{})}}]:[]),
+     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20),...(form.hasTarget?{target:form.target}:{})}}]:[]),
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
@@ -180,6 +183,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   }
   if(!(await store.load(actor)).ai.consent)return view(actor,await store.load(actor)); // withdrawn meanwhile: nothing kept, nothing charged
   // What the member told Youri AI before a schema is kept for next time; saving it costs nothing extra.
+  if(isCheck)await change(actor,()=>[{op:'ai_checked',at}]).catch(()=>{}); // only an answered evaluation counts as done
   if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
   const bill=await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid

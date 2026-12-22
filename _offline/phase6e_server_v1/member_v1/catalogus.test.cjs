@@ -37,3 +37,7 @@ test('the real catalog loads and finds common Dutch products',()=>{
  assert.equal(real.barcode('00041560').name,'Kip braadworst');
  assert.ok(real.search('kwark').length<=30);
 });
+test('a broken row is skipped instead of breaking the whole catalog (review 2026-12-22)',()=>{
+ const c=C.load('# kop\nkapot\n00000000041560\tKip\n'+MINI.split('\n').slice(1).join('\n'));
+ assert.equal(c.size,5);assert.equal(c.barcode('00041560').name,'Kip braadworst');
+});

@@ -148,11 +148,11 @@
   }
   const food={
    // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
-   async search(q){q=String(q||'').trim();const m=mem('voeding');m.query=q;m.pick=null;m.unknown=null;
+   async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw; // keep what was typed, spaces toom.pick=null;m.unknown=null;
     if(q.length<2){m.results=null;paint();return;}
     const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
-    if(m.query!==q)return; // a newer search is running
+    if(String(m.query||'').trim()!==q)return; // a newer search is running
     const items=K.mergeFoods(local,remote,30);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
    typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
    async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
