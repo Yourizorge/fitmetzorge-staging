@@ -11,10 +11,10 @@ const extensions=require('./product_extensions.cjs');
 const root=path.resolve(__dirname,'../..');
 const PROXIED=new Set(['/api/login','/api/logout','/api/today','/api/action']);
 // Online only (FMZ_MODE=hosted): sign-up, forgot password, mail links, new password (Supabase Auth via the backend).
-const HOSTED_PROXIED=new Set(['/api/signup','/api/recover','/api/verify','/api/password']);
+const HOSTED_PROXIED=new Set(['/api/signup','/api/recover','/api/resend','/api/verify','/api/password']);
 // Online: at most 10 requests per 10 minutes per client address, per route.
-const LIMITED=new Set(['/api/login','/api/signup','/api/recover','/api/verify','/auth/bevestig']);
-const MAIL_ROUTES=new Set(['/api/signup','/api/recover']),MAIL_TOTAL_CAP=200;
+const LIMITED=new Set(['/api/login','/api/signup','/api/recover','/api/resend','/api/verify','/auth/bevestig']);
+const MAIL_ROUTES=new Set(['/api/signup','/api/recover','/api/resend']),MAIL_TOTAL_CAP=200;
 const LINK_TYPES=new Set(['signup','recovery','invite','email']);
 const REWARD_ACTIONS=new Set(['finish12','start12','recovery']);
 const GROWTH_ACTIONS=new Set(['finish12','finish_workout']); // growth_v1 training log

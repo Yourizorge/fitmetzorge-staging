@@ -58,6 +58,8 @@ class FakeAuth:
             self.add_user(email,password);self.links['hash-'+email]=('signup',email)
     def recover(self,email):
         if email in self.users:self.links['rec-'+email]=('recovery',email)
+    def resend(self,email):
+        if email in self.users:self.links['hash-'+email]=('signup',email)
     def verify_link(self,token_hash,kind):
         link=self.links.pop(token_hash,None)
         if not link or link[0]!=kind:raise Denied('link_invalid')
@@ -220,7 +222,8 @@ class HostedBackend(unittest.TestCase):
         c=self.member('bestaat-%s@example.invalid'%uuid.uuid4().hex[:6])
         known=next(e for e in self.auth.users if e.startswith('bestaat-'))
         for path,body in (('/api/signup',{'email':known,'password':'geheim123','name':'X','username':'x'+uuid.uuid4().hex[:10]}),
-                          ('/api/recover',{'email':known}),('/api/recover',{'email':'niemand@example.invalid'})):
+                          ('/api/recover',{'email':known}),('/api/recover',{'email':'niemand@example.invalid'}),
+                          ('/api/resend',{'email':known}),('/api/resend',{'email':'niemand@example.invalid'})):
             self.assertEqual(Client(self.port).req('POST',path,body),(200,{'ok':True}))
 
     def test_recovery_then_new_password(self):
