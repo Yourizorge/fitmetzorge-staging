@@ -89,6 +89,7 @@ class HostedApplication(Application):
     def __init__(self,store,sessions,*,on_provision=None):
         super().__init__(store,[],enabled=True)
         self.sessions_db=sessions;self.on_provision=on_provision
+        self.usernames=None   # directory_v1 DirectoryStore online: username -> e-mail
         self.provision_lock=threading.Lock()
 
     # --- sessions -------------------------------------------------------------
@@ -124,6 +125,13 @@ class HostedApplication(Application):
     def login(self,data):
         if set(data)!={'email','password'} or not all(isinstance(v,str) and 0<len(v)<=320 for v in data.values()):
             raise Denied('payload')
+        if '@' not in data['email']:
+            # A username: look up its e-mail. Unknown name = same answer as a wrong password.
+            email=None
+            try:email=self.usernames.email_for(data['email']) if self.usernames else None
+            except Exception:email=None
+            if not email:raise Denied('auth_denied')
+            data={'email':email,'password':data['password']}
         out=self.store.auth.call('/token?grant_type=password',data=data)
         return self._open(out)
     def _open(self,tokens):
@@ -146,8 +154,17 @@ class HostedApplication(Application):
     def public_post(self,path,data):
         auth=self.store.auth
         if path=='/api/signup':
-            if set(data)!={'email','password','name'}:raise Denied('payload')
-            auth.signup(data['email'],data['password'],data['name']);return 200,{'ok':True}
+            if set(data)!={'email','password','name','username'} or not all(isinstance(v,str) for v in data.values()):raise Denied('payload')
+            if not self.usernames:raise Denied('auth_unavailable')
+            try:new=self.usernames.claim_username(data['username'],data['email'])
+            except Exception as e:
+                if type(e).__name__!='Invalid':raise   # directory_store.Invalid: a refusal, not an outage
+                raise Denied(str(e) if str(e) in ('username_taken','username_invalid') else 'signup_invalid') from None
+            try:auth.signup(data['email'],data['password'],data['name'])
+            except Exception:
+                if new:self.usernames.release_username(data['username'],data['email'])
+                raise
+            return 200,{'ok':True}
         if path=='/api/recover':
             if set(data)!={'email'}:raise Denied('payload')
             auth.recover(data['email']);return 200,{'ok':True}
@@ -222,7 +239,7 @@ def serve_hosted(port):
     stores=sidecar_stores(dsn,{},connect=lambda:connect_dsn(dsn),pool=HOSTED_POOLS['stores'])
     for s in stores:
         if type(s).__name__=='CoachStore':s.primary=lookup  # it copies a dict at start; online it asks the database
-        if type(s).__name__=='DirectoryStore':app.on_provision=directory_hook(auth,s)
+        if type(s).__name__=='DirectoryStore':app.on_provision=directory_hook(auth,s);app.usernames=s
     sessions.purge()
     server=serve(app,port)
     run_backend(server,stores,{'backend_port':server.server_port,'durable':True,'auth':'supabase','hosted':True})

@@ -6,19 +6,19 @@
 (function(){
  if(document.documentElement.dataset.fmzHosted!=='1')return;
  const WORDS={
-  nl:{signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
+  nl:{username:'Gebruikersnaam',loginId:'E-mail of gebruikersnaam',taken:'Deze gebruikersnaam is al in gebruik. Kies een andere.',usernameInvalid:'Kies een gebruikersnaam van 3 tot 20 tekens: letters, cijfers, punt of liggend streepje.',signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
    save:'Opslaan',send:'Link sturen',back:'Terug naar inloggen',hint:'Minstens 8 tekens.',
    checkMail:'Kijk in je mail om je e-mailadres te bevestigen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
    expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
    invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
    limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
-  en:{signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
+  en:{username:'Username',loginId:'E-mail or username',taken:'This username is already taken. Choose another one.',usernameInvalid:'Choose a username of 3 to 20 characters: letters, digits, dot or underscore.',signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
    save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
    checkMail:'Check your e-mail to confirm your address.',recoverSent:'If we know this address, you will get an e-mail with a link.',
    expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
    invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
    limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
-  de:{signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
+  de:{username:'Benutzername',loginId:'E-Mail oder Benutzername',taken:'Dieser Benutzername ist schon vergeben. Wähle einen anderen.',usernameInvalid:'Wähle einen Benutzernamen mit 3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt oder Unterstrich.',signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
    save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
    checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
    expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
@@ -34,9 +34,13 @@
   return {ok:r.ok,code:j.code||null};
  };
  const field=(key,name,type,auto)=>{const span=el('span',{textContent:t(key)});span.dataset.accountWord=key;
-  return el('label',{},span,el('input',{name,type,required:true,autocomplete:auto,...(type==='password'?{minLength:8,maxLength:128}:{}),...(name==='name'?{maxLength:80}:{})}));};
+  return el('label',{},span,el('input',{name,type,required:true,autocomplete:auto,...(type==='password'?{minLength:8,maxLength:128}:{}),...(name==='name'?{maxLength:80}:{}),...(name==='username'?{minLength:3,maxLength:20,pattern:'[A-Za-z0-9._]{3,20}',autocapitalize:'none',spellcheck:false}:{})}));};
  const button=(key,props={})=>{const b=el('button',{type:'button',textContent:t(key),...props});b.dataset.accountWord=key;return b;};
  const login=$('#login');if(!login)return;
+ // Inloggen kan met e-mail of gebruikersnaam: het veld heet nog "email" (de server kijkt of er een @ in staat).
+ {const id=login.querySelector('input[name="email"]'),span=login.querySelector('[data-login-email]');
+  if(id){id.type='text';id.autocapitalize='none';id.spellcheck=false;}
+  if(span){span.removeAttribute('data-login-email');span.dataset.accountWord='loginId';span.textContent=t('loginId');}}
  const forms={};
  function show(which){
   login.hidden=which!=='login';
@@ -51,10 +55,10 @@
    try{await onSubmit(new FormData(f),f);}catch{say(t('failed'),true);}finally{delete f.dataset.busy;submit.disabled=false;}};
   login.after(f);forms[id.replace('fmz-','')]=f;return f;
  }
- const errorFor=code=>code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
- form('fmz-signup','signup',[field('name','name','text','name'),field('email','email','email','username'),field('password','password','password','new-password'),
+ const errorFor=code=>code==='username_taken'?t('taken'):code==='username_invalid'?t('usernameInvalid'):code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
+ form('fmz-signup','signup',[field('name','name','text','name'),field('username','username','text','username'),field('email','email','email','email'),field('password','password','password','new-password'),
   el('p',{className:'small',textContent:t('hint')})],'signup',async(data,f)=>{
-  const r=await post('/api/signup',{name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password'))});
+  const r=await post('/api/signup',{name:String(data.get('name')),username:String(data.get('username')).trim(),email:String(data.get('email')),password:String(data.get('password'))});
   if(!r.ok)return say(errorFor(r.code),true);
   f.reset();show('login');say(t('checkMail'));
  });

@@ -105,6 +105,9 @@ class HostedBackend(unittest.TestCase):
     @classmethod
     def start_server(cls):
         cls.app=H.build_hosted_app(cls.dsn,cls.auth,SessionStore(cls.connect_admin,KEY,clock=lambda:cls.now[0]),proef=True)
+        import importlib,sys
+        sys.path.insert(0,str(L.HERE/'directory_v1'))
+        cls.app.usernames=importlib.import_module('directory_store').DirectoryStore(cls.dsn)
         cls.server=serve(cls.app,0);cls.port=cls.server.server_port
         threading.Thread(target=cls.server.serve_forever,daemon=True).start()
     @classmethod
@@ -201,7 +204,7 @@ class HostedBackend(unittest.TestCase):
 
     def test_signup_verify_once(self):
         email='nieuw-%s@example.invalid'%uuid.uuid4().hex[:6];c=Client(self.port)
-        s,b=c.req('POST','/api/signup',{'email':email,'password':'geheim123','name':'Nieuw Lid'})
+        s,b=c.req('POST','/api/signup',{'email':email,'password':'geheim123','name':'Nieuw Lid','username':'n'+uuid.uuid4().hex[:10]})
         self.assertEqual((s,b),(200,{'ok':True}))
         s,b=c.req('POST','/api/verify',{'token_hash':'hash-'+email,'type':'signup'})
         self.assertEqual((s,b),(200,{'ok':True,'next':'/'}))
@@ -216,7 +219,7 @@ class HostedBackend(unittest.TestCase):
     def test_signup_recover_never_reveal(self):
         c=self.member('bestaat-%s@example.invalid'%uuid.uuid4().hex[:6])
         known=next(e for e in self.auth.users if e.startswith('bestaat-'))
-        for path,body in (('/api/signup',{'email':known,'password':'geheim123','name':'X'}),
+        for path,body in (('/api/signup',{'email':known,'password':'geheim123','name':'X','username':'x'+uuid.uuid4().hex[:10]}),
                           ('/api/recover',{'email':known}),('/api/recover',{'email':'niemand@example.invalid'})):
             self.assertEqual(Client(self.port).req('POST',path,body),(200,{'ok':True}))
 
@@ -299,6 +302,49 @@ class HostedBackend(unittest.TestCase):
         self.auth.links['inv-'+email]=('invite',email)
         status,body,_=self.app.public_post('/api/verify',{'token_hash':'inv-'+email,'type':'invite'})
         self.assertEqual((status,body['next']),(200,'/#nieuw-wachtwoord'))
+
+    # --- gebruikersnaam (2026-12-22) -----------------------------------------------
+    def signup(self,username,email=None,password='geheim123'):
+        email=email or 'g-%s@example.invalid'%uuid.uuid4().hex[:8]
+        return email,Client(self.port).req('POST','/api/signup',{'email':email,'password':password,'name':'Lid','username':username})
+
+    def test_signup_needs_a_username(self):
+        s,b=Client(self.port).req('POST','/api/signup',{'email':'zonder@example.invalid','password':'geheim123','name':'Lid'})
+        self.assertEqual((s,b['code']),(403,'payload'))
+        _,(s,b)=self.signup('a@b')
+        self.assertEqual((s,b['code']),(403,'username_invalid'))
+
+    def test_login_with_username_any_case(self):
+        name='Yan'+uuid.uuid4().hex[:8]
+        email,(s,_)=self.signup('  '+name+' ')
+        self.assertEqual(s,200)
+        s,_=Client(self.port).req('POST','/api/login',{'email':name.upper(),'password':'geheim123'})
+        self.assertEqual(s,200)
+        self.assertEqual(Client(self.port).req('POST','/api/login',{'email':email,'password':'geheim123'})[0],200)
+
+    def test_taken_username_never_reaches_supabase(self):
+        name='bez'+uuid.uuid4().hex[:8]
+        self.signup(name)
+        email,(s,b)=self.signup(name.upper())
+        self.assertEqual((s,b['code']),(403,'username_taken'))
+        self.assertNotIn(email,self.auth.users)
+
+    def test_failed_signup_frees_the_name(self):
+        name='fout'+uuid.uuid4().hex[:8]
+        original=self.auth.signup
+        def refuse(*a):raise Denied('password_weak')
+        self.auth.signup=refuse
+        try:_,(s,b)=self.signup(name)
+        finally:self.auth.signup=original
+        self.assertEqual((s,b['code']),(403,'password_weak'))
+        self.assertEqual(self.signup(name)[1][0],200)
+
+    def test_unknown_username_looks_like_a_wrong_password(self):
+        s,b=Client(self.port).req('POST','/api/login',{'email':'niemand'+uuid.uuid4().hex[:6],'password':'geheim123'})
+        self.assertEqual((s,b['code']),(403,'auth_denied'))
+        s,b=Client(self.port).req('POST','/api/login',{'email':'ongeldig!!','password':'geheim123'})
+        self.assertEqual((s,b['code']),(403,'auth_denied'))
+
 
 class HostedStoreBoundary(unittest.TestCase):
     def test_hosted_store_requires_verify_full_on_configured_host(self):
