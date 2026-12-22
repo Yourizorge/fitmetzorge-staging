@@ -180,3 +180,7 @@ test('a product the member saved wins over the same barcode from the catalog (re
  const r=K.mergeFoods(own,[{barcode:'08710400000001',name:'Halfvolle melk',brand:'Campina',kcal:46,protein:3.5,carbs:4.7,fat:1.5,source:'off'}]);
  assert.deepEqual(r.map(x=>x.name),['Mijn melk']);
 });
+test('steps as typed: thousands separators are fine (testklanten 2026-12-22)',()=>{
+ assert.deepEqual(['4.500','4,500','4 500','12000'].map(K.stepsIn),[4500,4500,4500,12000]);
+ assert.ok(Number.isNaN(K.stepsIn(''))&&Number.isNaN(K.stepsIn('veel')));
+});

@@ -53,7 +53,7 @@ test('summary after a training: sets, volume and records; also without a record'
  const K=require('./kit.js'),{h}=K.dom(doc),c={h,lang:0,mem:()=>({}),go(){},rerender(){}};
  assert.equal(R.open(),false);
  R.trigger([],{count:0},{count:0},R.stats(w));assert.equal(R.open(),true);
- let t=R.layer(c).text;assert.match(t,/Training klaar!/);assert.match(t,/3sets/);assert.match(t,/960 kg/);assert.match(t,/Geen nieuw record/);
+ let t=R.layer(c).text;assert.match(t,/Training klaar!/);assert.match(t,/3sets/);assert.match(t,/960kg volume/);assert.match(t,/Geen nieuw record/);
  R.trigger([pr(62.5,6,{load:60,reps:8})],{count:0,lifts:{}},{count:1,lifts:{}},R.stats(w));
  t=R.layer(c).text;assert.match(t,/Nieuw record!/);assert.match(t,/62,5 kg × 6/);assert.match(t,/Eerste record/);
  R.trigger([],{count:0},{count:0},{sets:0,reps:0,volume:0,exercises:0});assert.match(R.layer(c).text,/Nieuw record!/,'an empty training changes nothing pending');

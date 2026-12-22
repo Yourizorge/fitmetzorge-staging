@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  privacyDoc:['Privacyverklaring','Privacy statement','Datenschutzerklärung'],privacyDocSub:['Wat FitMetZorge met je gegevens doet','What FitMetZorge does with your data','Was FitMetZorge mit deinen Daten macht'],
   aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My schemas','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
@@ -50,6 +51,7 @@
   tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
  };
  // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
+ const PRIVACY_URL='https://www.fitmetzorge.com/privacy.html';
  const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
  // Exercise names always show in English (library name); unknown ones keep the trainer's own text.
@@ -442,8 +444,8 @@
     on:{click:()=>c.member('member_water',{day,ml:j+1===full?j*250:(j+1)*250})}})))));
   // stappen
   const steps=m.steps?.[day],sv=mem.steps??(steps??'');
-  const inp=h('input',{class:'veld',type:'number',inputmode:'numeric',min:'0',max:'100000',value:String(sv),placeholder:'0','aria-label':t(c,'steps'),on:{input:ev=>{mem.steps=ev.target.value;}}});
-  wrap.append(card(c,'',h('p','vraag',t(c,'stepsQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const n=Number(inp.value);
+  const inp=h('input',{class:'veld',type:'text',inputmode:'numeric',autocomplete:'off',value:String(sv),placeholder:'0','aria-label':t(c,'steps'),on:{input:ev=>{mem.steps=ev.target.value;}}});
+  wrap.append(card(c,'',h('p','vraag',t(c,'stepsQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const n=K.stepsIn(inp.value);
     if(!Number.isSafeInteger(n)||n<0||n>100000)return c.toast(t(c,'notSaved'),true);if(await c.member('member_steps',{day,steps:n}))mem.steps=undefined;}}}, // fase 12: keep the typed value when saving fails
    inp,h('button',{type:'submit',class:'knop vol klein'},t(c,'save'))),h('p',{class:'label',style:'margin-top:8px'},t(c,'stepsNote')),
    h('p',{class:'label'},t(c,'goalSteps',{n:K.thousands(m.goals?.steps||8000,c.lang)}))));
@@ -575,9 +577,11 @@
    // AI-tegoed: what is left; details and the extra pack live in Abonnement.
    b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?creditEmptyText(c,b.aiCredit):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
-    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.go('abonnement')}}),
-   // Youri AI consent (review 2026-12-22): findable in Profiel, as the intake promises; details and withdrawing on Mijn schema's.
-   c.d.coach&&(c.d.coach.consent||c.d.coach.available||m.client)?row('ster',t(c,'aiConsentRow'),t(c,c.d.coach.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}):null,
+    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):null,
+   // Privacy and the Youri AI consent are for everyone (testklanten 2026-12-22: "Alleen bij Personal Coaching" hid them):
+   // the privacy statement, and the AI consent (details and withdrawing on Mijn schema's).
+   row('sleutel',m.client?t(c,'privacyDoc'):t(c,'privacy'),t(c,'privacyDocSub'),{href:PRIVACY_URL,target:'_blank',rel:'noopener'}),
+   row('ster',t(c,'aiConsentRow'),t(c,c.d.coach?.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}),
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,

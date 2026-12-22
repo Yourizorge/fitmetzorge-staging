@@ -31,7 +31,8 @@
   bestReps:['Meeste herhalingen per week','Most reps per week','Meiste Wiederholungen pro Woche'],
   nextTime:['Tip voor volgende keer','Tip for next time','Tipp fürs nächste Mal'],
   tip:{up:['Volgende keer +2,5 kg','Next time +2.5 kg','Nächstes Mal +2,5 kg'],bw:['Volgende keer +1-2 herhalingen','Next time +1-2 reps','Nächstes Mal +1-2 Wiederholungen'],
-   same:['Zelfde gewicht, probeer meer herhalingen','Same weight, try more reps','Gleiches Gewicht, versuch mehr Wiederholungen']},
+   same:['Zelfde gewicht, probeer meer herhalingen','Same weight, try more reps','Gleiches Gewicht, versuch mehr Wiederholungen'],
+   bwMore:['Probeer volgende keer 1 herhaling meer per set','Next time try 1 more rep per set','Versuch nächstes Mal 1 Wiederholung mehr pro Satz']},
   invite:['Vriend uitnodigen','Invite a friend','Freund einladen'],inviteSub:['Jouw code en je beloning','Your code and your reward','Dein Code und deine Belohnung']
  };
  const tx=(v,lang)=>v[lang]??v[0];
@@ -109,7 +110,8 @@
  // The sets of the most recent session against the top of the rep range.
  function tip({sets,max,bw=false,pain=false}){
   if(pain||!Array.isArray(sets)||!sets.length||!Number.isFinite(max)||max<1)return null;
-  return sets.every(s=>Number.isFinite(s?.reps)&&s.reps>=max)?(bw?'bw':'up'):'same';
+  // Without weight there is no "zelfde gewicht" (testklanten 2026-12-22): then simply one more rep.
+  return sets.every(s=>Number.isFinite(s?.reps)&&s.reps>=max)?(bw?'bw':'up'):bw?'bwMore':'same';
  }
  const tipText=(k,lang)=>k&&T.tip[k]?tx(T.tip[k],lang):'';
 

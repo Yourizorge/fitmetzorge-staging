@@ -151,6 +151,8 @@
   return (v<0&&Number(s)!==0?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.')+(f?(en?'.':',')+f:'');
  }
  const thousands=(n,lang=0)=>num(n,0,lang);
+ // Steps as typed (testklanten 2026-12-22): "4.500", "4,500" and "4 500" are 4500, not 4,5 (which was refused).
+ const stepsIn=v=>{const s=String(v??'').trim().replace(/[\s.,']/g,'');return /^\d{1,6}$/.test(s)?Number(s):NaN;};
  const decimal=(n,digits=1,lang=0)=>num(n,digits,lang);
  const litres=(ml,lang=0)=>num(ml/1000,1,lang);
  const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
@@ -496,6 +498,6 @@
   if(n.p&&n.t)return n.p/up>=0.75?pick('push'):n.t/up>=0.75?pick('pull'):pick('upper');
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
- return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+ return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
   workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

@@ -334,7 +334,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  let assistent=null; // the PT-assistent (made below; the member chat and the weekupdate call it)
  // member_v1: own trackers + chat; only PT clients (active coach relation) may chat with Youri.
  const member=MemberFront.create({memberStore,isClient:m=>isProef(m)?Promise.resolve(true):coach.isClient(m),
-  onChat:(a,id)=>assistent?assistent.onChat(a,id):null, /* PT-assistent: a concept answer for Youri */ ownerActor:BillingFront.OWNER_ACTOR,nameFor,
+  onChat:(a,id)=>assistent?assistent.onChat(a,id):null, /* PT-assistent: a concept answer for Youri */ ownerActor:BillingFront.OWNER_ACTOR,nameFor,nameReady:directory?a=>directory.ensure(a):null,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
   notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.now(),
   // Barcode scanning only with Pro, Youri AI, Personal Coaching or as owner (same rule as the app).

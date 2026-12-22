@@ -23,7 +23,7 @@
   open:['nog {n}','{n} to go','noch {n}'],reps:['herh.','reps','Wdh.'],
   done:['Training klaar!','Workout done!','Training geschafft!'],
   noRecord:['Geen nieuw record deze keer. Je sets staan bij Voortgang; volgende keer probeer je er één herhaling bij.','No new record this time. Your sets are in Progress; next time try one more rep.','Diesmal kein neuer Rekord. Deine Sätze stehen unter Fortschritt; versuch nächstes Mal eine Wiederholung mehr.'],
-  set1:['set','set','Satz'],setsN:['sets','sets','Sätze'],volume:['volume (kg × herh.)','volume (kg × reps)','Volumen (kg × Wdh.)'],repsTotal:['herhalingen','reps','Wiederholungen'],
+  set1:['set','set','Satz'],setsN:['sets','sets','Sätze'],volume:['kg volume','kg volume','kg Volumen'],repsTotal:['herhalingen','reps','Wiederholungen'],
   ex1:['oefening','exercise','Übung'],exN:['oefeningen','exercises','Übungen']
  };
  const tx=(lang,v)=>v[lang]??v[0];
@@ -86,7 +86,7 @@
  const thousands=(lang,n)=>{const s=String(Math.round(n));return s.replace(/\B(?=(\d{3})+(?!\d))/g,lang===1?',':'.');};
  function statLine(c,st){
   const {h}=c,L=c.lang,cell=(v,k)=>h('li',null,h('b',null,v),h('span','label',tx(L,T[k])));
-  return h('ul',{class:'rec-stats'},cell(String(st.sets),st.sets===1?'set1':'setsN'),st.volume>0?cell(thousands(L,st.volume)+' kg','volume'):cell(String(st.reps),'repsTotal'),
+  return h('ul',{class:'rec-stats'},cell(String(st.sets),st.sets===1?'set1':'setsN'),st.volume>0?cell(thousands(L,st.volume),'volume'):cell(String(st.reps),'repsTotal'),
    cell(String(st.exercises),st.exercises===1?'ex1':'exN'));
  }
  function medal(c,id,kind,top,earned=true){

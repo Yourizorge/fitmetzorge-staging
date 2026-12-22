@@ -15,7 +15,7 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null,nameReady=null}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -34,6 +34,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
 
  async function read(actor){
   const d=await store.load(actor);
+  if(nameReady)try{await nameReady(actor);}catch{} // a new account: its name, not "Lid 1a2b" (testklanten 2026-12-22)
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,

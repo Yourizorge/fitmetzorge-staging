@@ -3,9 +3,9 @@
 // Uses billing's (simulated) clock so the owner's 'Testen' time travel moves everything.
 const S=require('./store.cjs'),Svc=require('./service.cjs');
 
-function create({memberStore=null,store:givenStore=null,isClient,isMember,ownerActor,nameFor,notify,now,onWorkoutDone=null,canScan,onHabitFull,onChat=null}){
+function create({memberStore=null,store:givenStore=null,isClient,isMember,ownerActor,nameFor,notify,now,onWorkoutDone=null,canScan,onHabitFull,onChat=null,nameReady=null}){
  const store=givenStore||(memberStore?S.remote(memberStore):S.memory());
- const svc=Svc.create({store,isClient,isMember,ownerActor,nameFor,notify,now,onWorkoutDone,canScan,onHabitFull,onChat});
+ const svc=Svc.create({store,isClient,isMember,ownerActor,nameFor,notify,now,onWorkoutDone,canScan,onHabitFull,onChat,nameReady});
  async function handle(actor,raw){
   // The app sends {workspace,version,operation,input}; operations read flat fields.
   const input=raw?.input&&typeof raw.input==='object'&&!Array.isArray(raw.input)?raw.input:{};

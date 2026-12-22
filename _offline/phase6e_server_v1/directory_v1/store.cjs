@@ -22,6 +22,8 @@ function createCache({directoryStore,ttl=30000,now=Date.now}){
  return {
   refresh,
   idle:()=>running?running.catch(()=>{}):Promise.resolve(),
+  // Before a member's own screen is read: wait (briefly) for a fresh copy when the member is not in it yet.
+  async ensure(actor){if(byId.has(actor)||now()-loadedAt<Math.min(ttl,3000))return;try{await refresh();}catch{}},
   nameFor(actor){miss(actor);return byId.get(actor)?.name||'Lid '+String(actor).slice(-4);},
   emailFor(actor){miss(actor);return byId.get(actor)?.email||null;},
   actors(){touch();return [...byId.keys()];},
