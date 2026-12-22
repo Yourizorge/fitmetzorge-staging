@@ -149,7 +149,7 @@
   }
   const food={
    // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
-   async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw; // keep what was typed, spaces toom.pick=null;m.unknown=null;
+   async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw;m.pick=null;m.unknown=null; // keep what was typed, spaces too
     if(q.length<2){m.results=null;paint();return;}
     const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
