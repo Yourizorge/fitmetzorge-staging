@@ -167,24 +167,41 @@ const assistent=s=>{if(!s.assistent)s.assistent={drafts:[]};return s.assistent;}
 const waiting=x=>x.msg==='open'||x.adjust.some(a=>a.state==='open');
 function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
 // progress: records (PR's) that stay when a schema changes or the diary gets old.
-// lifts {exercise:{first:{load,reps,day},best:{load,reps,day},from:{day,key}}}, prs [{exercise,day,key,load,reps,prev}], count.
-// A record: heavier than ever, or more reps at the heaviest weight; without weight: more reps than ever.
+// lifts {exercise:{first,best,top:{load,reps,day},from:{day,key},base:{key:{load,reps}}}}, prs [{exercise,day,key,load,reps,prev}], count.
+// Testklanten 2026-12-22: the whole first training of an exercise is its start (warm-up sets are no records); a record is a
+// higher estimated 1RM (Epley: kg x (1 + reps/30), so 90x12 and 100x5 compare fairly) or a heavier weight than ever;
+// without weight: more reps than ever. Several record sets of one exercise on one day count as one record (count, badges).
 const progress=s=>{if(!s.progress)s.progress={lifts:{},prs:[],count:0};return s.progress;};
-const better=(a,b)=>a.load===null||b.load===null?(a.load===null&&b.load===null?a.reps>b.reps:a.load!==null):a.load>b.load||a.load===b.load&&a.reps>b.reps;
+const score=x=>x.load?[1,x.load*(1+x.reps/30)]:[0,x.reps];
+const above=(a,b)=>{const x=score(a),y=score(b);return x[0]!==y[0]?x[0]>y[0]:x[1]>y[1]+1e-9;};
+const heavier=(a,b)=>(a.load||0)>(b.load||0)||(a.load||0)===(b.load||0)&&!!a.load&&a.reps>b.reps;
+const pick=(list,win)=>list.reduce((a,b)=>win(b,a)?b:a);
+const topOf=l=>l.top||pick([l.first,l.best],heavier);
+// Start, best and heaviest again from the start sets (first day) or from the start plus the records left.
+function rebase(l){const list=Object.values(l.base).map(x=>({load:x.load,reps:x.reps,day:l.first.day}));l.first=l.best=pick(list,above);l.top=pick(list,heavier);}
+function rebuild(l,prs){const list=[l.first,...prs.map(p=>({load:p.load,reps:p.reps,day:p.day}))];l.best=pick(list,above);l.top=pick(list,heavier);}
+const baseOf=l=>l.base||(l.base=l.from?{[l.from.key]:{load:l.first.load,reps:l.first.reps}}:{});
 function lift(s,m){
  const pg=progress(s),cur=pg.lifts[m.exercise],now={load:m.load,reps:m.reps,day:m.day};
- if(!cur){if(Object.keys(pg.lifts).length>=LIMITS.lifts)return;pg.lifts[m.exercise]={first:now,best:now,from:{day:m.day,key:m.key}};return;}
- if(!better(now,cur.best))return;
- pg.prs.push({exercise:m.exercise,day:m.day,key:m.key,load:m.load,reps:m.reps,prev:{load:cur.best.load,reps:cur.best.reps,day:cur.best.day}});
+ if(!cur){if(Object.keys(pg.lifts).length>=LIMITS.lifts)return;pg.lifts[m.exercise]={first:now,best:now,top:now,from:{day:m.day,key:m.key},base:{[m.key]:{load:m.load,reps:m.reps}}};return;}
+ if(cur.first.day===m.day&&!pg.prs.some(p=>p.exercise===m.exercise)){const base=baseOf(cur);if(base[m.key]||Object.keys(base).length<30){base[m.key]={load:m.load,reps:m.reps};rebase(cur);}return;}
+ const top=topOf(cur),up=above(now,cur.best),hv=!!m.load&&(m.load>(top.load||0));
+ if(!up&&!hv){cur.top=heavier(now,top)?now:top;return;}
+ const sameDay=pg.prs.some(p=>p.exercise===m.exercise&&p.day===m.day),was=up?cur.best:top;
+ pg.prs.push({exercise:m.exercise,day:m.day,key:m.key,load:m.load,reps:m.reps,prev:{load:was.load,reps:was.reps,day:was.day}});
  if(pg.prs.length>LIMITS.prs)pg.prs.splice(0,pg.prs.length-LIMITS.prs);
- pg.count++;cur.best=now;
+ if(!sameDay)pg.count++;
+ if(up)cur.best=now;cur.top=heavier(now,top)?now:top;
 }
 function liftUndo(s,m){
  const pg=progress(s),i=pg.prs.findIndex(p=>p.day===m.day&&p.key===m.key);
- if(i>=0){const p=pg.prs[i],cur=pg.lifts[p.exercise],next=pg.prs.slice(i+1).find(x=>x.exercise===p.exercise);
-  pg.prs.splice(i,1);pg.count=Math.max(0,pg.count-1);
-  if(next)next.prev=p.prev;else if(cur)cur.best={...p.prev};return;}
- for(const [ex,l] of Object.entries(pg.lifts))if(l.from?.day===m.day&&l.from?.key===m.key&&!pg.prs.some(p=>p.exercise===ex))delete pg.lifts[ex];
+ if(i>=0){const p=pg.prs[i];pg.prs.splice(i,1);
+  if(!pg.prs.some(x=>x.exercise===p.exercise&&x.day===p.day))pg.count=Math.max(0,pg.count-1);
+  const cur=pg.lifts[p.exercise];if(cur)rebuild(cur,pg.prs.filter(x=>x.exercise===p.exercise));return;}
+ for(const [ex,l] of Object.entries(pg.lifts)){
+  if(l.first?.day!==m.day||pg.prs.some(p=>p.exercise===ex))continue;
+  const base=baseOf(l);if(!base[m.key])continue;delete base[m.key];
+  if(!Object.keys(base).length)delete pg.lifts[ex];else rebase(l);}
 }
 function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');

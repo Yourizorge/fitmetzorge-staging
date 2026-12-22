@@ -65,12 +65,21 @@
     :saveSet(r,id,actual);
    return quiet('member_meal',{day:day(),key:id,state:actual.state,grams:actual.grams});
   }
-  async function finish(workout){return quiet('member_workout_done',{day:day(),workout});}
-  // A ticked-off set also counts for records (PR's): a new record jumps on screen (member_v1/records.js).
+  // Records (PR's) show once, after "Training afronden": one summary of that training (testklanten 2026-12-22).
+  const shownPr=new Set();
+  async function finish(workout){
+   const ok=await quiet('member_workout_done',{day:day(),workout});
+   const R=globalThis.FMZMemberRecords;
+   if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
+    for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
+    if(fresh.length){R.trigger(fresh,s.before,pg);paint();}}
+   return ok;
+  }
+  // A ticked-off set also counts for records (PR's); the pop-up comes after the training (finish).
   async function saveSet(r,id,actual){
-   const before=d.member?.progress||null,ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
+   const ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
    try{const res=await R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex});if(!res?.ok)return false;
-    if(res.pr)globalThis.FMZMemberRecords?.trigger(res.pr,before,res.progress);d.member=res;paint();return true;}catch{return false;}
+    d.member=res;paint();return true;}catch{return false;}
   }
   async function quiet(op,data){
    try{const r=await R(op,data);if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
