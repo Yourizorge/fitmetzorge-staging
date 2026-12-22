@@ -11,7 +11,7 @@
  const SK='#F3C4A0',SH='#DE9F7B',SH2='#C98762',OL='#3B2A21',TEE='#262D33',TEE2='#171C20',TEAL='#5BC0BE',SHORT='#23414F',SHOE='#F4F7F8';
  const L={thigh:38,shin:36,up:26,fore:24,torso:42};
  // Front view: shoulder joints and hip joints this far from the middle (his right is on the left of the picture).
- const SW=[14,2],HW=8;
+ const SW=[14,2],HW=9.5;
  // The badge head with its staring eyes cut out; eyes() puts focused ones back.
  const NECK0=/^<path d="M27\.5 33h9v9\.6q-4\.5 2\.4-9 0z"[^>]*\/>/,SIDE=K.headSide,NECK=/<!--nek-->[\s\S]*?<!--\/nek-->/;
  const HEAD=(()=>{const h=K.head,a=h.indexOf('<ellipse cx="28.2" cy="20.6"'),e='<circle cx="36.1" cy="20.3" r=".45" fill="#fff"/>',b=h.indexOf(e)+e.length;return h.slice(0,a)+'__EYES__'+h.slice(b);})();
@@ -45,12 +45,15 @@
  const line=(pts,c,w,o=1)=>'<path d="M'+P(pts[0])+curve(pts,false)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"'+(o<1?' opacity="'+o+'"':'')+'/>';
  const along=(a,b,side)=>{const v=sub(b,a),u=unit(v),n=[-u[1]*side,u[0]*side];return (t,w)=>[a[0]+v[0]*t+n[0]*w,a[1]+v[1]*t+n[1]*w];};
  // Which side the joint sticks out to (elbow back, knee forward); a straight limb asks the pole.
- function sideOf(a,j,e,pole){const m=sub(j,lp(a,e,.5)),ref=len(m)>.8?m:sub(pole,lp(a,e,.5)),n=[-(e[1]-a[1]),e[0]-a[0]];return dot(n,ref)>=0?1:-1;}
+ function sideOf(a,j,e,pole){const v=sub(e,a),L0=len(v)||1e-6,cj=(v[0]*(j[1]-a[1])-v[1]*(j[0]-a[0]))/L0,cp=v[0]*(pole[1]-a[1])-v[1]*(pole[0]-a[0]);return (Math.abs(cj)>.8?cj:cp)>=0?1:-1;}
  // Youri's build (photo 2026-12-22): big round shoulders, thick arms and forearms, deep chest.
  const UP=[[0,8.4,7.8],[.3,8.6,8.2],[.56,7.4,9.2],[.82,5.8,6.6],[1,5,5]],FORE=[[0,5.2,5],[.22,6.6,5.6],[.5,5.4,4.4],[.84,3.8,3.3],[1,3.5,3.2]];
- const THIGH=[[0,9.6,10.6],[.3,10.2,9.6],[.6,8.8,8.4],[.88,6.4,6.2],[1,5.8,5.8]],SHIN=[[0,5.6,5.4],[.24,5.3,8.2],[.5,4.5,6.2],[.8,3.4,3.8],[1,3.2,3.4]];
- const SLEEVE=[[0,10.4,9.6],[.16,10.6,9.8],[.3,9.6,9.8]],SHORTS=[[0,10.8,11.6],[.3,11.2,10.6],[.58,9.8,9.4]];
+ // Legs (Youri 2026-12-22 "fix de benen"): quad in front, hamstring and glute behind, a narrower knee; calf behind, slim ankle.
+ const THIGH=[[0,9.8,10.8],[.25,10.6,10],[.5,10.2,8.8],[.75,8.3,7],[.92,6,5.6],[1,5.2,5]],SHIN=[[0,5.2,5],[.18,5,7.4],[.35,4.7,7.9],[.6,3.9,5.4],[.85,3.1,3.4],[1,2.9,3.1]];
+ const SLEEVE=[[0,10.4,9.6],[.16,10.6,9.8],[.3,9.6,9.8]],SHORTS=[[0,11.6,12.6],[.25,12.2,11.6],[.56,11,10]];
  // Clothing edge: outline along both sides with a straight hem at the last row and a round top.
+ function pieceD(a,b,side,prof,cap){const f=along(a,b,side),o=prof.map(([t,w])=>f(t,w)),i=prof.map(([t,,w])=>f(t,-w)).reverse(),top=f(-cap/(len(sub(b,a))||1),0);
+  return 'M'+P(top)+curve([top,...o],false)+'L'+P(i[0])+curve([...i,top],false)+'Z';}
  function piece(a,b,side,prof,cap,fill,edge=outl){const f=along(a,b,side),o=prof.map(([t,w])=>f(t,w)),i=prof.map(([t,,w])=>f(t,-w)).reverse(),top=f(-cap/(len(sub(b,a))||1),0);
   const loop=[top,...o];return '<path d="M'+P(top)+curve(loop,false)+'L'+P(i[0])+curve([...i,top],false)+'Z" fill="'+fill+'"'+edge+'/>';}
  // The tattoo on Youri's right forearm: a pointed crown/fan, banded zigzag and arches, flame leaves at the wrist.
@@ -66,11 +69,18 @@
   return '<g transform="translate('+P(hand)+') rotate('+a+')"><path d="M-3.4 -4.6H2.4C5.6 -4.6 6.6 -2.4 6.6 0S5.6 4.6 2.4 4.6H-3.4C-4.6 4.6 -5 3.6 -5 2.4V-2.4C-5 -3.6 -4.6 -4.6 -3.4 -4.6Z" fill="'+skin+'"'+outl+'/>'
    +'<path d="M2.2 -2.2H5.4M2.2 0H5.8M2.2 2.2H5.4" stroke="'+shade+'" stroke-width=".8" stroke-linecap="round"/></g>';}
  function shoe(f,dir){const a=deg(dir);return '<g transform="translate('+P(f)+') rotate('+r(a)+')"><path d="M-5.5 -6.5H2.5C4.6 -6.5 5.6 -4.8 6.8 -3.4C9.6 -2.6 13.6 -1.6 13.6 1.4V3H-5.5Z" fill="'+SHOE+'"'+outl+'/><path d="M-5.5 1.2H13.6" stroke="'+TEAL+'" stroke-width="1.6"/><path d="M0 -6.2L3.4 -3" stroke="'+OL+'" stroke-width=".7" opacity=".5"/></g>';}
- function leg(hip,k,foot,pole,skin,shade,dir,far){const s=sideOf(hip,k,foot,pole);
-  return blob(shape(k,foot,s,SHIN,3,2.4),skin,outl)+blob(band(k,foot,s,SHIN,.25),shade,' opacity=".5"')
-   +blob(shape(hip,k,s,THIGH,5,4),skin,outl)+line([along(hip,k,s)(.66,1.5),along(hip,k,s)(.92,.8)],shade,1)
-   // The far leg's shorts: a darker shape without outline, so a deep squat does not pile up edges behind the hip.
-   +(far?piece(hip,k,s,SHORTS.map(([t,o,i])=>[t,o+.6,i+.6]),6.5,'#1B3440',''):piece(hip,k,s,SHORTS,5.5,SHORT)+line([along(hip,k,s)(.54,-8.8),along(hip,k,s)(.54,9.6)],'#30566A',1.4))+shoe(foot,dir);}
+ function legSkin(hip,k,foot,pole,skin,shade,sz=1){const s=sideOf(hip,k,foot,pole),T=THIGH.map(([t,o,i])=>[t,o*sz,i*sz]),S=SHIN.map(([t,o,i])=>[t,o*sz,i*sz]);
+  return blob(shape(k,foot,s,S,3,2.4),skin,outl)+blob(band(k,foot,s,S,.25),shade,' opacity=".5"')
+   +blob(shape(hip,k,s,T,5,4),skin,outl)+line([along(hip,k,s)(.68,2),along(hip,k,s)(.8,1.4),along(hip,k,s)(.93,.6)],shade,1);}
+ function leg(hip,k,foot,pole,skin,shade,dir){return '<g data-deel="been">'+legSkin(hip,k,foot,pole,skin,shade)+shoe(foot,dir)+'</g>';}
+ // The shorts: one closed shape over both hips and the tops of both thighs. Every part is drawn first as a dark
+ // outline, then all fills on top, so only the outer edge shows and nothing of the hips or legs shines through.
+ function shorts(parts,pelvis){const out=parts.map(([d])=>'<path d="'+d+'" fill="'+OL+'" stroke="'+OL+'" stroke-width="2.2" stroke-linejoin="round"/>').join('')
+  +'<path d="'+pelvis+'" fill="'+OL+'" stroke="'+OL+'" stroke-width="2.2" stroke-linejoin="round"/>';
+  const fill=parts.map(([d,c])=>'<path d="'+d+'" fill="'+c+'"/>').join('')+'<path d="'+pelvis+'" fill="'+SHORT+'"/>';
+  return '<g data-deel="broek">'+out+fill+parts.map(([,,hem])=>hem||'').join('')+'</g>';}
+ function thighPart(hip,k,foot,pole,fill,hemC,sz=1,inner=1){const s=sideOf(hip,k,foot,pole),f=along(hip,k,s),S=SHORTS.map(([t,o,i])=>[t,o*sz,i*sz*inner]),e=S[S.length-1];
+  return [pieceD(hip,k,s,S,5.5),fill,hemC?line([f(e[0]-.03,-e[2]+.8),f(e[0]-.03,e[1]-.8)],hemC,1.4):''];}
  function arm(sh,e,hand,pole,skin,shade,ink){const s=sideOf(sh,e,hand,pole),A=along(sh,e,s);
   return blob(shape(e,hand,s,FORE,3,1),skin,outl)+blob(band(e,hand,s,FORE,.3),shade,' opacity=".5"')+(ink?tattoo(e,hand,s):'')
    +blob(shape(sh,e,s,UP,4,3.4),skin,outl)+blob(band(sh,e,s,UP,.3),shade,' opacity=".5"')+line([A(.42,1.2),A(.62,.2),A(.8,-.4)],shade,.9)
@@ -78,10 +88,10 @@
  // Black FitMetZorge tee over a deep chest and wide back; f is the side he faces.
  const TORSO=[[.03,10,9.6],[.16,10.8,11.6],[.4,12.8,13.6],[.62,15.8,14.6],[.8,16,14.8],[.95,14.8,14],[1.06,12.6,12.6],[1.14,8,8.6]];
  function torso(hip,sh){const f=along(hip,sh,1),fr=TORSO.map(([t,w])=>f(t,w)),bk=TORSO.map(([t,,w])=>f(t,-w)).reverse(),top=f(1.2,-.4);
-  return blob([f(-.03,0),...fr,top,...bk],TEE,outl)
+  return '<g data-deel="romp">'+blob([f(-.03,0),...fr,top,...bk],TEE,outl)
    +blob([...TORSO.slice(1,-1).map(([t,,w])=>f(t,-w)),...TORSO.slice(1,-1).map(([t,,w])=>f(t,-w*.55)).reverse()],TEE2,' opacity=".75"')
    +line([f(.56,13),f(.6,8),f(.66,3)],TEE2,1.4)+line([f(.1,-8),f(.13,0),f(.11,8)],TEE2,1,.7)
-   +'<path d="M'+P(f(.7,4.6))+'L'+P(f(.7,8.8))+'L'+P(f(.77,8.8))+'L'+P(f(.77,4.6))+'Z" fill="'+TEAL+'" opacity=".95"/>';}
+   +'<path d="M'+P(f(.7,4.6))+'L'+P(f(.7,8.8))+'L'+P(f(.77,8.8))+'L'+P(f(.77,4.6))+'Z" fill="'+TEAL+'" opacity=".95"/></g>';}
  // Where the head looks: profile along the body's front, turned up to 40° toward the gaze; the eye does the rest.
  // Looking clearly backwards mirrors the head.
  function look(def,p){return aim(at(def,p),def);}
@@ -142,7 +152,9 @@
   for(const name of Object.keys(lq)){const info=all.map(l=>{const [a,e,,l1,l2]=l[name];return {side:bend(l[name]),slack:l1+l2-len(sub(e,a))};});
    const top=info.reduce((m,v)=>v.slack>m.slack?v:m),clash=info.some(v=>v.side!==top.side&&v.slack>8);
    const side=clash?(name.startsWith('elbow')?1:-1):top.side;
-   const [a,e,pole,l1,l2]=lq[name];o[name]=def.view==='front'&&Array.isArray(q[name])?q[name]:ik(a,e,l1,l2,pole,side);}
+   const [a,e,pole,l1,l2]=lq[name];o[name]=def.view==='front'&&Array.isArray(q[name])?q[name]
+    // From the front a nearly straight leg stands straight: the knee on the hip-ankle line, not pushed sideways.
+    :def.view==='front'&&name.startsWith('knee')&&l1+l2-len(sub(e,a))<6?lp(a,e,l1/(l1+l2)):ik(a,e,l1,l2,pole,side);}
   return o;}
  // One repetition: hard part slowly, short hold, back, short rest. Times in seconds.
  function phase(t,tm){const T=(tm&&tm.total)||3.4,d=(tm&&tm.down)||.42,h=(tm&&tm.hold)||.08,u=(tm&&tm.up)||.32,x=((t%T)+T)%T/T,e=s=>.5-.5*Math.cos(Math.PI*s);
@@ -150,35 +162,35 @@
  // Front view: the same body seen from the front, the badge head looking at you.
  const TF=[[-.02,12.6],[.15,12.4],[.45,15.4],[.72,18.6],[.88,19.4],[.98,17.6],[1.08,11.5]];
  function torsoFront(hip,sh){const f=along(hip,sh,1),R=TF.map(([t,w])=>f(t,-w)),Lf=TF.map(([t,w])=>f(t,w)).reverse();
-  return blob([f(-.04,0),...R,f(1.15,0),...Lf],TEE,outl)+blob([...TF.slice(1,-1).map(([t,w])=>f(t,w)),...TF.slice(1,-1).map(([t,w])=>f(t,w*.78)).reverse()],TEE2,' opacity=".7"')
+  return '<g data-deel="romp">'+blob([f(-.04,0),...R,f(1.15,0),...Lf],TEE,outl)+blob([...TF.slice(1,-1).map(([t,w])=>f(t,w)),...TF.slice(1,-1).map(([t,w])=>f(t,w*.78)).reverse()],TEE2,' opacity=".7"')
    +line([f(.58,-16),f(.57,-8),f(.63,-1.2)],TEE2,1.4)+line([f(.58,16),f(.57,8),f(.63,1.2)],TEE2,1.4)+line([f(.08,-11),f(.1,0),f(.08,11)],TEE2,1,.7)
    +line([f(1.08,-6.4),f(1.02,0),f(1.08,6.4)],TEE2,1.3)
-   +'<path d="M'+P(f(.74,-3.4))+'L'+P(f(.74,3.4))+'M'+P(f(.7,-3.4))+'L'+P(f(.78,-3.4))+'M'+P(f(.7,3.4))+'L'+P(f(.78,3.4))+'" stroke="'+TEAL+'" stroke-width="1.5" stroke-linecap="round"/>';}
- function shortsFront(q,lm,j){const f=along(q.hip,q.sh,1),hem=(n)=>{const a=lm[n][0],k=j[n],m=lp(a,k,.52),d=unit(sub(k,a)),pp=[-d[1]*10.6,d[0]*10.6],x=[off(m,pp),off(m,[-pp[0],-pp[1]])];
-   return Math.abs(x[0][0]-q.hip[0])>Math.abs(x[1][0]-q.hip[0])?x:[x[1],x[0]];};
-  const [oR,iR]=hem('knee'),[oL,iL]=hem('kneeF'),C=f(-.26,0),pts=[f(.1,-12.4),oR,iR,C,iL,oL,f(.1,12.4)];
-  return '<path d="M'+pts.map(P).join('L')+'Z" fill="'+SHORT+'"'+outl+'/>'+line([oR,iR],'#30566A',1.4)+line([iL,oL],'#30566A',1.4);}
+   +'<path d="M'+P(f(.74,-3.4))+'L'+P(f(.74,3.4))+'M'+P(f(.7,-3.4))+'L'+P(f(.78,-3.4))+'M'+P(f(.7,3.4))+'L'+P(f(.78,3.4))+'" stroke="'+TEAL+'" stroke-width="1.5" stroke-linecap="round"/></g>';}
  const shoeFront=f=>'<g transform="translate('+P(f)+')"><path d="M-5.6 -5.4H5.6C7 -5.4 7.6 -3.8 7.8 -1.8L8.2 2.8H-8.2L-7.8 -1.8C-7.6 -3.8 -7 -5.4 -5.6 -5.4Z" fill="'+SHOE+'"'+outl+'/><path d="M-8 1.2H8" stroke="'+TEAL+'" stroke-width="1.6"/></g>';
  const NECKF='<path d="M25.4 30h13.2l1.6 13q-8.2 2.6-16.4 0z" fill="'+SH+'" stroke="'+OL+'" stroke-width=".9"/>';
  function frameFront(def,p){
   const q=at(def,p),j=joints(def,p),lm=limbs(def,q),u=unit(sub(q.sh,q.hip)),nb=[q.sh[0]-u[0]*.5,q.sh[1]-u[1]*.5];
-  const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
-  const legF=n=>{const [a,e,po]=lm[n],k=j[n],sd=sideOf(a,k,e,po);return blob(shape(k,e,sd,SHIN,3,2.4),SK,outl)+blob(band(k,e,sd,SHIN,.25),SH,' opacity=".5"')
-   +blob(shape(a,k,sd,THIGH,5,4),SK,outl)+line([along(a,k,sd)(.66,1.5),along(a,k,sd)(.92,.8)],SH,1)+shoeFront(e);};
+  const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('')+(def.art&&def.art[k]||'');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
+  // From the front the legs show their full width (quads and inner thigh): a little fuller than from the side.
+  const legF=n=>{const [a,e,po]=lm[n];return '<g data-deel="been">'+legSkin(a,j[n],e,po,SK,SH,1.05)+shoeFront(e)+'</g>';};
+  const tp=n=>{const [a,e,po]=lm[n];return thighPart(a,j[n],e,po,SHORT,'#30566A',1.02,.7);},fh=along(q.hip,q.sh,1);
+  const pel='M'+P(fh(.16,-14))+curve([fh(.16,-14),fh(-.02,-14.6),fh(-.12,-8),fh(-.15,0),fh(-.12,8),fh(-.02,14.6),fh(.16,14)],true)+'Z';
   const armF=(n,ink)=>{const [a,e,po]=lm[n];return arm(a,j[n],e,po,SK,SH,ink);};
-  return ground+L3('back')+legF('knee')+legF('kneeF')+shortsFront(q,lm,j)
+  return ground+L3('back')+legF('knee')+legF('kneeF')+shorts([tp('knee'),tp('kneeF')],pel).replace(/<\/g>$/,line([fh(-.04,0),fh(-.16,0)],OL,1.1)+'</g>')
    +'<g transform="translate('+P(nb)+') rotate('+r(deg(u)+90)+') scale(1.05) translate(-32 -41)">'+NECKF+'</g>'
    +torsoFront(q.hip,q.sh)+L3('mid')+armF('elbowF',false)+armF('elbow',true)+head(q,def)+L3('front');
  }
+ // def.art = {back|mid|front: svg} adds fixed drawings to a layer (the badges: bar, calendar, flame, crown).
  function frame(def,p){
   if(def.view==='front')return frameFront(def,p);
   const q=at(def,p),far=def.far||[-3,-2],poles=def.poles||{},fd=def.footDir||[1,0];
-  const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
+  const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('')+(def.art&&def.art[k]||'');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
   const j=joints(def,p),lm=limbs(def,q),go=(n,f)=>f(lm[n][0],j[n],lm[n][1],lm[n][2]);
   let s=ground+L3('back');
-  s+=go('kneeF',(a,k,e,po)=>leg(a,k,e,po,SH,SH2,fd,true));
+  s+=go('kneeF',(a,k,e,po)=>leg(a,k,e,po,SH,SH2,fd));
   s+=go('elbowF',(a,k,e,po)=>arm(a,k,e,po,SH,SH2,false));
-  s+=go('knee',(a,k,e,po)=>leg(a,k,e,po,SK,SH,fd))+neck(q,def)+torso(q.hip,q.sh)+L3('mid');
+  const fh=along(q.hip,q.sh,1),pel='M'+P(fh(.2,11))+curve([fh(.2,11),fh(.05,11.6),fh(-.06,8),fh(-.1,0),fh(-.06,-8),fh(.05,-11.8),fh(.2,-11.4)],true)+'Z';
+  s+=go('knee',(a,k,e,po)=>leg(a,k,e,po,SK,SH,fd))+shorts([go('kneeF',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'')),go('knee',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'#30566A'))],pel)+neck(q,def)+torso(q.hip,q.sh)+L3('mid');
   const nearArm=go('elbow',(a,k,e,po)=>arm(a,k,e,po,SK,SH,true)),hd=head(q,def);
   s+=def.armBeforeHead?nearArm+hd:hd+nearArm;
   return s+L3('front');

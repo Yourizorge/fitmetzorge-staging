@@ -315,19 +315,35 @@
   +`<path d="M39 27.6Q41.8 31.2 43 27.3z" fill="#8E3B30" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/><path d="M39.5 27.7q1.8.5 3.4-.3l-.2.7q-1.5.5-3 0z" fill="#fff"/>`
   +`<ellipse cx="38.4" cy="25.2" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/></g>`;
  const flame=`<path d="M51.5 17c-4.6-3.6-2.8-9.2 1-12 0 3.6 2.8 4.6 3.7 1.8 2.8 3.6 3.6 8.4 0 10.2-1.3 1-3.4 1-4.7 0z" fill="#F08A2C" stroke="${OL}" stroke-width=".8"/><path d="M53 16.2c-1.8-1.6-1.3-4 .4-5.4.4 1.8 1.6 2.4 2.2 1.1 1.1 1.8 1.1 3.6-.4 4.3-.7.4-1.6.4-2.2 0z" fill="#FFD66B"/>`;
+ const liftBar=`<path d="M2 7h60" stroke="${OL}" stroke-width="3.4" stroke-linecap="round"/><path d="M2 7h60" stroke="#8A949C" stroke-width="1.8" stroke-linecap="round"/>`
+   +`<rect x="1" y="1" width="5" height="12" rx="1.6" fill="#30566A" stroke="${OL}" stroke-width=".8"/><rect x="58" y="1" width="5" height="12" rx="1.6" fill="#30566A" stroke="${OL}" stroke-width=".8"/>`;
+ const calProp=`<rect x="20" y="44" width="24" height="18" rx="3" fill="#fff" stroke="${OL}" stroke-width=".9"/><path d="M20 47q0-3 3-3h18q3 0 3 3v2.4H20z" fill="#2F6B4F" stroke="${OL}" stroke-width=".9"/>`
+   +`<path d="M26.4 55l3 3 6.6-6.6" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const cheerProp=`<path d="M25.6 6.6l2.2-5.8L32 4.4 36.2.8l2.2 5.8z" fill="#F5C531" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/>`
+   +`<circle cx="16" cy="9" r="1.4" fill="#F08A2C"/><circle cx="48" cy="8" r="1.4" fill="#5BC0BE"/><rect x="44.5" y="13" width="2.4" height="2.4" fill="#E85A8A" transform="rotate(20 45.7 14.2)"/><rect x="17.5" y="14" width="2.2" height="2.2" fill="#7B4FC0" transform="rotate(-25 18.6 15.1)"/>`;
  const POSES={
-  lift:`<path d="M2 7h60" stroke="${OL}" stroke-width="3.4" stroke-linecap="round"/><path d="M2 7h60" stroke="#8A949C" stroke-width="1.8" stroke-linecap="round"/>`
-   +`<rect x="1" y="1" width="5" height="12" rx="1.6" fill="#30566A" stroke="${OL}" stroke-width=".8"/><rect x="58" y="1" width="5" height="12" rx="1.6" fill="#30566A" stroke="${OL}" stroke-width=".8"/>`
+  lift:liftBar
    +`${arm(15,45,8,29,12,8)}${arm(49,45,56,29,52,8)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(12,8)}${fist(52,8)}`,
   flame:`${arm(15,45,9,55,15,62,.8)}${arm(49,45,59,37,52,24,1.3)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(15,62)}${fist(52,24)}${flame}`,
   cal:`${body}${arm(15,45,10,57,21,53,.8)}${arm(49,45,54,57,43,53,.8)}${cap(15,45)}${cap(49,45)}${head}`
-   +`<rect x="20" y="44" width="24" height="18" rx="3" fill="#fff" stroke="${OL}" stroke-width=".9"/><path d="M20 47q0-3 3-3h18q3 0 3 3v2.4H20z" fill="#2F6B4F" stroke="${OL}" stroke-width=".9"/>`
-   +`<path d="M26.4 55l3 3 6.6-6.6" fill="none" stroke="#2F6B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${fist(21,53)}${fist(43,53)}`,
+   +calProp+`${fist(21,53)}${fist(43,53)}`,
   cheer:`${arm(15,45,5,35,10,20,1.25)}${arm(49,45,59,35,54,20,1.25)}${cap(15,45)}${cap(49,45)}${body}${head}${fist(10,20)}${fist(54,20)}`
-   +`<path d="M25.6 6.6l2.2-5.8L32 4.4 36.2.8l2.2 5.8z" fill="#F5C531" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/>`
-   +`<circle cx="16" cy="9" r="1.4" fill="#F08A2C"/><circle cx="48" cy="8" r="1.4" fill="#5BC0BE"/><rect x="44.5" y="13" width="2.4" height="2.4" fill="#E85A8A" transform="rotate(20 45.7 14.2)"/><rect x="17.5" y="14" width="2.2" height="2.2" fill="#7B4FC0" transform="rotate(-25 18.6 15.1)"/>`
+   +cheerProp
  };
- const mini=pose=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${POSES[pose]||POSES.lift}</svg>`;
+ // The badges use the same mini-Youri as the exercise animations (Youri 2026-12-22): new body, old face, seen from
+ // the front. The props above keep their old place round the head: T maps the old 64-box onto the animation's coordinates.
+ const T='translate(120 70.5) scale(1.05) translate(-32 -41)',art=x=>'<g transform="'+T+'">'+x+'</g>';
+ const ST={hip:[120,112.5],sh:[120,70.5],foot:[110,184],footF:[130,184]};
+ const RIGPOSE={
+  lift:{hand:[99,36],handF:[141,36],poles:{elbow:[80,58],elbowF:[160,58]},art:{back:art(liftBar)}},
+  flame:{hand:[103,110],handF:[141,51],poles:{elbow:[84,90],elbowF:[170,74]},art:{front:art(flame)}},
+  cal:{hand:[103,90],handF:[137,90],poles:{elbow:[84,100],elbowF:[156,100]},art:{front:art(calProp)}},
+  cheer:{hand:[97,48],handF:[143,48],poles:{elbow:[74,66],elbowF:[166,66]},art:{front:art(cheerProp)}}};
+ const rigDef=pose=>{const x=RIGPOSE[pose]||RIGPOSE.lift;return {view:'front',gaze:[0,0],poles:x.poles,art:x.art,keys:[{...ST,hand:x.hand,handF:x.handF}]};};
+ function rig(){return globalThis.FMZRig||(typeof require==='function'?(()=>{try{return require('../oefeningen_v1/rig.js');}catch{return null;}})():null);}
+ // Drawn in the 64-box as before, a little smaller than the old head so the shoulders and arms fit in the round badge.
+ const mini=pose=>{const R=rig(),body=R?'<g transform="translate(32 36.5) scale(.8) translate(-120 -70.5)">'+R.frame(rigDef(pose),0).replace(/^<ellipse[^>]*\/>/,'')+'</g>':(POSES[pose]||POSES.lift);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${body}</svg>`;};
  const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')||id.startsWith('habit')?'cal':'lift';
  // Achievement badges (achieve_v1 read): earned and still to get, in the catalogue order.
  const BADGE_ORDER=['train-1','train-10','train-25','train-50','train-100','streak-4','streak-12','streak-26','streak-52','month-1','habit-7']; // habit-7: gewoonte van de week
@@ -520,5 +536,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

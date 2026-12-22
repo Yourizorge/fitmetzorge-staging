@@ -96,3 +96,13 @@ test('voorkant: nieuw lichaam met het oude hoofd, naar de kijker',()=>{
  const top=R.joints(voor,1),q=R.at(voor,.5);assert.ok(Math.abs(Math.hypot(q.hand[0]-106,q.hand[1]-58)-46)<1.5,'arm blijft even lang halverwege');assert.ok(top.elbow[1]<62,'elleboog omhoog bij heffen');
 });
 test('voorkant: zijwaarts heffen staat in de app van voren',()=>{assert.equal(X.poses['side-lateral-raise'].view,'front');});
+// Broekje en badges (Youri 2026-12-22: heupen niet door het broekje, figuur overal gebruiken).
+test('broekje: één dichte vorm over heupen en bovenbenen, na beide benen getekend',()=>{
+ for(const d of [kaal,voor,X.poses['barbell-squat'],X.poses['dumbbell-lunges'],X.poses['wide-grip-lat-pulldown'],X.poses['barbell-bench-press-medium-grip']])for(const p of [0,.5,1]){
+  const s=R.frame(d,p),b=s.indexOf('data-deel="broek"'),last=s.lastIndexOf('data-deel="been"');
+  assert.equal((s.match(/data-deel="broek"/g)||[]).length,1);assert.equal((s.match(/data-deel="been"/g)||[]).length,2);assert.ok(last>=0&&last<b,'broek over de benen');
+  assert.ok(b<s.indexOf('data-deel="romp"'),'shirt over de broek');}
+});
+test('badges: nieuw lichaam met het oude gezicht van voren',()=>{
+ for(const p of ['lift','flame','cal','cheer']){const s=K.mini(p);assert.match(s,/^<svg [^>]*viewBox="0 0 64 64"/);assert.match(s,/data-zicht="voor"/);assert.match(s,/data-deel="broek"|data-deel="tatoeage"/);assert.doesNotMatch(s,/NaN|undefined/);}
+});
