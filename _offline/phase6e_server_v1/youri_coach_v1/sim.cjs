@@ -15,7 +15,8 @@ function memberData(req){const s=req.system.map(x=>x.text).join('\n'),i=s.indexO
  try{return JSON.parse(s.slice(i+20).split('\n')[0]);}catch{return {};}}
 function create({catalog}){
  const pick=(muscle,n)=>catalog.filter(c=>c.primary===muscle&&c.equipment==='Body Only'&&!R.isJump(c.slug)&&!R.isAdvanced(c.slug)).slice(0,n).map(c=>c.slug);
- const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+ // Youri 2026-12-22: a yes in the intake health check is no stop; the pretend Claude then makes a calmer schema too.
+ const ex=(slug,calm)=>calm?{slug,sets:2,reps:{min:10,max:15},rest:90,load:null}:{slug,sets:3,reps:{min:8,max:12},rest:60,load:null};
  const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:900,output_tokens:120}});
  const use=(name,input)=>({type:'tool_use',id:'sim_'+Math.random().toString(36).slice(2),name,input});
  // A new schema needs saved preferences first; the pretend Claude saves "does not know" for everything.
@@ -37,9 +38,9 @@ function create({catalog}){
    const [a,b,c]=[pick('chest',2),pick('quadriceps',2),pick('core',1)],W=['mon','tue','wed','thu','fri','sat','sun'];
    const wd=Array.isArray(mp.training?.weekdays)&&mp.training.weekdays.every(d=>W.includes(d))&&mp.training.weekdays.length?mp.training.weekdays
     :Number.isSafeInteger(mp.training?.days)&&mp.training.days>=1&&mp.training.days<=6?[['wed'],['mon','thu'],['mon','wed','fri'],['mon','tue','thu','fri'],['mon','tue','wed','fri','sat'],['mon','tue','wed','thu','fri','sat']][mp.training.days-1]:['mon','wed','fri'];
-   const sets=[[...a,...c],[...b,...c],[...a,...b]];
-   return tool('schema_voorstel',{pain_checked:true,name:'Thuis '+wd.length+' dagen',explanation:wd.length+' korte trainingen voor je hele lichaam, rustig opbouwen.',
-    days:wd.map((day,i)=>({day,exercises:sets[i%3].map(ex)}))});
+   const sets=[[...a,...c],[...b,...c],[...a,...b]],hs=md.health_screening,calm=!!hs&&typeof hs==='object'&&Object.values(hs).some(v=>v===true);
+   return tool('schema_voorstel',{pain_checked:true,name:'Thuis '+wd.length+' dagen',explanation:wd.length+' korte trainingen voor je hele lichaam, rustig opbouwen.'+(calm?' Ik heb rekening gehouden met je gezondheidsantwoorden: lichte gewichten, doorademen en niet zwaarder dan RPE 7.':''),
+    days:wd.map((day,i)=>({day,exercises:sets[i%3].map(x=>ex(x,calm))}))});
   }
   return text('(Oefenmodus, geen echte Claude) Goede vraag! Rust tussen sets meestal 60 tot 90 seconden; bij zware oefeningen mag het 2 minuten zijn. Vraag gerust verder.');
  }

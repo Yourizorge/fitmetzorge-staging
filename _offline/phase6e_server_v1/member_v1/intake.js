@@ -52,7 +52,7 @@
   advice:['Wat is het advies? (mag leeg)','What is the advice? (optional)','Was ist der Rat? (optional)'],
   severeStop:['Train hier nu niet mee door. Neem contact op met je huisarts of met Youri; bij nood bel 112. Youri AI maakt dan geen trainingsschema, wel voedingsadvies.','Do not keep training with this. Contact your GP or Youri; in an emergency call 112. Youri AI then makes no training schema, only nutrition advice.','Trainiere damit jetzt nicht weiter. Wende dich an deinen Hausarzt oder an Youri; im Notfall 112. Youri AI erstellt dann keinen Trainingsplan, nur Ernährungstipps.'],
   injConsent:['Ik geef toestemming dat Youri AI deze informatie over mijn blessure gebruikt om mijn schema eromheen te bouwen. Youri AI is geen arts; het advies van mijn huisarts of fysio gaat altijd voor.','I allow Youri AI to use this information about my injury to build my schema around it. Youri AI is not a doctor; my GP or physio\'s advice always comes first.','Ich erlaube Youri AI, diese Information über meine Verletzung zu nutzen, um meinen Plan darum herum zu bauen. Youri AI ist kein Arzt; der Rat meines Hausarztes oder Physios geht immer vor.'],
-  // Short health check (review 2026-12-22, kennis.txt screening rule). Yes = Youri (and the GP) first.
+  // Short health check (review 2026-12-22). Youri 2026-12-22: purely so Youri AI knows what to keep in mind and builds a safe schema; a yes is no stop.
   health:['Een paar korte gezondheidsvragen','A few short health questions','Ein paar kurze Gesundheitsfragen'],
   healthWhy:['Zo weet je coach wat veilig is voor jou. Dit is geen medische keuring; twijfel je, vraag het je huisarts.','So your coach knows what is safe for you. This is not a medical check; if in doubt, ask your GP.','So weiß dein Coach, was für dich sicher ist. Das ist keine ärztliche Untersuchung; im Zweifel frag deinen Hausarzt.'],
   hq:{bp:['Heb je een hoge bloeddruk?','Do you have high blood pressure?','Hast du hohen Blutdruck?'],
@@ -60,9 +60,8 @@
    diabetes:['Heb je diabetes?','Do you have diabetes?','Hast du Diabetes?'],
    meds:['Gebruik je medicijnen die je hartslag of bloeddruk beïnvloeden (bijv. bètablokkers)?','Do you take medication that affects your heart rate or blood pressure (e.g. beta blockers)?','Nimmst du Medikamente, die Herzfrequenz oder Blutdruck beeinflussen (z. B. Betablocker)?'],
    pregnant:['Ben je zwanger of net bevallen?','Are you pregnant or did you recently give birth?','Bist du schwanger oder hast du vor Kurzem entbunden?']},
-  healthYes:['Dank je voor je eerlijkheid. Bespreek eerst met Youri en je huisarts (of verloskundige) wat veilig is. Youri AI maakt dan nog geen schema zelf en geeft geen adviezen over cafeïne, pre-workout of vetverbranders.','Thanks for being open. First discuss with Youri and your GP (or midwife) what is safe. Youri AI then makes no schema by itself and gives no advice on caffeine, pre-workout or fat burners.','Danke für deine Offenheit. Besprich zuerst mit Youri und deinem Hausarzt (oder deiner Hebamme), was sicher ist. Youri AI erstellt dann noch keinen Plan selbst und gibt keine Tipps zu Koffein, Pre-Workout oder Fatburnern.'],
+  healthYes:['Dank je. Youri AI houdt hier rekening mee en bouwt een schema dat veilig is voor jou. Twijfel je of krijg je klachten tijdens het trainen? Overleg met je huisarts.','Thanks. Youri AI takes this into account and builds a schema that is safe for you. In doubt, or do you get complaints while training? Check with your GP.','Danke. Youri AI berücksichtigt das und erstellt einen Plan, der für dich sicher ist. Bist du unsicher oder bekommst du beim Training Beschwerden? Sprich mit deinem Hausarzt.'],
   healthYesPt:['Dank je voor je eerlijkheid. Youri ziet je antwoorden en bespreekt met je wat veilig is; overleg ook met je huisarts (of verloskundige).','Thanks for being open. Youri sees your answers and discusses with you what is safe; also check with your GP (or midwife).','Danke für deine Offenheit. Youri sieht deine Antworten und bespricht mit dir, was sicher ist; sprich auch mit deinem Hausarzt (oder deiner Hebamme).'],
-  healthStop:['Je antwoorden zijn bewaard. Door je gezondheidsantwoorden maakt Youri AI nu nog geen schema: neem eerst contact op met Youri en je huisarts.','Your answers are saved. Because of your health answers Youri AI makes no schema yet: first contact Youri and your GP.','Deine Antworten sind gespeichert. Wegen deiner Gesundheitsantworten erstellt Youri AI noch keinen Plan: wende dich zuerst an Youri und deinen Hausarzt.'],
   bodyAge:['Vul een leeftijd tussen 18 en 120 in. De app is voor volwassenen.','Fill in an age between 18 and 120. The app is for adults.','Gib ein Alter zwischen 18 und 120 ein. Die App ist für Erwachsene.'],
   bodyWeight:['Vul een gewicht tussen 30 en 300 kg in.','Fill in a weight between 30 and 300 kg.','Gib ein Gewicht zwischen 30 und 300 kg ein.'],
   bodyHeight:['Vul een lengte tussen 100 en 250 cm in, of laat het leeg.','Fill in a height between 100 and 250 cm, or leave it empty.','Gib eine Größe zwischen 100 und 250 cm ein oder lass sie leer.'],
@@ -201,8 +200,7 @@
   if(isPt(c)){try{const r=await c.req('member_chat_send',{text:ptMessage(a,L)});if(!r?.ok)throw Error('chat');c.d.chat=r;}catch{m.busy=null;m.error=tx(c,T.failed);c.rerender();return;}
    m.busy=null;m.finished=true;c.toast(tx(c,T.sentYouri));c.go('chat');return;}
   if(!ai){m.busy=null;m.finished=true;c.toast(tx(c,T.saved));c.go('vandaag');return;}
-  // A yes in the health check: Youri AI makes no schema by itself (kennis.txt screening rule): Youri and the GP first.
-  if(healthFlag(a.health)){m.busy=null;m.finished=true;c.toast(tx(c,T.healthStop),true);c.go('vandaag');return;}
+  // A yes in the health check is no stop (Youri 2026-12-22): the answers are saved with the intake and Youri AI adapts the schema to them.
   const Coach=root.FMZMemberCoach;
   try{
    if(!c.d.coach?.consent){const r=await c.req('coach_consent',{consent:true,photos:false});if(!r?.ok)throw Error('consent');c.d.coach=r;}
@@ -343,5 +341,5 @@
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({T,daysText,kgText,screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
+ return Object.freeze({T,daysText,kgText,screen,card,blocking,forAi,done,restart,forms,excluded,save,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
 });
