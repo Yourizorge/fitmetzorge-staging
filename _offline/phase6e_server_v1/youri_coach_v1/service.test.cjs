@@ -386,7 +386,7 @@ test('Claude knows the progress over the whole time: records per exercise, new r
   {op:'body_put',record:{day:day(60),weight:84,waist:92,chest:null,hips:null}},{op:'body_put',record:{day:day(2),weight:81.5,waist:88,chest:null,hips:null}}]);
  await op(s.svc,'coach_send',{text:'Hoe gaat het met mijn vooruitgang?',language:'nl'});
  const p=JSON.parse(s.answers[0].summary).progress;
- assert.equal(p.records_total,2);
+ assert.equal(p.records_total,3); // start record + 2 records: the same total as the badges (testronde 4)
  assert.deepEqual(p.lifts,[{exercise:'barbell-squat',start:'60 kg x 8 ('+day(60)+')',best:'80 kg x 5 ('+day(1)+')',records:2}]);
  assert.deepEqual(p.new_records_since_last_answer.map(r=>r.now),['70 kg x 6','80 kg x 5']);
  assert.deepEqual(p.body_since_start,{from:day(60),to:day(2),weight_kg:'84 -> 81.5',waist_cm:'92 -> 88'});

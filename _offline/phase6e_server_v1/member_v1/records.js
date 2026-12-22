@@ -51,6 +51,11 @@
   return [...out.values()];
  }
  const latest=pg=>perDay(pg?.prs);
+ // Testronde 4: the first sets of an exercise are its start record ("Je eerste record staat!"), so they count too: one start
+ // record per exercise plus the records after it. Same total as the server (member_v1/store.cjs recordTotal, Youri AI).
+ const total=pg=>Math.max(0,pg?.count||0)+Object.keys(pg?.lifts||{}).length;
+ // Start records and records together for the badge list, oldest first.
+ const starts=pg=>Object.entries(pg?.lifts||{}).filter(([,l])=>l?.first).map(([exercise,l])=>({exercise,day:l.first.day,load:l.first.load,reps:l.first.reps,start:true}));
  // The records of one finished training (workout id = key prefix) and the progress before it (for new badges).
  // firsts: exercises done for the very first time in this training (their start record), when exercises (slugs) are given.
  function session(pg,day,workout,keys=null,exercises=null){
@@ -59,10 +64,11 @@
   for(const p of list)if(lifts[p.exercise])lifts[p.exercise]={...lifts[p.exercise],best:p.prev,top:p.prev};
   const firsts=Object.entries(pg?.lifts||{}).filter(([ex,l])=>l?.first?.day===day&&l.best&&!!exercises?.has?.(ex)&&!list.some(p=>p.exercise===ex))
    .map(([exercise,l])=>({exercise,load:l.best.load,reps:l.best.reps,day}));
+  for(const f of firsts)delete lifts[f.exercise];
   return {list,firsts,before:{...(pg||{}),count:Math.max(0,(pg?.count||0)-list.length),lifts}};
  }
  function milestones(pg){
-  const n=pg?.count||0,kg=Math.round(most(pg)*10)/10;
+  const n=total(pg),kg=Math.round(most(pg)*10)/10;
   return [...PR_GOALS.map(g=>({id:'pr-'+g,kind:'pr',goal:g,now:Math.min(n,g),earned:n>=g})),...KG_GOALS.map(g=>({id:'kg-'+g,kind:'kg',goal:g,now:Math.min(kg,g),earned:kg>=g}))];
  }
  const unlocked=(before,after)=>{const was=new Set(milestones(before).filter(x=>x.earned).map(x=>x.id));return milestones(after).filter(x=>x.earned&&!was.has(x.id));};
@@ -82,7 +88,7 @@
  // no new record): sets, volume (kg × reps) and the new records of that training (session().list), with the badges.
  function trigger(list,before,after,stats=null,firsts=[]){const l=(Array.isArray(list)?list:[list]).filter(Boolean),f=(firsts||[]).filter(Boolean);
   const st=stats&&Number.isSafeInteger(stats.sets)&&stats.sets>0?stats:null;
-  if(l.length||st||f.length)pending={list:l,firsts:f,badges:l.length?unlocked(before,after):[],stats:st};}
+  if(l.length||st||f.length)pending={list:l,firsts:f,badges:l.length||f.length?unlocked(before,after):[],stats:st};}
  const open=()=>!!pending;
  // The numbers of one workout as the screens see it (K.workouts): ticked sets, kg × reps and reps.
  function stats(w){
@@ -128,16 +134,16 @@
  }
  // The record badges: milestones (with progress rings) and one badge per record, newest first.
  function badgeCard(c,pg,{card}){
-  const {h}=c,L=c.lang,mem=c.mem('records'),prs=latest(pg).reverse(),show=mem.all?prs:prs.slice(0,6);
+  const {h}=c,L=c.lang,mem=c.mem('records'),prs=[...starts(pg),...latest(pg)].sort((a,b)=>String(a.day).localeCompare(String(b.day))).reverse(),show=mem.all?prs:prs.slice(0,6);
   const ms=milestones(pg);
-  return card(c,'',h('div',{class:'rij',style:'align-items:baseline'},h('p',{class:'vraag',style:'margin:0'},tx(L,T.badges)),h('span','label',tx(L,(pg?.count||0)===1?T.n1:T.n).replace('{n}',String(pg?.count||0)))),
+  return card(c,'',h('div',{class:'rij',style:'align-items:baseline'},h('p',{class:'vraag',style:'margin:0'},tx(L,T.badges)),h('span','label',tx(L,total(pg)===1?T.n1:T.n).replace('{n}',String(total(pg))))),
    h('ul',{class:'badges',role:'list'},...ms.map((b,i)=>h('li',{class:'badge k-'+b.kind+' n-'+b.id+(b.earned?' ja':''),style:'--p:'+Math.round(b.now/b.goal*100)+';--i:'+i,
      'aria-label':tx(L,T.ms[b.id])},medal(c,b.id,b.kind,b.kind==='kg'?'+'+b.goal:String(b.goal),b.earned),h('b','naam',tx(L,T.ms[b.id])),
      h('span','label',b.earned?'✓':tx(L,T.open).replace('{n}',b.kind==='kg'?dec(L,b.goal-b.now)+' kg':String(b.goal-b.now)))))),
    prs.length?h('p',{class:'vraag',style:'margin:18px 0 0'},tx(L,T.latest)):null,
    prs.length?h('ul',{class:'badges record-lijst',role:'list'},...show.map((p,i)=>h('li',{class:'badge k-pr ja',style:'--i:'+i,'aria-label':exName(L,p.exercise)+' '+setText(L,p)},
-    medal(c,'pr','pr',gain(L,p)),h('b',{class:'naam'},exName(L,p.exercise)),h('span','label',setText(L,p))))):null,
+    medal(c,'pr','pr',p.start?'✓':gain(L,p)),h('b',{class:'naam'},exName(L,p.exercise)),h('span','label',p.start?tx(L,T.startPill)+' · '+setText(L,p):setText(L,p))))):null,
    prs.length>6&&!mem.all?h('button',{type:'button',class:'link',on:{click:()=>{mem.all=true;c.rerender();}}},tx(L,T.all).replace('{n}',prs.length)):null);
  }
- return Object.freeze({gain,milestones,unlocked,rows,latest,session,trigger,open,stats,layer,tab,badgeCard,exName});
+ return Object.freeze({gain,total,milestones,unlocked,rows,latest,session,trigger,open,stats,layer,tab,badgeCard,exName});
 });
