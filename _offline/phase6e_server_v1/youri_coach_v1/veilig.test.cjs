@@ -6,6 +6,10 @@ test('pain words in nl/en/de are recognised; unrelated text not',()=>{
  for(const t of ['ik heb pijn aan mijn knie, wat nu?','Mijn rug doet zeer','blessure aan mijn schouder','my knee hurts','I have an injury','Schmerzen im Knie','Ich habe mich verletzt','knieklachten'])assert.equal(V.painIn(t),true,t);
  for(const t of ['Hoe vaak moet ik trainen?','Maak een voedingsschema','How much protein?','Wie viel Eiweiß?',''])assert.equal(V.painIn(t),false,t);
 });
+test('denials do not trigger the pain route; real complaints still do (also mixed)',()=>{
+ for(const t of ['pijn in mijn knie','ik heb last van mijn rug','my shoulder hurts','Knie tut weh','Ich habe Beschwerden im Rücken','geen pijn meer in mijn knie, maar wel last van mijn rug'])assert.equal(V.painIn(t),true,t);
+ for(const t of ['geen klachten','Geen pijn meer, top!','nergens last van','Ik heb nergens meer last van','no pain','No pain at all','not injured','I am not injured anymore','keine Schmerzen','Keine Beschwerden','pijnvrij getraind','pain-free week','schmerzfrei','geen blessures'])assert.equal(V.painIn(t),false,t);
+});
 test('the fixed pain text: stop the exercise, the red flags, 112 for emergencies, GP/physio or Youri; in three languages',()=>{
  for(const [i,re] of [[0,/huisarts|fysio/],[1,/GP|physio/],[2,/Hausarzt|Physio/]]){const s=V.PAIN[i];
   assert.match(s,re);assert.match(s,/112/);assert.match(s,/Youri/);assert.ok(s.length<900);}
