@@ -42,7 +42,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
-   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()})};
+   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()}),
+   // Testronde 3: the safe effort limit (RPE, out of 10) for this member, null = no limit: heart 6; blood pressure,
+   // medication, 65+ or after a birth 7. Same rule as Youri AI (youri_coach_v1/rules.cjs maxRpe).
+   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:d.intake?.health||null,age:d.profile?.age??null,postpartum:d.intake?.postpartum||null})};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
  async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}

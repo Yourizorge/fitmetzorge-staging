@@ -21,7 +21,8 @@ function checkTraining(plan,slugs,{own=false}={}){
   for(const e of d.exercises){
    if(!slugs.has(e.slug))problems.push('unknown_exercise:'+e.slug);
    if(!inRange(e.sets,T.sets))problems.push('sets:'+e.slug);
-   if(!inRange(e.reps.min,T.reps)||!inRange(e.reps.max,T.reps)||e.reps.min>e.reps.max)problems.push('reps:'+e.slug);
+   const range=isTimed(e.slug)?[1,120]:T.reps; // seconds for an exercise you hold
+   if(!inRange(e.reps.min,range)||!inRange(e.reps.max,range)||e.reps.min>e.reps.max)problems.push('reps:'+e.slug);
    if(!inRange(e.rest,T.rest))problems.push('rest:'+e.slug);
   }
  }
@@ -42,13 +43,23 @@ function firmCutMinKcal(p){if(!known(p))return null;const keep=Math.round(bmr(p)
 const known=p=>[p?.age,p?.height,p?.weight].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0);
 // A group word also catches its members (noten → amandel); short words (ei, vis) match whole words
 // only, so "ei" does not block "eiwit". Coarse by design: Claude is told the list too.
-const GROUPS=Object.freeze({noten:['noot','noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache','macadamia','paranoot'],
- pinda:['pinda'],melk:['melk','kaas','yoghurt','kwark','room','boter','skyr','karnemelk'],lactose:['melk','kaas','yoghurt','kwark','room','skyr','karnemelk'],
- zuivel:['melk','kaas','yoghurt','kwark','room','boter','skyr'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap'],
- ei:['ei','eieren','omelet','roerei','spiegelei','eiersalade'],vis:['vis','visfilet','vissticks','vissoep','viskoek','vispan','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel','tilapia','koolvis'],
- schaaldieren:['garnaal','garnalen','kreeft','krab'],soja:['soja','tofu','tempeh','edamame'],sesam:['sesam','tahin','hummus'],vlees:['vlees','kip','kipfilet','kippen','kipsat','kipdij','rund','varken','gehakt','ham','spek','kalkoen','worst']});
+// Testronde 3 (2026-12-22): also the English and German food names, because Youri AI writes the schema in the member's
+// language ("Chicken breast" for an English member who eats no meat), and "kip" as a group ("kip" alone missed "Kipfilet").
+const MEAT=['vlees','kip','kipfilet','kippen','kipsat','kipdij','rund','varken','gehakt','ham','spek','kalkoen','worst','meat','chicken','beef','pork','bacon','turkey','sausage','mince','steak',
+ 'fleisch','hähnchen','hühnchen','huhn','rind','schwein','schinken','speck','pute','wurst','hackfleisch'];
+const FISH=['vis','visfilet','vissticks','vissoep','viskoek','vispan','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel','tilapia','koolvis',
+ 'fish','salmon','tuna','cod','mackerel','herring','trout','fisch','lachs','thunfisch','kabeljau','makrele','hering','forelle'];
+const DAIRY=['melk','kaas','yoghurt','kwark','room','skyr','karnemelk','milk','cheese','yogurt','yoghurt','quark','cream','milch','käse','joghurt','sahne'];
+const GROUPS=Object.freeze({noten:['noot','noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache','macadamia','paranoot','nuts','almond','walnut','hazelnut','nüsse','nuss','mandel','walnuss','haselnuss'],
+ pinda:['pinda','peanut','erdnuss'],melk:[...DAIRY,'boter','butter'],lactose:DAIRY,
+ zuivel:[...DAIRY,'boter','butter'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap','bread','wheat','rye','barley','brot','nudeln','weizen','roggen','gerste'],
+ ei:['ei','eieren','omelet','roerei','spiegelei','eiersalade','egg','eggs','omelette','eier','rührei','spiegelei'],vis:FISH,
+ schaaldieren:['garnaal','garnalen','kreeft','krab','shrimp','prawn','prawns','lobster','crab','garnele','garnelen','hummer','krabbe'],soja:['soja','tofu','tempeh','edamame','soy','soya'],sesam:['sesam','tahin','hummus','sesame','tahini'],
+ vlees:MEAT,kip:['kip','kipfilet','kippen','kipsat','kipdij','chicken','hähnchen','hühnchen','huhn'],meat:MEAT,fish:FISH,fleisch:MEAT,fisch:FISH});
 // Words that contain an allergen word but are not that food (pindakaas has no milk, kokosnoot is no tree nut).
-const EXCEPT=Object.freeze({kaas:['pindakaas'],noot:['kokosnoot','nootmuskaat'],noten:['kokosnoten'],room:['roomboter'],boter:['pindaboter','notenboter','cacaoboter']});
+const EXCEPT=Object.freeze({kaas:['pindakaas'],noot:['kokosnoot','nootmuskaat'],noten:['kokosnoten'],room:['roomboter'],boter:['pindaboter','notenboter','cacaoboter'],
+ butter:['peanut butter','nut butter','cocoa butter','erdnussbutter','nussbutter','kakaobutter'],milk:['soy milk','oat milk','almond milk','coconut milk','rice milk'],
+ milch:['sojamilch','hafermilch','mandelmilch','kokosmilch','reismilch'],nuts:['coconuts','nutmeg'],nuss:['kokosnuss'],nüsse:['kokosnüsse']});
 const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function matcher(w){
  const words=GROUPS[w]||[w];
@@ -94,8 +105,36 @@ const HOLD=/^(plank|side-bridge|push-up-to-side-plank|wall-sit)$/;
 const HEAD_DOWN=/^decline-|(^|-)handstand(-|$)|-feet-elevated$/;
 const CRUNCH=/(^|-)(crunch|crunches|sit-up|sit-ups|jackknife|v-up|toe-touchers|heel-touchers|rollout|gorilla-chin)(-|$)/;
 const PRONE=/^(superman|hip-circles-prone)$|-prone$/;
-const BALANCE=new Set(['balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift','single-leg-glute-bridge',
- 'bodyweight-walking-lunge','dumbbell-lunges','dumbbell-rear-lunge','standing-calf-raises','standing-dumbbell-calf-raise','calf-raises-with-bands','balance-trainer-squat','smith-single-leg-split-squat']);
+// Testronde 3 (Ingrid 67): balance work means standing balance (on one leg, on your toes, a balance board); a single-leg
+// glute bridge lies on the floor and lunges are no beginner balance exercise, so they no longer count.
+const BALANCE=new Set(['balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift',
+ 'standing-calf-raises','standing-dumbbell-calf-raise','standing-barbell-calf-raise','rocking-standing-calf-raise','calf-raises-with-bands','balance-trainer-squat']);
+// Exercises you hold (seconds, not repetitions): reps.min/max are SECONDS for these (testronde 3: "plank 4x8-12", "Balansbord 3x10-15").
+const TIMED=new Set(['plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+const isTimed=slug=>TIMED.has(String(slug));
+// A beginner from 65, or 65+ with high blood pressure/heart/medication: push-ups against the wall or the kitchen counter
+// (incline-push-up), no lunges, split squats or single-leg floor work yet (testronde 3, Ingrid 67).
+const FLOOR_PUSH=/(^|-)push-ups?(-|$)/,GENTLE_NO=/(^|-)(lunge|lunges|split-squat|split-squats|pistol)(-|$)|^single-leg-|^one-leg-|-one-leg-|^smith-single-leg/;
+const advancedLevel=l=>/gevorderd|advanced|fortgeschritten/i.test(String(l||''));
+const gymPlace=p=>/sportschool|gym|fitness/i.test(String(p||''));
+const CATALOG=(()=>{try{return new Map(require('../oefeningen_v1/catalog.json').map(c=>[c.slug,c]));}catch{return new Map();}})();
+const LOWER=new Set(['quadriceps','hamstrings','glutes']),UPPER=new Set(['chest','back','lats','shoulders','middle-back','triceps','biceps']);
+const fullBodyDay=d=>{const m=(d?.exercises||[]).map(e=>CATALOG.get(e.slug)?.primary);return m.some(x=>LOWER.has(x))&&m.some(x=>UPPER.has(x));};
+const DAY_ORDER=['mon','tue','wed','thu','fri','sat','sun'];
+const nextTo=(a,b)=>{const i=DAY_ORDER.indexOf(a),j=DAY_ORDER.indexOf(b);return i>=0&&j>=0&&(Math.abs(i-j)===1||Math.abs(i-j)===6);};
+const isBarbell=slug=>CATALOG.get(String(slug))?.equipment==='Barbell';
+// The highest effort (0-10, "hoe zwaar voelt het") for this member, or null when there is no limit (testronde 3, Fleur after a birth:
+// the schema says "not heavier than 7 of 10", so the training screen must not say "7 to 9"). Heart: 6; any other health yes, 65+ or after a birth: 7.
+function maxRpe({health=null,age=null,postpartum=null}={}){
+ const h=health&&typeof health==='object'?health:{};
+ if(h.heart===true)return 6;
+ return Object.values(h).some(v=>v===true)||(Number.isFinite(age)&&age>=65)||!!postpartum?7:null;
+}
+// Cut a text at a word (or sentence) end, never in the middle of a word (testronde 3: "20-30 seconden vas").
+function cutText(t,n){const s=String(t??'').trim();if(s.length<=n)return s;
+ const part=s.slice(0,n),dot=Math.max(part.lastIndexOf('. '),part.lastIndexOf('! '),part.lastIndexOf('? '));
+ if(dot>=n*0.6)return part.slice(0,dot+1);
+ const sp=part.lastIndexOf(' ');return (sp>0?part.slice(0,sp):part).replace(/[,;:s-]+$/,'')+'…';}
 const isStretch=slug=>STRETCH.test(String(slug));
 const isBalance=slug=>BALANCE.has(String(slug));
 const balanceGoal=g=>/balans|balance|vallen|fall|sturz|gleichgewicht/i.test(String(g||''));
@@ -107,21 +146,34 @@ function healthOf({health=null,age=null,goal=null,postpartum=null}={}){
  return {strain:h.bp===true||h.heart===true||h.meds===true,mother:h.pregnant===true||!!postpartum,
   balance:(Number.isFinite(age)&&age>=65)||balanceGoal(goal),calm:Object.values(h).some(v=>v===true)||(Number.isFinite(age)&&age>=65)||!!postpartum};
 }
-function fitsChoices(kind,plan,{prefs=null,injury=null,health=null,age=null,goal=null,minutes=null,postpartum=null}={}){
+// The problems of one exercise for this member (also used by the practice coach to pick exercises).
+function slugProblems(s,{prefs=null,injury=null,health=null,age=null,goal=null,postpartum=null,level=null}={}){
+ const t=prefs?.training||{},hs=healthOf({health,age,goal:goal??t.goal,postpartum}),lv=t.level??level,out=[];
+ if(injury?.area&&LOAD_ZONE.test(injury.area)&&isJump(s))out.push('jump:'+s);
+ if(beginnerLevel(lv)&&isAdvanced(s))out.push('advanced:'+s);
+ if(isStretch(s))out.push('stretch:'+s);
+ if(hs.strain&&(DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)))out.push('strain:'+s);
+ if(hs.mother&&(CRUNCH.test(s)||HOLD.test(s)||PRONE.test(s)||isJump(s)))out.push('postnatal:'+s);
+ if(Number.isFinite(age)&&age>=65&&(beginnerLevel(lv)||hs.strain)&&((FLOOR_PUSH.test(s)&&!/^incline-push-up/.test(s))||GENTLE_NO.test(s)))out.push('gentle:'+s);
+ return out;
+}
+function fitsChoices(kind,plan,{prefs=null,injury=null,health=null,age=null,goal=null,minutes=null,postpartum=null,level=null,place=null}={}){
  const out=[];
  if(kind==='training'&&Array.isArray(plan?.days)){
   const t=prefs?.training||{},W=['mon','tue','wed','thu','fri','sat','sun'],got=plan.days.map(d=>d.day);
   if(Array.isArray(t.weekdays)&&t.weekdays.length){if(got.length!==t.weekdays.length||W.filter(d=>got.includes(d)).join()!==t.weekdays.join())out.push('weekdays');}
   else if(Number.isSafeInteger(t.days)&&got.length!==t.days)out.push('days');
   const slugs=plan.days.flatMap(d=>(d.exercises||[]).map(e=>e.slug)),hs=healthOf({health,age,goal:goal??t.goal,postpartum});
-  if(injury?.area&&LOAD_ZONE.test(injury.area))for(const s of slugs)if(isJump(s))out.push('jump:'+s);
-  if(beginnerLevel(t.level))for(const s of slugs)if(isAdvanced(s))out.push('advanced:'+s);
-  for(const s of slugs){
-   if(isStretch(s))out.push('stretch:'+s);
-   if(hs.strain&&(DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)))out.push('strain:'+s);
-   if(hs.mother&&(CRUNCH.test(s)||HOLD.test(s)||PRONE.test(s)||isJump(s)))out.push('postnatal:'+s);
-  }
+  for(const s of slugs)out.push(...slugProblems(s,{prefs,injury,health,age,goal,postpartum,level}));
+  // An exercise you hold is given in seconds (at least 10), never as 8-12 repetitions.
+  for(const d of plan.days)for(const e of d.exercises||[])if(isTimed(e.slug)&&!(e.reps?.min>=10))out.push('timed:'+e.slug);
   if(hs.balance)for(const d of plan.days)if(!(d.exercises||[]).some(e=>isBalance(e.slug)))out.push('balance:'+d.day);
+  // No full body on two days in a row (about 48 hours for a muscle group): upper/lower or push/pull/legs then.
+  const days=[...plan.days].sort((a,b)=>W.indexOf(a.day)-W.indexOf(b.day));
+  const pairs=days.slice(1).map((b,i)=>[days[i],b]);if(days.length>2)pairs.push([days.at(-1),days[0]]); // sun -> mon of the next week
+  for(const [a,b] of pairs)if(nextTo(a.day,b.day)&&fullBodyDay(a)&&fullBodyDay(b))out.push('full_body_in_a_row:'+b.day);
+  // Advanced in the gym: the basic barbell lifts (squat, bench press, deadlift, row, press), unless they do not want a barbell.
+  if(advancedLevel(t.level??level)&&gymPlace(t.place??place)&&!/stang|barbell|langhantel/i.test(String(t.dislikes||''))&&!slugs.some(isBarbell))out.push('barbell_basics');
   const mins=Number.isSafeInteger(minutes)?minutes:Number.isSafeInteger(t.minutes)?t.minutes:null;
   if(mins)for(const d of plan.days){const m=sessionMinutes(d.exercises);if(m>mins*1.25+2)out.push('too_long:'+d.day);else if(m<mins*0.7)out.push('too_short:'+d.day);}
  }
@@ -158,4 +210,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({fitsChoices,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,blockedBy,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
+module.exports=Object.freeze({fitsChoices,slugProblems,isTimed,TIMED,maxRpe,cutText,advancedLevel,gymPlace,fullBodyDay,isBarbell,nextTo,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,blockedBy,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});

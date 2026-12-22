@@ -12,36 +12,38 @@ const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
 const CONSENT_VERSION='2026-12-20',SHOW_CHAT=100,ASK_MAX=2000;
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
- placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training schema is now under Training. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
-  nutrition:['Gebruikt: {name}. Je voedingsschema staat nu bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your nutrition schema is now under Nutrition. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Ernährungsplan steht jetzt unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
+ placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training plan is now under Training. Your previous plan stays under My plans. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
+  nutrition:['Gebruikt: {name}. Je voedingsschema staat nu bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your nutrition plan is now under Nutrition. Your previous plan stays under My plans. Want to change something later? Just ask me.','Verwendet: {name}. Dein Ernährungsplan steht jetzt unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
   waiting:['Verstuurd naar Youri: {name}. Zodra hij het goedkeurt, staat het meteen op de juiste plek in de app.','Sent to Youri: {name}. As soon as he approves it, it goes straight to the right place in the app.','An Youri gesendet: {name}. Sobald er zustimmt, steht es direkt an der richtigen Stelle in der App.']},
  unfit:['Dat schema paste niet bij je keuzes (dagen, maaltijden, niveau of je klacht), dus ik laat het niet zien. Vraag het gerust opnieuw; er is geen schema van je tegoed afgegaan.',
-  'That schema did not match your choices (days, meals, level or your complaint), so I am not showing it. Feel free to ask again; no schema was taken from your credit.',
+  'That plan did not match your choices (days, meals, level or your complaint), so I am not showing it. Feel free to ask again; no plan was taken from your credit.',
   'Dieser Plan passte nicht zu deinen Angaben (Tage, Mahlzeiten, Niveau oder Beschwerden), darum zeige ich ihn nicht. Frag gern noch einmal; es wurde kein Plan von deinem Guthaben abgezogen.'],
  // Browsertest nepklanten 2026-12-22: a check code ("not valid: kcal_floor ...") never reaches the member.
  failed:['Het lukte me niet om een voorstel te maken dat binnen alle veiligheidsregels past. Vraag het gerust nog eens, of pas iets aan (bijvoorbeeld je doel of het aantal maaltijden). Er is geen schema van je tegoed afgegaan.',
-  'I could not make a proposal that fits all the safety rules. Feel free to ask again, or change something (for example your goal or the number of meals). No schema was taken from your credit.',
+  'I could not make a proposal that fits all the safety rules. Feel free to ask again, or change something (for example your goal or the number of meals). No plan was taken from your credit.',
   'Ich konnte keinen Vorschlag machen, der alle Sicherheitsregeln erfüllt. Frag gern noch einmal oder ändere etwas (zum Beispiel dein Ziel oder die Zahl der Mahlzeiten). Es wurde kein Plan von deinem Guthaben abgezogen.'],
  ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
- low:['Voor een nieuw schema is je AI-tegoed niet genoeg. Kijk bij Profiel → Abonnement voor een extra pakket.','Your AI credit is not enough for a new schema. See Profile → Subscription for an extra pack.','Dein KI-Guthaben reicht nicht für einen neuen Plan. Unter Profil → Abo gibt es ein Zusatzpaket.'],
+ low:['Voor een nieuw schema is je AI-tegoed niet genoeg. Kijk bij Profiel → Abonnement voor een extra pakket.','Your AI credit is not enough for a new plan. See Profile → Subscription for an extra pack.','Dein KI-Guthaben reicht nicht für einen neuen Plan. Unter Profil → Abo gibt es ein Zusatzpaket.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','',''],
  // Youri changed the schema of his PT client himself (owner_coach_plan_save): a bell notice from Youri, not a Youri AI chat line.
- saved:{title:{training:['Youri heeft je trainingsschema aangepast','Youri updated your training schema','Youri hat deinen Trainingsplan angepasst'],
-   nutrition:['Youri heeft je voedingsschema aangepast','Youri updated your nutrition schema','Youri hat deinen Ernährungsplan angepasst']},
-  body:{training:['Je ziet het nieuwe schema bij Training.','You will find the new schema under Training.','Du findest den neuen Plan unter Training.'],
-   nutrition:['Je ziet het nieuwe schema bij Voeding.','You will find the new schema under Nutrition.','Du findest den neuen Plan unter Ernährung.']}}
+ saved:{title:{training:['Youri heeft je trainingsschema aangepast','Youri updated your training plan','Youri hat deinen Trainingsplan angepasst'],
+   nutrition:['Youri heeft je voedingsschema aangepast','Youri updated your nutrition plan','Youri hat deinen Ernährungsplan angepasst']},
+  body:{training:['Je ziet het nieuwe schema bij Training.','You will find the new plan under Training.','Du findest den neuen Plan unter Training.'],
+   nutrition:['Je ziet het nieuwe schema bij Voeding.','You will find the new plan under Nutrition.','Du findest den neuen Plan unter Ernährung.']}}
 };
 const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const refused=(code,extra)=>({ok:false,code,...extra});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 // Text with a check code from the rules (claude_chat tool errors) is not for a member's eyes.
-const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short):[a-z]/i;
+const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|full_body_in_a_row):[a-z]|barbell_basics|changes nothing/i;
 const memberText=(t,lang)=>TECH.test(String(t||''))?W.failed[li(lang)]:t;
 // The member's own intake answers for Youri AI (browsertest nepklanten 2026-12-22: goal, place, minutes, diet, note, after a birth).
 const intakeFor=i=>i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
  wish:String(i.wish||'').trim()||null,postpartum:i.postpartum||null}).filter(([,v])=>v!==undefined)):null;
-const VEG=/vegetari|vegan/i;
+// The intake diet as blocked foods, also for members whose intake was saved before the diet went into the profile (testronde 3).
+const DIET=Object.freeze({flexitarisch:['vlees','vis'],vegetarisch:['vlees','vis'],veganistisch:['vlees','vis','zuivel','ei','honing']});
+const VEG=/vegetari|vegan|flexitar/i; // testronde 3: "meestal vegetarisch" = no meat or fish in the schema
 
 // isPt (review 2026-12-22): a PT client = coach relation OR Personal Coaching grant (also with a Youri AI subscription).
 // Youri coaches them himself: Youri AI does not answer them in the chat and every AI change of their schema waits for him.
@@ -63,7 +65,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const base=await personFor(actor,doc).catch(()=>({}))||{},pr=doc.profile||{};
   const weight=[...(doc.body||[])].reverse().find(b=>b.weight!==null)?.weight??base.weight??null;
   return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,target:pr.target??null,
-   excluded:[...new Set([...(pr.excluded||[]),...(Array.isArray(base.excluded)?base.excluded:[])].map(x=>String(x).trim().toLowerCase()).filter(Boolean))].slice(0,40)};
+   excluded:[...new Set([...(pr.excluded||[]),...(Array.isArray(base.excluded)?base.excluded:[]),...(DIET[doc.intake?.food]||[])].map(x=>String(x).trim().toLowerCase()).filter(Boolean))].slice(0,40)};
  }
  async function available(actor){
   if(mode==='off'||!coach)return {available:false,credit:{ok:false,code:'ai_off'}};
@@ -77,7 +79,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const before=now()-KEEP_DAYS*864e5;
   if(d.ai.chat.some(m=>m.at<before))d=await change(actor,()=>[{op:'ai_prune',before}]);
   return {ok:true,pt:false,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},check:checkDue(d,now()),
-   left:R.left(d,now()),profile:d.profile,prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
+   left:R.left(d,now()),profile:d.profile,
+   // The highest effort for this member (0-10), for the RPE text and choice in Training (testronde 3, Fleur after a birth): null = no limit.
+   maxRpe:R.maxRpe({health:d.intake?.health||null,age:d.profile?.age??null,postpartum:d.intake?.postpartum||null}),prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
  }
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
@@ -117,7 +121,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   const veg=VEG.test(String(d.intake?.food||''))||['vlees','vis'].every(w=>(p.excluded||[]).includes(w));
   const protein=R.proteinTarget(p,{goal:d.ai.prefs?.nutrition?.goal??d.intake?.goal??null,veg});
-  return JSON.stringify({health_screening:d.intake?.health||null,intake:intakeFor(d.intake),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
+  return JSON.stringify({health_screening:d.intake?.health||null,max_rpe:R.maxRpe({health:d.intake?.health||null,age:p.age??null,postpartum:d.intake?.postpartum||null}),intake:intakeFor(d.intake),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
@@ -229,7 +233,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Hard check (browsertest 2026-12-22): a NEW schema follows the member's choices (weekdays, meals, level, complaint).
   const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
   const ik=d.intake||{},choices={prefs:prefsNow,injury:form?.injury||d.ai.injury||null,health:ik.health||null,age:p.age??null,goal:prefsNow.training?.goal??ik.goal??null,
-   minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:ik.postpartum||null};
+   minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:ik.postpartum||null,level:ik.level??null,place:ik.place??null};
   const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
   const unfit=(out.proposals||[]).some(q=>!fits(q));
   if(unfit)out.proposals=out.proposals.filter(fits);
@@ -289,9 +293,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Say in the chat where the schema now is (or that it waits for Youri), so the member can find it.
   if(input.yes&&p&&p.kind!=='tracker'&&(p.status==='done'||p.status==='waiting')){
    placed=p.kind.includes('training')?'training':'nutrition';
-   // "Your previous schema stays" only when there was one (browsertest 2026-12-22).
+   // "Your previous plan stays" only when there was one (browsertest 2026-12-22).
    const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80))
-    .replace(hadPrev?'':/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous schema stays under My schemas|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');
+    .replace(hadPrev?'':/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous plan stays under My plans|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');
    const at=now();
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:msg,at}}]).catch(()=>d);
    p=d.ai.proposals.find(x=>x.id===input.id);

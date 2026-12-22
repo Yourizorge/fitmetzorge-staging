@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const R=require('./rules.cjs');
 const SLUGS=new Set(['push-ups','bodyweight-squat','plank']);
-const ex=(slug='push-ups',o={})=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null,...o});
+const ex=(slug='push-ups',o={})=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null,...o}); // a plank is held: seconds (testronde 3)
 const plan=(days)=>({id:'p1',name:'Thuis',days});
 const two=[{day:'mon',exercises:[ex()]},{day:'thu',exercises:[ex('bodyweight-squat')]}];
 
@@ -105,7 +105,7 @@ test('nutrition: the lowest firm-cut kcal the checks accept is given exactly',()
 });
 // ---- Browsertest 2026-12-22 ("Marieke"): a new schema must follow the member's own choices (hard check) ----
 test('fitsChoices: chosen weekdays and number of days, no jumps with a knee/hip/back complaint, no advanced variants for a beginner, chosen number of meals',()=>{
- const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+ const ex=slug=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null}); // a plank is held: seconds (testronde 3)
  const plan=days=>({name:'x',days:days.map(([day,slugs])=>({day,exercises:slugs.map(ex)}))});
  const prefs={training:{level:'Beginner',days:2,weekdays:['tue','thu']},nutrition:{meals:3}};
  assert.deepEqual(R.fitsChoices('training',plan([['tue',['push-ups']],['thu',['plank']]]),{prefs}),[]);

@@ -3,7 +3,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../member_v1/store.cjs'),Svc=require('./service.cjs');
 const A='16000000-0000-4000-8000-000000000003',OWNER='16000000-0000-4000-8000-0000000000ff',T=Date.UTC(2026,11,19,12);
-const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+// A plank is held: its numbers are seconds (testronde 3).
+const ex=slug=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null});
 const PLAN={id:'ai-1',name:'Thuis',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('plank')]}]};
 const FOOD={id:'ai-2',name:'Eten',kcal:1800,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4}]}]};
 function setup({credit=300,client=false,access=true,talk}={}){

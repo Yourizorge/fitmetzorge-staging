@@ -93,7 +93,8 @@ test('nepklanten: every intake answer lands in the right field of the AI request
  for(const x of [t,n]){assert.match(x.text,/Gezondheid: zwanger of net bevallen/);assert.match(x.text,/Net bevallen, 12 weken geleden; buikspieren \(diastase\): ja; bekkenbodemklachten: weet ik niet/);}
  assert.match(IN.forms(NEPA({health:H,postpartum:undefined,sex:'m'}),0,C)[0].text,/Gezondheid: geen van de gezondheidsvragen/);
  assert.equal(IN.forms(NEPA({goal:'balans'}),0,C)[0].form.answers.goal,'Vallen voorkomen / balans');
- assert.equal(IN.forms(NEPA({food:'flexitarisch'}),0,C).find(x=>x.form.kind==='nutrition').form.answers.allergies,'Noten');
+ // testronde 3: "meestal vegetarisch" = no meat or fish in the schema
+ assert.equal(IN.forms(NEPA({food:'flexitarisch'}),0,C).find(x=>x.form.kind==='nutrition').form.answers.allergies,'Noten, vlees, vis');
 });
 test('nepklanten: a man gets no pregnancy question; after a pregnancy yes the follow-up questions must be answered',()=>{
  const man={sex:'m',health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:null},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
