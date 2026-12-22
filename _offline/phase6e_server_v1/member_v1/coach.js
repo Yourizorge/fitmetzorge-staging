@@ -403,6 +403,7 @@
    // A firm cut always shows the app's own warning, whatever Claude wrote.
    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
     p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
+   (k=>k&&globalThis.FMZMemberUitleg?globalThis.FMZMemberUitleg.link(c,k,{auto:true}):null)(globalThis.FMZMemberUitleg?.forProposal(p)), // lichte week / zwaarder: uitleg
    p.status==='waiting'?h('p','label',t(c,'waiting'))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
      h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));

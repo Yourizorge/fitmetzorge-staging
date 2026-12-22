@@ -3,9 +3,10 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs'),Cat=require('./catalogus.cjs');
+const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode']);
+ 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
+ 'member_habit_set','member_habit_tick','member_habit_clear']); // gewoonte van de week (2026-12-22)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -13,7 +14,7 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{}}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -35,16 +36,24 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
-   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null};
+   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today())};
  }
+ // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
+ async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){
   const op=b.operation,{operation:_o,...input}=b;
   const need=keys=>{if(!exact(input,keys))bad();};
   switch(op){
    case 'member_read':need([]);return read(actor);
-   case 'member_water':need(['day','ml']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'water',day:input.day,ml:input.ml}]);return read(actor);
-   case 'member_steps':need(['day','steps']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'steps',day:input.day,steps:input.steps}]);return read(actor);
+   case 'member_water':need(['day','ml']);if(!okDay(input.day))bad();await habitFull(actor,await change(actor,()=>[{op:'water',day:input.day,ml:input.ml}]));return read(actor);
+   case 'member_steps':need(['day','steps']);if(!okDay(input.day))bad();await habitFull(actor,await change(actor,()=>[{op:'steps',day:input.day,steps:input.steps}]));return read(actor);
+   // Gewoonte van de week (member_v1/gewoonte.js): set (by the member or Youri AI's suggestion), tick today or yesterday, stop.
+   case 'member_habit_set':need(['kind','target','by']);if(!Habit.check({op:'habit_put',record:{kind:input.kind,target:input.target,start:today(),by:input.by}}))bad();
+    await change(actor,()=>[{op:'habit_put',record:{kind:input.kind,target:input.target,start:today(),by:input.by}}]);return read(actor);
+   case 'member_habit_tick':need(['day','done']);if(input.day!==today()&&input.day!==dayOf(now()-DAY)||typeof input.done!=='boolean')bad();
+    await habitFull(actor,await change(actor,d=>{if(!d.habit)bad();return [{op:'habit_tick',day:input.day,done:input.done}];}));return read(actor);
+   case 'member_habit_clear':need([]);await change(actor,d=>d.habit?[{op:'habit_clear'}]:[]);return read(actor);
    case 'member_sore':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sore',day:input.day,value:input.value}]);return read(actor);
    case 'member_body':need(['day','weight','waist','chest','hips']);if(!okDay(input.day))bad();
     await change(actor,()=>[{op:'body_put',record:{day:input.day,weight:input.weight,waist:input.waist,chest:input.chest,hips:input.hips}}]);return read(actor);

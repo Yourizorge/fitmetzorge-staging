@@ -5,6 +5,7 @@
 // apply() live HERE only; member_v1/member_store.py stores whole documents with an
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+const Habit=require('./gewoonte.js'); // Gewoonte van de week: habit_put / habit_tick / habit_clear (2026-12-22)
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS=Object.freeze({prs:300,lifts:200,days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
 const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000],kcal:[0,900],macro:[0,100]});
@@ -112,6 +113,7 @@ function check(m){
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
   case 'intake_put':return exact(m,['op','record'])&&intakeOk(m.record);
+  case 'habit_put':case 'habit_tick':case 'habit_clear':return Habit.check(m); // gewoonte van de week
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -190,6 +192,7 @@ function apply(doc,key,mutations){
    case 'profile_put':{const t=m.record.target!==undefined?m.record.target:s.profile?.target??null; // streefgewicht stays until changed
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
+   case 'habit_put':case 'habit_tick':case 'habit_clear':Habit.apply(s,m);break; // gewoonte van de week
   }
  }
  s.revision=doc.revision+1;
