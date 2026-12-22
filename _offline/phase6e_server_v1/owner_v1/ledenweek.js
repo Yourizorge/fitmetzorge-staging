@@ -23,7 +23,7 @@
   assistentLead:'De AI zet voor je PT-klanten concepten klaar. Niets gaat naar je klant zonder jouw klik.',
   assistentOff:'De assistent staat uit.',noConsent:'Assistent staat uit: geen toestemming',
   oefen:'Oefen: maak concept voor Sanne Proef',oefenBusy:'Concept maken…',oefenNote:'Oefenmodus: geen echte Claude, geen echte klant.',
-  kind:{checkin:w=>'Concept na check-in'+(w?' week '+String(w).slice(6):''),week:w=>'Concept weekupdate'+(w?' week '+String(w).slice(6):''),month:()=>'Concept maandterugblik',chat:()=>'Concept antwoord op een vraag in de chat'},
+  kind:{checkin:w=>'Concept na check-in'+(w?' week '+String(w).slice(6):''),week:w=>'Concept weekupdate'+(w?' week '+String(w).slice(6):''),month:()=>'Concept maandterugblik',chat:()=>'Concept antwoord op een vraag in de chat',stil:()=>'Concept: het is even stil (7+ dagen niets gelogd)'},
   summary:'Samenvatting voor jou',draft:'Concept-bericht',noDraft:'Geen concept-bericht: schrijf zelf iets via "Stuur persoonlijk bericht".',
   adjust:'Voorstel aanpassing',adjustKind:{adjust_training:'Trainingsschema',adjust_nutrition:'Voedingsschema'},
   edit:'Aanpassen',discard:'Weggooien',accept:'Accepteren',sentDraft:'Verstuurd als bericht van jou.',discarded:'Weggegooid.',

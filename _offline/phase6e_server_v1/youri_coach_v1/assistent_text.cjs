@@ -19,6 +19,7 @@ const SYSTEM=[
 const KIND={checkin:'The client just filled in the weekly (or monthly) check-in ("checkin": energy, sleep, training and adherence 1-5 with 5 = best; stress and hunger 1-5 with 5 = high; note = their own words). React to the answers and the numbers.',
  week:'Weekly update from the numbers only (the client did not fill in the check-in).',
  month:'Monthly review from the numbers of the last 4 weeks ("weeks" = trainings per week, oldest first).',
+ stil:'The client has not logged or trained anything in the app for a while ("days_quiet" = days since the last activity). Write a very short, warm check-in that starts with "Hoi," (or Hi/Hallo in the client\'s language, no name): notice it has been quiet, ask how it is going, no guilt, no pressure, and offer one small next step. At most about 40 words.',
  chat:'The client asked Youri something in the chat ("questions", newest last; "chat" = recent messages, from lid = client, youri = Youri). The message answers the questions.'};
 const parse=t=>{const m=/SAMENVATTING:\s*([\s\S]*?)\n\s*BERICHT:\s*([\s\S]*)$/i.exec(t);if(!m)return null;
  const summary=m[1].trim().slice(0,SUMMARY),message=m[2].trim().slice(0,MESSAGE);return summary&&message?{summary,message}:null;};
@@ -52,13 +53,15 @@ const P={
  good:['Mooi bezig deze week! Je hebt {a} trainingen gedaan. Volgende week: plan ze nu alvast in je agenda.',
   'Nice work this week! You did {a} trainings. Next week: put them in your calendar now.',
   'Stark diese Woche! Du hast {a} Trainings gemacht. Nächste Woche: Trag sie jetzt schon in deinen Kalender ein.'],
+ stil:['Hoi, ik zag dat het even stil is in de app. Alles goed met je? Zin om deze week klein te beginnen, met één korte training? Laat maar weten.','Hi, I noticed it has been quiet in the app. Are you doing okay? Fancy starting small this week, with one short workout? Let me know.','Hallo, ich habe gesehen, dass es in der App gerade ruhig ist. Alles gut bei dir? Lust, diese Woche klein anzufangen, mit einem kurzen Training? Sag Bescheid.'],
  chat:['Goede vraag! Ik kijk er even naar en kom er vandaag bij je op terug.','Good question! I will look into it and get back to you today.','Gute Frage! Ich schaue es mir an und melde mich heute noch bei dir.']
 };
 function sim(){
  async function draft({kind,lang,stats:s,checkin=null,questions=[]}){
   const i=Math.max(0,['nl','en','de'].indexOf(lang)),done=s?.planned?s.workouts+' van '+s.planned+' trainingen':(s?.workouts||0)+' trainingen';
   let summary,message;
-  if(kind==='chat'){summary='Stelt een vraag in de chat: "'+String(questions.at(-1)||'').slice(0,120)+'". Deze week '+done+'.';message=P.chat[i];}
+  if(kind==='stil'){summary='Al '+(s?.days_quiet??7)+' dagen niets gelogd of getraind in de app.';message=P.stil[i];}
+  else if(kind==='chat'){summary='Stelt een vraag in de chat: "'+String(questions.at(-1)||'').slice(0,120)+'". Deze week '+done+'.';message=P.chat[i];}
   else if(checkin){const tired=checkin.energy<=2||checkin.sleep<=2||checkin.stress>=4;
    summary='Vulde de check-in in: energie '+checkin.energy+'/5, slaap '+checkin.sleep+'/5, stress '+checkin.stress+'/5. Deze week '+done+'.'+(checkin.note?' Notitie: "'+checkin.note.slice(0,120)+'".':'');
    message=tired?P.tired[i]:P.good[i].replace('{a}',s?.workouts||0);}

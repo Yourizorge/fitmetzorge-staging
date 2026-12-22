@@ -87,7 +87,7 @@ test('Tuesday 12:00: the weekly concept for PT clients without one (from the num
  assert.equal(r.made,1);assert.deepEqual(calls.drafts.map(x=>x.kind),['checkin','week']);
  assert.equal((await store.load(A)).assistent.drafts[0].key,'week:2026-W51');
  clock.t+=3600e3;assert.equal((await svc.tick()).made,0);
- clock.t=ams('2026-12-24T12:00:00');assert.equal((await svc.tick()).made,0,'outside the slot');
+ clock.t=ams('2026-12-23T13:00:00');assert.equal((await svc.tick()).made,0,'outside the slot'); // (12-24 would be 7 quiet days: a 'stil' concept)
 });
 
 test('owner only: a member can never read or act on concepts, not even their own; member reads never show them',async()=>{
@@ -199,4 +199,28 @@ test('practice seed: Sanne Proef (synthetic) with AI consent, a schema, some log
   clients:async()=>[{member:who,consent:true}],nameFor:()=>'Sanne Proef'});
  const r=await p.handle(OWNER,{operation:'assistent_oefen',input:{}});
  assert.equal(r.waiting,1);assert.match(r.members[0].drafts[0].summary,/energie 2\/5/);
+});
+
+// Wie haakt af (wens-meldingen 2026-12-22): 7+ days nothing logged -> one short concept 'stil' for Youri, with the first name
+// put in here (not sent to Claude); only with sharing + AI consent; at most one per 7 days; never sent without Youri.
+test('stil: a PT client quiet for 7+ days gets one short concept "Hoi Anna, ..." for Youri',async()=>{
+ const {store,svc,calls,clock}=rig({t:ams('2026-12-26T10:00:00')});await seed(store,A);await seed(store,B,{consent:false});
+ const r=await svc.tick();assert.equal(r.made,1);
+ const stil=calls.drafts.filter(x=>x.kind==='stil');assert.equal(stil.length,1);assert.equal(stil[0].stats.days_quiet,9);
+ assert.doesNotMatch(JSON.stringify(stil[0]),/Anna/,'no name to Claude');
+ const x=(await store.load(A)).assistent.drafts.find(y=>y.kind==='stil');
+ assert.equal(x.key,'stil:2026-12-17');assert.equal(x.message,'Hoi Anna, Rustig aan deze week.');assert.deepEqual(x.adjust,[]);
+ assert.equal(calls.sent.length,0,'nothing reaches the client without Youri');
+ clock.t=ams('2026-12-27T10:00:00');assert.equal((await svc.tick()).made,0,'once');
+ const read=await own(svc,'assistent_read');assert.equal(read.members.find(m=>m.member===A).drafts[0].kind,'stil');
+});
+test('stil: not without data sharing, not under 7 days',async()=>{
+ const a=rig({t:ams('2026-12-26T10:00:00'),clientsList:[{member:A,consent:false}]});await seed(a.store,A);
+ assert.equal((await a.svc.tick()).made,0);
+ const b=rig({t:ams('2026-12-23T13:00:00')});await seed(b.store,A);
+ assert.equal((await b.svc.tick()).made,0);
+});
+test('stil: practice text (no Claude) and the greeting with the first name',async()=>{
+ const out=await AT.sim().draft({kind:'stil',lang:'nl',stats:{days_quiet:10}});
+ assert.match(out.summary,/10 dagen/);assert.match(out.message,/^\(Oefenmodus, geen echte Claude\) Hoi, ik zag dat het even stil is/);
 });

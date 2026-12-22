@@ -43,19 +43,23 @@ const PUSH_TOPIC={weekupdate:{nl:'Je weekupdate staat klaar.',en:'Your weekly up
  // Herinneringen (wens-meldingen 2026-12-22): a fixed line, never what was eaten or with whom.
  eten:{nl:'Even je eten van vandaag bijhouden?',en:'Want to log today\'s food?',de:'Magst du dein Essen von heute eintragen?'},
  training:{nl:'Vandaag is een trainingsdag. Je kunt het!',en:'Today is a training day. You\'ve got this.',de:'Heute ist Trainingstag. Du schaffst das!'},
- afspraak:{nl:'Je hebt binnenkort een afspraak met Youri.',en:'You have an appointment with Youri soon.',de:'Du hast bald einen Termin mit Youri.'}};
-const INBOX='/#lid/meldingen';
+ afspraak:{nl:'Je hebt binnenkort een afspraak met Youri.',en:'You have an appointment with Youri soon.',de:'Du hast bald einen Termin mit Youri.'},
+ // Eigenaar (owner's own phone): new members and AI costs; the server sends one short line without e-mail addresses.
+ eigenaar:{nl:'Nieuws over je leden.',en:'News about your members.',de:'Neues zu deinen Mitgliedern.'}};
+const INBOX='/#lid/meldingen',OWNER_INBOX='/#eigenaar/instellingen';
 self.addEventListener('push',event=>{
- let lang='nl',topic=null;try{const j=event.data&&event.data.json(),l=j&&j.lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;if(j&&Object.hasOwn(PUSH_TOPIC,j.topic))topic=j.topic;}catch(_){}
- event.waitUntil(self.registration.showNotification('Fit Met Zorge',{body:topic?PUSH_TOPIC[topic][lang]:PUSH_BODY[lang],icon:'/pwa/icons/icon-192.png',badge:'/pwa/icons/icon-192.png',tag:'fmz-melding',data:{url:INBOX}}));
+ let lang='nl',topic=null,text=null;try{const j=event.data&&event.data.json(),l=j&&j.lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;if(j&&Object.hasOwn(PUSH_TOPIC,j.topic))topic=j.topic;
+  if(topic==='eigenaar'&&typeof j.text==='string'&&j.text.length<=180&&j.text.indexOf('@')<0)text=j.text;}catch(_){}
+ event.waitUntil(self.registration.showNotification('Fit Met Zorge',{body:text||(topic?PUSH_TOPIC[topic][lang]:PUSH_BODY[lang]),icon:'/pwa/icons/icon-192.png',badge:'/pwa/icons/icon-192.png',tag:topic==='eigenaar'?'fmz-eigenaar':'fmz-melding',data:{url:topic==='eigenaar'?OWNER_INBOX:INBOX}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
+ const to=event.notification.data&&event.notification.data.url===OWNER_INBOX?OWNER_INBOX:INBOX;
  event.waitUntil((async()=>{
   // Only ever our own inbox route, whatever the notice data says.
   for(const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})){
-   if(new URL(client.url).origin===self.location.origin){await client.focus();if(client.navigate)await client.navigate(INBOX);return;}
+   if(new URL(client.url).origin===self.location.origin){await client.focus();if(client.navigate)await client.navigate(to);return;}
   }
-  await self.clients.openWindow(INBOX);
+  await self.clients.openWindow(to);
  })());
 });

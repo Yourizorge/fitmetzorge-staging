@@ -18,10 +18,13 @@
 //   Subscriptions stay in process memory: the app sends its subscription again on every open.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
-const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak']);
+const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar']);
 // Wens-meldingen (2026-12-22, youri_coach_v1/meldingen.cjs): eten, training and afspraak; an appointment reminder is a
 // service message: it does not count for, and is not stopped by, the daily cap.
-const SERVICE=new Set(['afspraak']);
+// 'eigenaar' (owner_v1/eigenaar_meldingen.cjs): only to the owner's own phone, with one short line of counts and a first
+// name (never an e-mail address: a text with @ is dropped); also outside the daily cap.
+const SERVICE=new Set(['afspraak','eigenaar']);
+const ownerText=t=>typeof t==='string'&&t.trim()&&!t.includes('@')?t.trim().slice(0,180):null;
 const crypto=require('node:crypto');
 const MAX_DEVICES=5,DAILY_CAP=3,QUIET_FROM=22,QUIET_TO=7;
 // VAPID subject (RFC 8292): a mailto: or https: contact; without one real push stays off (review 2026-12-22).
@@ -71,7 +74,8 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   const service=SERVICE.has(notice.topic);
   if(!service&&count>=DAILY_CAP)return {ok:false,code:'daily_cap'};
   if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
-  const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{})}; // nothing else, by design
+  const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{}),
+   ...(notice.topic==='eigenaar'&&ownerText(notice.text)?{text:ownerText(notice.text)}:{})}; // nothing else, by design
   if(real){
    for(const d of list){const job=webPush(d,payload).then(r=>{if(r.status===404||r.status===410)unsubscribe(actor,d.endpoint);}).catch(()=>{}).finally(()=>pending.delete(job));pending.add(job);}
   }else for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
