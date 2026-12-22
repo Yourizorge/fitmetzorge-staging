@@ -36,7 +36,7 @@ const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x
 const refused=(code,extra)=>({ok:false,code,...extra});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 // Text with a check code from the rules (claude_chat tool errors) is not for a member's eyes.
-const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|full_body_in_a_row):[a-z]|barbell_basics|changes nothing/i;
+const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|unsafe adjustment|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|jump|full_body_in_a_row):[a-z]|barbell_basics|changes nothing/i;
 const memberText=(t,lang)=>TECH.test(String(t||''))?W.failed[li(lang)]:t;
 // The member's own intake answers for Youri AI (browsertest nepklanten 2026-12-22: goal, place, minutes, diet, note, after a birth).
 const intakeFor=i=>i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
@@ -234,7 +234,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
   const ik=d.intake||{},choices={prefs:prefsNow,injury:form?.injury||d.ai.injury||null,health:ik.health||null,age:p.age??null,goal:prefsNow.training?.goal??ik.goal??null,
    minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:ik.postpartum||null,level:ik.level??null,place:ik.place??null};
-  const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
+  // Review r4 (2026-12-22): an adjustment of the training schema is checked against the health rules too (only the weekday/minutes checks are left out).
+  const fits=q=>q.kind==='adjust_training'?!R.adjustProblems(q.data?.plan,d.plans.training,choices).length
+   :!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
   const unfit=(out.proposals||[]).some(q=>!fits(q));
   if(unfit)out.proposals=out.proposals.filter(fits);
   const bill=await pay(actor,out.proposals);
@@ -266,6 +268,12 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // A firm cut the member accepted after the risk warning (claude_chat: low_kcal_ok -> warning 'low_kcal') keeps its lower floor.
   const ok=kind==='training'?R.checkTraining(p.data.plan,slugs,{own:!fresh}):R.checkNutrition(p.data.plan,await person(actor,d),{low:p.data?.warning==='low_kcal'});
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
+  // Review r4 (2026-12-22): the yes on an AI adjustment checks the health rules again against today's answers and schema.
+  // Not for Youri's own decision (byOwner) or an adjustment he accepted himself (van 'youri'): he is the trainer.
+  if(kind==='training'&&!fresh&&!byOwner&&p.data?.van!=='youri'){
+   const prefs=d.ai?.prefs||{},ik=d.intake||{},age=(await person(actor,d)).age??null;
+   const bad=R.adjustProblems(p.data.plan,d.plans.training,{prefs,injury:d.ai?.injury||null,health:ik.health||null,age,goal:prefs.training?.goal??ik.goal??null,postpartum:ik.postpartum||null,level:ik.level??null});
+   if(bad.length)return refused('plan_invalid',{problems:bad});}
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
   // PT client: every AI schema change (new or adjustment) waits for Youri; one he accepted himself (van 'youri') not.
   if(!byOwner&&p.data?.van!=='youri'){let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}
