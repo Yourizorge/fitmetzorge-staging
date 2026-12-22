@@ -47,3 +47,9 @@ test('claude: mode from env; credit used only when Claude really reworded',async
  const p=M.create({mode:'claude',...e,enrich:async()=>{called=true;return {used:true,result:{}};}});
  assert.deepEqual((await p.run('a','youri_day_propose',async()=>({ok:true}))).ai,{paused:true,code:'ai_credit_empty'});assert.equal(called,false);
 });
+test('claude: enrich krijgt ook het lid mee (zodat de echte kosten van het herformuleren op zijn teller komen)',async()=>{
+ const f=fake();let seen=null;
+ const m=M.create({mode:'claude',...f,enrich:async(op,r,body,actor)=>{seen=actor;return {used:true,result:r};}});
+ await m.run('lid-7','youri_day_propose',async()=>({ok:true}),{});
+ assert.equal(seen,'lid-7');
+});

@@ -53,19 +53,22 @@ function create({client,model,effort='low'}){
     messages:[{role:'user',content:'Language: '+LANG[lang]+'\n'+JSON.stringify({summary:result.summary,explanations:before})}]
    });
   }catch{return {ok:false,reason:'claude_unavailable'};}
-  if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
-  if(res?.stop_reason!=='end_turn')return {ok:false,reason:'claude_incomplete'};
+  // Tokens cost money even when the answer is refused below: the caller counts them (AI-tegoed).
+  const u=res?.usage||{},n=x=>Number.isSafeInteger(x)&&x>=0?x:0;
+  const usage={input:n(u.input_tokens),output:n(u.output_tokens),cacheRead:n(u.cache_read_input_tokens),cacheWrite:n(u.cache_creation_input_tokens)};
+  if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal',usage};
+  if(res?.stop_reason!=='end_turn')return {ok:false,reason:'claude_incomplete',usage};
   const text=(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
-  let out;try{out=JSON.parse(text);}catch{return {ok:false,reason:'claude_bad_json'};}
+  let out;try{out=JSON.parse(text);}catch{return {ok:false,reason:'claude_bad_json',usage};}
   if(!out||!okText(out.summary,600)||!Array.isArray(out.explanations)||out.explanations.length!==before.length||!out.explanations.every(s=>okText(s,400)))
-   return {ok:false,reason:'claude_bad_shape'};
+   return {ok:false,reason:'claude_bad_shape',usage};
   const allowed=new Set([result.summary,...before].flatMap(numbers));
-  if(![out.summary,...out.explanations].flatMap(numbers).every(n=>allowed.has(n)))return {ok:false,reason:'claude_changed_numbers'};
+  if(![out.summary,...out.explanations].flatMap(numbers).every(n=>allowed.has(n)))return {ok:false,reason:'claude_changed_numbers',usage};
   const copy=structuredClone(result);
   copy.summary=out.summary.trim();
   where.forEach(([k,i],j)=>{copy[k][i].explanation=out.explanations[j].trim();});
   copy.provider='claude';
-  return {ok:true,result:copy};
+  return {ok:true,result:copy,usage};
  }
  return Object.freeze({kind:'claude',external:true,model,reword});
 }

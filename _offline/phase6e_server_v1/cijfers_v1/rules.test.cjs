@@ -102,3 +102,8 @@ test('database fullness: ok below 70%, near from 70%, urgent from 90%, unknown s
  assert.equal(R.dbLevel(450*MB,500).level,'urgent');
  assert.equal(R.dbLevel(600*MB,500).pct,120);
 });
+test('AI-kosten: Youri\'s eigen kosten (weekupdate, PT-assistent) tellen mee in het totaal, niet als lid boven 4 euro',()=>{
+ const list=[{actor:'a',state:{ai_usage:[{month:'2026-12',used:1,actions:1,cents:1,real:1000000,youri:4500000}]}}];
+ const r=R.aiCosts(list,['2026-12'],null);
+ assert.equal(r.months[0].real,550);assert.equal(r.months[0].over,0);
+});

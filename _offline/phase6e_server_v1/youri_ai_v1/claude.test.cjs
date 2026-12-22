@@ -30,7 +30,7 @@ test('rewords summary and explanations; numbers, ids and plan stay', async()=>{
 test('an invented number falls back to the rules text', async()=>{
  const p=C.create({client:fake(reply({summary:'Doe vandaag 3 sets van 12.',explanations:['Sets 2 → 1.','Plank weg.']})),model:'m'});
  const r=await p.reword(result,'nl');
- assert.deepEqual(r,{ok:false,reason:'claude_changed_numbers'});
+ assert.deepEqual({ok:r.ok,reason:r.reason},{ok:false,reason:'claude_changed_numbers'});
 });
 
 test('wrong count, refusal, bad JSON, too long and network errors all fall back', async()=>{
@@ -43,7 +43,7 @@ test('wrong count, refusal, bad JSON, too long and network errors all fall back'
   [()=>{throw new Error('net');},'claude_unavailable'],
  ]){
   const r=await C.create({client:fake(answer),model:'m'}).reword(result,'nl');
-  assert.deepEqual(r,{ok:false,reason},reason);
+  assert.deepEqual({ok:r.ok,reason:r.reason},{ok:false,reason},reason);
  }
 });
 
@@ -58,4 +58,11 @@ test('key file: reads ANTHROPIC_API_KEY, never returns other lines', ()=>{
  assert.equal(C.keyFrom('# x\nANTHROPIC_API_KEY=sk-ant-test\nOTHER=1\n'),'sk-ant-test');
  assert.equal(C.keyFrom('ANTHROPIC_API_KEY=\n'),null);
  assert.equal(C.keyFrom(''),null);
+});
+test('reword geeft het tokengebruik terug (ook bij een afgekeurd antwoord: de tokens kosten toch geld)', async()=>{
+ const usage={input_tokens:800,output_tokens:150,cache_read_input_tokens:200,cache_creation_input_tokens:0};
+ const ok=await C.create({client:fake({...reply({summary:'Rustiger vandaag: 1 herhaling extra in reserve en minder sets.',explanations:['Sets 2 → 1.','Plank weg.']}),usage}),model:'m'}).reword(result,'nl');
+ assert.deepEqual(ok.usage,{input:800,output:150,cacheRead:200,cacheWrite:0});
+ const bad=await C.create({client:fake({stop_reason:'end_turn',content:[{type:'text',text:'geen json'}],usage}),model:'m'}).reword(result,'nl');
+ assert.equal(bad.ok,false);assert.deepEqual(bad.usage,{input:800,output:150,cacheRead:200,cacheWrite:0});
 });

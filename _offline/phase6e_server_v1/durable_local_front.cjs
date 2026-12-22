@@ -204,7 +204,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
   nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp,
   // PT-code used: client (+ package) in Geld, then the coach sees the new PT client at once.
-  onPtCode:async({actor,package:pkg})=>{await geld.savePtPackage(actor,pkg);if(coachRef)await coachRef.tick();}});
+  onPtCode:async({actor,package:pkg})=>{await geld.savePtPackage(actor,pkg);if(coachRef)await coachRef.tick();},
+  // PT-uitnodiging from Youri: a notice in the member's app; only the member's own yes makes him a PT client.
+  onPtInvite:async({actor,id})=>{if(achieve)await achieve.notice(actor,{key:'pt-invite-'+id,title:'Youri nodigt je uit voor Personal Coaching',
+   body:'Wil je dat Youri je persoonlijke coach wordt? Je kiest zelf: kijk bij Profiel → Abonnement.',category:'afspraak'});},
+  aiModeFor:()=>{try{return aiMeter.mode;}catch{return 'off';}}});
  let coachRef=null;
  geld.useBilling(billing);
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
@@ -261,11 +265,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const p=r?.proposal,w=p&&claudeWords.get(p.id);
   return w?{...r,proposal:{...p,result:w}}:r;
  }
- async function enrichAi(op,r,body){
+ async function enrichAi(op,r,body,actor){
   const p=r?.proposal;
   if(!claude||!p||p.status!=='pending'||p.result?.status!=='proposal')return {used:false};
   if(claudeWords.has(p.id))return {used:false,result:withWords(r)};
   const out=await claude.reword(p.result,body?.input?.language||'nl');
+  // The real cost of rewording counts for the member's € 4 month stop (also when the answer is refused: tokens were used).
+  if(actor&&out?.usage)billing.svc.trackAiCost(actor,out.usage).catch(()=>{});
   if(!out.ok)return {used:false};
   claudeWords.set(p.id,out.result);if(claudeWords.size>500)claudeWords.delete(claudeWords.keys().next().value);
   return {used:true,result:withWords(r)};
@@ -362,7 +368,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:Push.create({...Push.fromEnv(),now:()=>billing.now()}),
    settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
    isPt:ptOf,shares:sharesOf,onPtCheckin:(a,x)=>assistent?assistent.onCheckin(a,x):null, // review 2026-12-22 + PT-assistent
-   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackAiCost(a,u):async()=>{},now:()=>billing.now()});
+   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackYouriCost(a,u):async()=>{},now:()=>billing.now()}); // Youri's cost, never the member's credit
  })();
  // PT-assistent (youri_coach_v1/assistent.cjs, spec 2026-12-22-pt-assistent-design.md): concepts for Youri about his PT
  // clients; nothing reaches the client without his click. Cost for Youri within the weekupdate month cap; FMZ_PT_ASSISTENT=off.
@@ -372,7 +378,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   return Assist.create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,isPt:ptOf,shares:sharesOf,clients:ptClients,nameFor:nameOf,catalog,
    reply:(m,text)=>member.handle(BillingFront.OWNER_ACTOR,{operation:'member_chat_reply',input:{member:m,text}}), // as Youri, same route as his own messages
    notice:(a,n)=>achieve.notice(a,{...n,category:'afspraak'}),langFor:a=>memberView(a)?.state?.preferences?.language||'nl',
-   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackAiCost(a,u):async()=>{},now:()=>billing.now(),
+   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackYouriCost(a,u):async()=>{},now:()=>billing.now(), // Youri's cost
    practice:proefSanne?{seed:()=>Assist.proefSeed({store:member.store,now:()=>billing.now(),catalog})}:null});
  })();
  setInterval(()=>{assistent.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{assistent.tick().catch(()=>{});},16000).unref();

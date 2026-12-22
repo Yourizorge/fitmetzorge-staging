@@ -42,7 +42,7 @@ function revenue(entries,months){
 const OVER_MICRO=4000000;
 function aiCosts(list,months,rev){
  const by=new Map(months.map(m=>[m,{month:m,actions:0,cents:0,app:(rev||[]).find(r=>r.month===m)?.app??null,real:0,over:0}]));
- for(const {state} of list)for(const u of state.ai_usage||[]){const r=by.get(u.month);if(r){r.actions+=u.actions||0;r.cents+=u.cents||0;r.real+=u.real||0;if((u.real||0)>OVER_MICRO)r.over++;}}
+ for(const {state} of list)for(const u of state.ai_usage||[]){const r=by.get(u.month);if(r){r.actions+=u.actions||0;r.cents+=u.cents||0;r.real+=(u.real||0)+(u.youri||0);if((u.real||0)>OVER_MICRO)r.over++;}}
  const out=[...by.values()].map(r=>({...r,real:Math.round(r.real/10000)}));
  return out.some(r=>r.actions>0)?{measured:true,estimate:true,months:out}:{measured:false};
 }

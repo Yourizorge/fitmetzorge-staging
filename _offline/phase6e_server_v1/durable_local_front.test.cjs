@@ -166,3 +166,14 @@ test('PT-assistent practice (sim): Oefen makes Sanne Proef with a concept; Verst
  const d=await of.fmz.member.store.load(sanne.member);assert.equal(d.messages.at(-1).from,'youri');assert.equal(d.messages.at(-1).text,x.message);
  assert.equal((await ask('assistent_read')).waiting,0);
 });
+test('eigenaar: modusbalk (owner_mode) zegt test of live; PT-uitnodiging komt als melding bij het lid',async t=>{
+ const OWNER=require('./billing_v1/front.cjs').OWNER_ACTOR;
+ const o=fakeBackend(OWNER),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ const ask=async(operation,input={})=>JSON.parse((await post(ofp,'/api/extensions',{operation,workspace:'w1',input})).raw);
+ const m=await ask('owner_mode');
+ assert.equal(m.ok,true);assert.equal(m.payments,'sim');assert.equal(m.ai,'off');assert.equal(typeof m.aiTotal.pct,'number');
+ const r=await ask('owner_pt_invite',{actor:ACTOR});assert.equal(r.ok,true);
+ const a=await of.fmz.achieve.store.load(ACTOR);
+ assert.equal(a.notifications.filter(n=>/Personal Coaching/.test(n.title)).length,1);
+});
