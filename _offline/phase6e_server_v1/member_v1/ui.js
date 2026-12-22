@@ -7,7 +7,7 @@
  const CLASSIC='fmz-lid-klassiek';
  const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
  const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
- const NAV_OF={schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null,abonnement:null};
+ const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read']};
  // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
@@ -222,7 +222,10 @@
   let paintQueued=false;
   function paint(scrollEnd){
    if(!alive||!shown)return;
-   const c=ctx(),fn=route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:route.screen==='schemas'&&globalThis.FMZMemberCoach?(x=>globalThis.FMZMemberCoach.schemas(x,{kop:S.kop})):S[route.screen]||S.vandaag;
+   const c=ctx(),IN=globalThis.FMZMemberIntake;
+   // Welcome intake first (Youri 2026-12-22): a new member who lands on Vandaag goes to the intake, before the tour.
+   if(IN&&route.screen==='vandaag'&&IN.blocking(c)&&!mem('intake').auto){mem('intake').auto=true;go('start');return;}
+   const fn=route.screen==='start'&&IN?IN.screen:route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:route.screen==='schemas'&&globalThis.FMZMemberCoach?(x=>globalThis.FMZMemberCoach.schemas(x,{kop:S.kop})):S[route.screen]||S.vandaag;
    let out;try{out=fn(c);}catch(e){out=[S.kop(c,{title:K.W.failed[c.lang],back:K.href('vandaag')})];if(win.console)win.console.error('member_v1',route.screen,e&&e.message);}
    const parts=Array.isArray(out)?{main:out,nav:true}:out;
    const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0;
@@ -233,7 +236,7 @@
    const col=h('div',{class:'lm-col'+(parts.footer?' lm-chat':'')},main,...(parts.footer||[]),nav);
    root.replaceChildren(col);
    // First-time tour (member_v1/tour.js): the choice card, or the current tour step above the menu.
-   const tour=globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
+   const tour=route.screen==='start'||IN?.blocking(c)?null:globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
    if(tour){col.append(tour);if(tour.classList.contains('rondleiding-scherm'))setTimeout(()=>{try{tour.querySelector('button')?.focus();}catch{}},0);}
    // Youri's gift (member_v1/cadeau.js): jumps on screen once, the moment the 300 AI actions are used up.
    const gift=tour?null:globalThis.FMZMemberGift?.layer(c,{img:IMG.ai});
@@ -272,7 +275,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda'],abonnement:['billing'],voeding:['billing']}[route.screen];
+   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

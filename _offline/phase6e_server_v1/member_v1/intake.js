@@ -1,0 +1,262 @@
+'use strict';
+// member_v1: the welcome intake (Youri 2026-12-22). Before the tour, a new member says what they want,
+// one question per screen. The answers are kept in the member's own document (member_intake_save).
+// With Youri AI the same answers go to Youri AI's schema forms, so a training schema and a nutrition
+// schema are ready to accept in the chat. Pain or an injury only goes to Youri AI with the member's
+// explicit consent; severe pain never gets a schema (GP or Youri first). Text only through text nodes.
+(function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null),root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberIntake=api;})(globalThis,(K,root)=>{
+ const LATER='fmz.intake.later';
+ const T={
+  hi:['Hoi{name}! Vertel me wat je wilt','Hi{name}! Tell me what you want','Hallo{name}! Erzähl mir, was du willst'],
+  hiText:['Een paar korte vragen, ongeveer twee minuten. Daarna zet Youri AI een trainingsschema en voedingsadvies voor je klaar dat bij jou past.','A few short questions, about two minutes. Then Youri AI prepares a training schema and nutrition advice that fit you.','Ein paar kurze Fragen, etwa zwei Minuten. Danach erstellt Youri AI einen Trainingsplan und Ernährungstipps, die zu dir passen.'],
+  start:['Beginnen','Start','Los geht\'s'],later:['Later','Later','Später'],back:['Vorige','Back','Zurück'],next:['Volgende','Next','Weiter'],
+  step:['Vraag {n} van {t}','Question {n} of {t}','Frage {n} von {t}'],optional:['Mag je overslaan','You may skip this','Darfst du überspringen'],
+  goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],
+  goals:{afvallen:[['Afvallen','Minder vet, strakker'],['Lose fat','Less fat, leaner'],['Abnehmen','Weniger Fett, straffer']],
+   spieren:[['Spieren opbouwen','Meer spiermassa'],['Build muscle','More muscle mass'],['Muskeln aufbauen','Mehr Muskelmasse']],
+   sterker:[['Sterker worden','Zwaarder tillen'],['Get stronger','Lift heavier'],['Stärker werden','Schwerer heben']],
+   fitter:[['Fitter worden','Meer conditie en energie'],['Get fitter','More stamina and energy'],['Fitter werden','Mehr Ausdauer und Energie']],
+   gezond:[['Gezond en fit blijven','Lekker in je vel'],['Stay healthy and fit','Feel good'],['Gesund und fit bleiben','Wohlfühlen']]},
+  level:['Hoeveel ervaring heb je met trainen?','How much training experience do you have?','Wie viel Trainingserfahrung hast du?'],
+  levels:{beginner:[['Beginner','Net begonnen of lang niet getraind'],['Beginner','Just started or long break'],['Anfänger','Gerade angefangen oder lange Pause']],
+   beetje:[['Een beetje','Ik train af en toe'],['Some','I train now and then'],['Etwas','Ich trainiere ab und zu']],
+   gevorderd:[['Gevorderd','Ik train al lang en vaak'],['Advanced','I have trained often for a long time'],['Fortgeschritten','Ich trainiere schon lange und oft']]},
+  days:['Hoeveel dagen per week wil je trainen?','How many days a week do you want to train?','Wie viele Tage pro Woche willst du trainieren?'],
+  daysN:['{n} dagen','{n} days','{n} Tage'],
+  minutes:['Hoe lang mag een training duren?','How long may a workout take?','Wie lange darf ein Training dauern?'],
+  place:['Waar train je?','Where do you train?','Wo trainierst du?'],
+  places:{sportschool:[['In de sportschool','Alle apparaten en gewichten'],['At the gym','All machines and weights'],['Im Fitnessstudio','Alle Geräte und Gewichte']],
+   thuis_spullen:[['Thuis, met wat spullen','Bijv. dumbbells of elastiek'],['At home, with some gear','E.g. dumbbells or bands'],['Zuhause, mit etwas Ausrüstung','Z. B. Kurzhanteln oder Bänder']],
+   thuis_niets:[['Thuis, zonder spullen','Alleen je eigen lichaam'],['At home, no gear','Just your bodyweight'],['Zuhause, ohne Ausrüstung','Nur dein Körpergewicht']],
+   buiten:[['Buiten','Park, bankje, trap'],['Outdoors','Park, bench, stairs'],['Draußen','Park, Bank, Treppe']]},
+  food:['Hoe eet je?','How do you eat?','Wie isst du?'],
+  foods:{alles:[['Ik eet alles','Vlees, vis, alles'],['I eat everything','Meat, fish, everything'],['Ich esse alles','Fleisch, Fisch, alles']],
+   vegetarisch:[['Vegetarisch','Geen vlees en vis'],['Vegetarian','No meat or fish'],['Vegetarisch','Kein Fleisch und Fisch']],
+   veganistisch:[['Veganistisch','Niets van dieren'],['Vegan','Nothing from animals'],['Vegan','Nichts vom Tier']]},
+  meals:['Hoeveel keer per dag eet je?','How many times a day do you eat?','Wie oft am Tag isst du?'],
+  allergies:['Allergieën of iets wat je niet eet?','Allergies, or anything you do not eat?','Allergien oder etwas, das du nicht isst?'],
+  allergiesHint:['Bijv. noten, lactose, champignons','E.g. nuts, lactose, mushrooms','Z. B. Nüsse, Laktose, Pilze'],
+  common:[['Noten','Lactose','Gluten','Vis','Ei'],['Nuts','Lactose','Gluten','Fish','Egg'],['Nüsse','Laktose','Gluten','Fisch','Ei']],
+  body:['Over jou','About you','Über dich'],
+  bodyWhy:['Hiermee rekent Youri AI uit hoeveel calorieën en eiwit jij nodig hebt om je doel te halen.','Youri AI uses this to work out how many calories and how much protein you need for your goal.','Damit berechnet Youri AI, wie viele Kalorien und wie viel Eiweiß du für dein Ziel brauchst.'],
+  sex:['Geslacht','Sex','Geschlecht'],sexes:[['Man','Vrouw'],['Male','Female'],['Mann','Frau']],
+  age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],weight:['Gewicht (kg)','Weight (kg)','Gewicht (kg)'],
+  adult:['De app is voor volwassenen (18 jaar en ouder).','The app is for adults (18 and over).','Die App ist für Erwachsene (ab 18).'],
+  pain:['Heb je pijn of een blessure?','Do you have pain or an injury?','Hast du Schmerzen oder eine Verletzung?'],no:['Nee','No','Nein'],yes:['Ja','Yes','Ja'],
+  area:['Waar zit het?','Where is it?','Wo ist es?'],areaHint:['Bijv. linkerknie, onderrug','E.g. left knee, lower back','Z. B. linkes Knie, unterer Rücken'],
+  severe:['Hoe is het?','How is it?','Wie ist es?'],
+  severeOpts:[['Ik kan er omheen trainen','Pijn in rust of \'s nachts, erger wordend, zwelling, tintelingen of na een val'],['I can train around it','Pain at rest or at night, getting worse, swelling, tingling or after a fall'],['Ich kann drumherum trainieren','Schmerzen in Ruhe oder nachts, schlimmer werdend, Schwellung, Kribbeln oder nach einem Sturz']],
+  seen:['Ben je al bij een fysio of huisarts geweest?','Have you seen a physio or GP?','Warst du schon beim Physio oder Hausarzt?'],
+  advice:['Wat is het advies? (mag leeg)','What is the advice? (optional)','Was ist der Rat? (optional)'],
+  severeStop:['Train hier nu niet mee door. Neem contact op met je huisarts of met Youri; bij nood bel 112. Youri AI maakt dan geen trainingsschema, wel voedingsadvies.','Do not keep training with this. Contact your GP or Youri; in an emergency call 112. Youri AI then makes no training schema, only nutrition advice.','Trainiere damit jetzt nicht weiter. Wende dich an deinen Hausarzt oder an Youri; im Notfall 112. Youri AI erstellt dann keinen Trainingsplan, nur Ernährungstipps.'],
+  injConsent:['Ik geef toestemming dat Youri AI deze informatie over mijn blessure gebruikt om mijn schema eromheen te bouwen. Youri AI is geen arts; het advies van mijn huisarts of fysio gaat altijd voor.','I allow Youri AI to use this information about my injury to build my schema around it. Youri AI is not a doctor; my GP or physio\'s advice always comes first.','Ich erlaube Youri AI, diese Information über meine Verletzung zu nutzen, um meinen Plan darum herum zu bauen. Youri AI ist kein Arzt; der Rat meines Hausarztes oder Physios geht immer vor.'],
+  wish:['Wil je Youri nog iets vertellen?','Anything else you want to tell Youri?','Möchtest du Youri noch etwas sagen?'],
+  wishHint:['Bijv. waarom je dit wilt, wat je lastig vindt, wat je leuk vindt','E.g. why you want this, what you find hard, what you enjoy','Z. B. warum du das willst, was dir schwerfällt, was dir Spaß macht'],
+  done:['Klaar! Zo ziet het eruit','Done! This is it','Fertig! So sieht es aus'],
+  aiConsent:['Youri AI mag mijn antwoorden gebruiken om mijn schema en voedingsadvies te maken. Ik kan dit later uitzetten in Profiel.','Youri AI may use my answers to make my schema and nutrition advice. I can turn this off later in Profile.','Youri AI darf meine Antworten nutzen, um meinen Plan und meine Ernährungstipps zu erstellen. Ich kann das später im Profil ausschalten.'],
+  make:['Maak mijn schema en voedingsadvies','Make my schema and nutrition advice','Meinen Plan und meine Ernährungstipps erstellen'],
+  costs:['Dit kost 2 van je AI-acties.','This uses 2 of your AI actions.','Das kostet 2 deiner KI-Aktionen.'],
+  trialTitle:['Laat Youri AI je schema maken','Let Youri AI make your schema','Lass Youri AI deinen Plan erstellen'],
+  trialText:['Probeer Youri AI 30 dagen gratis. Je krijgt een schema en voedingsadvies op maat, op basis van je antwoorden. Je betaalt niets en het stopt vanzelf.','Try Youri AI free for 30 days. You get a schema and nutrition advice made for you, based on your answers. You pay nothing and it stops by itself.','Teste Youri AI 30 Tage kostenlos. Du bekommst einen Plan und Ernährungstipps nach Maß. Du zahlst nichts und es endet von selbst.'],
+  trial:['Start 30 dagen gratis','Start 30 days free','30 Tage kostenlos starten'],
+  saveOnly:['Alleen mijn antwoorden bewaren','Only save my answers','Nur meine Antworten speichern'],
+  aiOff:['Youri AI is nu even niet beschikbaar. Je antwoorden zijn bewaard; je startschema staat klaar.','Youri AI is not available right now. Your answers are saved; your starter schema is ready.','Youri AI ist gerade nicht verfügbar. Deine Antworten sind gespeichert; dein Startplan ist bereit.'],
+  saving:['Bezig met bewaren…','Saving…','Wird gespeichert…'],
+  working:['Youri AI maakt je trainingsschema…','Youri AI is making your training schema…','Youri AI erstellt deinen Trainingsplan…'],
+  working2:['Youri AI maakt je voedingsadvies…','Youri AI is making your nutrition advice…','Youri AI erstellt deine Ernährungstipps…'],
+  wait:['Dit duurt meestal minder dan een minuut.','This usually takes less than a minute.','Das dauert meist weniger als eine Minute.'],
+  saved:['Je antwoorden zijn bewaard.','Your answers are saved.','Deine Antworten sind gespeichert.'],
+  failed:['Bewaren lukte niet. Probeer het opnieuw.','Saving failed. Please try again.','Speichern hat nicht geklappt. Bitte erneut versuchen.'],
+  ready:['Je voorstellen staan klaar bij Youri AI. Tik bij elk voorstel op "Ja, gebruiken" en ze staan in Training en Voeding.','Your proposals are ready with Youri AI. Tap "Yes, use" on each and they appear in Training and Nutrition.','Deine Vorschläge sind bei Youri AI bereit. Tippe bei jedem auf „Ja, verwenden" und sie erscheinen in Training und Ernährung.'],
+  card:['Vertel wat je wilt','Tell us what you want','Sag, was du willst'],
+  cardText:['Beantwoord een paar korte vragen. Dan maakt Youri AI een schema en voedingsadvies dat bij jou past.','Answer a few short questions. Then Youri AI makes a schema and nutrition advice that fit you.','Beantworte ein paar kurze Fragen. Dann erstellt Youri AI einen Plan und Ernährungstipps, die zu dir passen.'],
+  lbl:{goal:['Doel','Goal','Ziel'],level:['Ervaring','Experience','Erfahrung'],days:['Per week','Per week','Pro Woche'],minutes:['Per training','Per workout','Pro Training'],
+   place:['Waar','Where','Wo'],food:['Eten','Food','Essen'],meals:['Eetmomenten','Meals','Mahlzeiten'],allergies:['Eet ik niet','I do not eat','Esse ich nicht'],
+   body:['Over jou','About you','Über dich'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],wish:['Voor Youri','For Youri','Für Youri']}
+ };
+ const STEPS=['welcome','goal','level','days','minutes','place','food','allergies','body','pain','wish','summary'];
+ const QUESTIONS=STEPS.filter(s=>s!=='welcome'&&s!=='summary');
+ const GOALS=['afvallen','spieren','sterker','fitter','gezond'],LEVELS=['beginner','beetje','gevorderd'],PLACES=['sportschool','thuis_spullen','thuis_niets','buiten'];
+ const FOODS=['alles','vegetarisch','veganistisch'],MINUTES=[30,45,60,75,90],DAYS=[2,3,4,5,6],MEALS=[3,4,5,6];
+ // How the answers read in Youri AI's own forms (member_v1/coach.js, youri_coach_v1).
+ const COACH={goal:{afvallen:'Afvallen',spieren:'Spieropbouw',sterker:'Sterker worden',fitter:'Fitter worden',gezond:'Fitter worden'},
+  level:{beginner:'Beginner',beetje:'Een beetje ervaring',gevorderd:'Gevorderd'},
+  place:{sportschool:'Sportschool',thuis_spullen:'Thuis met dumbbells',thuis_niets:'Thuis zonder materiaal',buiten:'Buiten, zonder materiaal'},
+  food:{afvallen:'Afvallen',spieren:'Aankomen (bulk)',sterker:'Op gewicht blijven',fitter:'Op gewicht blijven',gezond:'Op gewicht blijven'},
+  diet:{alles:null,vegetarisch:'vegetarisch (geen vlees en vis)',veganistisch:'veganistisch (niets van dieren)'}};
+ const tx=(c,v,vars)=>{let s=Array.isArray(v)?(v[c.lang]??v[0]):String(v);for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
+ const store=()=>{try{return root.localStorage||null;}catch{return null;}};
+ const laterSet=()=>{try{return !!store()?.getItem(LATER);}catch{return false;}};
+ // Done when the member's own document has intake answers.
+ const done=c=>!!c.d.member?.intake;
+ // The intake blocks the tour and opens itself only for a member (not the owner) who has not answered and did not say "later".
+ const blocking=c=>!!c.d.member&&!!c.d.billing&&!c.isOwner&&!done(c)&&!laterSet()&&!c.mem('intake').later;
+ const num=(v,lo,hi,dec=false)=>{const s=String(v??'').trim().replace(',','.');if(!s)return null;const n=Number(s);if(!Number.isFinite(n)||n<lo||n>hi)return null;return dec?Math.round(n*10)/10:Number.isInteger(n)?n:null;};
+
+ function state(c){
+  const m=c.mem('intake');
+  if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
+   m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
+    allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',
+    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},wish:i?.wish||'',aiConsent:false};
+   m.step=i?'goal':'welcome';}
+  return m;
+ }
+ const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>!!a.days,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
+  body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
+  pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),wish:()=>true};
+
+ // The answers as Youri AI's two schema forms (training is left out with severe pain).
+ function forms(a,lang,Coach){
+  const out=[];const diet=COACH.diet[a.food];
+  const allergies=[a.allergies.trim(),diet].filter(Boolean).join(', ').slice(0,300);
+  if(!(a.pain===true&&a.injury.severe===true)){
+   const ta={pain:a.pain===true,injury:a.pain===true?{area:a.injury.area,severe:false,seen:a.injury.seen===true,advice:a.injury.advice,consent:true}:null,
+    goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.days,place:COACH.place[a.place],minutes:a.minutes,likes:a.wish.trim().slice(0,200),dislikes:''};
+   out.push(Coach.formOut(lang,'training',ta));
+  }
+  out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:diet||'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight)}));
+  return out;
+ }
+ // Diet words go to the blocked foods, so every nutrition schema respects them.
+ function excluded(a){
+  const words=a.allergies.split(/[,;\n]/).map(x=>x.trim().toLowerCase().slice(0,40)).filter(Boolean);
+  if(a.food==='vegetarisch')words.push('vlees','vis');if(a.food==='veganistisch')words.push('vlees','vis','zuivel','ei','honing');
+  return [...new Set(words)].slice(0,20);
+ }
+
+ async function save(c,{ai}){
+  const m=state(c),a=m.a,L=c.lang;m.busy=tx(c,T.saving);m.error=null;c.rerender();
+  try{
+   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.days,place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300)});
+   if(!r?.ok)throw Error('intake');c.d.member=r;
+   const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
+   const w=num(a.weight,30,300,true);
+   if(w!==null){const b=await c.req('member_body',{day,weight:w,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null});if(b?.ok)c.d.member=b;}
+   const p=await c.req('coach_profile',{sex:a.sex||null,age:num(a.age,18,120),height:num(a.height,100,250),excluded:excluded(a)});
+   if(p?.ok)c.d.coach=p;
+  }catch{m.busy=null;m.error=tx(c,T.failed);c.rerender();return;}
+  if(!ai){m.busy=null;m.finished=true;c.toast(tx(c,T.saved));c.go('vandaag');return;}
+  const Coach=root.FMZMemberCoach;
+  try{
+   if(!c.d.coach?.consent){const r=await c.req('coach_consent',{consent:true,photos:false});if(!r?.ok)throw Error('consent');c.d.coach=r;}
+   const list=forms(a,L,Coach);
+   for(let i=0;i<list.length;i++){
+    m.busy=tx(c,list[i].form.kind==='training'?T.working:T.working2);c.rerender();
+    const r=await c.req('coach_send',{text:list[i].text,language:['nl','en','de'][L],form:list[i].form});
+    if(r?.ok)c.d.coach=r;
+   }
+  }catch{m.busy=null;m.finished=true;c.toast(tx(c,T.aiOff),true);c.go('vandaag');return;}
+  m.busy=null;m.finished=true;c.toast(tx(c,T.ready));
+  await c.load(['member','coach']);c.go('ai');
+ }
+
+ function screen(c){
+  const {h}=c,m=state(c),a=m.a,L=c.lang;
+  const head=h('header',{class:'kop klein intake-kop'},h('div','rij',h('img',{class:'logo',src:c.img.logo,alt:'FitMetZorge',width:'113',height:'30'})));
+  const body=h('div','wrap intake');
+  const go=s=>{m.step=s;m.error=null;c.rerender();try{root.document?.querySelector('.lm-main')?.scrollTo?.(0,0);}catch{}};
+  const idx=QUESTIONS.indexOf(m.step);
+  const later=()=>{m.later=true;try{store()?.setItem(LATER,String(Date.now()));}catch{}c.go('vandaag');};
+  if(m.busy){
+   body.append(h('section',{class:'kaart intake-wacht',role:'status','aria-live':'polite'},h('img',{src:c.img.ai,alt:'',width:'72',height:'72',class:'intake-foto'}),
+    h('h1',null,m.busy),h('p','label',tx(c,T.wait)),h('div',{class:'intake-laden','aria-hidden':'true'},h('i'))));
+   return {head,main:[body],nav:false};
+  }
+  if(m.step==='welcome'){
+   body.append(h('section','kaart intake-welkom',h('img',{src:c.img.ai,alt:'',width:'88',height:'88',class:'intake-foto'}),
+    h('h1',null,tx(c,T.hi,{name:c.firstName?' '+c.firstName:''})),h('p',null,tx(c,T.hiText)),
+    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>go('goal')}},tx(c,T.start)),
+     h('button',{type:'button',class:'knop rand',on:{click:later}},tx(c,T.later)))));
+   return {head,main:[body],nav:false};
+  }
+  if(idx>=0)body.append(h('div',{class:'intake-voortgang'},h('p','label',tx(c,T.step,{n:idx+1,t:QUESTIONS.length})),
+   h('div',{class:'balk',role:'progressbar','aria-valuemin':'1','aria-valuemax':String(QUESTIONS.length),'aria-valuenow':String(idx+1)},h('i',{style:'width:'+Math.round((idx+1)*100/QUESTIONS.length)+'%'}))));
+  // A big tappable choice: title and a short line under it.
+  const choice=(key,value,[title,sub])=>h('button',{type:'button',class:'keuze','aria-pressed':String(a[key]===value),
+   on:{click:()=>{a[key]=value;c.rerender();}}},h('b',null,title),sub?h('span',null,sub):null);
+  const chip=(key,value,text)=>h('button',{type:'button','aria-pressed':String(a[key]===value),on:{click:()=>{a[key]=value;c.rerender();}}},text);
+  const field=(key,label,{mode='text',max=60,hint=''}={})=>h('label',{class:'veldlabel'},label,
+   h('input',{class:'veld',type:'text',inputmode:mode,maxlength:String(max),placeholder:hint,value:String(a[key]??''),on:{input:ev=>{a[key]=ev.target.value;nextBtn&&(nextBtn.disabled=!READY[m.step](a));}}}));
+  let nextBtn=null;
+  const q=(title,...kids)=>body.append(h('h1',{class:'intake-vraag'},title),...kids);
+  switch(m.step){
+   case 'goal':q(tx(c,T.goal),h('div','keuzes',...GOALS.map(g=>choice('goal',g,T.goals[g][L]))));break;
+   case 'level':q(tx(c,T.level),h('div','keuzes',...LEVELS.map(g=>choice('level',g,T.levels[g][L]))));break;
+   case 'days':q(tx(c,T.days),h('div','chips groot',...DAYS.map(n=>chip('days',n,tx(c,T.daysN,{n})))));break;
+   case 'minutes':q(tx(c,T.minutes),h('div','chips groot',...MINUTES.map(n=>chip('minutes',n,n+' min'))));break;
+   case 'place':q(tx(c,T.place),h('div','keuzes',...PLACES.map(g=>choice('place',g,T.places[g][L]))));break;
+   case 'food':q(tx(c,T.food),h('div','keuzes',...FOODS.map(g=>choice('food',g,T.foods[g][L]))),
+    h('p',{class:'vraag-kop intake-sub'},tx(c,T.meals)),h('div','chips groot',...MEALS.map(n=>chip('meals',n,String(n)))));break;
+   case 'allergies':{
+    const toggle=w=>{const list=a.allergies.split(',').map(x=>x.trim()).filter(Boolean),has=list.some(x=>x.toLowerCase()===w.toLowerCase());
+     a.allergies=(has?list.filter(x=>x.toLowerCase()!==w.toLowerCase()):[...list,w]).join(', ');c.rerender();};
+    const on=w=>a.allergies.split(',').some(x=>x.trim().toLowerCase()===w.toLowerCase());
+    q(tx(c,T.allergies),h('p','label',tx(c,T.optional)),h('div','chips',...T.common[L].map(w=>h('button',{type:'button','aria-pressed':String(on(w)),on:{click:()=>toggle(w)}},w))),
+     field('allergies',tx(c,T.allergies),{max:300,hint:tx(c,T.allergiesHint)}));break;}
+   case 'body':q(tx(c,T.body),h('p','label',tx(c,T.bodyWhy)),
+    h('p','vraag-kop',tx(c,T.sex)),h('div','chips groot',chip('sex','m',T.sexes[L][0]),chip('sex','v',T.sexes[L][1])),
+    h('div',{class:'rijtje',style:'gap:10px'},field('age',tx(c,T.age),{mode:'numeric',max:3}),field('height',tx(c,T.height),{mode:'numeric',max:3})),
+    field('weight',tx(c,T.weight),{mode:'decimal',max:5}),
+    String(a.age).trim()&&num(a.age,1,120)!==null&&num(a.age,18,120)===null?h('p',{class:'notitie',role:'alert'},tx(c,T.adult)):null);break;
+   case 'pain':{
+    const j=a.injury;
+    q(tx(c,T.pain),h('div','chips groot',h('button',{type:'button','aria-pressed':String(a.pain===false),on:{click:()=>{a.pain=false;c.rerender();}}},tx(c,T.no)),
+     h('button',{type:'button','aria-pressed':String(a.pain===true),on:{click:()=>{a.pain=true;c.rerender();}}},tx(c,T.yes))));
+    if(a.pain===true){
+     body.append(field('area',tx(c,T.area),{hint:tx(c,T.areaHint)}));
+     body.lastChild.querySelector('input').value=j.area;body.lastChild.querySelector('input').oninput=ev=>{j.area=ev.target.value;if(nextBtn)nextBtn.disabled=!READY.pain(a);};
+     body.append(h('p','vraag-kop',tx(c,T.severe)),h('div','keuzes',...T.severeOpts[L].map((o,i)=>h('button',{type:'button',class:'keuze','aria-pressed':String(j.severe===(i===1)),on:{click:()=>{j.severe=i===1;c.rerender();}}},h('b',null,o)))));
+     if(j.severe===true)body.append(h('p',{class:'notitie',role:'alert'},tx(c,T.severeStop)));
+     if(j.severe===false){
+      body.append(h('p','vraag-kop',tx(c,T.seen)),h('div','chips groot',h('button',{type:'button','aria-pressed':String(j.seen===false),on:{click:()=>{j.seen=false;c.rerender();}}},tx(c,T.no)),
+       h('button',{type:'button','aria-pressed':String(j.seen===true),on:{click:()=>{j.seen=true;c.rerender();}}},tx(c,T.yes))));
+      if(j.seen===true)body.append(h('label',{class:'veldlabel'},tx(c,T.advice),h('textarea',{class:'veld',rows:'3',maxlength:'400',style:'height:auto;padding:10px 14px',on:{input:ev=>{j.advice=ev.target.value;}}},j.advice)));
+      body.append(h('label',{class:'toestemming'},h('input',{type:'checkbox',checked:j.consent,on:{change:ev=>{j.consent=ev.target.checked;c.rerender();}}}),h('span',null,tx(c,T.injConsent))));
+     }
+    }
+    break;}
+   case 'wish':q(tx(c,T.wish),h('p','label',tx(c,T.optional)),h('textarea',{class:'veld',rows:'4',maxlength:'300',placeholder:tx(c,T.wishHint),'aria-label':tx(c,T.wish),style:'height:auto;padding:12px 14px',on:{input:ev=>{a.wish=ev.target.value;}}},a.wish));break;
+   case 'summary':{
+    const lab=k=>tx(c,T.lbl[k]);
+    const pick=(map,v)=>v?map[v][L][0]:'—';
+    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.days})],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
+     ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
+     ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'].filter(Boolean).join(' · ')],
+     ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],['wish',a.wish.trim()||'—']];
+    body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
+     h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));
+    const tier=c.d.billing?.tier,ai=c.d.coach?.available===true&&(tier==='ai'||c.isOwner);
+    if(ai){
+     const needConsent=!c.d.coach?.consent;
+     body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
+      needConsent?h('label',{class:'toestemming licht'},h('input',{type:'checkbox',checked:a.aiConsent,on:{change:ev=>{a.aiConsent=ev.target.checked;c.rerender();}}}),h('span',null,tx(c,T.aiConsent))):null,
+      h('button',{type:'button',class:'knop licht',disabled:needConsent&&!a.aiConsent,on:{click:()=>save(c,{ai:true})}},c.icon('ster'),tx(c,T.make)),
+      h('p',{class:'label',style:'margin-top:8px'},tx(c,T.costs))));
+    }else if(tier==='free'||tier==='pro'){
+     body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
+      h('h2',null,tx(c,T.trialTitle)),h('p',null,tx(c,T.trialText)),
+      h('button',{type:'button',class:'knop licht',on:{click:async ev=>{ev.currentTarget.disabled=true;
+       try{const r=await c.req('billing_trial_start',{});if(!r?.ok)throw Error();await c.load(['billing','coach','day']);}catch{c.toast(tx(c,T.failed),true);}c.rerender();}}},c.icon('ster'),tx(c,T.trial))));
+    }
+    body.append(h('button',{type:'button',class:ai?'knop rand':'knop vol',style:'margin-top:12px',on:{click:()=>save(c,{ai:false})}},tx(c,T.saveOnly)));
+    if(m.error)body.append(h('p',{class:'notitie',role:'alert'},m.error));
+    body.append(h('button',{type:'button',class:'link',style:'margin-top:8px;min-height:44px',on:{click:()=>go(QUESTIONS.at(-1))}},tx(c,T.back)));
+    return {head,main:[body],nav:false};}
+  }
+  const i=STEPS.indexOf(m.step);
+  nextBtn=h('button',{type:'button',class:'knop vol',disabled:!READY[m.step](a),on:{click:()=>{if(READY[m.step](a))go(STEPS[i+1]);}}},tx(c,T.next));
+  body.append(h('div',{class:'knoppen intake-knoppen'},h('button',{type:'button',class:'knop rand',on:{click:()=>go(STEPS[i-1])}},tx(c,T.back)),nextBtn));
+  if(!done(c))body.append(h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:later}},tx(c,T.later)));
+  return {head,main:[body],nav:false};
+ }
+ // The card on Vandaag (and Training) until the intake is done, and the "Mijn schema maken" call to action.
+ function card(c){
+  const {h}=c;
+  return h('a',{class:'kaart fjord intake-kaart',href:K.href('start')},h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
+   h('div',null,h('h2',null,tx(c,T.card)),h('p',null,tx(c,T.cardText))),c.icon('pijl'));
+ }
+ // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
+ function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
+ return Object.freeze({screen,card,blocking,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
+});

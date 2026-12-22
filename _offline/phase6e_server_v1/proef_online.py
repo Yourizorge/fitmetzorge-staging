@@ -49,7 +49,7 @@ def main():
         'FMZ_SUPABASE_URL':auth.base[:-len('/auth/v1')],'FMZ_SUPABASE_ANON_KEY':'proef-anon',
         'FMZ_PG_HOST':'127.0.0.1','FMZ_PG_PORT':str(env.get('PGPORT','5432')),'FMZ_PG_USER':'fmz_app','FMZ_PG_PASSWORD':app_password,
         'FMZ_PG_DATABASE':DB,'FMZ_PG_CA_PEM':FAKE_PEM,'FMZ_SESSION_KEY':secrets.token_hex(32),'FMZ_OWNER_ACTOR':OWNER_ID,
-        'FMZ_STRIPE_KEY':'sk_test_proefNietEcht0000','FMZ_AI_PROVIDER':'claude','FMZ_PYTHON':sys.executable})
+        'FMZ_STRIPE_KEY':'sk_test_proefNietEcht0000','FMZ_AI_PROVIDER':os.environ.get('FMZ_PROEF_AI','claude'),'FMZ_PYTHON':sys.executable})
     print('[proef] open %s  —  Youri: %s / %s (nep-account)'%(origin,OWNER_EMAIL,OWNER_PASSWORD),flush=True)
     front=subprocess.Popen(['node','durable_local_front.cjs'],cwd=HERE,env=front_env)
     try:return front.wait()

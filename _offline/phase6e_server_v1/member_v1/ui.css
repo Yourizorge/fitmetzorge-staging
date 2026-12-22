@@ -548,3 +548,45 @@ body[data-theme=dark] .lm .abo .fb-price{color:var(--nevel)}
 /* No zooming in the app (Youri 2026-12-22): no double-tap zoom, and iPhone does not zoom into a field under 16px. */
 html{touch-action:manipulation}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
+/* Welkom-intake (Youri 2026-12-22): one question per screen, big tappable answers. */
+.lm .intake{gap:14px}
+.lm .intake-kop{padding-bottom:18px}
+.lm .intake-vraag{font-family:var(--kop);font-weight:700;font-size:28px;line-height:1.15;margin:6px 0 4px;color:var(--inkt)}
+.lm .intake-sub{margin-top:18px}
+.lm .intake-voortgang .balk{margin-top:6px}
+.lm .intake-foto{border-radius:50%;object-fit:cover;flex:none;background:var(--nevel)}
+.lm .intake-welkom{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px}
+.lm .intake-welkom h1{font-size:30px;line-height:1.1;margin:6px 0 0}
+.lm .intake-welkom .knoppen,.lm .intake-knoppen{display:flex;gap:10px;flex-wrap:wrap;width:100%;margin-top:8px}
+.lm .intake-knoppen .knop{flex:1}
+.lm .keuzes{display:flex;flex-direction:column;gap:10px}
+.lm .keuze{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:14px 18px;text-align:left;
+ border-radius:16px;border:1.5px solid var(--lijn);background:var(--wit);color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.lm .keuze b{font-size:17px}
+.lm .keuze span{font-size:14px;opacity:.75}
+.lm .keuze[aria-pressed=true]{border-color:var(--fjord);background:var(--fjord);color:#F7F8F6}
+.lm .keuze[aria-pressed=true] span{opacity:.9}
+.lm .keuze:focus-visible,.lm .intake-kaart:focus-visible,.lm .cta:focus-visible{outline:3px solid var(--nevel);outline-offset:2px}
+.lm .chips.groot button{min-height:52px;padding:0 20px;font-size:16px}
+.lm .toestemming{display:flex;flex-direction:row;color:var(--inkt);gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.45;margin-top:12px;cursor:pointer}
+.lm .toestemming input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--fjord)}
+.lm .toestemming.licht input{accent-color:#C9DAE1}
+.lm .intake-overzicht{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.lm .intake-overzicht dt{opacity:.7;font-size:14px}
+.lm .intake-overzicht dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.lm .intake-ai{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.lm .intake-ai h2{margin:0;font-size:22px}
+.lm .intake-wacht{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:32px 20px}
+.lm .intake-wacht h1{font-size:24px;margin:6px 0 0}
+.lm .intake-laden{width:100%;max-width:220px;height:6px;border-radius:99px;background:var(--nevel);overflow:hidden}
+.lm .intake-laden i{display:block;height:100%;width:40%;border-radius:99px;background:var(--fjord);animation:intake-laden 1.4s ease-in-out infinite}
+@keyframes intake-laden{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.lm .intake-laden i{animation:none;width:100%}.lm .keuze{transition:none}}
+/* The big "let Youri AI make your schema" card (Vandaag, Training). */
+.lm .intake-kaart,.lm .cta{display:flex;align-items:center;gap:14px;text-decoration:none;min-height:88px}
+.lm .intake-kaart h2,.lm .cta h2{margin:0 0 2px;font-size:19px;color:#F7F8F6}
+.lm .intake-kaart p,.lm .cta p{margin:0;font-size:14px;opacity:.88;color:#F7F8F6}
+.lm .intake-kaart>svg,.lm .cta>svg{flex:none;margin-left:auto;color:#C9DAE1}
+.lm .cta-blok{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.lm .cta-zelf{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;font-weight:600}
+.lm .fjord .toestemming{color:#F7F8F6}

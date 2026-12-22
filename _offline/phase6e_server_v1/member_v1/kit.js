@@ -3,7 +3,7 @@
 // new member app (FMZMember). Pure parts are exported for node tests.
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 (function(root,factory){const api=factory(root.FMZFoods||(typeof require==='function'?require('./foods.js'):[]));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,FOODS=>{
- const SCREENS=Object.freeze(['vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement']);
+ const SCREENS=Object.freeze(['start','vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement']);
  const W={
   today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
   ai:['Youri AI','Youri AI','Youri AI'],profile:['Profiel','Profile','Profil'],recovery:['Herstel','Recovery','Erholung'],back:['Terug','Back','Zurück'],
@@ -58,7 +58,11 @@
   photoSent:['Foto gedeeld met Youri.','Photo shared with Youri.','Foto mit Youri geteilt.'],
   achievements:['Prestaties','Achievements','Erfolge'],noAch:['Je eerste prestatie komt eraan.','Your first achievement is coming.','Dein erster Erfolg kommt bald.'],
   bestSet:['Beste set','Best set','Bester Satz'],noStrength:['Rond je eerste training af om je kracht te zien.','Finish your first workout to see your strength.','Schließe dein erstes Training ab, um deine Kraft zu sehen.'],
-  planChange:['Mijn plan aanpassen','Change my plan','Meinen Plan anpassen'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
+  planChange:['Mijn plan aanpassen','Change my plan','Meinen Plan anpassen'],
+  ctaTitle:['Laat Youri AI je schema maken','Let Youri AI make your schema','Lass Youri AI deinen Plan erstellen'],
+  ctaNutri:['Laat Youri AI je voedingsschema maken','Let Youri AI make your nutrition schema','Lass Youri AI deinen Ernährungsplan erstellen'],
+  ctaSub:['Een paar vragen, dan staat je schema op maat klaar.','A few questions, then your schema is ready.','Ein paar Fragen, dann ist dein Plan fertig.'],
+  ctaSelf:['Zelf een schema maken of aanpassen','Make or change a schema yourself','Selbst einen Plan erstellen oder ändern'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
   appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Eerdere schema's en trainingen",'Earlier plans and workouts','Frühere Pläne und Trainings'],
   notifications:['Meldingen','Notifications','Mitteilungen'],notifSub:['Training, voeding en berichten','Workouts, nutrition and messages','Training, Ernährung und Nachrichten'],
   dark:['Donker thema','Dark theme','Dunkles Design'],language:['Taal','Language','Sprache'],units:['Eenheden','Units','Einheiten'],

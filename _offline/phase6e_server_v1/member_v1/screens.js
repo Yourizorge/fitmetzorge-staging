@@ -78,6 +78,10 @@
   const name=c.firstName?', '+c.firstName:'';
   const out=[kop(c,{title:t(c,K.greetingKey(hour))+name,sub:K.dateText(today(c),c.lang),big:true})];
   const wrap=h('div','wrap');out.push(wrap);
+  // Welcome intake not done yet: the card to start it comes first (Youri 2026-12-22).
+  const IN=globalThis.FMZMemberIntake;
+  if(m&&IN&&!IN.done(c)&&!c.isOwner)wrap.append(IN.card(c));
+  else if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training'));
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
   }else if(next){
@@ -122,13 +126,23 @@
   return out;
  }
 
+ // "Mijn schema maken" made visible (Youri 2026-12-22): a big card. With Youri AI it opens the schema questions
+ // in the chat; otherwise the member's own schemas (make one yourself).
+ function schemaCta(c,kind){
+  const {h}=c,ai=c.d.billing?.tier==='ai'||c.isOwner;
+  const open=ev=>{if(!ai)return;ev.preventDefault();c.mem('coach').form={kind};c.go('ai');};
+  return h('div','cta-blok',
+   h('a',{class:'kaart fjord cta',href:ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
+    h('div',null,h('h2',null,t(c,kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,'ctaSub'))),c.icon('pijl')),
+   h('a',{class:'link cta-zelf',href:K.href('schemas')},c.icon(kind==='nutrition'?'appel':'dumbbell'),t(c,'ctaSelf')));
+ }
  // ---------- Training ----------
  function training(c){
   const {h}=c,list=plan(c),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
   const own=c.d.member?.plans?.training;
   const out=[kop(c,{title:t(c,'training'),sub:own?own.name:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
   const wrap=h('div','wrap');out.push(wrap);
-  wrap.append(h('a',{class:'pil',href:K.href('schemas'),style:'align-self:flex-start;margin-bottom:8px'},c.icon('dumbbell'),t(c,'mySchemas')));
+  wrap.append(schemaCta(c,'training'));
   wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i]);
    const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
@@ -447,7 +461,7 @@
   const row=(icon,title,sub,attrs,right)=>h(attrs?.href?'a':'button',{class:'r',type:attrs?.href?null:'button',...attrs},h('span','ico',c.icon(icon)),h('span','t',h('b',null,title),sub?h('span',null,sub):null),right===undefined?c.icon('pijl','chev'):right);
   const appts=(c.d.agenda?.rows||[]).filter(r=>r.status==='planned'&&r.date>=(c.d.agenda?.today||'')).length;
   wrap.append(h('div','lijst',
-   row('lijn',t(c,'planChange'),t(c,'planChangeSub'),{on:{click:()=>c.classic('intake')}}),
+   row('lijn',t(c,'planChange'),t(c,'planChangeSub'),{on:{click:()=>globalThis.FMZMemberIntake?globalThis.FMZMemberIntake.restart(c):c.classic('intake')}}),
    m.client?row('cal',t(c,'appts'),appts?t(c,'apptCount',{n:appts}):t(c,'apptNone'),{on:{click:()=>c.classic('today')}}):null,
    row('dumbbell',t(c,'history'),t(c,'historySub'),{on:{click:()=>c.classic('history')}}),
    row('bel',t(c,'notifications'),t(c,'notifSub'),{href:K.href('meldingen')})));
@@ -507,5 +521,5 @@
   return out;
  }
 
- return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
+ return Object.freeze({X,t,label,EFFORT,SORE,FEEL,kop,schemaCta,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
 });

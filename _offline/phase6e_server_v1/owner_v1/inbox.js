@@ -43,7 +43,7 @@
    const ai=el('section',null,'yi-ai',host);ai.hidden=true;
    const list=el('div',null,'yi-list',host);
    let data=null;
-   // Youri AI (Claude) proposed a new schema to a PT client: it waits for Youri's yes.
+   // Youri AI proposed a new schema to a PT client: it waits for Youri's yes.
    async function loadAi(){
     let w,pts;try{[w,pts]=await Promise.all([call('owner_coach_waiting'),call('coach_pt_list').catch(()=>({clients:[]}))]);}catch{return;}
     if(!alive)return;const names=new Map((pts?.clients||[]).map(c=>[c.member,c.name]));

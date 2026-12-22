@@ -2,7 +2,7 @@
 // owner_v1: the "Youri AI" tab of a PT client. Two parts, both for Youri only:
 // 1. The schema in the client's app (training + voeding): Youri can always read and change it, also one
 //    the client accepted from Youri AI or made themselves. Saving puts it straight into the client's app.
-// 2. Private sparring with Youri AI (Claude): Youri says what he wants, Youri AI proposes a schema,
+// 2. Private sparring with Youri AI: Youri says what he wants, Youri AI proposes a schema,
 //    Youri puts it in the app (or edits it first). The conversation is not stored and the client never sees it.
 // All text through textContent.
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerAppSchema=api;})(globalThis,root=>{
