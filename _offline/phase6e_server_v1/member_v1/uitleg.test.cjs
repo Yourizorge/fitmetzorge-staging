@@ -3,8 +3,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const U=require('./uitleg.js');
 
-test('seven cards, each with a title and a text in nl, en and de of at most ~60 words',()=>{
- assert.deepEqual([...U.ORDER].sort(),['cardio','checkin','deload','eiwit','overload','rpe','rust']);
+test('eight cards (stappen added 2026-12-22), each with a title and a text in nl, en and de of at most ~60 words',()=>{
+ assert.deepEqual([...U.ORDER].sort(),['cardio','checkin','deload','eiwit','overload','rpe','rust','stappen']);
  for(const k of U.ORDER){const c=U.CARDS[k];
   for(const part of ['title','text'])assert.ok(Array.isArray(c[part])&&c[part].length===3&&c[part].every(x=>typeof x==='string'&&x.trim()),k+' '+part);
   for(const t of c.text)assert.ok(U.words(t)<=62,k+': '+U.words(t)+' words');}

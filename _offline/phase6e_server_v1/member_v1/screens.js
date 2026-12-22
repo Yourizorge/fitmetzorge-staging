@@ -33,7 +33,7 @@
   youriSaid:['Youri:','Youri:','Youri:'],tipFrom:['Tip van Youri AI','Tip from Youri AI','Tipp von Youri AI'],askAi:['Vraag Youri AI','Ask Youri AI','Frag Youri AI'],
   notifSettings:['Meldingen instellen','Notification settings','Mitteilungen einstellen'],
   weightNow:['Nu','Now','Jetzt'],change:['sinds de eerste meting','since the first measurement','seit der ersten Messung'],
-  recordSet:['Set opslaan','Save set','Satz speichern'],noGoal:['Nog geen dagdoel. Maak een voedingsschema of vraag Youri AI.','No day goal yet. Make a nutrition plan or ask Youri AI.','Noch kein Tagesziel. Erstelle einen Ernährungsplan oder frag Youri AI.'],
+  recordSet:['Set opslaan','Save set','Satz speichern'],trialLeft:['proefperiode, nog {n} dagen','trial, {n} days left','Testphase, noch {n} Tage'],trialLeft1:['proefperiode, nog 1 dag','trial, 1 day left','Testphase, noch 1 Tag'],noGoal:['Nog geen dagdoel. Maak een voedingsschema of vraag Youri AI.','No day goal yet. Make a nutrition plan or ask Youri AI.','Noch kein Tagesziel. Erstelle einen Ernährungsplan oder frag Youri AI.'],
   fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
   fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
   prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
@@ -45,7 +45,8 @@
   statusSeen:['Bekeken door Youri','Seen by Youri','Von Youri angesehen'],consentNeeded:['Zet eerst "Youri mag je gegevens zien" aan in Profiel.','First turn on "Youri may see your data" in Profile.','Aktiviere zuerst „Youri darf deine Daten sehen“ im Profil.'],
   tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
  };
- const t=(c,k,vars)=>{const row=X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
+ // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
+ const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
  // Exercise names always show in English (library name); unknown ones keep the trainer's own text.
  const O=globalThis.FMZMemberOefening||(typeof require==='function'?require('./oefening.js'):null);
@@ -428,17 +429,17 @@
    const pts=body.filter(b=>b.weight!==null).map(b=>({day:b.day,value:b.weight}));
    if(!pts.length)wrap.append(card(c,'',h('p','leeg',t(c,'noMeasure'))));
    else{
-    const ch=K.chart(pts,340,130,14),first=pts[0].value,last=pts.at(-1).value,diff=K.decimal(last-first,1);
-    wrap.append(card(c,'grafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',t(c,'weightNow')),h('p','waarde',K.decimal(last,1),h('small',null,' kg'))),
+    const ch=K.chart(pts,340,130,14),first=pts[0].value,last=pts.at(-1).value,diff=K.decimal(last-first,1,c.lang);
+    wrap.append(card(c,'grafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',t(c,'weightNow')),h('p','waarde',K.decimal(last,1,c.lang),h('small',null,' kg'))),
       pts.length>1?h('span','pil',(last-first>0?'+':'')+diff+' kg'):null),
      c.svg(`<path d="${ch.path}" fill="none" stroke="var(--fjord)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+ch.dots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="4.5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="2.5"/>`).join(''),
-      {viewBox:'0 0 340 130',role:'img','aria-label':t(c,'weight')+': '+pts.map(p=>K.shortDate(p.day,c.lang)+' '+K.decimal(p.value,1)+' kg').join(', ')}),
+      {viewBox:'0 0 340 130',role:'img','aria-label':t(c,'weight')+': '+pts.map(p=>K.shortDate(p.day,c.lang)+' '+K.decimal(p.value,1,c.lang)+' kg').join(', ')}),
      h('div',{class:'rijtje',style:'justify-content:space-between'},h('span','label',K.shortDate(pts[0].day,c.lang)),h('span','label',K.shortDate(pts.at(-1).day,c.lang)))));
    }
   }else if(tab==='measures'){
    const rows=body.slice().reverse().slice(0,12);
    wrap.append(card(c,'',!rows.length?h('p','leeg',t(c,'noMeasure')):null,...rows.map(b=>h('div','meting',h('b',null,K.dateText(b.day,c.lang,{weekday:false})),
-    h('span','label',[b.weight!==null?K.decimal(b.weight,1)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
+    h('span','label',[b.weight!==null?K.decimal(b.weight,1,c.lang)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
   }else if(globalThis.FMZMemberRecords&&Object.keys(m.progress?.lifts||{}).length){
    // Records (PR's) kept by the server: they stay when the schema changes (member_v1/records.js).
    wrap.append(...globalThis.FMZMemberRecords.tab(c,m.progress,{card,shortDate:K.shortDate}));
@@ -512,7 +513,7 @@
  function profiel(c){
   const {h}=c,b=c.d.billing,pref=c.pref||c.view.state.preferences||{language:'nl',theme:'light',units:'metric'},m=c.d.member||{};
   const tier=b?.source==='personal_coaching'?'pt':b?.tier||'free';
-  const tierText=label(c,K.W.tiers[tier]||K.W.tiers.free)+(b?.trial?' · '+t(c,'trialUntil',{n:b.trial.daysLeft}):' · '+t(c,'active'));
+  const tierText=label(c,K.W.tiers[tier]||K.W.tiers.free)+(b?.trial?' · '+t(c,'trialLeft',{n:b.trial.daysLeft}):' · '+t(c,'active'));
   const out=[h('header','kop klein',h('div','rij',h('a',{class:'terug',href:K.href('vandaag')},c.icon('terug'),t(c,'today'))),
    h('div','profielkop',h('span','avatar',c.initial),h('div',null,h('h1',{style:'margin:0;font-size:26px'},c.firstName||t(c,'profile')),h('p','sub',tierText))))];
   const wrap=h('div','wrap');out.push(wrap);

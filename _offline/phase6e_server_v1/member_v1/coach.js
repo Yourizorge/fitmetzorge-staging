@@ -118,7 +118,7 @@
   levels:[['Beginner','Een beetje ervaring','Gevorderd'],['Beginner','Some experience','Advanced'],['Anfänger','Etwas Erfahrung','Fortgeschritten']],
   days:['Hoeveel dagen per week train je?','How many days a week do you train?','Wie viele Tage pro Woche trainierst du?'],
   weekdays:['Op welke dagen train je?','On which days do you train?','An welchen Tagen trainierst du?'],
-  perWeek:['{n} dagen per week','{n} days a week','{n} Tage pro Woche'],
+  perWeek:['{n} dagen per week','{n} days a week','{n} Tage pro Woche'],perWeek1:['1 dag per week','1 day a week','1 Tag pro Woche'],
   place:['Waar train je?','Where do you train?','Wo trainierst du?'],
   places:[['Sportschool','Thuis met dumbbells','Thuis zonder materiaal'],['Gym','Home with dumbbells','Home without equipment'],['Fitnessstudio','Zuhause mit Kurzhanteln','Zuhause ohne Geräte']],
   minutes:['Hoe lang per training?','How long per session?','Wie lange pro Training?'],
@@ -144,6 +144,7 @@
    meals:['Maaltijden per dag','Meals a day','Mahlzeiten am Tag'],allergies:['Allergie of eet ik niet','Allergy or do not eat','Allergie oder esse ich nicht']},
   end:['Maak mijn schema op basis hiervan.','Please make my schema from this.','Bitte erstelle meinen Plan daraus.']
  };
+ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  const FIELDS={training:['pain','goal','level','weekdays','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height','weight','target']};
  const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
  const fnum=(v,lo,hi)=>{const n=Number(v);return v!==''&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:null;};
@@ -224,7 +225,7 @@
     box.append(h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},F.injLiab[L]));
     box.append(h('label',{class:'vinkrij'},h('input',{type:'checkbox',checked:!!j.consent,on:{change:ev=>{j.consent=ev.target.checked;}}}),h('span',null,F.injConsent[L])));
    }
-   box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.weekdays[L],weekdayChips(c,a),a.weekdays?.length?h('p','label',F.perWeek[L].replace('{n}',a.weekdays.length)):null),
+   box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.weekdays[L],weekdayChips(c,a),a.weekdays?.length?h('p','label',perWeekText(L,a.weekdays.length)):null),
     q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[30,45,60,90].map(x=>x+' min'),[30,45,60,90])),
     field('likes',F.likesT[L]),field('dislikes',F.dislikesT[L]));
   }else{
@@ -557,5 +558,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({perWeekText,T,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

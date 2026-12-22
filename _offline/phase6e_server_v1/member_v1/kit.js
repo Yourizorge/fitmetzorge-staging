@@ -141,7 +141,8 @@
  const href=(screen,a,b)=>'#lid/'+screen+(a?'/'+encodeURIComponent(a)+(b!==undefined&&b!==null?'/'+encodeURIComponent(b):''):'');
  const greetingKey=hour=>hour<12?'morning':hour<18?'afternoon':'evening';
  const thousands=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
- const decimal=(n,digits=1)=>(Math.round(n*10**digits)/10**digits).toFixed(digits).replace('.',',').replace(/,0+$/,'');
+ // Comma in Dutch and German, point in English (lang 1).
+ const decimal=(n,digits=1,lang=0)=>{const s=(Math.round(n*10**digits)/10**digits).toFixed(digits).replace(/\.0+$/,'');return lang===1?s:s.replace('.',',');};
  const litres=ml=>decimal(ml/1000,1);
  const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
  const kcal=milli=>Math.round((milli||0)/1000);
