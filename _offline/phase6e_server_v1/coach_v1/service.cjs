@@ -23,7 +23,7 @@ const dayLabel=d=>`${WEEKDAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${Number(d.
 const TEXT=Object.freeze({
  consent:{title:['Youri is je trainer','Youri is your trainer','Youri ist dein Trainer'],
   body:['Wil je je gegevens met hem delen? Dat kan bij Profiel → Privacy en toestemming.','Want to share your data with him? You can do that in Profile → Privacy and consent.','Möchtest du deine Daten mit ihm teilen? Das geht unter Profil → Datenschutz und Einwilligung.']},
- plan:{title:['Nieuw schema van Youri','New schema from Youri','Neuer Plan von Youri'],body:['Je vindt het bij Training.','You will find it under Training.','Du findest ihn unter Training.']},
+ plan:{title:['Nieuw schema van Youri','New plan from Youri','Neuer Plan von Youri'],body:['Je vindt het bij Training.','You will find it under Training.','Du findest ihn unter Training.']},
  photo:{title:['Youri heeft je foto bekeken','Youri looked at your photo','Youri hat dein Foto angesehen'],body:['Lees zijn reactie bij Voortgang.','Read his reply under Progress.','Lies seine Antwort unter Fortschritt.']}});
 const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;

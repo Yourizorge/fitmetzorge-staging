@@ -98,7 +98,7 @@ test('"Klinkt goed" not after a reply that asks nothing (limit reached) or once 
 test('with an active schema the chat suggests "Pas mijn schema aan"',()=>{
  assert.ok(!C.chipsFor({plans:{training:null,nutrition:null}},0).includes('Pas mijn schema aan'));
  assert.ok(C.chipsFor({plans:{training:{id:'x'},nutrition:null}},0).includes('Pas mijn schema aan'));
- assert.ok(C.chipsFor({plans:{training:null,nutrition:{id:'y'}}},1).includes('Adjust my schema'));
+ assert.ok(C.chipsFor({plans:{training:null,nutrition:{id:'y'}}},1).includes('Adjust my plan')); // "plan" in English (testronde 3)
  assert.equal(C.chipsFor({plans:{training:{id:'x'}}},0)[0],'Maak een trainingsschema voor mij','the form chips stay first');
 });
 

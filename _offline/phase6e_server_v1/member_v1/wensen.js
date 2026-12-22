@@ -12,7 +12,8 @@
   size:['Tekstgrootte','Text size','Textgröße'],sizes:[['Normaal','Groot','Extra groot'],['Normal','Large','Extra large'],['Normal','Groß','Extra groß']],
   sizeSub:['Maakt tekst en knoppen groter','Makes text and buttons bigger','Macht Text und Tasten größer'],
   homeBtn:['15 minuten thuis, nu','15 minutes at home, now','15 Minuten zu Hause, jetzt'],
-  homeBtnSub:['Geen tijd voor de sportschool? Korte training zonder spullen.','No time for the gym? A short workout without equipment.','Keine Zeit fürs Studio? Kurzes Training ohne Geräte.'],
+  // Testronde 3: neutral, also for someone who trains at home (was "Geen tijd voor de sportschool?").
+  homeBtnSub:['Korte training zonder spullen, waar je ook bent.','A short workout without equipment, wherever you are.','Kurzes Training ohne Geräte, wo immer du bist.'],
   homeTitle:['15 minuten thuis','15 minutes at home','15 Minuten zu Hause'],
   homeLead:['Zonder spullen, in je eigen tempo. Rust tussendoor als je dat nodig hebt.','No equipment, at your own pace. Rest in between when you need to.','Ohne Geräte, in deinem Tempo. Mach Pausen, wenn du sie brauchst.'],
   gentle:['Zonder sprongen: rustig voor je gewrichten.','No jumps: easy on your joints.','Ohne Sprünge: schonend für deine Gelenke.'],
@@ -48,10 +49,12 @@
  const HOME_ID='thuis-15',ROUNDS=2;
  const WARM=[{slug:'arm-circles',sec:30},{slug:'star-jump',sec:30,jump:true,soft:'shoulder-circles'},{slug:'standing-hip-circles',sec:30}];
  const CIRCUIT=[{slug:'bodyweight-squat',reps:10},{slug:'incline-push-up',reps:10},{slug:'butt-lift-bridge',reps:10},
-  {slug:'mountain-climbers',sec:30,jump:true,soft:'dead-bug',softReps:10},{slug:'plank',sec:30},{slug:'superman',reps:10}];
+  {slug:'mountain-climbers',sec:30,jump:true,soft:'standing-pelvic-tilt',softReps:10},{slug:'plank',sec:30,hold:true,soft:'dead-bug',softReps:10},{slug:'superman',reps:10}];
  const COOL=[{slug:'hamstring-stretch',sec:30},{slug:'child-s-pose',sec:30}];
- const soften=x=>x.jump?{slug:x.soft,...(x.softReps?{reps:x.softReps}:{sec:x.sec})}:{...x};
- const plain=x=>{const {soft:_s,softReps:_r,...y}=x;return {...y,jump:!!x.jump};};
+ // The gentle version also has no holds (testronde 3): a plank is holding your breath for someone with high blood pressure,
+ // so it becomes a slow dead bug.
+ const soften=x=>x.jump||x.hold?{slug:x.soft,...(x.softReps?{reps:x.softReps}:{sec:x.sec})}:{...x};
+ const plain=x=>{const {soft:_s,softReps:_r,hold:_h,...y}=x;return {...y,jump:!!x.jump};};
  function homeWorkout({gentle=false}={}){
   const f=gentle?x=>({...soften(x),jump:false}):plain;
   return {id:HOME_ID,rounds:ROUNDS,warmup:WARM.map(f),circuit:CIRCUIT.map(f),cooldown:COOL.map(f)};

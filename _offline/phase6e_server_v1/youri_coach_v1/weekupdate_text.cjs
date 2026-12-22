@@ -45,7 +45,7 @@ function create({client,model,effort='low'}){
 
 // Practice text (no Claude, no cost): the same three parts, built from the numbers.
 const P={
- mark:['(Oefenmodus, geen echte Claude) ','(Practice mode, not real Claude) ','(Übungsmodus, kein echtes Claude) '],
+ mark:['(Oefenmodus) ','(Practice mode) ','(Übungsmodus) '], // testronde 3: never the word Claude to a member
  pr:['Sterk: {ex} ging naar {load} kg x {reps}.','Strong: {ex} went up to {load} kg x {reps}.','Stark: {ex} ging auf {load} kg x {reps}.'],
  // A bodyweight record (no load): reps only (browsertest 2026-12-22: "ging naar kg x 12").
  prReps:['Sterk: {ex} ging van {prev} naar {reps} herhalingen.','Strong: {ex} went from {prev} to {reps} reps.','Stark: {ex} ging von {prev} auf {reps} Wiederholungen.'],
@@ -65,7 +65,7 @@ const P={
  tired:['je energie en slaap waren laag deze week.','your energy and sleep were low this week.','deine Energie und dein Schlaf waren diese Woche niedrig.'],
  plan2:['blijf je plan zo goed volhouden.','keep sticking to your plan this well.','bleib so gut bei deinem Plan.'],
  lighter:['zal ik je trainingen volgende week iets lichter maken (1 set minder per oefening)?','shall I make your trainings a bit lighter next week (1 set less per exercise)?','soll ich deine Trainings nächste Woche etwas leichter machen (1 Satz weniger pro Übung)?'],
- keep:['houd je schema zoals het is.','keep your schema as it is.','behalte deinen Plan so bei.'],
+ keep:['houd je schema zoals het is.','keep your plan as it is.','behalte deinen Plan so bei.'],
  month:['Over 4 weken: {w} trainingen per week.','Over 4 weeks: {w} trainings per week.','Über 4 Wochen: {w} Trainings pro Woche.']
 };
 function sim(){

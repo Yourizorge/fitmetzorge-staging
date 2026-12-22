@@ -21,7 +21,7 @@ const T={
    'Stark gemacht! Bei {exercise} hast du deine beste Leistung überhaupt geschafft. Dafür trainierst du.']},
  eiwit:{title:['Tip: wat meer eiwit','Tip: a bit more protein','Tipp: etwas mehr Eiweiß'],
   body:['De laatste dagen kwam je wat eiwit tekort op je voedingsschema. Tip: neem bij elke maaltijd iets eiwitrijks, zoals kwark, eieren, kip of bonen.',
-   'The last few days you were a bit short on protein for your food schema. Tip: add something rich in protein to every meal, like quark, eggs, chicken or beans.',
+   'The last few days you were a bit short on protein for your food plan. Tip: add something rich in protein to every meal, like quark, eggs, chicken or beans.',
    'In den letzten Tagen hattest du etwas zu wenig Eiweiß für deinen Ernährungsplan. Tipp: nimm zu jeder Mahlzeit etwas Eiweißreiches, wie Quark, Eier, Hähnchen oder Bohnen.']},
  stil:{title:['Hoe gaat het?','How are you doing?','Wie geht es dir?'],
   body:['Hoe gaat het? Ik heb je een tijdje niet gezien. Zullen we klein opnieuw beginnen? Eén korte training of een wandeling is al een mooie start.',
