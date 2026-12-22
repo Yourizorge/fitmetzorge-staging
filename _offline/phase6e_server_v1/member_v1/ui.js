@@ -242,7 +242,11 @@
    const gift=tour?null:globalThis.FMZMemberGift?.layer(c,{img:IMG.ai});
    if(gift){col.append(gift);setTimeout(()=>{try{gift.querySelector('button')?.focus();}catch{}},0);}
    // A new record (member_v1/records.js): pop-up with its badge.
-   const rec=tour||gift?null:globalThis.FMZMemberRecords?.layer(c);
+   // Youri AI choice pop-up (member_v1/aikeuze.js): opened from the menu by a member without Youri AI.
+   const AK=globalThis.FMZMemberAiChoice,ak=mem('aikeuze');
+   const choice=ak.open&&AK?AK.layer(c,{img:IMG.ai,close:()=>{ak.open=false;paint();},done:()=>{ak.open=false;const IN=globalThis.FMZMemberIntake,cc=ctx();go(IN&&IN.blocking(cc)?'start':'ai');}}):null;
+   if(choice){col.append(choice);setTimeout(()=>{try{choice.querySelector('button')?.focus();}catch{}},0);}
+   const rec=tour||gift||choice?null:globalThis.FMZMemberRecords?.layer(c);
    if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
@@ -252,7 +256,8 @@
   function navBar(c){
    const active=NAV_OF[route.screen]===undefined?route.screen:NAV_OF[route.screen];
    return h('nav',{class:'lm-nav','aria-label':'Menu'},...NAV.map(([s,ic,w])=>s==='ai'
-    ?h('a',{class:'ai',href:K.href('ai'),'aria-current':active==='ai'?'page':null},h('span',{class:'aiknop'},h('img',{src:IMG.ai,alt:'',width:'58',height:'58'}),h('i',null,icon('ster'))),K.W.ai[c.lang])
+    ?h('a',{class:'ai',href:K.href('ai'),'aria-current':active==='ai'?'page':null,on:{click:ev=>{const AK=globalThis.FMZMemberAiChoice;
+      if(AK&&AK.needed(c.d.billing,c.isOwner)){ev.preventDefault();mem('aikeuze').open=true;paint();}}}},h('span',{class:'aiknop'},h('img',{src:IMG.ai,alt:'',width:'58',height:'58'}),h('i',null,icon('ster'))),K.W.ai[c.lang])
     :h('a',{href:K.href(s),'aria-current':active===s?'page':null},icon(ic),K.W[w][c.lang])));
   }
 
@@ -275,7 +280,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach']}[route.screen];
+   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

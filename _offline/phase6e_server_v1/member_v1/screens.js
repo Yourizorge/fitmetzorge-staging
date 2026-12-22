@@ -130,7 +130,9 @@
  // in the chat; otherwise the member's own schemas (make one yourself).
  function schemaCta(c,kind){
   const {h}=c,ai=c.d.billing?.tier==='ai'||c.isOwner;
-  const open=ev=>{if(!ai)return;ev.preventDefault();c.mem('coach').form={kind};c.go('ai');};
+  const open=ev=>{ev.preventDefault();const AK=globalThis.FMZMemberAiChoice;
+   if(!ai){if(AK&&AK.needed(c.d.billing,c.isOwner)){c.mem('aikeuze').open=true;c.rerender();}else c.go('schemas');return;}
+   c.mem('coach').form={kind};c.go('ai');};
   return h('div','cta-blok',
    h('a',{class:'kaart fjord cta',href:ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
     h('div',null,h('h2',null,t(c,kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,'ctaSub'))),c.icon('pijl')),
@@ -407,6 +409,13 @@
   // fotocheck door Youri AI (alleen Youri AI-leden zonder PT; PT-klanten beoordeelt Youri zelf)
   // (a PT client sees it only when old Youri AI photos are left, to delete them)
   const FC=globalThis.FMZMemberFotocheck;if(FC){const n=FC.card(c);if(n)wrap.append(n);}
+  // Ask Youri AI about your progress (Youri 2026-12-22): opens the chat with the question filled in.
+  {const ai=c.d.billing?.tier==='ai'||c.isOwner,AK=globalThis.FMZMemberAiChoice;
+   wrap.append(h('a',{class:'kaart fjord cta',href:K.href('ai'),style:'margin-bottom:12px',on:{click:ev=>{ev.preventDefault();
+     if(!ai&&AK&&AK.needed(c.d.billing,c.isOwner)){c.mem('aikeuze').open=true;c.rerender();return;}
+     const q=t(c,'askProgressQ');c.mem('coach').draft=q;c.mem('ai').draft=q;c.go('ai');}}},
+    h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
+    h('div',null,h('h2',null,t(c,'askProgress')),h('p',null,t(c,'askProgressSub'))),c.icon('pijl')));}
   // prestaties
   // record badges: one per record plus milestones (member_v1/records.js)
   if(globalThis.FMZMemberRecords)wrap.append(globalThis.FMZMemberRecords.badgeCard(c,m.progress,{card}));
