@@ -33,7 +33,7 @@
   youriSaid:['Youri:','Youri:','Youri:'],tipFrom:['Tip van Youri AI','Tip from Youri AI','Tipp von Youri AI'],askAi:['Vraag Youri AI','Ask Youri AI','Frag Youri AI'],
   notifSettings:['Meldingen instellen','Notification settings','Mitteilungen einstellen'],
   weightNow:['Nu','Now','Jetzt'],change:['sinds de eerste meting','since the first measurement','seit der ersten Messung'],
-  recordSet:['Set opslaan','Save set','Satz speichern'],
+  recordSet:['Set opslaan','Save set','Satz speichern'],noGoal:['Nog geen dagdoel. Maak een voedingsschema of vraag Youri AI.','No day goal yet. Make a nutrition plan or ask Youri AI.','Noch kein Tagesziel. Erstelle einen Ernährungsplan oder frag Youri AI.'],
   fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
   fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
   prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
@@ -252,18 +252,20 @@
  }
 
  // ---------- Voeding ----------
+ // No day goal (no nutrition schema): only what was eaten, never "van 0 kcal" (testklanten 2026-12-22).
  function ring(c,eaten,goal){
-  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0;
-  return c.h('div',{class:'ring',role:'img','aria-label':eaten+' '+t(c,'kcalOf')+' '+goal+' kcal'},
+  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0,sub=goal>0?t(c,'kcalOf')+' '+goal+' kcal':'kcal '+t(c,'today').toLowerCase();
+  return c.h('div',{class:'ring',role:'img','aria-label':eaten+' '+sub},
    c.svg(`<circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--zacht)" stroke-width="12"/><circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--fjord)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/>`,{viewBox:'0 0 118 118'}),
-   c.h('div','mid',c.h('div',null,c.h('b',null,String(eaten)),c.h('span',null,t(c,'kcalOf')+' '+goal+' kcal'))));
+   c.h('div','mid',c.h('div',null,c.h('b',null,String(eaten)),c.h('span',null,sub))));
  }
  function voeding(c){
   const {h}=c,s=c.view.state,fs=s.foodSummary||{},tot=fs.totals||{},goal=fs.goal?.totals||{},mem=c.mem('voeding');
   const out=[kop(c,{title:t(c,'nutrition'),sub:K.dateText(today(c),c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
   const macro=(k,key)=>{const a=K.grams(tot[key]||0),b=K.grams(goal[key]||0);return h('div',null,h('div','rij',h('span',null,t(c,k)),h('b',null,a+(b?' / '+b:'')+' g')),bar(c,K.pct(a,b)));};
-  wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat')))));
+  wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat'))),
+   K.kcal(goal.energy||0)>0?null:h('a',{class:'link',href:K.href('schemas'),style:'display:inline-flex;align-items:center;min-height:44px;margin-top:6px'},t(c,'noGoal'))));
   {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
