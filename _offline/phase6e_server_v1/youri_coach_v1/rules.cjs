@@ -2,7 +2,7 @@
 // Youri AI-coach: hard safety limits, checked by the server whatever Claude says.
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
 const S=require('../member_v1/store.cjs');
-const LIMIT=Object.freeze({training:2,nutrition:2});
+const LIMIT=Object.freeze({training:3,nutrition:3}); // Youri 2026-12-22: 3 and 3 a month
 const COST=Object.freeze({chat:1,adjust:1,training:5,nutrition:5,tracker:1});
 const T=Object.freeze({sets:[1,6],reps:[1,30],rest:[15,300],days:[2,6],ownDays:[1,7],exercises:10});
 // Standard floor (also never below BMR); a firm cut may go lower only after the member accepted the warning,

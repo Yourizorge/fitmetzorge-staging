@@ -404,6 +404,22 @@
   function svg(markup,attrs){const s=doc.createElementNS(SVG,'svg');for(const [k,v] of Object.entries(attrs||{}))s.setAttribute(k,v);s.innerHTML=markup;return s;}
   return {h,icon,svg};
  }
- return Object.freeze({ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+ // What a workout trains (Youri 2026-12-22: "Benen & billen" instead of "Training A"), from the body region of
+ // each exercise (member_v1/spieren.js, made from the exercise catalog). null when the exercises are unknown.
+ const FOCUS={legs:['Benen & billen','Legs & glutes','Beine & Po'],push:['Borst, schouders & triceps','Chest, shoulders & triceps','Brust, Schultern & Trizeps'],
+  pull:['Rug & biceps','Back & biceps','Rücken & Bizeps'],upper:['Bovenlichaam','Upper body','Oberkörper'],full:['Hele lichaam','Full body','Ganzkörper'],core:['Buik & core','Abs & core','Bauch & Core']};
+ function workoutFocus(exercises,lang=0){
+  const M=globalThis.FMZMuscleMap||(typeof require==='function'?require('./spieren.js'):null);if(!M)return null;
+  const n={p:0,t:0,b:0,c:0};let known=0;
+  for(const e of exercises||[]){const r=M.get(String(e.exercise||'').toLowerCase())||M.get(String(e.label||'').toLowerCase());if(r){n[r]++;known++;}}
+  if(!known)return null;
+  const up=n.p+n.t,pick=k=>FOCUS[k][lang]??FOCUS[k][0];
+  if(n.c/known>0.5)return pick('core');
+  if(n.b&&up)return n.b/known>=0.75?pick('legs'):up/known>=0.75?(n.p&&n.t?pick('upper'):pick(n.p?'push':'pull')):pick('full');
+  if(n.b)return pick('legs');
+  if(n.p&&n.t)return n.p/up>=0.75?pick('push'):n.t/up>=0.75?pick('pull'):pick('upper');
+  return n.p?pick('push'):n.t?pick('pull'):pick('core');
+ }
+ return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
   workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

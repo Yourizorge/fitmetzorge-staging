@@ -23,7 +23,7 @@ const consent=svc=>op(svc,'coach_consent',{consent:true,photos:false});
 test('reading without consent shows that consent is needed; sending refuses',async()=>{
  const {svc}=setup();
  const r=await op(svc,'coach_read');
- assert.equal(r.ok,true);assert.equal(r.available,true);assert.equal(r.consent,null);assert.deepEqual(r.left,{training:2,nutrition:2});
+ assert.equal(r.ok,true);assert.equal(r.available,true);assert.equal(r.consent,null);assert.deepEqual(r.left,{training:3,nutrition:3});
  assert.deepEqual(await op(svc,'coach_send',{text:'Hoi',language:'nl'}),{ok:false,code:'consent_required'});
 });
 test('without Youri AI access the coach is not available',async()=>{
@@ -35,7 +35,7 @@ test('a question costs 1 action and both messages are kept',async()=>{
  const r=await op(s.svc,'coach_send',{text:'Hoe vaak trainen?',language:'nl'});
  assert.equal(r.ok,true);assert.deepEqual(s.spent,['coach_chat']);
  assert.deepEqual(r.chat.map(m=>[m.from,m.text]),[['lid','Hoe vaak trainen?'],['ai','Antwoord.']]);
- assert.equal(s.answers[0].limits.training,2);assert.match(s.answers[0].summary,/kcal_floor/);
+ assert.equal(s.answers[0].limits.training,3);assert.match(s.answers[0].summary,/kcal_floor/);
 });
 test('a new schema costs 5; confirming counts it and makes it the active plan',async()=>{
  const s=setup({talk:()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'Fijn.'}}],usage:{input:1,output:1}})});
@@ -44,7 +44,7 @@ test('a new schema costs 5; confirming counts it and makes it the active plan',a
  assert.deepEqual(s.spent,['coach_training']);assert.equal(r.proposals.length,1);
  const id=r.proposals[0].id;
  const a=await op(s.svc,'coach_answer',{id,yes:true});
- assert.equal(a.ok,true);assert.equal(a.plans.training.id,'ai-1');assert.equal(a.plans.training.source,'ai');assert.deepEqual(a.left,{training:1,nutrition:2});
+ assert.equal(a.ok,true);assert.equal(a.plans.training.id,'ai-1');assert.equal(a.plans.training.source,'ai');assert.deepEqual(a.left,{training:2,nutrition:3});
  assert.deepEqual(await op(s.svc,'coach_answer',{id,yes:true}),{ok:false,code:'already_answered'});
  const d=await s.store.load(A);assert.equal(d.ai.used.training,1);
 });
@@ -67,13 +67,14 @@ test('Claude fails: nothing is used and the member gets a calm message',async()=
 });
 test('the monthly limit is checked again when the member says yes',async()=>{
  const s=setup({talk:()=>({ok:true,text:'x',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}},{kind:'training',data:{plan:{...PLAN,id:'ai-9'},explanation:''}},
-  {kind:'training',data:{plan:{...PLAN,id:'ai-8'},explanation:''}}],usage:{input:1,output:1}})});
+  {kind:'training',data:{plan:{...PLAN,id:'ai-8'},explanation:''}},{kind:'training',data:{plan:{...PLAN,id:'ai-7'},explanation:''}}],usage:{input:1,output:1}})});
  await consent(s.svc);
  const r=await op(s.svc,'coach_send',{text:'drie schema',language:'nl'});
  const ids=r.proposals.map(p=>p.id);
  assert.equal((await op(s.svc,'coach_answer',{id:ids[0],yes:true})).ok,true);
  assert.equal((await op(s.svc,'coach_answer',{id:ids[1],yes:true})).ok,true);
- assert.deepEqual(await op(s.svc,'coach_answer',{id:ids[2],yes:true}),{ok:false,code:'limit_reached'});
+ assert.equal((await op(s.svc,'coach_answer',{id:ids[2],yes:true})).ok,true);
+ assert.deepEqual(await op(s.svc,'coach_answer',{id:ids[3],yes:true}),{ok:false,code:'limit_reached'});
 });
 test('PT client: a new schema waits for Youri, who can approve it',async()=>{
  const s=setup({client:true,talk:()=>({ok:true,text:'x',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}}],usage:{input:1,output:1}})});

@@ -69,7 +69,9 @@
  const plan=c=>{const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
   for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;return list;};
  const latest=(c,metric)=>(c.view.state.recovery?.rows||[]).filter(r=>r.metric===metric).sort((a,b)=>a.day-b.day).at(-1)||null;
- function workoutName(c,w){return t(c,'trainingX',{x:w.letter})+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
+ // Named after what it trains ("Benen & billen"); "Training A" only when the exercises are unknown.
+ function focusName(c,w){return K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter});}
+ function workoutName(c,w){return focusName(c,w)+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
  function mealName(c,m){const i=Number(String(m.id).split('-')[1])-1;const meal=c.view.state.active?.nutrition?.meals?.[i];return meal?.name?label(c,meal.name):m.id;}
 
  // ---------- Vandaag ----------
@@ -149,7 +151,7 @@
   wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i]);
    const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
-   return h('span',{class:cls,'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+t(c,'trainingX',{x:w.letter}):'')},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
+   return h('span',{class:cls,'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):'')},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
   })));
   if(!list.length)wrap.append(card(c,'',h('p','leeg',t(c,'restDay'))));
   for(const w of list){
@@ -175,7 +177,7 @@
   const e=w.exercises[i],mem=c.mem('bezig'),effort=mem.effort??1;
   const open0=mem.uitleg===e.exercise;
   const anim=O&&O.mini?O.mini(c,e,{label:t(c,open0?'howClose':'howOpen'),onClick:()=>{mem.uitleg=open0?null:e.exercise;c.rerender();}}):null;
-  const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+t(c,'trainingX',{x:w.letter}),back:K.href('training'),aside:anim,cls:anim?'oefkop':null})];
+  const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+focusName(c,w),back:K.href('training'),aside:anim,cls:anim?'oefkop':null})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(h('div',{class:'chips',style:'margin-bottom:12px'},...w.exercises.map((x,j)=>{const all=x.sets.every(K.isDone);
    return h('button',{type:'button','aria-pressed':String(j===i),'aria-label':exName(c,x),on:{click:()=>c.go('bezig',w.id,j)}},all?c.icon('vink'):null,String(j+1));})));

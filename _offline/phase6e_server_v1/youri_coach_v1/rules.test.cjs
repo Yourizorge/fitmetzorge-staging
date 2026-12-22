@@ -48,10 +48,10 @@ test('nutrition: limits',()=>{
 });
 test('month and what is left',()=>{
  assert.equal(R.monthKey(Date.UTC(2026,11,31,23,30)),'2027-01'); // already 1 January in Amsterdam
- const doc={ai:{used:{month:'2026-12',training:2,nutrition:1}}};
+ const doc={ai:{used:{month:'2026-12',training:3,nutrition:1}}};
  const t=Date.UTC(2026,11,19,12);
- assert.deepEqual(R.left(doc,t),{training:0,nutrition:1});
- assert.deepEqual(R.left(doc,Date.UTC(2027,0,5)),{training:2,nutrition:2});
+ assert.deepEqual(R.left(doc,t),{training:0,nutrition:2});
+ assert.deepEqual(R.left(doc,Date.UTC(2027,0,5)),{training:3,nutrition:3});
  assert.deepEqual(R.COST,{chat:1,adjust:1,training:5,nutrition:5,tracker:1});
 });
 
