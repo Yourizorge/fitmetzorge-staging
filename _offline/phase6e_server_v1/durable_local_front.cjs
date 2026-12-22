@@ -55,7 +55,9 @@ const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/i
  'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
- 'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/ui.js',
+ 'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js',
+ 'member_v1/weekupdate.css','member_v1/weekupdate.js', // weekupdate + check-in van Youri AI
+ 'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // pwa_v1 (fase 12): offline bar + page title for both apps.
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
@@ -99,7 +101,8 @@ function html(raw,{hosted=false}={}){
 
 // Read-only operations the member app may ask together in one 'batch' request (5G speed).
 const BATCH_READS=new Set(['member_read','billing_read','achieve_read','agenda_mine','youri_notify_read','coach_consent_read',
- 'coach_photo_mine','fotocheck_read','youri_day_read','member_chat_read','coach_read','youri_onboarding_read']);
+ 'coach_photo_mine','fotocheck_read','youri_day_read','member_chat_read','coach_read','youri_onboarding_read',
+ 'weekupdate_read']);
 // Fase 12: cache policy per static file (null = no-store). Never the page, manifest or worker.
 const NO_STORE=new Set(['/','/manifest.webmanifest','/offline_sw.js']);
 // 5G speed: content version (sha1, 12 hex) per static file, kept while the file is unchanged.
@@ -294,11 +297,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  coach.useChat(()=>member.unreadThreads());
  // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): free chat with Claude, proposals the member
  // confirms, own schemas. sim = pretend Claude (local test, free); claude = real Claude (key file outside git).
+ let coachLlm=null; // the coach's Claude client + model, also used by the weekupdate
  const youriCoach=(()=>{
   const catalog=require('./oefeningen_v1/catalog.json'),ChatC=require('./youri_coach_v1/claude_chat.cjs');
   let client=null,model='sim';
   if(aiMeter.mode==='sim')client=require('./youri_coach_v1/sim.cjs').create({catalog});
   if(aiMeter.mode==='claude'){const C=require('./youri_ai_v1/claude.cjs');client=hosted?C.clientFromKey(hosted.claudeKey,{timeout:60000}):C.clientFromKeyFile(process.env.FMZ_CLAUDE_KEY_FILE,{timeout:60000});model=process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5';}
+  if(client)coachLlm={client,model};
   const known=x=>x?.status==='known'?x.value:null;
   const intake=actor=>{const v=memberView(actor);return {t:v?.state?.pair?.training?.fixture?.intake||null,n:v?.state?.pair?.nutrition?.fixture?.intake||null};};
   const FotoP=require('./fotocheck_v1/provider.cjs');
@@ -315,6 +320,22 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    summaryExtra:async actor=>{const {t}=intake(actor);return t?{goal:t.goal,experience:t.experience,equipment:t.equipment,minutes_per_workout:t.minutes,workouts_per_week:t.frequency}:{};},
   });
  })();
+ // Weekupdate + wekelijkse check-in van Youri AI (youri_coach_v1/weekupdate.cjs): Sunday 19:00 check-in, Tuesday 12:00
+ // update from the numbers; free for the member (only the read-only access check), tokens counted for Youri.
+ // FMZ_WEEKUPDATE=off switches it off; FMZ_WEEKUPDATE_MAX_EUR caps Youri's month cost (default 25).
+ const weekupdate=(()=>{
+  const Push=require('./pwa_v1/push_hook.cjs'),WT=require('./youri_coach_v1/weekupdate_text.cjs');
+  const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
+  const setting=async a=>({...require('./achieve_v1/store.cjs').defaults(),...(await achieve.store.load(a)).settings});
+  return require('./youri_coach_v1/weekupdate.cjs').create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,practice:aiMeter.mode==='sim',
+   check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:Push.create({...Push.fromEnv(),now:()=>billing.now()}),
+   settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
+   isPt:async a=>{const BR=require('./billing_v1/rules.cjs');return BR.summary(await billing.store.load(a),billing.now()).source==='personal_coaching';},
+   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackAiCost(a,u):async()=>{},now:()=>billing.now()});
+ })();
+ const weekupdateTimer=setInterval(()=>{weekupdate.tick().catch(()=>{});},3600000);weekupdateTimer.unref();
+ setTimeout(()=>{weekupdate.tick().catch(()=>{});},15000).unref();
+ billing.afterAge(async()=>{await weekupdate.tick();});
  const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
@@ -483,6 +504,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&coach.OPS.includes(body.operation))return counted(await coach.handle(actor,body)); // coach_v1
      if(typeof body?.operation==='string'&&growth.OPS.includes(body.operation))return counted(await growth.handle(actor,body)); // growth_v1
      if(typeof body?.operation==='string'&&achieve.OPS.includes(body.operation))return counted(await achieve.handle(actor,body)); // achieve_v1
+     if(typeof body?.operation==='string'&&weekupdate.OPS.includes(body.operation))return counted(await weekupdate.handle(actor,body)); // weekupdate + check-in (youri_coach_v1)
      if(typeof body?.operation==='string'&&(youriCoach.OPS.includes(body.operation)||youriCoach.OWNER_OPS.includes(body.operation)))return counted(await youriCoach.handle(actor,body)); // youri_coach_v1
      if(typeof body?.operation==='string'&&member.OPS.includes(body.operation))return counted(await member.handle(actor,body)); // member_v1
      if(typeof body?.operation==='string'&&youri.OPS.includes(body.operation))return counted(withWords(await aiMeter.run(actor,body.operation,async()=>youri.read(actor,body),body)));

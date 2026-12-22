@@ -11,9 +11,15 @@
 //   ever leaves the server through a push service.
 // - mode 'mock' records what would be sent (outbox, process memory). mode 'real' refuses until a
 //   provider is chosen and approved by Youri ('provider_not_configured').
+// - Weekupdate van Youri AI (2026-12-22): the payload may also carry a fixed topic ('weekupdate'), so the phone
+//   says "Je weekupdate staat klaar". Real Web Push is READY but off: fromEnv() turns it on only when the
+//   env vars FMZ_VAPID_PUBLIC and FMZ_VAPID_PRIVATE (base64url, P-256) are set. Then deliver() sends with
+//   VAPID (RFC 8292) and aes128gcm (RFC 8291) using node:crypto only (no npm package). No keys are made here.
+//   Subscriptions stay in process memory: the app sends its subscription again on every open.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
-const LANGS=new Set(['nl','en','de']);
+const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin']);
+const crypto=require('node:crypto');
 const MAX_DEVICES=5,DAILY_CAP=3,QUIET_FROM=22,QUIET_TO=7;
 
 function amsterdam(ms){
@@ -31,9 +37,10 @@ function validSubscription(s){
  return null;
 }
 
-function create({mode='mock',now=()=>Date.now()}={}){
+function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init)}={}){
  if(mode!=='mock'&&mode!=='real')throw Error('push_mode');
- const devices=new Map(),sent=new Map(),box=[];
+ const devices=new Map(),sent=new Map(),box=[],pending=new Set();
+ const real=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&typeof vapid.subject==='string'?vapid:null;
  function subscribe(actor,sub){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
   const bad=validSubscription(sub);if(bad)return {ok:false,code:bad};
@@ -55,12 +62,35 @@ function create({mode='mock',now=()=>Date.now()}={}){
   if(at.hour>=QUIET_FROM||at.hour<QUIET_TO)return {ok:false,code:'quiet_hours'};
   const key=actor+'|'+at.day,count=sent.get(key)||0;
   if(count>=DAILY_CAP)return {ok:false,code:'daily_cap'};
-  if(mode==='real')return {ok:false,code:'provider_not_configured'};
-  const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl'}; // nothing else, by design
-  for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
+  if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
+  const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{})}; // nothing else, by design
+  if(real){
+   for(const d of list){const job=webPush(d,payload).then(r=>{if(r.status===404||r.status===410)unsubscribe(actor,d.endpoint);}).catch(()=>{}).finally(()=>pending.delete(job));pending.add(job);}
+  }else for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
   sent.set(key,count+1);
   return {ok:true,sent:list.length,mode};
  }
- return Object.freeze({subscribe,unsubscribe,deliver,devices:actor=>(devices.get(actor)||[]).length,outbox:()=>box.map(m=>({endpoint:m.endpoint,payload:{...m.payload}}))});
+ // One Web Push message: VAPID JWT (ES256) + aes128gcm body. Only {lang,topic} is ever encrypted and sent.
+ async function webPush(d,payload){
+  const b=x=>Buffer.from(x,'base64url'),pub=b(real.publicKey),ua=b(d.keys.p256dh),auth=b(d.keys.auth);
+  const key=crypto.createPrivateKey({key:{kty:'EC',crv:'P-256',d:real.privateKey,x:pub.subarray(1,33).toString('base64url'),y:pub.subarray(33).toString('base64url')},format:'jwk'});
+  const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),head=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:new URL(d.endpoint).origin,exp:Math.floor(now()/1000)+12*3600,sub:real.subject});
+  const jwt=head+'.'+crypto.sign('sha256',Buffer.from(head),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
+  const ecdh=crypto.createECDH('prime256v1');ecdh.generateKeys();const as=ecdh.getPublicKey(),shared=ecdh.computeSecret(ua);
+  const hmac=(k,x)=>crypto.createHmac('sha256',k).update(x).digest(),salt=crypto.randomBytes(16);
+  const ikm=hmac(hmac(auth,shared),Buffer.concat([Buffer.from('WebPush: info\0'),ua,as,Buffer.from([1])]));
+  const prk=hmac(salt,ikm),cek=hmac(prk,Buffer.from('Content-Encoding: aes128gcm\0\x01')).subarray(0,16),nonce=hmac(prk,Buffer.from('Content-Encoding: nonce\0\x01')).subarray(0,12);
+  const c=crypto.createCipheriv('aes-128-gcm',cek,nonce),ct=Buffer.concat([c.update(Buffer.concat([Buffer.from(JSON.stringify(payload)),Buffer.from([2])])),c.final(),c.getAuthTag()]);
+  const rs=Buffer.alloc(4);rs.writeUInt32BE(4096);
+  const body=Buffer.concat([salt,rs,Buffer.from([as.length]),as,ct]);
+  return send(d.endpoint,{method:'POST',headers:{Authorization:'vapid t='+jwt+', k='+real.publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
+ }
+ return Object.freeze({subscribe,unsubscribe,deliver,publicKey:real?real.publicKey:null,settled:()=>Promise.allSettled([...pending]),
+  devices:actor=>(devices.get(actor)||[]).length,outbox:()=>box.map(m=>({endpoint:m.endpoint,payload:{...m.payload}}))});
 }
-module.exports=Object.freeze({create,MAX_DEVICES,DAILY_CAP});
+// Real push only when BOTH keys are in the environment (Youri sets them on the server; nothing is generated here).
+function fromEnv(env=process.env){
+ if(!env?.FMZ_VAPID_PUBLIC||!env?.FMZ_VAPID_PRIVATE)return {mode:'mock',vapid:null};
+ return {mode:'real',vapid:{publicKey:String(env.FMZ_VAPID_PUBLIC),privateKey:String(env.FMZ_VAPID_PRIVATE),subject:String(env.FMZ_VAPID_SUBJECT||env.FMZ_PUBLIC_ORIGIN||'')}};
+}
+module.exports=Object.freeze({create,fromEnv,MAX_DEVICES,DAILY_CAP});

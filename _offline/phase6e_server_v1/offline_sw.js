@@ -37,10 +37,13 @@ self.addEventListener('fetch',event=>{
 // Fase 12 push hook (mock only, see pwa_v1/push_hook.cjs): whatever arrives, show only a
 // generic notice. Details stay in the app behind sign-in; the payload text is never shown.
 const PUSH_BODY={nl:'Je hebt een nieuwe melding.',en:'You have a new notification.',de:'Du hast eine neue Mitteilung.'};
+// Weekupdate van Youri AI (2026-12-22): a fixed topic only, never the update itself.
+const PUSH_TOPIC={weekupdate:{nl:'Je weekupdate staat klaar.',en:'Your weekly update is ready.',de:'Dein Wochen-Update ist da.'},
+ checkin:{nl:'Je check-in staat klaar.',en:'Your check-in is ready.',de:'Dein Check-in ist da.'}};
 const INBOX='/#lid/meldingen';
 self.addEventListener('push',event=>{
- let lang='nl';try{const l=event.data&&event.data.json().lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;}catch(_){}
- event.waitUntil(self.registration.showNotification('Fit Met Zorge',{body:PUSH_BODY[lang],icon:'/pwa/icons/icon-192.png',badge:'/pwa/icons/icon-192.png',tag:'fmz-melding',data:{url:INBOX}}));
+ let lang='nl',topic=null;try{const j=event.data&&event.data.json(),l=j&&j.lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;if(j&&Object.hasOwn(PUSH_TOPIC,j.topic))topic=j.topic;}catch(_){}
+ event.waitUntil(self.registration.showNotification('Fit Met Zorge',{body:topic?PUSH_TOPIC[topic][lang]:PUSH_BODY[lang],icon:'/pwa/icons/icon-192.png',badge:'/pwa/icons/icon-192.png',tag:'fmz-melding',data:{url:INBOX}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();

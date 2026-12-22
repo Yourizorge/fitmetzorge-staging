@@ -63,6 +63,19 @@ function nutritionPlan(p){
 }
 const planOf=(kind,p)=>kind==='training'?trainingPlan(p):kind==='nutrition'?nutritionPlan(p):false;
 const month=x=>typeof x==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(x);
+// Weekupdate van Youri AI (2026-12-22): the last update (numbers, Youri AI's text, what it cost Youri this month); week = its Monday.
+const UPDATE_KINDS=Object.freeze(['week','month','restart']);
+// ISO week key 'YYYY-Www' (the week of a day: the year of its Thursday). Also read by other modules (bijsturen, duwtjes).
+const ISO_WEEK=/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+function isoWeek(d){const t=new Date(d+'T00:00:00Z'),th=new Date(t.getTime()+(3-(t.getUTCDay()+6)%7)*864e5),y=th.getUTCFullYear();
+ return y+'-W'+String(1+Math.floor((th-Date.UTC(y,0,1))/864e5/7)).padStart(2,'0');}
+const weekMonday=w=>{const y=+w.slice(0,4),j4=Date.UTC(y,0,4);return j4-((new Date(j4).getUTCDay()+6)%7)*864e5+(+w.slice(6)-1)*7*864e5;};
+// Check-in answers (wekelijkse check-in): 1-5 scales and a note; weight and waist go into body_put. Kept 26 weeks.
+const CHECKIN=['week','energy','sleep','stress','hunger','training','adherence','note'],CHECKIN_WEEKS=26;
+const checkinOk=r=>exact(r,CHECKIN)&&ISO_WEEK.test(r.week)&&CHECKIN.slice(1,7).every(k=>int(r[k],[1,5]))&&typeof r.note==='string'&&r.note.length<=400;
+const updateOk=r=>exact(r,['week','kind','at','stats','text','cost'])&&ISO_WEEK.test(r.week)&&UPDATE_KINDS.includes(r.kind)&&ms(r.at)
+ &&!!r.stats&&typeof r.stats==='object'&&!Array.isArray(r.stats)&&JSON.stringify(r.stats).length<=3000&&(r.text===null||text(r.text,2000))
+ &&exact(r.cost,['month','micro'])&&month(r.cost.month)&&Number.isSafeInteger(r.cost.micro)&&r.cost.micro>=0&&r.cost.micro<=1e9;
 
 function check(m){
  const r=m?.record;
@@ -109,6 +122,9 @@ function check(m){
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
   case 'intake_put':return exact(m,['op','record'])&&intakeOk(m.record);
+  case 'ai_update':return exact(m,['op','record'])&&updateOk(m.record); // weekupdate van Youri AI (youri_coach_v1/weekupdate.cjs)
+  case 'checkin_invite':return exact(m,['op','record'])&&exact(r,['week','kind','end'])&&ISO_WEEK.test(r.week)&&['week','month'].includes(r.kind)&&day(r.end)&&new Date(r.end+'T00:00:00Z').getUTCDay()===0;
+  case 'checkin_put':return exact(m,['op','record'])&&checkinOk(r);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -182,12 +198,17 @@ function apply(doc,key,mutations){
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim()};break;
+   case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
+   case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
+   case 'checkin_put':{s.checkins||=[];if(s.checkins.some(c=>c.week===m.record.week))fail('store_conflict');s.checkins.push({...m.record});s.checkins.sort((a,b)=>a.week<b.week?-1:1);
+    const newest=weekMonday(s.checkins.at(-1).week);s.checkins=s.checkins.filter(c=>newest-weekMonday(c.week)<CHECKIN_WEEKS*7*864e5);break;}
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
    case 'profile_put':{const t=m.record.target!==undefined?m.record.target:s.profile?.target??null; // streefgewicht stays until changed
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
   }
  }
+ if(s.ai&&!s.ai.consent)delete s.ai.update; // weekupdate: kept only while there is Youri AI consent (the check-in invite holds no health data: PT clients use it too)
  s.revision=doc.revision+1;
  return s;
 }
@@ -212,4 +233,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
