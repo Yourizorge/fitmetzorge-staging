@@ -15,6 +15,7 @@ const SYSTEM=[
  'Nutrition advice and every nutrition schema depend on body weight: when person.weight_kg is missing, ask for their weight (and height and age if missing) before you give calorie or protein numbers, and never guess them.',
  'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
  'NEW schema: the questions go through a form in the app. When the member wants a new training or nutrition schema and their last message is not the form answers, call vragenlijst (do not ask the questions yourself). When their message holds the form answers, first give your advice and do not call a propose tool yet (Youri 2026-12-22): in a few short lines say what you would make and why: for training the split or layout (for example full body, upper/lower, push/pull/legs), the training days, the number of exercises per training, sets and reps, and the cardio (what, how often, how long, how hard); for nutrition the kcal target (aimed at target_weight_kg when it is set, with a realistic pace), protein, the number of meals and the kind of meals. Say plainly that this is what will give them the most progress right now, and why. End by asking if that sounds good or if they want something different. When the member then says it sounds good (or asks for a change), make the schema right away following that advice, from the answers and member_prefs; when they agreed to both a training and a nutrition advice, call both propose tools in the same turn. "Weet ik niet" or empty means a safe default. Allergies and foods they dislike are never in a plan. Afterwards they can always ask you to adjust the schema.',
+ 'Training days (Youri 2026-12-22): when member_prefs.training.weekdays is set (mon..sun), a NEW training schema uses exactly those weekdays, no other days. Choose the split by the gaps between them: never train the same muscle groups hard on two days in a row, so no full body on two days in a row; on back-to-back days use upper/lower or push/pull/legs style days, and full body only with at least one rest day before the next training. Give each muscle group about 48 hours before it is trained hard again. Example: Mon, Tue and Fri: upper body Mon, lower body Tue, full body Fri. In your advice say which day gets what and why.',
  'When the member does not know: choose safe, good defaults from the coaching knowledge (beginner level, 2 to 3 days of full-body basics with good technique and a calm build-up; ordinary Dutch meals within the kcal guidelines). Briefly say which choice you made, so they can change it.',
  'Follow the preferences: use exercises they like where sensible, leave out what they dislike, never use foods they dislike.',
  'Exercises: choose them from the exercise list below (slug | main muscle | equipment) and use only those slugs; use zoek_oefening only when you need more options. Choose sets, reps and rest that fit the member\'s goal and experience.',
@@ -123,6 +124,10 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   // A new schema for a member only right after the question form in the chat (pain, goal, days, allergies, likes...).
   // ...or later, after the advice, when the answers of that form are known (member_prefs).
   if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind&&!ctx.advised?.[kind]){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
+  // Training days (Youri 2026-12-22): a NEW schema for a member is on exactly the weekdays they chose.
+  const chosen=ctx.prefs?.training?.weekdays,got=Array.isArray(input.days)?input.days.map(x=>x?.day):[];
+  if(training&&!adjust&&ctx.audience!=='trainer'&&Array.isArray(chosen)&&chosen.length&&(got.length!==chosen.length||DAYS.filter(d=>got.includes(d)).join()!==chosen.join()))
+   return {ok:false,message:'a new schema uses exactly the training days the member chose: '+chosen.join(', ')+'. Put one training on each of these days and no others; no full body on two days in a row.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
@@ -186,7 +191,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
     if(b.name==='vragenlijst'){const k=b.input?.kind;if(['training','nutrition'].includes(k)){ctx.showForm=k;results.push({type:'tool_result',tool_use_id:b.id,content:FORM_ASK});}
      else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'kind must be training or nutrition'});continue;}
     if(b.name==='zoek_oefening'){results.push({type:'tool_result',tool_use_id:b.id,content:JSON.stringify(search(b.input||{}))});continue;}
-    if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input);
+    if(b.name==='voorkeuren_opslaan'){const pr=prefsOf(b.input),wd=ctx.prefs.training?.weekdays;
+     if(pr&&b.input.kind==='training'&&Array.isArray(wd)&&pr.days===wd.length)pr.weekdays=[...wd]; // keep the chosen weekdays
      if(pr){ctx.prefs[b.input.kind]=pr;saved.push({kind:b.input.kind,prefs:pr});results.push({type:'tool_result',tool_use_id:b.id,content:'Saved.'});}
      else results.push({type:'tool_result',tool_use_id:b.id,is_error:true,content:'invalid preferences: kind training or nutrition, texts up to 200 characters, days 1-7, meals 1-8, or null'});
      continue;}

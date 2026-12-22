@@ -28,7 +28,9 @@ const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
 const INTAKE=Object.freeze({goal:['afvallen','spieren','sterker','fitter','gezond'],level:['beginner','beetje','gevorderd'],place:['sportschool','thuis_spullen','thuis_niets','buiten'],
  food:['alles','vegetarisch','veganistisch'],minutes:[20,30,45,60,75,90]});
 const INTAKE_KEYS=['goal','level','days','place','minutes','food','meals','wish','at'];
-const intakeOk=r=>exact(r,INTAKE_KEYS)&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
+// Training days (Youri 2026-12-22): which weekdays, in week order, one per training day. Optional: older records have none.
+const weekdaysOk=(w,days)=>Array.isArray(w)&&w.length>=1&&w.length===days&&w.every((x,i)=>WEEK.includes(x)&&(i===0||WEEK.indexOf(w[i-1])<WEEK.indexOf(x)));
+const intakeOk=r=>(exact(r,INTAKE_KEYS)||exact(r,[...INTAKE_KEYS,'weekdays'])&&weekdaysOk(r.weekdays,r.days))&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
  &&INTAKE.minutes.includes(r.minutes)&&INTAKE.food.includes(r.food)&&int(r.meals,[1,8])&&typeof r.wish==='string'&&r.wish.length<=300&&ms(r.at);
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
@@ -96,8 +98,8 @@ function check(m){
   case 'ai_advised':return exact(m,['op','kind','at'])&&['training','nutrition'].includes(m.kind)&&Number.isSafeInteger(m.at)&&m.at>0;
   case 'ai_injury':return exact(m,['op','injury'])&&(m.injury===null||exact(m.injury,['area','seen','advice'])&&typeof m.injury.area==='string'&&m.injury.area.length>=1&&m.injury.area.length<=60
    &&typeof m.injury.seen==='boolean'&&(m.injury.advice===null||typeof m.injury.advice==='string'&&m.injury.advice.length<=400));
-  case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&exact(m.prefs,PREFS[m.kind])
-   &&Object.entries(m.prefs).every(([k,v])=>v===null||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
+  case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&(exact(m.prefs,PREFS[m.kind])||m.kind==='training'&&exact(m.prefs,[...PREFS.training,'weekdays'])&&weekdaysOk(m.prefs.weekdays,m.prefs.days))
+   &&Object.entries(m.prefs).every(([k,v])=>v===null||k==='weekdays'||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
   case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
   case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
    &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
@@ -175,7 +177,7 @@ function apply(doc,key,mutations){
    // The injury of the last training form (health data, with consent): used when the schema is made after the advice.
    case 'ai_advised':{const a=coach(s);a.advised={...(a.advised||{}),[m.kind]:m.at};break;}
    case 'ai_injury':if(m.injury)coach(s).injury={...m.injury};else delete coach(s).injury;break;
-   case 'ai_prefs':{const a=coach(s);a.prefs||={training:null,nutrition:null};a.prefs[m.kind]={...m.prefs};break;}
+   case 'ai_prefs':{const a=coach(s);a.prefs||={training:null,nutrition:null};a.prefs[m.kind]={...m.prefs,...(m.prefs.weekdays?{weekdays:[...m.prefs.weekdays]}:{})};break;}
    case 'ai_prune':{const a=coach(s);a.chat=a.chat.filter(x=>x.at>=m.before);break;}
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));
     if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}
@@ -183,7 +185,7 @@ function apply(doc,key,mutations){
    case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
-   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim()};break;
+   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{})};break;
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
    case 'profile_put':{const t=m.record.target!==undefined?m.record.target:s.profile?.target??null; // streefgewicht stays until changed
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}

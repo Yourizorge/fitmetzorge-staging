@@ -21,7 +21,8 @@
   levels:{beginner:[['Beginner','Net begonnen of lang niet getraind'],['Beginner','Just started or long break'],['Anfänger','Gerade angefangen oder lange Pause']],
    beetje:[['Een beetje','Ik train af en toe'],['Some','I train now and then'],['Etwas','Ich trainiere ab und zu']],
    gevorderd:[['Gevorderd','Ik train al lang en vaak'],['Advanced','I have trained often for a long time'],['Fortgeschritten','Ich trainiere schon lange und oft']]},
-  days:['Hoeveel dagen per week wil je trainen?','How many days a week do you want to train?','Wie viele Tage pro Woche willst du trainieren?'],
+  days:['Op welke dagen wil je trainen?','On which days do you want to train?','An welchen Tagen willst du trainieren?'],
+  daysWhy:['Tik 2 tot 6 dagen aan. Youri AI zet je schema precies op deze dagen en houdt rekening met de rust ertussen.','Tap 2 to 6 days. Youri AI puts your schema on exactly these days and plans the rest in between.','Tippe 2 bis 6 Tage an. Youri AI legt deinen Plan genau auf diese Tage und plant die Pausen dazwischen.'],
   daysN:['{n} dagen','{n} days','{n} Tage'],
   minutes:['Hoe lang mag een training duren?','How long may a workout take?','Wie lange darf ein Training dauern?'],
   place:['Waar train je?','Where do you train?','Wo trainierst du?'],
@@ -78,7 +79,8 @@
  const STEPS=['welcome','goal','level','days','minutes','place','food','allergies','body','pain','wish','summary'];
  const QUESTIONS=STEPS.filter(s=>s!=='welcome'&&s!=='summary');
  const GOALS=['afvallen','spieren','sterker','fitter','gezond'],LEVELS=['beginner','beetje','gevorderd'],PLACES=['sportschool','thuis_spullen','thuis_niets','buiten'];
- const FOODS=['alles','vegetarisch','veganistisch'],MINUTES=[30,45,60,75,90],DAYS=[2,3,4,5,6],MEALS=[3,4,5,6];
+ const FOODS=['alles','vegetarisch','veganistisch'],MINUTES=[30,45,60,75,90],MEALS=[3,4,5,6];
+ const WEEK=['mon','tue','wed','thu','fri','sat','sun'],shortDays=(c,w)=>w.map(d=>K.W.weekdays[c.lang][WEEK.indexOf(d)]).join(', ');
  // How the answers read in Youri AI's own forms (member_v1/coach.js, youri_coach_v1).
  const COACH={goal:{afvallen:'Afvallen',spieren:'Spieropbouw',sterker:'Sterker worden',fitter:'Fitter worden',gezond:'Fitter worden'},
   level:{beginner:'Beginner',beetje:'Een beetje ervaring',gevorderd:'Gevorderd'},
@@ -99,13 +101,13 @@
  function state(c){
   const m=c.mem('intake');
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
-   m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
+   m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
     allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
     pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},wish:i?.wish||'',aiConsent:false};
    m.step=i?'goal':'welcome';}
   return m;
  }
- const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>!!a.days,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
+ const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>Array.isArray(a.weekdays)&&a.weekdays.length>=2&&a.weekdays.length<=6,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
   body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
   pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),wish:()=>true};
 
@@ -115,7 +117,7 @@
   const allergies=[a.allergies.trim(),diet].filter(Boolean).join(', ').slice(0,300);
   if(!(a.pain===true&&a.injury.severe===true)){
    const ta={pain:a.pain===true,injury:a.pain===true?{area:a.injury.area,severe:false,seen:a.injury.seen===true,advice:a.injury.advice,consent:true}:null,
-    goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.days,place:COACH.place[a.place],minutes:a.minutes,likes:a.wish.trim().slice(0,200),dislikes:''};
+    goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.weekdays?.length||a.days,weekdays:a.weekdays||[],place:COACH.place[a.place],minutes:a.minutes,likes:a.wish.trim().slice(0,200),dislikes:''};
    out.push(Coach.formOut(lang,'training',ta));
   }
   out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:diet||'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight),target:String(a.target??'')}));
@@ -131,7 +133,7 @@
  async function save(c,{ai}){
   const m=state(c),a=m.a,L=c.lang;m.busy=tx(c,T.saving);m.error=null;c.rerender();
   try{
-   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.days,place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300)});
+   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300)});
    if(!r?.ok)throw Error('intake');c.d.member=r;
    const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
    const w=num(a.weight,30,300,true);
@@ -186,7 +188,9 @@
   switch(m.step){
    case 'goal':q(tx(c,T.goal),h('div','keuzes',...GOALS.map(g=>choice('goal',g,T.goals[g][L]))));break;
    case 'level':q(tx(c,T.level),h('div','keuzes',...LEVELS.map(g=>choice('level',g,T.levels[g][L]))));break;
-   case 'days':q(tx(c,T.days),h('div','chips groot',...DAYS.map(n=>chip('days',n,tx(c,T.daysN,{n})))));break;
+   // Which weekdays (Youri 2026-12-22): Mon+Tue+Fri asks another split than Mon+Wed+Fri.
+   case 'days':q(tx(c,T.days),h('p','label',tx(c,T.daysWhy)),root.FMZMemberCoach.weekdayChips(c,a),
+    a.weekdays.length?h('p',{class:'vraag-kop intake-sub','aria-live':'polite'},tx(c,T.daysN,{n:a.weekdays.length})+' · '+shortDays(c,a.weekdays)):null);break;
    case 'minutes':q(tx(c,T.minutes),h('div','chips groot',...MINUTES.map(n=>chip('minutes',n,n+' min'))));break;
    case 'place':q(tx(c,T.place),h('div','keuzes',...PLACES.map(g=>choice('place',g,T.places[g][L]))));break;
    case 'food':q(tx(c,T.food),h('div','keuzes',...FOODS.map(g=>choice('food',g,T.foods[g][L]))),
@@ -224,7 +228,7 @@
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
     const pick=(map,v)=>v?map[v][L][0]:'—';
-    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.days})],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
+    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.weekdays.length||a.days})+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
      ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'+(num(a.target,30,300,true)?' → '+num(a.target,30,300,true)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],['wish',a.wish.trim()||'—']];
