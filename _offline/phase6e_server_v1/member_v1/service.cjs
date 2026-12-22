@@ -13,7 +13,7 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -74,6 +74,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     await change(actor,()=>[{op:'food_add',day:input.day,record:{id:input.id,name:input.name,grams:input.grams,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
    case 'member_food_remove':need(['day','id']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'food_remove',day:input.day,id:input.id}]);return read(actor);
    case 'member_product_save':need(['barcode','name','kcal','protein','carbs','fat']);
+    if(!(await canScan(actor)))return refused('scan_locked');
     await change(actor,()=>[{op:'product_put',record:{barcode:input.barcode,name:input.name,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);

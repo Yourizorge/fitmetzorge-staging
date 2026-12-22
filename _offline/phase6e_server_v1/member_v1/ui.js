@@ -125,6 +125,25 @@
   let video=null,stream=null,scanTimer=null;
   // Search runs on the built-in food list plus the member's own scanned products (no server round trip).
   const products=()=>d.member?.products||[];
+  // Barcode reader: the phone's own BarcodeDetector (Chrome on Android) or, on iPhone and others,
+  // the bundled zxing-wasm 3.1.9 (member_v1/vendor/zxing), loaded on the first scan only.
+  let zxing=null;
+  async function reader(){
+   if('BarcodeDetector' in win){try{const f=await win.BarcodeDetector.getSupportedFormats();
+    if(f.includes('ean_13')){const det=new win.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e'].filter(x=>f.includes(x))});
+     return async v=>(await det.detect(v))[0]?.rawValue||null;}}catch{}}
+   zxing=zxing||new Promise((ok,fail)=>{
+    if(win.ZXingWASM)return ok(win.ZXingWASM);
+    const sc=doc.createElement('script');sc.src='/member_v1/vendor/zxing/zxing-reader.js';sc.async=true;
+    sc.onload=()=>win.ZXingWASM?ok(win.ZXingWASM):fail(Error('zxing'));sc.onerror=()=>fail(Error('zxing'));doc.head.append(sc);
+   }).then(Z=>{Z.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'/member_v1/vendor/zxing/zxing_reader.wasm':pre+p},fireImmediately:true});return Z;});
+   zxing.catch(()=>{zxing=null;});
+   const Z=await zxing,cv=doc.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+   const opts={formats:['EAN13','EAN8','UPCA','UPCE'],tryHarder:true,maxNumberOfSymbols:1};
+   return async v=>{const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)return null;
+    const sc=Math.min(1,960/w);cv.width=Math.round(w*sc);cv.height=Math.round(hh*sc);g.drawImage(v,0,0,cv.width,cv.height);
+    const r=await Z.readBarcodes(g.getImageData(0,0,cv.width,cv.height),opts);return r.find(x=>x.isValid!==false&&x.text)?.text||null;};
+  }
   const food={
    search:q=>{q=String(q||'').trim();const m=mem('voeding');m.query=q;m.pick=null;m.unknown=null;
     m.results=q.length<2?null:{items:K.searchFoods(q,products())};if(m.results&&!m.results.items.length)m.results={error:K.W.noFood[lang()]};paint();},
@@ -139,17 +158,23 @@
    async saveProduct(p,grams){
     const ok=await quiet('member_product_save',p);if(!ok)return false;return food.add(p,grams);},
    async openScan(){
-    const m=mem('voeding');m.scan=true;m.camera=false;m.results=null;paint();
-    if(!('BarcodeDetector' in win)||!win.navigator.mediaDevices?.getUserMedia)return;
-    try{const det=new win.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
-     stream=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const m=mem('voeding');m.scan=true;m.camera=false;m.results=null;m.locked=!K.canScan(d.billing);m.starting=!m.locked;paint();
+    if(m.locked)return;
+    const stop=()=>{m.starting=false;m.camera=false;paint();};
+    if(!win.navigator.mediaDevices?.getUserMedia)return stop();
+    try{
+     const read=await reader();
+     stream=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
      if(!m.scan){stream.getTracks().forEach(t=>t.stop());stream=null;return;}
-     video=h('video',{playsinline:true,muted:true,autoplay:true,'aria-label':K.W.pointCamera[lang()]});video.srcObject=stream;m.camera=true;paint();
-     scanTimer=win.setInterval(async()=>{if(!video||video.readyState<2)return;try{const codes=await det.detect(video);if(codes[0]?.rawValue)food.barcode(codes[0].rawValue);}catch{}},450);
-    }catch{m.camera=false;paint();}
+     video=h('video',{playsinline:true,muted:true,autoplay:true,'aria-label':K.W.pointCamera[lang()]});video.setAttribute('playsinline','');video.muted=true;video.srcObject=stream;
+     m.starting=false;m.camera=true;paint();try{await video.play();}catch{}
+     let busy=false;
+     scanTimer=win.setInterval(async()=>{if(busy||!video||video.readyState<2)return;busy=true;
+      try{const code=await read(video);if(code&&scanTimer)food.barcode(code);}catch{}finally{busy=false;}},300);
+    }catch{stop();}
    },
    closeScan(quiet){
-    const m=mem('voeding');m.scan=false;m.camera=false;
+    const m=mem('voeding');m.scan=false;m.camera=false;m.starting=false;m.locked=false;
     if(scanTimer){win.clearInterval(scanTimer);scanTimer=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video=null;
     if(!quiet)paint();
    },
@@ -245,7 +270,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda'],abonnement:['billing']}[route.screen];
+   const need={vandaag:['billing'],ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda'],abonnement:['billing'],voeding:['billing']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

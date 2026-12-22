@@ -143,3 +143,12 @@ test('chatBlocks: AI text becomes headings, lists and paragraphs (plain text, no
  assert.deepEqual(K.chatBlocks(''),[]);
  assert.deepEqual(K.chatBlocks('Regel een\nregel twee'),[{type:'p',text:'Regel een\nregel twee'}]);
 });
+test('barcode scannen alleen bij Pro, Youri AI, Personal Coaching of de eigenaar',()=>{
+ assert.equal(K.canScan(null),false);
+ assert.equal(K.canScan({tier:'free',source:null}),false);
+ assert.equal(K.canScan({tier:'pro',source:'subscription'}),true);
+ assert.equal(K.canScan({tier:'ai',source:'trial'}),true);
+ assert.equal(K.canScan({tier:'ai',source:'complimentary'}),true);
+ assert.equal(K.canScan({tier:'free',source:'personal_coaching'}),true);
+ assert.equal(K.canScan({tier:'free',source:null,isOwner:true}),true);
+});

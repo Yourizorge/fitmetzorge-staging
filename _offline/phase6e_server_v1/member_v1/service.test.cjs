@@ -124,3 +124,12 @@ test('records: a set with its exercise is remembered; a new record is reported o
  // a set without reps or with 0 reps counts nowhere
  r=await call(A,'member_set',{day:'2026-12-18',key:'w:0:6',load:200,reps:null,rpe:null,exercise:'barbell-bench-press'});assert.equal(r.ok,true);assert.equal(r.pr,null);
 });
+test('eigen product opslaan (barcode) alleen als scannen mag',async()=>{
+ const S2=require('./store.cjs'),Svc2=require('./service.cjs');
+ const svc=Svc2.create({store:S2.memory(),ownerActor:O,canScan:async m=>m===A,now:()=>T});
+ const p={barcode:'8710400000005',name:'Kwark',kcal:56,protein:9,carbs:4,fat:0.2};
+ assert.equal((await svc.handle(A,{operation:'member_product_save',...p})).ok,true);
+ const r=await svc.handle(B,{operation:'member_product_save',...p});
+ assert.deepEqual([r.ok,r.code],[false,'scan_locked']);
+ assert.deepEqual((await svc.handle(B,{operation:'member_read'})).products,[]);
+});

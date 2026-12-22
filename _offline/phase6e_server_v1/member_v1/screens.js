@@ -212,7 +212,7 @@
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
    on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{mem.query=ev.target.value;}}});
   wrap.append(h('form',{class:'zoek',role:'search',on:{submit:ev=>{ev.preventDefault();c.food.search(q.value);}}},c.icon('zoek'),q,
-   h('button',{type:'button',class:'scan','aria-label':t(c,'scan'),on:{click:()=>c.food.openScan()}},c.icon('scan'))));
+   h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),on:{click:()=>c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
   if(mem.scan)wrap.append(scanPanel(c,mem));
   if(mem.results)wrap.append(resultsPanel(c,mem));
   if(mem.unknown)wrap.append(unknownPanel(c,mem));
@@ -257,9 +257,12 @@
  function scanPanel(c,mem){
   const {h}=c;
   const code=h('input',{class:'veld',type:'text',inputmode:'numeric',pattern:'[0-9]*',maxlength:'14',value:mem.code||'','aria-label':t(c,'typeCode'),placeholder:t(c,'typeCode'),on:{input:ev=>{mem.code=ev.target.value.replace(/\D/g,'');}}});
+  if(mem.locked)return card(c,'',h('p','vraag',t(c,'scanLocked')),
+   h('a',{class:'knop vol klein',href:K.href('abonnement'),style:'margin-top:10px;display:inline-flex'},t(c,'seeSubs')),
+   h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,'close')));
   return card(c,'',
    mem.camera?h('div','camera',c.food.video()):null,
-   h('p','label',mem.camera?t(c,'pointCamera'):t(c,'noCamera')),
+   h('p','label',mem.camera?t(c,'pointCamera'):mem.starting?t(c,'cameraLoading'):t(c,'noCamera')),
    h('form',{class:'veldrij',style:'margin-top:10px',on:{submit:ev=>{ev.preventDefault();c.food.barcode(code.value);}}},code,h('button',{type:'submit',class:'knop vol klein'},t(c,'find'))),
    h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,mem.camera?'stopCam':'close')));
  }

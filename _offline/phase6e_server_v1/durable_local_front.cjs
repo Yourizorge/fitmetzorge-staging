@@ -41,6 +41,8 @@ function assets(){
  map.set('/favicon.ico',path.join(__dirname,'pwa_v1/icons/favicon-32.png'));
  // account_v1 (online only, does nothing without data-fmz-hosted): sign-up and forgot password.
  for(const f of ['account_v1/ui.js','account_v1/ui.css'])map.set('/'+f,path.join(__dirname,f));
+ // Barcode reader for phones without BarcodeDetector (iPhone): loaded only when a member taps scan.
+ for(const f of ['member_v1/vendor/zxing/zxing-reader.js','member_v1/vendor/zxing/zxing_reader.wasm'])map.set('/'+f,path.join(__dirname,f));
  return map;
 }
 // Exercise animations: rig, equipment, names and every muscle group that has both its moves and its texts.
@@ -115,7 +117,7 @@ function versionAssets(page,served){
 function cachePolicy(url,file){
  if(NO_STORE.has(url))return null;
  const ext=path.extname(file);
- if(['.woff2','.png','.webp'].includes(ext))return 'public, max-age=604800';
+ if(['.woff2','.png','.webp','.wasm'].includes(ext))return 'public, max-age=604800';
  if(['.js','.css','.html'].includes(ext))return 'no-cache';
  return null;
 }
@@ -284,6 +286,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const member=MemberFront.create({memberStore,isClient:m=>coach.isClient(m),ownerActor:BillingFront.OWNER_ACTOR,nameFor,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
   notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.now(),
+  // Barcode scanning only with Pro, Youri AI, Personal Coaching or as owner (same rule as the app).
+  canScan:async actor=>{if(actor===BillingFront.OWNER_ACTOR)return true;const BR=require('./billing_v1/rules.cjs');
+   return require('./member_v1/kit.js').canScan(BR.summary(await billing.store.load(actor),billing.now()));},
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
   onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);}});
  coach.useChat(()=>member.unreadThreads());
@@ -530,7 +535,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(versionAssets(html(data.toString(),{hosted:!!hosted}),served));
-   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
+   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.wasm':'application/wasm'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
    // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
    // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
    const asked=/[?&]v=([0-9a-f]{12})(?:&|$)/.exec(req.url)?.[1];

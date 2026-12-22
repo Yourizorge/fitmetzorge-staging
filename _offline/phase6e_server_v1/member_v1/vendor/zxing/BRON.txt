@@ -1,0 +1,2 @@
+zxing-wasm 3.1.9 (MIT), npm integrity sha512-JcAPYEebzxAg739eg3d3x9CQEFFDL/kjeFExjAT976w2ULqdOz5spxSZhi+QC/Ge8vF6Q8jGHhNsjGtoNSeu/Q==
+Files: dist/iife/reader/index.js -> zxing-reader.js, dist/reader/zxing_reader.wasm.

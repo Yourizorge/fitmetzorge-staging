@@ -36,6 +36,7 @@
   scan:['Barcode scannen','Scan barcode','Barcode scannen'],typeCode:['Of typ de barcode','Or type the barcode','Oder Barcode eingeben'],find:['Zoeken','Search','Suchen'],
   noCamera:['Je camera kan hier geen barcode lezen. Typ de cijfers onder de streepjes.','Your camera cannot read barcodes here. Type the digits under the bars.','Deine Kamera kann hier keine Barcodes lesen. Gib die Ziffern ein.'],
   pointCamera:['Richt je camera op de barcode','Point your camera at the barcode','Richte deine Kamera auf den Barcode'],
+  scanLocked:['Barcode scannen zit in Pro en Youri AI.','Barcode scanning is part of Pro and Youri AI.','Barcode-Scannen gibt es mit Pro und Youri AI.'],seeSubs:['Bekijk abonnementen','See subscriptions','Abos ansehen'],cameraLoading:['Camera starten…','Starting camera…','Kamera startet…'],
   noResults:['Niets gevonden. Probeer een ander woord.','Nothing found. Try another word.','Nichts gefunden. Versuche ein anderes Wort.'],
   barcodeUnknown:['Deze barcode kennen we nog niet.','We do not know this barcode yet.','Diesen Barcode kennen wir noch nicht.'],
   barcodeBad:['Dit is geen geldige barcode.','This is not a valid barcode.','Das ist kein gültiger Barcode.'],
@@ -113,6 +114,7 @@
   vink:'<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.6"/>',plus:'<path d="M12 5v14M5 12h14" stroke-width="2.4"/>',min:'<path d="M5 12h14" stroke-width="2.4"/>',
   zoek:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',
+  slot:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   vuur:'<path d="M12 21c-4 0-7-2.7-7-6.5 0-3.5 3-5.5 3.5-9 2 1.5 3 3.5 3 5 1.2-.8 2-2.3 2-3.5 2.5 2 5.5 4.5 5.5 7.5 0 3.8-3 6.5-7 6.5z"/>',
   camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   stuur:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
@@ -264,6 +266,8 @@
   return {product:{barcode:String(v.barcode),name,kcal:Math.round(kcal),...m}};
  }
  const findBarcode=(code,products)=>(products||[]).find(p=>p.barcode===String(code))||null;
+ // Barcode scanning: Pro, Youri AI (trial too), Personal Coaching and the owner; never free.
+ const canScan=b=>!!b&&(b.isOwner===true||b.tier==='pro'||b.tier==='ai'||b.source==='personal_coaching');
  // The latest day of this week on which a set was logged (to remove it again), or null.
  function setDayOf(log,key,today){const from=addDays(today,-dayIndex(today));
   return Object.keys(log||{}).filter(d=>d>=from&&d<=today&&log[d]?.sets?.[key]).sort().at(-1)||null;}
@@ -393,5 +397,5 @@
   return {h,icon,svg};
  }
  return Object.freeze({ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,eaten,bestLifts,portion,foodKcal,searchFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });
