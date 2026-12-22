@@ -10,8 +10,8 @@ function make(){
  return (actor,operation,input={})=>svc.handle(actor,{operation,...input});
 }
 
-test('around 24 recipes, every text in NL/EN/DE, ingredients known, steps present',()=>{
- assert.ok(R.RECIPES.length>=22&&R.RECIPES.length<=30,String(R.RECIPES.length));
+test('about 200 recipes, every text in NL/EN/DE, ingredients known and > 0 g, steps present, unique ids',()=>{
+ assert.ok(R.RECIPES.length>=190&&R.RECIPES.length<=230,String(R.RECIPES.length));
  const ids=new Set();
  for(const r of R.RECIPES){
   assert.match(r.id,/^[a-z0-9-]{3,40}$/);assert.ok(!ids.has(r.id),r.id);ids.add(r.id);
@@ -20,7 +20,10 @@ test('around 24 recipes, every text in NL/EN/DE, ingredients known, steps presen
   for(const [k,g] of Object.entries(r.ing)){assert.ok(R.INGR[k],r.id+': '+k);assert.ok(Number.isInteger(g)&&g>0&&g<=400,r.id+' '+k);}
   assert.ok(r.steps.length>=2&&r.steps.length<=6,r.id);
   for(const s of r.steps)for(const l of [0,1,2])assert.ok(typeof s[l]==='string'&&s[l].length>5&&s[l].length<=220,r.id+' step');
-  assert.ok(Number.isInteger(r.min)&&r.min>=5&&r.min<=60);
+  assert.ok(Number.isInteger(r.min)&&r.min>=3&&r.min<=90,r.id);
+  assert.ok(R.MEALS.includes(r.meal),r.id+' meal');
+  assert.ok(typeof r.prijs==='number'&&r.prijs>=0.2&&r.prijs<=8,r.id+' prijs');
+  assert.equal(r.cheap,r.prijs<2.5,r.id+' cheap follows prijs');
  }
  for(const [k,i] of Object.entries(R.INGR)){
   for(const l of [0,1,2])assert.ok(i.name[l],k);
@@ -40,7 +43,9 @@ test('nutrition per portion is the sum of the ingredients (product database valu
  // The foods.js values are used where the ingredient is in that list.
  const F=require('./foods.js'),oats=F.find(f=>f.name==='Havermout');
  assert.equal(R.INGR.havermout.kcal,oats.kcal);assert.equal(R.INGR.havermout.protein,oats.protein);
- for(const x of R.RECIPES){const m=R.nutrition(x);assert.ok(m.kcal>=250&&m.kcal<=750,x.id+' '+m.kcal);}
+ // Realistic portions per meal (snacks and desserts are smaller).
+ const range={ontbijt:[250,650],lunch:[300,750],avond:[350,850],snack:[100,400],toetje:[120,450]};
+ for(const x of R.RECIPES){const m=R.nutrition(x),[lo,hi]=range[x.meal];assert.ok(m.kcal>=lo&&m.kcal<=hi,x.id+' '+m.kcal);}
 });
 
 test('filters: goedkoop, vegan, vegetarisch, snel (<= 15 min), veel eiwit (>= 25 g)',()=>{
@@ -108,4 +113,38 @@ test('shop text: grams rounded up for the shop, pieces where that is how you buy
  assert.equal(R.amountText({key:'kipfilet',grams:263},0),'270 g');
  assert.equal(R.amountText({key:'halfvolle-melk',grams:450},1),'450 ml');
  assert.equal(R.amountText({key:'ei',grams:110},1),'2 pieces');
+});
+
+test('kcal per recipe matches 4 kcal/g protein, 4 kcal/g carbs and 9 kcal/g fat within 15%',()=>{
+ for(const r of R.RECIPES){const n=R.nutrition(r),e=4*n.protein+4*n.carbs+9*n.fat;assert.ok(Math.abs(e/n.kcal-1)<=0.15,r.id+': '+n.kcal+' vs '+Math.round(e));}
+});
+
+test('vegan recipes contain no animal products; vegetarian ones no meat or fish',()=>{
+ // Every part of the ingredient key is checked (so 'champignons' does not count as ham).
+ const animal=/^(kip\w*|kalkoen\w*|rundergehakt|gehakt|biefstuk|varkens\w*|ham|zalm|tonijn|kabeljauw|garnalen|makreel|haring|witvis|kwark|skyr|yoghurt|melk|kaas|cottage|feta|mozzarella\w*|parmezaan|roomkaas|roomboter|ei|eiwit|whey|honing|mie|pesto|krentenbol|beschuit)$/;
+ const plant=new Set(['sojadrink','havermelk','sojayoghurt','soja-skyr','plantaardig-gehakt','vegan-eiwitpoeder']);
+ for(const [k,i] of Object.entries(R.INGR))if(!plant.has(k)&&k.split('-').some(x=>animal.test(x)))assert.notEqual(i.diet,'vegan',k+' is an animal product');
+ for(const r of R.filter(R.RECIPES,['vegan']))for(const k of Object.keys(r.ing))assert.equal(R.INGR[k].diet,'vegan',r.id+': '+k);
+ for(const r of R.filter(R.RECIPES,['vega']))for(const k of Object.keys(r.ing))assert.ok(!['vlees','vis'].includes(R.INGR[k].diet),r.id+': '+k);
+});
+
+test('minimum numbers per filter and per meal',()=>{
+ const n=on=>R.filter(R.RECIPES,on).length,meal=m=>R.RECIPES.filter(r=>r.meal===m).length;
+ assert.ok(n(['vega'])>=50,'vega '+n(['vega']));assert.ok(n(['vegan'])>=30,'vegan '+n(['vegan']));
+ assert.ok(n(['goedkoop'])>=50,'goedkoop');assert.ok(n(['snel'])>=60,'snel');assert.ok(n(['eiwit'])>=60,'eiwit');
+ assert.ok(meal('ontbijt')>=35,'ontbijt '+meal('ontbijt'));assert.ok(meal('lunch')>=40,'lunch');assert.ok(meal('avond')>=60,'avond');
+ assert.ok(meal('snack')>=25,'snack');assert.ok(meal('toetje')>=12,'toetje');
+ for(const r of R.filter(R.RECIPES,['goedkoop']))assert.ok(r.prijs<2.5,r.id);
+});
+
+test('pick: meal filter, search by name (any language, accents ignored) and tag filters together',()=>{
+ const all=R.RECIPES;
+ const lunch=R.pick(all,{meal:'lunch'});assert.ok(lunch.length>=40);for(const r of lunch)assert.equal(r.meal,'lunch');
+ assert.deepEqual(R.pick(all,{}),all);
+ const soep=R.pick(all,{q:'  SOEP '});assert.ok(soep.length>=3);for(const r of soep)assert.match(r.name.join(' ').toLowerCase(),/soep/);
+ assert.ok(R.pick(all,{q:'oatmeal'}).some(r=>r.id==='havermout-banaan-kwark'),'English name is found too');
+ assert.ok(R.pick(all,{q:'haferbrei'}).some(r=>r.id==='havermout-banaan-kwark'),'German name is found too');
+ assert.ok(R.pick(all,{q:'creme'}).length===R.pick(all,{q:'crème'}).length,'accents ignored');
+ for(const r of R.pick(all,{meal:'avond',on:['vegan'],q:'curry'}))assert.ok(r.meal==='avond'&&R.tags(r).includes('vegan')&&/curry/i.test(r.name.join(' ')));
+ assert.equal(R.pick(all,{q:'xyzxyz'}).length,0);
 });

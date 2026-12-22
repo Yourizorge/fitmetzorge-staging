@@ -682,6 +682,10 @@ body[data-theme=dark] .lm .sp-scherm{background:var(--sneeuw)}
 .lm .uitleg-lijst details p{padding:0 0 10px;color:var(--inkt)}
 /* Recepten + boodschappenlijst (member_v1/recepten.js), eten invoeren met Youri AI (member_v1/maaltijd.js), koppeling-kopje (Profiel), 2026-12-22. */
 .lm .recepten .rc-filters{margin:12px 0 4px}
+.lm .recepten .rc-zoek{margin:12px 0 0;padding-right:18px}
+.lm .recepten .rc-maaltijd{margin-bottom:0}
+.lm .recepten .rc-aantal{margin:8px 0 0}
+.lm .recepten .rc-meer{width:100%;min-height:44px;margin-top:12px}
 .lm .rc-recept{border-top:1px solid var(--lijn)}
 .lm .rc-recept:first-of-type{margin-top:8px}
 .lm .rc-kop{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 0;background:none;border:0;text-align:left;color:inherit;cursor:pointer}

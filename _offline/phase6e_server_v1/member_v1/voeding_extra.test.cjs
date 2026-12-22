@@ -48,9 +48,29 @@ test('Voeding shows the recipes and the shopping list; filters narrow the list',
  }finally{delete globalThis.FMZMemberRecepten;}
 });
 
+test('recipes on a phone: 20 at a time with "Meer tonen", meal chips and a search field',async()=>{
+ const {c,store}=ctx();
+ const rows=n=>find(n,x=>x.tagName==='BUTTON'&&/rc-kop/.test((x.getAttribute('class')||'')+' '+(x.className||''))).length;
+ const sec=RC.section(c);
+ assert.equal(rows(sec),20);
+ const more=button(sec,/Meer tonen/);assert.ok(more,'more button');assert.match(more.textContent,new RegExp(String(RC.RECIPES.length-20)));
+ await more.fire('click');assert.equal(rows(RC.section(c)),40);
+ await button(RC.section(c),/^Lunch$/).fire('click');
+ const lunch=RC.section(c);assert.equal(button(lunch,/^Lunch$/).getAttribute('aria-pressed'),'true');
+ assert.equal(rows(lunch),20,'paging starts again after a filter change');
+ for(const r of RC.RECIPES.filter(r=>r.meal!=='lunch'))assert.ok(!text(lunch).includes(r.name[0]+' '),r.id);
+ const field=find(lunch,x=>x.tagName==='INPUT'&&x.getAttribute('type')==='search')[0];assert.ok(field,'search field');
+ assert.ok(field.getAttribute('aria-label'));
+ await field.fire('input',{target:{value:'soep'}});
+ assert.equal(store.recepten.q,'soep');
+ const hits=RC.pick(RC.RECIPES,{meal:'lunch',q:'soep'});assert.ok(hits.length>0);
+ assert.equal(rows(RC.section(c)),Math.min(20,hits.length));
+ store.recepten.q='xyzxyz';assert.match(text(RC.section(c)),/Geen recept/);
+});
+
 test('a recipe: macros per portion, add to today logs one portion, shopping list asks the server',async()=>{
  const {c,store,calls,added}=ctx({reply:(op)=>({ok:true,shop:{items:[{key:'kipfilet',grams:260,done:false}],recipes:[{id:'kip-rijst-broccoli',n:1}]}})});
- const r=RC.byId('kip-rijst-broccoli');store.recepten={open:r.id,on:['eiwit'],all:true};
+ const r=RC.byId('kip-rijst-broccoli');store.recepten={open:r.id,on:['eiwit'],q:'kip met rijst'};
  const sec=RC.section(c),n=RC.nutrition(r);
  assert.match(text(sec),new RegExp(n.kcal+' kcal'));assert.match(text(sec),/Zo maak je het/);
  await button(sec,/Toevoegen aan vandaag/).fire('click');
