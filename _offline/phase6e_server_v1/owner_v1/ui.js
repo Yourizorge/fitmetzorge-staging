@@ -10,6 +10,7 @@
   {id:'berichten',label:'Berichten',icon:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5'},
   {id:'agenda',label:'Agenda',icon:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3M8 17h3'},
   {id:'pt',label:'PT-klanten',icon:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 12-4.9M15 17l2.5 2.5L22 15'},
+  {id:'week',label:'Leden deze week',icon:'M3 5h18M3 12h18M3 19h18M6.5 5v0M6.5 12v0M6.5 19v0'}, // owner_v1/ledenweek.js: maandag-overzicht PT-klanten
   {id:'leden',label:'App-leden',icon:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M23 21v-1a7 7 0 0 0-5-6.7'},
   {id:'geld',label:'Geld',icon:'M18 6.5A7 7 0 1 0 18 17.5M3 10h10M3 14h10'},
   {id:'cijfers',label:'Cijfers',icon:'M4 20V11M10 20V5M16 20v-7M21 20H3'},
@@ -153,6 +154,7 @@
     else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='berichten'){const b=chat();if(b)await b.page(page);else{head(page,'Berichten',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='cijfers'){const c=cijfers();if(c)await c.page(page);else{head(page,'Cijfers',null);el('p',T.failed,'ow-error',page);}}
+    else if(r.page==='week'){const w=week();if(w)await w.page(page);else{head(page,'Leden deze week',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
      // Settings live where they are used; give a clear way there.
@@ -176,6 +178,8 @@
   const chat=()=>{if(typeof FMZOwnerChat!=='object')return null;const b=FMZOwnerChat.create({doc,call,errText,head});child.push(b);return b;};
   // Fase 11: Cijfers (owner_v1/cijfers.js, cijfers_v1).
   const cijfers=()=>{if(typeof FMZOwnerCijfers!=='object')return null;const c=FMZOwnerCijfers.create({doc,call,errText,head,href:()=>href('pt')});child.push(c);return c;};
+  // Maandag-overzicht van de PT-klanten (owner_v1/ledenweek.js, owner_v1/ledenoverzicht.cjs).
+  const week=()=>{if(typeof FMZOwnerLedenWeek!=='object')return null;const w=FMZOwnerLedenWeek.create({doc,call,errText,head});child.push(w);return w;};
   // Fase 10: Youri AI-inbox (owner_v1/inbox.js).
   const inbox=()=>{if(typeof FMZOwnerInbox!=='object')return null;
    const m=FMZOwnerInbox.create({doc,call,errText,href,head,go:(pg,mem,tab,said)=>{flash=said||null;win.location.hash=href(pg,mem,tab);},
@@ -212,6 +216,8 @@
    try{const b=(await call('cijfers_db_alert'))?.alert;if(my!==token)return;
     if(b)d.tasks=[{kind:'db_full',key:null,text:b.level==='urgent'?'Je database is bijna vol ('+b.pct+'%). Zet Supabase nu op het betaalde plan.'
      :'Je database is voor '+b.pct+'% vol. Tijd om Supabase op te schalen naar het betaalde plan.'},...d.tasks];}catch{}
+   // Mondays: the weekly overview of the PT clients comes first (owner_v1/ledenweek.js).
+   try{if(typeof FMZOwnerLedenWeek==='object'){const tk=FMZOwnerLedenWeek.task(await call('owner_week_overview'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
@@ -219,8 +225,8 @@
    const t=card(grid,T.cards.tasks,'ow-tasks');
    if(!d.tasks.length)el('p',T.noTasks,'ow-empty',t.s);
    else{const ul=el('ul',null,'ow-list',t.s);
-    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
-     if(x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full')continue;
+    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='week'?href('week'):x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
+     if(x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full'||x.kind==='week')continue;
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
      b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht

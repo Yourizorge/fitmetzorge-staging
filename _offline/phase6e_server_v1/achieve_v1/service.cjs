@@ -161,6 +161,14 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
   }catch{return refused('store_unavailable');}
  }
  const notice=(actor,{key,title,body,category})=>touch(actor,[{key,title,body,category}]);
- return Object.freeze({OPS,handle,touch,tick,simShift,countFor,notice,store});
+ // A badge earned outside the training log (habit-7: gewoonte van de week 7/7). Once; tells the member.
+ async function award(actor,id){
+  if(skip(actor)||!Object.hasOwn(R.TITLES,id)||R.earned({trainings:1e9,best:1e9,monthsCounted:1e9}).includes(id))return false;
+  let fresh=false;
+  await change(actor,d=>{if(d.achievements.some(a=>a.id===id))return null;fresh=true;return [{op:'achievement_put',record:{id,at:now(),silent:false}}];});
+  if(fresh)await touch(actor,[{key:'award-'+id,category:'beloning',title:'Nieuwe prestatie: '+R.TITLES[id],body:'Zeven dagen op rij volgehouden. Zo bouw je het op.'}]);
+  return fresh;
+ }
+ return Object.freeze({OPS,handle,touch,tick,simShift,countFor,notice,award,store});
 }
 module.exports=Object.freeze({create,OPS});

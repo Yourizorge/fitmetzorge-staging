@@ -34,7 +34,8 @@ function streak({days=[],pauses=[],health=[],today}){
 
 const TRAIN=[1,10,25,50,100],STREAK=[4,12,26,52];
 const TITLES=Object.freeze({'train-1':'Eerste training',...Object.fromEntries(TRAIN.slice(1).map(n=>['train-'+n,n+' trainingen'])),
- ...Object.fromEntries(STREAK.map(n=>['streak-'+n,n+' weken op rij'])),'month-1':'Eerste trainingsmaand'});
+ ...Object.fromEntries(STREAK.map(n=>['streak-'+n,n+' weken op rij'])),'month-1':'Eerste trainingsmaand',
+ 'habit-7':'Gewoonte 7/7'}); // habit-7: gewoonte van de week, 7 van 7 dagen (member_v1/gewoonte.js; given by award())
 const ORDER=Object.freeze(Object.keys(TITLES));
 function earned({trainings=0,best=0,monthsCounted=0}){
  const out=TRAIN.filter(n=>trainings>=n).map(n=>'train-'+n);

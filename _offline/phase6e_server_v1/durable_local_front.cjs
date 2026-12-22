@@ -52,11 +52,11 @@ function oefeningAssets(){
 }
 const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js',
- 'member_v1/weekupdate.css','member_v1/weekupdate.js', // weekupdate + check-in van Youri AI
+ 'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).
@@ -295,8 +295,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   canScan:async actor=>{if(actor===BillingFront.OWNER_ACTOR)return true;const BR=require('./billing_v1/rules.cjs');
    return require('./member_v1/kit.js').canScan(BR.summary(await billing.store.load(actor),billing.now()));},
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
-  onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);}});
+  onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);},
+  onHabitFull:actor=>achieve.award(actor,'habit-7')}); // gewoonte van de week 7/7 (member_v1/gewoonte.js)
  coach.useChat(()=>member.unreadThreads());
+ // Maandag-overzicht for the owner: only PT clients (coach_v1 relations), data only with their consent (owner_v1/ledenoverzicht.cjs).
+ const ledenWeek=require('./owner_v1/ledenoverzicht.cjs').create({store:member.store,ownerActor:BillingFront.OWNER_ACTOR,nameFor,now:()=>billing.now(),
+  clients:async()=>{const r=await coach.handle(BillingFront.OWNER_ACTOR,{operation:'coach_pt_list',input:{}});return (r?.clients||[]).map(c=>({member:c.member,consent:c.status!=='wait'}));}});
  // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): free chat with Claude, proposals the member
  // confirms, own schemas. sim = pretend Claude (local test, free); claude = real Claude (key file outside git).
  let coachLlm=null; // the coach's Claude client + model, also used by the weekupdate
@@ -509,6 +513,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     const run=async(body,reply)=>{
      if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
      if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
+     if(typeof body?.operation==='string'&&ledenWeek.OPS.includes(body.operation))return reply(200,await ledenWeek.handle(actor,body)); // owner_v1 maandag-overzicht (owner only)
      // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
      const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
      if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1

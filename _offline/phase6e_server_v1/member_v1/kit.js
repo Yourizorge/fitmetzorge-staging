@@ -270,9 +270,9 @@
    +`<circle cx="16" cy="9" r="1.4" fill="#F08A2C"/><circle cx="48" cy="8" r="1.4" fill="#5BC0BE"/><rect x="44.5" y="13" width="2.4" height="2.4" fill="#E85A8A" transform="rotate(20 45.7 14.2)"/><rect x="17.5" y="14" width="2.2" height="2.2" fill="#7B4FC0" transform="rotate(-25 18.6 15.1)"/>`
  };
  const mini=pose=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${POSES[pose]||POSES.lift}</svg>`;
- const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')?'cal':'lift';
+ const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')||id.startsWith('habit')?'cal':'lift';
  // Achievement badges (achieve_v1 read): earned and still to get, in the catalogue order.
- const BADGE_ORDER=['train-1','train-10','train-25','train-50','train-100','streak-4','streak-12','streak-26','streak-52','month-1'];
+ const BADGE_ORDER=['train-1','train-10','train-25','train-50','train-100','streak-4','streak-12','streak-26','streak-52','month-1','habit-7']; // habit-7: gewoonte van de week
  function badges(a){
   if(!a)return [];
   const all=[...(a.achievements||[]).map(x=>({...x,earned:true})),...(a.next||[]).map(x=>({...x,earned:false}))];

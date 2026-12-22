@@ -29,7 +29,7 @@ test('euro and texts',()=>{
  assert.equal(U.headline({tasks:0,attention:1}),'Niets te doen, 1 klant vraagt aandacht.');
 });
 test('menu has the owner items in order',()=>{
- assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Berichten','Agenda','PT-klanten','App-leden','Geld','Cijfers','Abonnementen','Groei','Instellingen']);
+ assert.deepEqual(U.MENU.map(m=>m.label),['Dashboard','Youri AI','Berichten','Agenda','PT-klanten','Leden deze week','App-leden','Geld','Cijfers','Abonnementen','Groei','Instellingen']);
 });
 test('tracker texts',()=>{
  assert.equal(U.hoursText(450),'7,5 uur');assert.equal(U.hoursText(480),'8 uur');

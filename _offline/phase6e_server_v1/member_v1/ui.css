@@ -649,3 +649,24 @@ html{touch-action:manipulation}
 body[data-theme=dark] .lm .sp-scherm{background:var(--sneeuw)}
 .lm .evaluatie h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}.lm .evaluatie h3 svg{width:20px;height:20px;flex:none}.lm .evaluatie .vraag{margin-top:12px}
 .lm .vondst .merk{display:block;color:var(--grijs);font-size:13.5px}.lm .bron{font-size:12.5px;margin-top:4px}
+/* Gewoonte van de week (member_v1/gewoonte.js) en uitlegkaartjes (member_v1/uitleg.js), 2026-12-22. */
+.lm .gewoonte .rij{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lm .gewoonte h2{font-size:20px;display:flex;align-items:center;gap:8px}
+.lm .gewoonte h2 svg{width:22px;height:22px;color:var(--fjord)}
+.lm .gewoonte-voorstel{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--zacht);border-left:4px solid var(--fjord)}
+.lm .gewoonte-week{list-style:none;margin:6px 0 4px;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.lm .gewoonte-week li{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--grijs)}
+.lm .gewoonte-week li svg,.lm .gewoonte-week li i{width:30px;height:30px;border-radius:50%;display:block}
+.lm .gewoonte-week li.ja svg{background:var(--fjord);color:#F7F8F6;padding:6px}
+.lm .gewoonte-week li.nee i{border:2px solid var(--nevel)}
+.lm .gewoonte-week li.later i{border:2px dashed var(--lijn)}
+.lm .gewoonte-vol{margin-top:8px;font-weight:700;color:var(--goed)}
+.lm .uitleg{margin-top:8px}
+.lm .uitleg-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--fjord);font-weight:600;text-align:left}
+.lm .uitleg-link svg{width:18px;height:18px;flex:none}
+.lm .uitleg-kaart{padding:12px 14px;border-radius:12px;background:var(--zacht);border-left:4px solid var(--fjord)}
+.lm .uitleg-titel{font-weight:700;margin-bottom:4px}
+.lm .uitleg-lijst{margin-top:12px}
+.lm .uitleg-lijst details{border-top:1px solid var(--lijn);padding:4px 0}
+.lm .uitleg-lijst summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.lm .uitleg-lijst details p{padding:0 0 10px;color:var(--inkt)}

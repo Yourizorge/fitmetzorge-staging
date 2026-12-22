@@ -118,6 +118,7 @@
    tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleep?.value!==null&&sleep?.value!==undefined?K.sleepText(sleep.value):'—',unit:sleep?.value!==null&&sleep?.value!==undefined?t(c,'lastNight'):t(c,'notYet')})));
   const sore=m?.sore?.[today(c)];
   if(m&&sore===undefined)wrap.append(h('a',{class:'kaart tegel',href:K.href('herstel'),style:'margin-top:12px'},h('div','rijtje',h('span','ico',c.icon('vink')),h('div',{style:'flex:1'},h('p',{style:'font-weight:700'},t(c,'checkin')),h('p','label',t(c,'checkinSub'))),c.icon('pijl','chev'))));
+  {const hb=globalThis.FMZMemberHabit?.card(c);if(hb){hb.style.marginTop='12px';wrap.append(hb);}} // gewoonte van de week (member_v1/gewoonte.js)
   const appt=(c.d.agenda?.rows||[]).filter(r=>r.status==='planned'&&(r.date>c.d.agenda.today||r.date===c.d.agenda.today&&r.end>c.d.agenda.time)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
   if(appt){
    const when=appt.date===c.d.agenda.today?t(c,'today'):appt.date===K.addDays(c.d.agenda.today,1)?t(c,'tomorrow'):K.dateText(appt.date,c.lang);
@@ -157,7 +158,7 @@
   const {h}=c;if(!p||!(p.about||withCardio&&p.cardio))return null;
   return h('details',{class:'kaart uitleg-schema'},h('summary',null,h('b',null,t(c,'aboutPlan'))),
    p.about?h('p',null,p.about):null,
-   withCardio&&p.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' ',t(c,'cardio')),h('p',null,p.cardio)):null);
+   withCardio&&p.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' ',t(c,'cardio')),h('p',null,p.cardio),globalThis.FMZMemberUitleg?.link(c,'cardio')||null):null);
  }
  function training(c){
   const {h}=c,list=plan(c),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
@@ -223,6 +224,7 @@
   wrap.append(card(c,'',h('div','setkop',h('span',{style:'text-align:center'},t(c,'set')),h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
    h('p',{class:'label',style:'margin-top:6px'},t(c,'lastTime')),c.restNode()));
   wrap.append(card(c,'',h('p','vraag',t(c,'howHeavy')),h('div','keuze',...EFFORT.map((rpe,j)=>h('button',{type:'button','aria-pressed':String(j===effort),on:{click:()=>{mem.effort=j;c.rerender();}}},h('b',null,String(rpe)),K.W.efforts[c.lang][j])))));
+  {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
   const last=i===w.exercises.length-1;
   if(!last)wrap.append(h('button',{type:'button',class:'knop vol',on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
   wrap.append(h('button',{type:'button',class:'knop '+(last?'vol':'rand'),style:'margin-top:10px',on:{click:async ev=>{
@@ -522,6 +524,7 @@
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,
    h('button',{type:'button',class:'r rood',on:{click:()=>c.logout()}},h('span','ico',c.icon('uit')),h('span','t',h('b',null,t(c,'logout'))),null)));
+  if(globalThis.FMZMemberUitleg)wrap.append(globalThis.FMZMemberUitleg.list(c)); // uitlegkaartjes (member_v1/uitleg.js)
   wrap.append(h('p','notitie',t(c,'counting'))); // fase 11: anonymous usage counts (privacy)
   return out;
  }

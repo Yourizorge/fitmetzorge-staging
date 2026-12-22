@@ -713,3 +713,28 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .cf-limit-btn:focus-visible,.cf-limit-in:focus-visible{outline:3px solid #23414F;outline-offset:2px}
 .cf-forecast{font-size:15px;line-height:1.45;margin:10px 0 6px;color:var(--diep,#23414F)}
 .cf-forecast b{font-weight:700}
+
+/* Je leden deze week (owner_v1/ledenweek.js): traffic light, always with its word next to the colour. */
+.lw-aandacht{margin-bottom:20px;border-left:5px solid var(--ow-fjord)}
+.lw-maandag{margin:0 0 12px}
+.lw-rij{display:flex;align-items:center;gap:10px}
+.lw-lijst{display:grid;gap:14px}
+.lw-lijst>h2{margin:8px 0 0}
+.lw-kaart{border-left:5px solid var(--ow-line)}
+.lw-rand-groen{border-left-color:#2F6B4F}.lw-rand-oranje{border-left-color:#B8741A}.lw-rand-rood{border-left-color:var(--ow-alert)}.lw-rand-grijs{border-left-color:var(--ow-mist)}
+.lw-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lw-top h3{margin:0;font-size:18px}
+.lw-licht{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.lw-licht::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.lw-groen{background:#E7F2EC;color:#2F6B4F}.lw-oranje{background:#FBF0DF;color:#8A5410}.lw-rood{background:var(--ow-alert-bg);color:var(--ow-alert)}.lw-grijs{background:#EDF3F5;color:var(--ow-muted)}
+.lw-reden{margin:6px 0 2px;font-weight:600}
+.lw-checkin{margin-top:10px;padding:12px 14px;border-radius:10px;background:#EDF3F5}
+.lw-kop{margin:0 0 6px;font-weight:600;color:var(--ow-deep)}
+.lw-scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px 12px;margin:0 0 8px}
+.lw-scores div{display:flex;justify-content:space-between;gap:6px}
+.lw-scores dt{color:var(--ow-muted)}.lw-scores dd{margin:0;font-weight:600}
+.lw-note{margin:0;white-space:pre-wrap}
+.lw-bericht{margin-top:12px}
+.lw-form{display:grid;gap:8px;margin-top:8px}
+.lw-form textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--ow-line);border-radius:8px}
+.lw-ok{color:#2F6B4F}
