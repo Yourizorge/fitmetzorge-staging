@@ -14,7 +14,7 @@ function setup({key=crypto.randomBytes(32)}={}){
  const foto=FF.create({billing,key,ownerActor:OWNER});
  const call=(a,operation,x={})=>foto.handle(a,{operation,...x});
  const grant=(a,tier='ai')=>billing.handle(OWNER,{operation:'owner_grant',actor:a,tier,end:null});
- const pt=a=>billing.handle(OWNER,{operation:'owner_pt_add',actor:a,end:null});
+ const pt=a=>billing.handle(OWNER,{operation:'owner_pt_add',actor:a,end:null,migration:true});
  const advance=ms=>billing.stripe.sim.advance(ms);
  return {billing,foto,call,grant,pt,advance};
 }

@@ -56,6 +56,23 @@ class SupabaseAuthTests(unittest.TestCase):
         a,_=self.auth({('POST','/token'):(400,{'error':'invalid_grant'})})
         with self.assertRaisesRegex(Denied,'auth_denied'):a.call('/token?grant_type=password',data={'email':'a@b.nl','password':'x'})
 
+    # Browsertest 2026-12-22: signing in before confirming the mail. Supabase says so only with the right password,
+    # so telling it reveals nothing to someone without the password.
+    def test_login_before_mail_confirmation_says_so(self):
+        a,_=self.auth({('POST','/token'):(400,{'error_code':'email_not_confirmed','msg':'Email not confirmed'})})
+        with self.assertRaisesRegex(Denied,'email_unconfirmed'):a.call('/token?grant_type=password',data={'email':'a@b.nl','password':'geheim123'})
+        a,_=self.auth({('POST','/token'):(400,{'error_code':'email_not_confirmed'})})
+        with self.assertRaisesRegex(Denied,'^auth_denied$'):a.call('/token?grant_type=refresh_token',data={'refresh_token':'r'})
+
+    def test_resend_confirmation_mail_is_silent_for_unknown_addresses(self):
+        a,f=self.auth({('POST','/resend'):(200,{})})
+        self.assertIsNone(a.resend('a@b.nl'));self.assertEqual(f.calls[0]['data'],{'type':'signup','email':'a@b.nl'})
+        for status in (400,404,422):
+            a,_=self.auth({('POST','/resend'):(status,{})});self.assertIsNone(a.resend('niemand@b.nl'))
+        a,_=self.auth({('POST','/resend'):(500,{})})
+        with self.assertRaisesRegex(Denied,'auth_unavailable'):a.resend('a@b.nl')
+        a,f=self.auth();self.assertIsNone(a.resend('geen-adres'));self.assertEqual(f.calls,[])
+
     def test_unknown_path_refused(self):
         a,_=self.auth()
         with self.assertRaisesRegex(Denied,'auth_denied'):a.call('/admin/users')

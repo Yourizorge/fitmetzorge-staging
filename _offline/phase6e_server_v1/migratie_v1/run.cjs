@@ -12,7 +12,7 @@ async function apply(plan,call,receipt,save=()=>{}){
   const key=c.appfmzId+':'+i;if(receipt[key])continue;
   let done={kind:s.kind,actor:s.actor};
   if(s.kind==='grant_ai')done.grantId=(await must(call,'owner_grant',{actor:s.actor,tier:'ai',end:null,reason:'Gratis van Youri'})).grantId;
-  else if(s.kind==='pt_add')done.grantId=(await must(call,'owner_pt_add',{actor:s.actor,end:null})).grantId;
+  else if(s.kind==='pt_add')done.grantId=(await must(call,'owner_pt_add',{actor:s.actor,end:null,migration:true})).grantId;
   else if(s.kind==='consent')await must(call,'coach_consent_import',{member:s.actor});
   else if(s.kind==='geld_client'){
    const record={actor:s.actor,name:s.name,address:'',email:s.email,package:s.package};

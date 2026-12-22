@@ -86,7 +86,7 @@ test('pt_request op removed',async()=>{
 });
 test('already_pt',async()=>{
  const s=setup();
- await s.call(OWNER,'owner_pt_add',{actor:M});
+ await s.call(OWNER,'owner_pt_add',{actor:M,migration:true});
  const {code}=await s.call(OWNER,'owner_pt_code_create',{label:'x',package:null});
  assert.equal((await s.call(M,'billing_pt_code_redeem',{code})).code,'already_pt');
  assert.equal((await s.call(OWNER,'owner_pt_codes')).codes[0].usedBy,null,'the code stays usable');

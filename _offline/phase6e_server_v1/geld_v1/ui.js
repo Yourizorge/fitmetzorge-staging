@@ -17,11 +17,11 @@
   showReceipt:'Bon bekijken',
   invoices:'Facturen',tabs:[['open','Open'],['paid','Betaald'],['draft','Concepten']],noInvoices:'Geen facturen hier.',
   state:{concept:'Concept',open:'Open',te_laat:'Te laat',betaald:'Betaald',gecrediteerd:'Gecrediteerd'},
-  send:'Versturen',paid:'Betaald',refunded:'Terugbetaald',unpaid:'Toch niet betaald',unpaidSure:'De betaling wordt weggehaald, zodat je de juiste datum kunt invullen. Doorgaan?',paidOn:'Betaald op',view:'Bekijken / PDF',credit:'Corrigeren',creditSure:'Er wordt een creditfactuur gemaakt en verstuurd die deze factuur ongedaan maakt. Doorgaan?',
+  send:'Definitief maken',sentNote:'Factuur is definitief en heeft een nummer. Hij is nog niet per e-mail verstuurd: open hem met Bekijken / PDF om op te slaan of te printen, of kopieer de tekst, en stuur hem zelf.',copyText:'Tekst kopiëren',copied:'Tekst gekopieerd. Plak hem in je e-mail.',paid:'Betaald',refunded:'Terugbetaald',unpaid:'Toch niet betaald',unpaidSure:'De betaling wordt weggehaald, zodat je de juiste datum kunt invullen. Doorgaan?',paidOn:'Betaald op',view:'Bekijken / PDF',credit:'Corrigeren',creditSure:'Er wordt een creditfactuur gemaakt die deze factuur ongedaan maakt (hij wordt niet per e-mail verstuurd; stuur hem zelf). Doorgaan?',
   client:'Klant',newClient:'Nieuwe klant…',member:'lid',name:'Naam',address:'Adres',email:'E-mail',
   pkg:'Vast pakket (er staat dan vanzelf een nieuwe factuur klaar)',pkgText:'Omschrijving pakket',pkgPrice:'Bedrag per keer (incl. btw)',pkgCycle:'Hoe vaak',
   cycles:[['4w','Elke 4 weken'],['month','Elke maand']],pkgNext:'Eerste factuur op',
-  line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',removeLine:'Regel weghalen',edit:'Aanpassen',editTitle:'Concept aanpassen',discount:'Korting',addDiscount:'Korting toevoegen',discKind:'Soort korting',discKinds:[['eur','Vast bedrag (€)'],['pct','Percentage (%)']],discValue:'Korting',discTooBig:'Vul een korting in die kleiner is dan het totaal van de factuur.',saveDraft:'Opslaan als concept',saveSend:'Opslaan en versturen',
+  line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',removeLine:'Regel weghalen',edit:'Aanpassen',editTitle:'Concept aanpassen',discount:'Korting',addDiscount:'Korting toevoegen',discKind:'Soort korting',discKinds:[['eur','Vast bedrag (€)'],['pct','Percentage (%)']],discValue:'Korting',discTooBig:'Vul een korting in die kleiner is dan het totaal van de factuur.',saveDraft:'Opslaan als concept',saveSend:'Opslaan en definitief maken',
   trips:'Kilometers',from:'Van',to:'Naar',kmField:'Aantal km',noTrips:'Nog geen ritten in deze periode.',
   vatHelp:'Btw-hulp',vatIntro:'Zo vul je de btw-aangifte in (hele euro\'s, afgerond in jouw voordeel):',
   box:{r1a:'Vakje 1a – omzet 21%',r1b:'Vakje 1b – omzet 9%',r1e:'Vakje 1e – omzet zonder btw',r4a:'Vakje 4a – diensten van buiten de EU (bijv. AI-kosten)',
@@ -32,7 +32,7 @@
   csv:'Download Excel',pdf:'Download PDF',
   settings:'Instellingen',company:'Bedrijfsnaam',kvk:'KvK-nummer',vatNumber:'Btw-nummer',iban:'IBAN',startNumber:'Eerste factuurnummer',
   kmRate:'Kilometervergoeding (cent per km)',ptVat:'Btw op PT',payDays:'Betaaltermijn (dagen)',shareDefault:'Standaard deel app bij gedeeld (%)',
-  outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',
+  outbox:'Berichten (Nog niet per e-mail verstuurd — kopieer ze en stuur ze zelf)',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',badAmount:'Vul een bedrag in, bijvoorbeeld 12,50.',badKm:'Vul het aantal km in (1 tot 2000).',badShare:'Vul bij Gedeeld in welk deel bij de app hoort (0 tot 100%).',
   errors:{period_closed:'Dit kwartaal is afgesloten. Open het eerst weer.',settings_missing:'Vul eerst je bedrijfsgegevens in bij Instellingen (naam, KvK en IBAN).',
    invoice_sent:'Een verstuurde factuur kun je niet wijzigen. Gebruik Corrigeren.',file_invalid:'Alleen foto of PDF tot 5 MB.',owner_only:'Alleen voor de eigenaar.',
@@ -395,7 +395,7 @@
      const r=await call('geld_client_save',{record:{actor:m.actor,name:m.name,address:'',email:m.email,package:null}},{keepPanel:true});if(!r)return;client=r.id;}
     else client=sel.value.slice(2);
     const dr=await call('geld_invoice_save',{draft:{...(draft?{id:draft.id}:{}),client,lines:out}},{keepPanel:!!sendIt});
-    if(dr&&sendIt)await call('geld_invoice_send',{id:dr.id});
+    if(dr&&sendIt&&await call('geld_invoice_send',{id:dr.id}))say(T.sentNote,'ok');
    };
    btn(T.saveDraft,null,row,()=>go(false)).dataset.fgDraft='';
    btn(T.saveSend,'fb-primary',row,()=>go(true)).dataset.fgSend='';
@@ -444,6 +444,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #C9DAE1}.n{text-al
 ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').replace(/^Creditering van ([^:]+):.*$/,'$1'))} ongedaan.</p>`:`<p>Graag het totaal overmaken vóór ${esc(M.longDate(inv.due))} op ${esc(s.iban)} t.n.v. ${esc(s.company)}, onder vermelding van ${esc(inv.number||'het factuurnummer')}.</p>`}
 <footer class="muted">${esc(s.company)} · KvK ${esc(s.kvk)} · Btw-nummer ${esc(s.vat_number)} · IBAN ${esc(s.iban)}</footer></body></html>`;
   }
+  async function copy(text){try{await win.navigator.clipboard.writeText(text);say(T.copied,'ok');}catch{say(T.failed,'error');}}
   function printHtml(html){const w=win.open('','_blank');if(!w){say(T.failed,'error');return;}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),300);}
   function invoices(){
    const sec=el('div',null,'fb-block',box);el('h3',T.invoices,null,sec);
@@ -459,7 +460,8 @@ ${credit?`<p>Deze creditfactuur maakt factuur ${esc((inv.lines[0]?.text||'').rep
     el('span',M.euro(inv.total.gross),'fg-amount',main);
     const act=el('div',null,'fg-rowact',li);
     btn(T.view,'fb-small',act,()=>printHtml(invoiceHtml(inv))).dataset.fgView='';
-    if(inv.state==='concept'){btn(T.send,'fb-small fb-primary',act,()=>call('geld_invoice_send',{id:inv.id})).dataset.fgSendDraft='';
+    if(inv.number)btn(T.copyText,'fb-small',act,()=>copy(invoiceText(inv,d.settings))).dataset.fgCopy='';
+    if(inv.state==='concept'){btn(T.send,'fb-small fb-primary',act,async()=>{if(await call('geld_invoice_send',{id:inv.id}))say(T.sentNote,'ok');}).dataset.fgSendDraft='';
      btn(T.edit,'fb-small',act,()=>{panel='invoice';editing={kind:'draft',inv};render();box.querySelector('[data-fg-form="invoice"]')?.scrollIntoView({block:'start'});}).dataset.fgEditDraft=inv.id;
      btn(T.remove,'fb-small fb-danger-outline',act,()=>{if(win.confirm(T.sure))call('geld_invoice_delete',{id:inv.id});});}
     if(inv.state==='open'||inv.state==='te_laat'){
@@ -526,7 +528,8 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
   function outbox(){
    if(!d.outbox.length)return;
    const sec=el('details',null,'fb-block',box);el('summary',T.outbox+' ('+d.outbox.length+')',null,sec);
-   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);el('p','aan '+m.to+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);}
+   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);el('p','aan '+m.to+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);
+    btn(T.copyText,'fb-small',c,()=>copy(m.subject+'\n\n'+m.body)).dataset.fgMailCopy='';}
   }
   function render(){
    if(!d||!alive)return;
@@ -554,5 +557,13 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
   box.textContent=T.loading;load().catch(()=>{if(alive)box.textContent=T.failed;});
   return {destroy(){alive=false;host.replaceChildren();}};
  }
- return {create,words:T};
+ // A finished invoice as plain text, to paste in an e-mail (the app sends no e-mail itself).
+ function invoiceText(inv,s){
+  const credit=!!inv.credit_of||inv.total.gross<0;
+  return [(credit?'Creditfactuur ':'Factuur ')+(inv.number||'(concept)')+' van '+s.company,'Aan: '+inv.client_snapshot.name,'Datum: '+M.longDate(inv.date),'',
+   ...inv.lines.map(l=>l.qty+' x '+l.text+': '+M.euro(l.qty*l.price)),'',
+   'Totaal zonder btw: '+M.euro(inv.total.net),'Btw '+inv.vat_rate+'%: '+M.euro(inv.total.vat),'Totaal: '+M.euro(inv.total.gross),
+   ...(credit?[]:['','Graag overmaken vóór '+M.longDate(inv.due)+' op '+s.iban+' t.n.v. '+s.company+', onder vermelding van '+inv.number+'.'])].join('\n');
+ }
+ return {create,invoiceText,words:T};
 });

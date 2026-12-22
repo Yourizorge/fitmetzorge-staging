@@ -84,7 +84,8 @@
   done:['Klaar! Zo ziet het eruit','Done! This is it','Fertig! So sieht es aus'],
   aiConsent:['Youri AI mag mijn antwoorden gebruiken om mijn schema en voedingsadvies te maken. Ik kan dit later uitzetten in Profiel.','Youri AI may use my answers to make my schema and nutrition advice. I can turn this off later in Profile.','Youri AI darf meine Antworten nutzen, um meinen Plan und meine Ernährungstipps zu erstellen. Ich kann das später im Profil ausschalten.'],
   make:['Vraag Youri AI om advies','Ask Youri AI for advice','Youri AI um Rat fragen'],
-  costs:['Het advies kost 2 van je AI-acties. Pas als je zegt dat het goed klinkt, maakt Youri AI je schema\'s.','The advice uses 2 of your AI actions. Only when you say it sounds good does Youri AI make your schemas.','Die Beratung kostet 2 deiner KI-Aktionen. Erst wenn du sagst, dass es gut klingt, erstellt Youri AI deine Pläne.'],
+  // Exactly what the server takes (ai_tegoed_v1/rules.cjs COST: chat 1, schema 5), said before anything is used.
+  costs:['Het advies kost 2 AI-acties. Zeg je daarna dat het goed klinkt, dan maakt Youri AI je schema\'s: 5 AI-acties per schema (training en voeding samen 10). Alles bij elkaar 12 AI-acties.','The advice uses 2 AI actions. If you then say it sounds good, Youri AI makes your schemas: 5 AI actions per schema (training and nutrition together 10). 12 AI actions in total.','Die Beratung kostet 2 KI-Aktionen. Sagst du danach, dass es gut klingt, erstellt Youri AI deine Pläne: 5 KI-Aktionen pro Plan (Training und Ernährung zusammen 10). Insgesamt 12 KI-Aktionen.'],
   trialTitle:['Laat Youri AI je schema maken','Let Youri AI make your schema','Lass Youri AI deinen Plan erstellen'],
   trialText:['Probeer Youri AI 30 dagen gratis. Je krijgt een schema en voedingsadvies op maat, op basis van je antwoorden. Je betaalt niets en het stopt vanzelf.','Try Youri AI free for 30 days. You get a schema and nutrition advice made for you, based on your answers. You pay nothing and it stops by itself.','Teste Youri AI 30 Tage kostenlos. Du bekommst einen Plan und Ernährungstipps nach Maß. Du zahlst nichts und es endet von selbst.'],
   trial:['Start 30 dagen gratis','Start 30 days free','30 Tage kostenlos starten'],
@@ -342,5 +343,5 @@
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({daysText,kgText,screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
+ return Object.freeze({T,daysText,kgText,screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
 });

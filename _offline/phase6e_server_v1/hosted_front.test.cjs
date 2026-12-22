@@ -19,7 +19,7 @@ function fakeBackend(){
     if(b.token_hash==='goed')return send(200,{ok:true,next:b.type==='recovery'?'/#nieuw-wachtwoord':'/'},{'Set-Cookie':'__Host-fmz=sid1; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000'});
     return send(403,{code:'link_invalid'});
    }
-   if(['/api/signup','/api/recover','/api/login'].includes(req.url))return send(200,{ok:true});
+   if(['/api/signup','/api/recover','/api/resend','/api/login'].includes(req.url))return send(200,{ok:true});
    if(req.url==='/api/today')return send(403,{code:'login_required'});
    send(404,{code:'route'});
   });
@@ -182,4 +182,11 @@ test('online every real member except the owner is a new account for the intake;
  assert.equal(online(real),true);assert.equal(online(owner),false);
  const local=newAccountRule({hosted:false,ownerActor:owner,fixtureName:a=>({x:'member3',y:'member'})[a]||null});
  assert.equal(local('x'),true);assert.equal(local('y'),false);assert.equal(local(real),false);
+});
+test('online: bevestigingsmail opnieuw sturen gaat naar de backend, met dezelfde grenzen als wachtwoord vergeten',async t=>{
+ const {b,fport}=await setup(t);
+ assert.equal((await request(fport,{method:'POST',path:'/api/resend',body:{email:'a@b.nl'}})).status,200);
+ assert.ok(b.seen.some(s=>s.url==='/api/resend'));
+ for(let i=0;i<10;i++)await request(fport,{method:'POST',path:'/api/resend',body:{email:'a@b.nl'},xff:'203.0.113.77'});
+ assert.equal((await request(fport,{method:'POST',path:'/api/resend',body:{email:'a@b.nl'},xff:'203.0.113.77'})).status,429);
 });

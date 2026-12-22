@@ -28,7 +28,7 @@ async function subscribe(t,actor,plan='ai'){
  const r=await t.billing.handle(actor,{operation:'billing_checkout_start',plan,interval:'month',consent});
  await t.billing.route({method:'POST',url:'/billing/sim/complete',headers:{}},JSON.stringify({session:r.url.split('/').pop(),method:'card',outcome:'paid'}));
 }
-const pt=t=>t.bill(OWNER,'owner_pt_add',{actor:P,end:null});
+const pt=t=>t.bill(OWNER,'owner_pt_add',{actor:P,end:null,migration:true});
 
 // Old open PT request (before PT-codes, task 8): only still stored, members can no longer send one.
 async function oldRequest(store,actor,goal='Fit'){
@@ -382,7 +382,7 @@ test('fase 10: later hides 24 hours, not needed hides for good; dashboard counts
  assert.equal((await t.call(OWNER,'coach_inbox_act',{key:'bad key',action:'later'})).code,'request_invalid');
 });
 test('fase 10: an appointment proposal returns the form values; no-shows count',async()=>{
- const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY,migration:true});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
  const e=(await inbox(t)).find(x=>x.kind==='ending');
  assert.equal(e.proposal.type,'agenda');assert.equal(e.proposal.agenda.type,'Evaluatiegesprek');
  const r=await t.call(OWNER,'coach_inbox_act',{key:e.key,action:'approve'});
@@ -402,7 +402,7 @@ test('fase 10 review: a plan proposal never overwrites Youri\'s own newer draft'
  assert.equal((await t.coach.store.load(OWNER)).relations[P].plan.draft.plan.note,'mijn eigen werk');
 });
 test('fase 10 review: opening the agenda does not close the item; a planned evaluation does',async()=>{
- const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
+ const t=setup();await t.bill(OWNER,'owner_pt_add',{actor:P,end:t.now()+10*DAY,migration:true});t.views[P]=VIEW;await t.call(P,'coach_consent_set',{on:true});
  const e=(await inbox(t)).find(x=>x.kind==='ending');
  await t.call(OWNER,'coach_inbox_act',{key:e.key,action:'approve'});
  assert.ok((await inbox(t)).some(x=>x.kind==='ending'),'still there until the appointment exists');

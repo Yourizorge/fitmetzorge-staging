@@ -17,7 +17,7 @@ function create({mode='off',check,spend,notify=async()=>{},enrich=null}){
   if(!r||r.ok===false||r.code)return r;
   if(!pre.ok)return {...r,ai:{paused:true,code:pre.code}};
   if(mode==='claude'){
-   const e=enrich?await enrich(op,r,body).catch(()=>null):null;
+   const e=enrich?await enrich(op,r,body,actor).catch(()=>null):null;
    if(!e||e.used!==true)return {...r,ai:{provider:'rules'}};
    r=e.result;
   }

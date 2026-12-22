@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10,pt_invites:20});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -25,12 +25,14 @@ const KEYS={
  session:['id','plan','interval','status','url','at'],
  coupon:['code','percent_off','amount_off','duration','months','max_redemptions','expires_at','plans','active','stripe_coupon','stripe_promo','at'],
  // PT-code (owner doc): only sha256 of the normalised code is stored; 30 days valid, used once.
- pt_code:['id','hash','label','package','created','expires','used_by','used_at','revoked']
+ pt_code:['id','hash','label','package','created','expires','used_by','used_at','revoked'],
+ // PT-uitnodiging (member doc): Youri invites, only the member's own yes makes him a PT client.
+ pt_invite:['id','at','status','answered_at']
 };
 const ptPackage=p=>p===null||exact(p,['text','price','cycle'])&&typeof p.text==='string'&&p.text.trim().length>=1&&p.text.length<=120
  &&Number.isSafeInteger(p.price)&&p.price>=1&&p.price<=100000000&&['4w','month'].includes(p.cycle);
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[]};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[],pt_invites:[]};}
 const MONTH=/^\d{4}-(0[1-9]|1[0-2])$/,count=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 
 function check(m){
@@ -71,7 +73,9 @@ function check(m){
    &&Array.isArray(m.packs)&&m.packs.length<=20&&m.packs.every(p=>exact(p,['id','n'])&&id(p.id)&&count(p.n,1000)&&p.n>0)&&m.from_month+m.packs.reduce((n,p)=>n+p.n,0)>0;
   case 'ai_notice':case 'ai_gift':return exact(m,['op','month'])&&MONTH.test(m.month);
   // The real Claude cost of a month in millionths of a euro (tokens × price), next to the counted actions.
-  case 'ai_cost':return exact(m,['op','month','micro'])&&MONTH.test(m.month)&&count(m.micro,100000000);
+  case 'ai_cost':case 'ai_cost_youri':return exact(m,['op','month','micro'])&&MONTH.test(m.month)&&count(m.micro,100000000);
+  case 'pt_invite_put':return exact(m,['op','record'])&&exact(r,KEYS.pt_invite)&&id(r.id)&&ms(r.at)&&r.status==='open'&&r.answered_at===null;
+  case 'pt_invite_status':return exact(m,['op','id','status','at'])&&id(m.id)&&['accepted','declined','withdrawn'].includes(m.status)&&ms(m.at);
   case 'ai_pack_put':return exact(m,['op','record'])&&exact(r,['id','actions','used','at','expires_at','amount'])&&id(r.id)&&count(r.actions,10000)&&r.actions>0&&r.used===0
    &&ms(r.at)&&ms(r.expires_at)&&r.expires_at>r.at&&count(r.amount,1000000);
   case 'ai_limit_set':return exact(m,['op','limit'])&&(m.limit===null||count(m.limit,5000));
@@ -95,6 +99,7 @@ function shift(s,ms){
  for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
  for(const c of s.pt_codes||[]){c.created=back(c.created);c.expires=back(c.expires);c.used_at=back(c.used_at);}
  s.pt_attempts=(s.pt_attempts||[]).map(back);
+ for(const x of s.pt_invites||[]){x.at=back(x.at);x.answered_at=back(x.answered_at);}
 }
 const cap=(list,name)=>{if(list.length>=LIMITS[name])fail('store_capacity');};
 // Pure: returns {state, events, customers}. Throws store_conflict on a broken invariant.
@@ -123,11 +128,12 @@ function apply(state,mutations){
    case 'credit_put':s.credits=s.credits||[];if(s.credits.some(c=>c.id===r.id))fail('store_conflict');cap(s.credits,'credits');s.credits.push(r);break;
    case 'credit_used_add':s.credit_used=(s.credit_used||0)+m.cents;break;
    case 'extension_put':s.extensions=s.extensions||[];if(s.extensions.some(c=>c.id===r.id))fail('store_conflict');cap(s.extensions,'extensions');s.extensions.push(r);break;
-   case 'ai_use':case 'ai_notice':case 'ai_gift':case 'ai_cost':{s.ai_usage=s.ai_usage||[];let u=s.ai_usage.find(x=>x.month===m.month);
+   case 'ai_use':case 'ai_notice':case 'ai_gift':case 'ai_cost':case 'ai_cost_youri':{s.ai_usage=s.ai_usage||[];let u=s.ai_usage.find(x=>x.month===m.month);
     if(!u){u={month:m.month,used:0,actions:0,cents:0,notified:false};s.ai_usage.push(u);s.ai_usage.sort((a,b)=>a.month<b.month?-1:1);if(s.ai_usage.length>LIMITS.ai_usage)s.ai_usage.splice(0,s.ai_usage.length-LIMITS.ai_usage);}
     if(m.op==='ai_notice'){u.notified=true;break;}
     if(m.op==='ai_gift'){u.gifted=true;break;}
     if(m.op==='ai_cost'){u.real=(u.real||0)+m.micro;break;}
+    if(m.op==='ai_cost_youri'){u.youri=(u.youri||0)+m.micro;break;} // Youri's own cost (weekupdate, PT-assistent): never the member's € 4 stop
     s.ai_packs=s.ai_packs||[];
     for(const p of m.packs){const k=s.ai_packs.find(x=>x.id===p.id);if(!k||k.used+p.n>k.actions)fail('store_conflict');k.used+=p.n;}
     u.used+=m.from_month;u.actions=(u.actions||0)+m.from_month+m.packs.reduce((n,p)=>n+p.n,0);u.cents=(u.cents||0)+m.cents;break;}
@@ -136,6 +142,9 @@ function apply(state,mutations){
    case 'pt_code_put':s.pt_codes=s.pt_codes||[];if(s.pt_codes.some(x=>x.id===r.id||x.hash===r.hash))fail('store_conflict');cap(s.pt_codes,'pt_codes');s.pt_codes.push(r);break;
    case 'pt_code_use':{const c=(s.pt_codes||[]).find(x=>x.id===m.id);if(!c||c.used_by!==null||c.revoked||m.at>=c.expires)fail('store_conflict');c.used_by=m.actor;c.used_at=m.at;break;}
    case 'pt_code_revoke':{const c=(s.pt_codes||[]).find(x=>x.id===m.id);if(!c)fail('store_conflict');c.revoked=true;break;}
+   case 'pt_invite_put':s.pt_invites=s.pt_invites||[];if(s.pt_invites.some(x=>x.id===r.id||x.status==='open'))fail('store_conflict');
+    if(s.pt_invites.length>=LIMITS.pt_invites)s.pt_invites.splice(0,s.pt_invites.length-LIMITS.pt_invites+1);s.pt_invites.push(r);break;
+   case 'pt_invite_status':{const x=(s.pt_invites||[]).find(y=>y.id===m.id);if(!x||x.status!=='open')fail('store_conflict');x.status=m.status;x.answered_at=m.at;break;}
    case 'pt_attempt':s.pt_attempts=[...(s.pt_attempts||[]),m.at].slice(-LIMITS.pt_attempts);break;
    case 'sim_shift':shift(s,m.ms);break;
   }

@@ -72,7 +72,10 @@ class SupabaseAuth:
         if path not in PATHS:raise Denied('auth_denied')
         status,body=self._send(method or 'POST',path,token,data if data is not None else {})
         if _outage(status):raise Denied('auth_unavailable')
-        if not 200<=status<300:raise Denied('auth_denied')
+        if not 200<=status<300:
+            # Only with the right password does Supabase say the address is not confirmed yet: safe to tell.
+            if path=='/token?grant_type=password' and isinstance(body,dict) and str(body.get('error_code') or '')=='email_not_confirmed':raise Denied('email_unconfirmed')
+            raise Denied('auth_denied')
         return body
 
     def verify(self,token):
@@ -130,6 +133,14 @@ class SupabaseAuth:
     def recover(self,email):
         if isinstance(email,str) and _EMAIL.match(email):
             status,body=self._send('POST','/recover',data={'email':email})
+            if _mail_just_sent(status,body):return None
+            if _outage(status):raise Denied('auth_unavailable')
+        return None
+
+    def resend(self,email):
+        """Send the sign-up confirmation mail again. Silent for unknown or already confirmed addresses."""
+        if isinstance(email,str) and _EMAIL.match(email):
+            status,body=self._send('POST','/resend',data={'type':'signup','email':email})
             if _mail_just_sent(status,body):return None
             if _outage(status):raise Denied('auth_unavailable')
         return None

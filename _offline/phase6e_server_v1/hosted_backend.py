@@ -168,6 +168,9 @@ class HostedApplication(Application):
         if path=='/api/recover':
             if set(data)!={'email'}:raise Denied('payload')
             auth.recover(data['email']);return 200,{'ok':True}
+        if path=='/api/resend':
+            if set(data)!={'email'} or not isinstance(data['email'],str):raise Denied('payload')
+            auth.resend(data['email']);return 200,{'ok':True}   # same answer for every address
         if path=='/api/verify':
             if set(data)!={'token_hash','type'} or not all(isinstance(v,str) for v in data.values()):raise Denied('payload')
             tokens=auth.verify_link(data['token_hash'],data['type'])

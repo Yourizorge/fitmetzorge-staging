@@ -18,7 +18,8 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},
+function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},
+ modelFor=()=>process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5',aiTotalCapMicro=Svc.totalCapFrom(process.env),aiModeFor=()=>'off',
  stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin='',pollWaitMs=8000}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
@@ -36,6 +37,8 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
  }
  if(!stripe)stripe=createStripe({driver:'sim',now,secret:'whsec_local_'+crypto.randomBytes(16).toString('hex'),baseUrl:'',onEvent:handleWebhook});
  const sandbox=!stripe.sim;
+ // What the owner sees at the top of his pages: nagebootst (local), Stripe test mode, or live (real money).
+ const paymentMode=stripe.sim?'sim':stripe.live===true?'live':'sandbox';
  // One poll at a time. fresh: also read what arrived after a poll that was already
  // running (an action just done). settle: never hold a request longer than pollWaitMs.
  let polling=null,again=null;
@@ -46,7 +49,8 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   if(!again)again=polling.then(()=>{again=null;return poll();});
   return again;};
  const settle=p=>new Promise(r=>{const t=setTimeout(r,pollWaitMs);if(t.unref)t.unref();p.then(()=>{clearTimeout(t);r();},()=>{clearTimeout(t);r();});});
- const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason,onPtCode});
+ const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason,onPtCode,onPtInvite,
+  paymentMode,modelFor,aiTotalCapMicro});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
@@ -75,6 +79,10 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   const body={...flat,...input,operation:raw?.operation};
   if(typeof body.email==='string'&&body.actor===undefined)body.actor=actorForEmail(body.email);
   const op=body.operation;
+  // Light read for the owner's mode bar (every owner page): payments and AI mode, nothing about members.
+  if(op==='owner_mode'){if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
+   const ai=await svc.aiTotal().catch(()=>null);
+   return {ok:true,payments:paymentMode,ai:aiModeFor(),aiTotal:ai?{pct:ai.pct,warn:ai.warn,reached:ai.reached,capMicro:ai.capMicro,micro:ai.micro}:null};}
   if(SIM_OPS.includes(op)){
    if(actor!==OWNER_ACTOR)return {ok:false,code:'owner_only'};
    if(sandbox)return {ok:false,code:'sim_only'};
@@ -237,6 +245,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS],handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
+ return Object.freeze({ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS,'owner_mode'],paymentMode,handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

@@ -129,3 +129,18 @@ test('schema-kiezer: werkt ook als de oefeningenlijst pas na work.js laadt (zoal
  assert.equal(W.known('Barbell Bench Press'),true);
  assert.equal(W.fixName('roemeense deadlift'),'Romanian Deadlift');
 });
+test('modusbalk bovenaan het eigenaarsdeel: testmodus of live, AI-grens vanaf 80%',()=>{
+ assert.deepEqual(U.modeText({payments:'sim'}).kind,'test');
+ assert.match(U.modeText({payments:'sim'}).text,/^Testmodus — er wordt niet echt betaald/);
+ assert.match(U.modeText({payments:'sandbox'}).text,/^Testmodus — er wordt niet echt betaald/);
+ const live=U.modeText({payments:'live'});assert.equal(live.kind,'live');assert.match(live.text,/^Live — echte betalingen/);
+ assert.equal(U.modeText({payments:'live',aiTotal:{warn:false}}).ai,null);
+ assert.match(U.modeText({payments:'live',aiTotal:{warn:true,reached:false,pct:0.85}}).ai,/85%/);
+ assert.match(U.modeText({payments:'live',aiTotal:{warn:true,reached:true,pct:1}}).ai,/gepauzeerd/);
+ assert.equal(U.modeText(null),null,'onbekend: geen balk (niet gokken)');
+});
+test('PT-klant toevoegen = uitnodigen; nooit meer met één klik PT maken',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.js'),'utf8');
+ assert.doesNotMatch(src,/owner_pt_add/);assert.match(src,/owner_pt_invite/);
+ assert.match(U.T.ptSure('Mila'),/Mila/);assert.match(U.T.ptSure('Mila'),/kiest zelf/);
+});

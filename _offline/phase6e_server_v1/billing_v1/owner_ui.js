@@ -11,7 +11,21 @@
   flag:{paying_and_free:'Betaalt én heeft gratis toegang',past_due:'Betaling mislukt',trial_ended:'Proef voorbij'},
   until:'tot',unlimited:'onbeperkt',
   give:'Gratis toegang geven',email:'E-mail van het lid',level:'Niveau',end:'Einddatum (leeg = onbeperkt)',reason:'Reden (alleen voor jou)',save:'Toegang geven',
-  revoke:'Intrekken',stopPaid:'Betaald abonnement stoppen',ptAdd:'Personal Coaching geven',
+  revoke:'Intrekken',stopPaid:'Betaald abonnement stoppen',ptInvite:'Uitnodigen voor Personal Coaching',
+  ptInvited:'PT-uitnodiging verstuurd op {date}, wacht op antwoord',ptInviteWithdraw:'Uitnodiging intrekken',
+  sure:{
+   revoke:'Gratis toegang van {name} intrekken? {name} verliest dan meteen deze toegang ({what}). Je kunt later wel opnieuw toegang geven.',
+   revokePt:'Personal Coaching van {name} stoppen? {name} is dan meteen geen PT-klant meer en verliest de Youri AI-toegang die erbij hoort.',
+   stopPaid:'Betaald abonnement van {name} stoppen? Het wordt niet meer verlengd. {name} houdt toegang tot {date} en betaalt daarna niets meer. Er wordt geen geld teruggestort.',
+   reject:'Aanvraag Personal Coaching van {name} afwijzen? {name} krijgt dan geen Personal Coaching. Dit kun je niet terugdraaien.',
+   invite:'{name} uitnodigen voor Personal Coaching? {name} krijgt een melding in de app en kiest zelf. Pas na een ja is {name} je PT-klant.',
+   ptCode:'PT-code voor {name} intrekken? De code werkt dan niet meer.'},
+  yes:{revoke:'Ja, intrekken',revokePt:'Ja, PT stoppen',stopPaid:'Ja, stoppen',reject:'Ja, afwijzen',invite:'Ja, uitnodiging sturen',ptCode:'Ja, intrekken'},no:'Annuleren',
+  mode:{sim:'Testmodus — er wordt niet echt betaald (nagebootste betalingen, alleen op deze computer).',sandbox:'Testmodus — er wordt niet echt betaald (Stripe-testomgeving).',
+   live:'Live — echte betalingen. Wat je hier doet, raakt echt geld van leden.'},
+  aiTotal:'AI-kosten van alle leden samen deze maand: {used} van {cap} ({pct}%).',
+  aiTotalWarn:'Je zit boven 80% van je maandgrens. Gaat het zo door, dan pauzeert de AI-hulp van leden tot volgende maand.',
+  aiTotalReached:'De maandgrens is bereikt: de AI-hulp van leden is gepauzeerd tot volgende maand. Hun gewone coaching werkt gewoon door. Wil je de grens hoger? Vraag Claude om hem aan te passen.',
   pt:'Oude aanvragen Personal Coaching',noPt:'Geen open aanvragen.',
   ptCodes:'Personal Coaching: PT-codes',ptCodesNote:'Maak een code en stuur hem zelf naar je klant. De code is 30 dagen geldig en werkt één keer.',
   ptLabel:'Voor wie (naam of omschrijving)',ptWithPkg:'Met pakket (komt in Geld bij je klanten)',ptText:'Omschrijving',ptPrice:'Prijs in euro',
@@ -23,12 +37,14 @@
   value:'Hoeveel',duration:'Hoe lang',once:'Alleen eerste betaling',repeating:'Aantal maanden',forever:'Altijd',months:'Maanden',
   max:'Maximaal aantal keer (leeg = onbeperkt)',expires:'Geldig tot (leeg = altijd)',plans:'Geldt voor',create:'Kortingscode maken',
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
-  outbox:'Verstuurde e-mails (lokaal, niet echt verstuurd)',noMail:'Nog geen e-mails.',
+  outbox:'Berichten aan leden en jou (Nog niet per e-mail verstuurd — kopieer ze zelf)',outboxNote:'De app verstuurt zelf nog geen e-mail. Wil je dat iemand een bericht krijgt? Kopieer de tekst en stuur hem zelf.',
+  mailCopy:'Tekst kopiëren',noMail:'Nog geen berichten.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
   aiUse:'AI: {used} van {monthly} deze maand',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'std.',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
   adv:'+{n} dagen',pending:'iDEAL-betaling wacht op bevestiging',settleOk:'iDEAL bevestigen (test)',settleFail:'iDEAL laten mislukken (test)',fail:'Volgende betaling laten mislukken',
   done:'Gelukt.',failed:'Dat lukte niet. Er is niets gewijzigd.',loading:'Beheer laden…',
-  errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.'}
+  errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.',
+   already_pt:'Dit lid heeft al Personal Coaching.',pt_needs_member:'Een lid wordt pas PT-klant na een eigen ja: stuur een uitnodiging of een PT-code.',sim_only:'Testknoppen werken alleen in de testomgeving.'}
  };
  const eur=c=>'€'+(c/100).toFixed(2).replace('.',',');
  const day=ms=>new Date(ms).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
@@ -40,6 +56,16 @@
   const field=(parent,label,type='text',name)=>{const l=el('label',label,'fb-field',parent),i=el(type==='select'?'select':'input',null,null,l);if(type!=='select')i.type=type;i.name=name;return i;};
   const box=el('section',null,'fmz-billing fmz-billing-owner',host);box.dataset.billing='owner';
   const say=(text,kind)=>{let s=box.querySelector('[data-fb-status]');if(!s){s=el('p','','fb-status',box);s.dataset.fbStatus='';s.setAttribute('role','status');s.setAttribute('aria-live','polite');}s.textContent=text;s.dataset.kind=kind||'';};
+  // Ask first, in plain words with the member's name; one confirm box at a time, right below the button's row.
+  function confirm(anchor,kind,vars,fn){
+   box.querySelectorAll('[data-fb-confirm]').forEach(n=>n.remove());
+   const fill=t=>t.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??'');
+   const c=el('div',null,'fb-confirm',anchor);c.dataset.fbConfirm=kind;c.setAttribute('role','alertdialog');
+   el('p',fill(T.sure[kind]),null,c);const row=el('div',null,'fb-actions',c);
+   const yes=btn(T.yes[kind],'fb-small fb-danger',row,()=>{c.remove();fn();});yes.dataset.fbConfirmYes='';
+   btn(T.no,'fb-small',row,()=>c.remove()).dataset.fbConfirmNo='';
+   if(typeof yes.focus==='function')yes.focus();
+  }
   async function call(op,input){
    if(busy||!alive)return;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
    try{const r=await request(op,input);if(!alive)return;
@@ -49,6 +75,7 @@
    finally{busy=false;}
   }
   function members(d){
+   const test=d.payments?.testTools===true; // test buttons only when the server says so (it refuses them otherwise)
    const sec=el('div',null,'fb-block',box);el('h3',T.members,null,sec);
    if(!d.members.length){el('p',T.none,'fb-note',sec);return;}
    const ul=el('ul',null,'fb-members',sec);
@@ -59,13 +86,20 @@
     if(m.subscription)el('span',' · '+(m.subscription.cancelAtPeriodEnd?'stopt ':'verlengt ')+day(m.subscription.accessUntil<m.subscription.periodEnd?m.subscription.accessUntil:m.subscription.periodEnd),'fb-note',head);
     for(const f of m.flags)el('span',T.flag[f]||f,'fb-flag',head).dataset.fbFlag=f;
     const row=el('div',null,'fb-actions',li);
-    for(const g of m.grants){const s=el('span',(g.kind==='personal_coaching'?'Personal Coaching':'Gratis '+T.tier[g.tier])+' '+(g.end?T.until+' '+day(g.end):T.unlimited)+(g.reason?' · '+g.reason:''),'fb-grant',row);
-     btn(T.revoke,'fb-small',s,()=>call('owner_revoke',{actor:m.actor,grantId:g.id})).dataset.fbRevoke=g.id;}
-    if(m.flags.includes('paying_and_free'))btn(T.stopPaid,'fb-small fb-danger-outline',row,()=>call('owner_stop_paid',{actor:m.actor})).dataset.fbStopPaid='';
-    if(!m.grants.some(g=>g.kind==='personal_coaching'))btn(T.ptAdd,'fb-small',row,()=>call('owner_pt_add',{actor:m.actor,end:null})).dataset.fbPtAdd='';
+    const who=m.name||m.actor;
+    for(const g of m.grants){const what=(g.kind==='personal_coaching'?'Personal Coaching':'Gratis '+T.tier[g.tier])+' '+(g.end?T.until+' '+day(g.end):T.unlimited);
+     const s=el('span',what+(g.reason?' · '+g.reason:''),'fb-grant',row);const pt=g.kind==='personal_coaching';
+     btn(pt?'PT stoppen':T.revoke,'fb-small',s,()=>confirm(li,pt?'revokePt':'revoke',{name:who,what},()=>call('owner_revoke',{actor:m.actor,grantId:g.id}))).dataset.fbRevoke=g.id;}
+    if(m.flags.includes('paying_and_free'))btn(T.stopPaid,'fb-small fb-danger-outline',row,()=>confirm(li,'stopPaid',
+     {name:who,date:m.subscription?day(Math.min(m.subscription.accessUntil,m.subscription.periodEnd)):'het einde van de betaalde periode'},()=>call('owner_stop_paid',{actor:m.actor}))).dataset.fbStopPaid='';
+    // Personal Coaching only with the member's own yes: an invitation (or a PT-code), never with one click.
+    if(!m.grants.some(g=>g.kind==='personal_coaching')){
+     if(m.ptInvite){el('span',T.ptInvited.replace('{date}',day(m.ptInvite.at)),'fb-note',row).dataset.fbPtInvited='';
+      btn(T.ptInviteWithdraw,'fb-small',row,()=>call('owner_pt_invite_withdraw',{actor:m.actor,id:m.ptInvite.id})).dataset.fbPtInviteWithdraw='';}
+     else btn(T.ptInvite,'fb-small',row,()=>confirm(li,'invite',{name:who},()=>call('owner_pt_invite',{actor:m.actor}))).dataset.fbPtInvite='';}
     if(m.pendingPayment){el('span',T.pending,'fb-flag',head).dataset.fbFlag='pending';
-     btn(T.settleOk,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'succeeded'})).dataset.fbSettle='succeeded';
-     btn(T.settleFail,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'failed'})).dataset.fbSettle='failed';}
+     if(test){btn(T.settleOk,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'succeeded'})).dataset.fbSettle='succeeded';
+      btn(T.settleFail,'fb-small fb-sim',row,()=>call('owner_sim_settle',{actor:m.actor,result:'failed'})).dataset.fbSettle='failed';}}
     // AI-tegoed: this month's use and Youri's own monthly number (empty = standard).
     if(m.aiCredit){const a=m.aiCredit,ai=el('div',null,'fb-ai-row',li);ai.dataset.fbAi=m.actor;
      el('span',(a.monthly>0?T.aiUse.replace('{used}',a.usedMonth).replace('{monthly}',a.monthly):T.aiNone)+(a.packLeft?T.aiPack.replace('{n}',a.packLeft):''),'fb-note',ai);
@@ -73,7 +107,7 @@
      inp.type='number';inp.min='0';inp.max='5000';inp.step='1';inp.inputMode='numeric';inp.placeholder=T.aiStd;inp.value=a.limit===null?'':String(a.limit);inp.dataset.fbAiLimit='';
      const sv=el('button',T.aiSave,'fb-small',f);sv.type='submit';
      f.onsubmit=ev=>{ev.preventDefault();call('owner_ai_limit',{actor:m.actor,limit:inp.value===''?null:Number(inp.value)});};}
-    if(m.subscription&&m.subscription.status==='active')btn(T.fail,'fb-small fb-sim',row,()=>call('owner_sim_fail_renewal',{actor:m.actor})).dataset.fbSimFail='';
+    if(test&&m.subscription&&m.subscription.status==='active')btn(T.fail,'fb-small fb-sim',row,()=>call('owner_sim_fail_renewal',{actor:m.actor})).dataset.fbSimFail='';
    }
   }
   function give(){
@@ -94,7 +128,7 @@
     if(r.days.length)el('p',T.days+': '+r.days.join(', '),null,c);if(r.note)el('p',T.note+': '+r.note,null,c);
     const row=el('div',null,'fb-actions',c);
     btn(T.accept,'fb-primary',row,()=>call('owner_pt_decide',{actor:r.actor,requestId:r.id,accept:true,end:null})).dataset.fbAccept='';
-    btn(T.reject,null,row,()=>call('owner_pt_decide',{actor:r.actor,requestId:r.id,accept:false,end:null})).dataset.fbReject='';
+    btn(T.reject,null,row,()=>confirm(c,'reject',{name:r.name||r.actor},()=>call('owner_pt_decide',{actor:r.actor,requestId:r.id,accept:false,end:null}))).dataset.fbReject='';
    }
   }
   // PT only through a code (plan 2026-12-20, task 8): Youri makes it, sends it himself, the member types it in.
@@ -130,7 +164,7 @@
     el('strong',c.label,null,li);
     el('span',' · '+(c.package?c.package.text+' '+eur(c.package.price)+' '+T.ptPer[c.package.cycle]:T.ptNoPkg)+' · '+
      (st==='used'?T.ptUsed.replace('{name}',names.get(c.usedBy)||'een lid').replace('{date}',day(c.usedAt)):st==='revoked'?T.ptRevoked:st==='expired'?T.ptExpired:T.ptOpen.replace('{date}',day(c.expires))),null,li);
-    if(st==='open')btn(T.ptRevoke,'fb-small',li,()=>call('owner_pt_code_revoke',{id:c.id})).dataset.fbPtRevoke='';}
+    if(st==='open')btn(T.ptRevoke,'fb-small',li,()=>confirm(li,'ptCode',{name:c.label},()=>call('owner_pt_code_revoke',{id:c.id}))).dataset.fbPtRevoke='';}
   }
   function coupons(d){
    const sec=el('div',null,'fb-block',box);el('h3',T.coupons,null,sec);
@@ -157,8 +191,19 @@
   }
   function outbox(d){
    const sec=el('details',null,'fb-block',box);el('summary',T.outbox+' ('+d.outbox.length+')',null,sec);
+   el('p',T.outboxNote,'fb-note',sec);
    if(!d.outbox.length){el('p',T.noMail,'fb-note',sec);return;}
-   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · aan '+(m.toName||'Youri')+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);}
+   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · aan '+(m.toName||'Youri')+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);
+    const text=m.subject+'\n\n'+m.body;
+    btn(T.mailCopy,'fb-small',c,async()=>{try{await globalThis.navigator.clipboard.writeText(text);say(T.ptCopied,'ok');}catch{say(T.failed,'error');}}).dataset.fbMailCopy='';}
+  }
+  // AI costs of all members together against Youri's month limit: shown from 80%.
+  function aiTotal(d){
+   const a=d.aiTotal;if(!a||!a.capMicro||!a.warn)return;
+   const eurM=x=>eur(Math.round(x/10000));
+   const w=el('div',null,'fb-block fb-ai-total'+(a.reached?' fb-ai-total-reached':''),box);w.dataset.fbAiTotal='';w.setAttribute('role','status');
+   el('p',T.aiTotal.replace('{used}',eurM(a.micro)).replace('{cap}',eurM(a.capMicro)).replace('{pct}',String(Math.round(100*a.micro/a.capMicro))),'fb-strong',w);
+   el('p',a.reached?T.aiTotalReached:T.aiTotalWarn,'fb-note',w);
   }
   function sim(){
    const sec=el('div',null,'fb-block fb-sim',box);el('h3',T.sim,null,sec);el('p',T.simNote,'fb-note',sec);
@@ -169,7 +214,10 @@
    const [d,pc]=await Promise.all([request('owner_overview',{}),request('owner_pt_codes',{})]);if(!alive)return;
    if(!d||d.ok===false){box.textContent=T.errors[d?.code]||T.failed;return;}
    box.replaceChildren();el('h2',T.title,null,box);
-   ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();coupons(d);outbox(d);sim();
+   const mode=['sim','sandbox','live'].includes(d.payments?.mode)?d.payments.mode:'sim';
+   const bar=el('p',T.mode[mode],'fb-mode fb-mode-'+(mode==='live'?'live':'test'),box);bar.dataset.fbMode=mode;bar.setAttribute('role','note');
+   aiTotal(d);
+   ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();coupons(d);outbox(d);if(d.payments?.testTools===true)sim();
    if(msg)say(msg,'ok');
   }
   box.textContent=T.loading;load().catch(()=>{if(alive)box.textContent=T.failed;});
