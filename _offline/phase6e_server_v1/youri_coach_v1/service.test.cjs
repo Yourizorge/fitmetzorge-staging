@@ -404,3 +404,13 @@ test('question form (nutrition) with weight: today\'s weight is saved and Youri 
  assert.equal(s.answers[0].person.weight,72.5);
  for(const w of [10,500,'70'])assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:w}}})).code,'request_invalid');
 });
+test('question form (nutrition) with target weight: kept in the profile and Youri AI gets it (Youri 2026-12-22)',async()=>{
+ const s=setup();await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:72}}});
+ assert.equal(r.ok,true);
+ assert.equal((await s.store.load(A)).profile.target,72);
+ assert.equal(s.answers[0].person.target,72);
+ assert.match(s.answers[0].summary,/"target_weight_kg":72/);
+ assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,target:72}}})).ok,true);
+ for(const t of [10,500,'70'])assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:t}}})).code,'request_invalid');
+});

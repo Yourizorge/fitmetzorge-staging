@@ -94,3 +94,13 @@ test('an old document without preferences still loads and takes them',async()=>{
  assert.equal((await s.load(A)).ai.prefs,undefined);
  await s.apply(A,1,[{op:'ai_prefs',kind:'nutrition',prefs:NP}]);assert.deepEqual((await s.load(A)).ai.prefs.nutrition,NP);
 });
+test('profile: target weight (streefgewicht) is kept until the member changes it (Youri 2026-12-22)',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'profile_put',record:{sex:'v',age:30,height:170,excluded:[],target:65}}]);
+ assert.equal((await s.load(A)).profile.target,65);
+ await s.apply(A,1,[{op:'profile_put',record:{sex:'v',age:31,height:170,excluded:[]}}]);
+ assert.equal((await s.load(A)).profile.target,65);
+ await s.apply(A,2,[{op:'profile_put',record:{sex:'v',age:31,height:170,excluded:[],target:null}}]);
+ assert.equal((await s.load(A)).profile.target,undefined);
+ for(const target of [10,400,'70'])await assert.rejects(s.apply(A,3,[{op:'profile_put',record:{sex:'v',age:31,height:170,excluded:[],target}}]),/mutation_invalid/);
+});

@@ -18,3 +18,9 @@ test('answers become Youri AI forms; severe pain gives no training form, diet go
  assert.deepEqual(IN.excluded(a),['noten','vlees','vis']);
  const g=IN.forms({...a,pain:false},0,C);assert.deepEqual(g.map(x=>x.form.kind),['training','nutrition']);
 });
+test('intake: the target weight goes into the nutrition form (Youri 2026-12-22)',()=>{
+ const Coach=require('./coach.js');
+ const a={goal:'afvallen',level:'beginner',days:3,place:'sportschool',minutes:45,food:'alles',meals:4,wish:'',sex:'v',age:'31',height:'170',weight:'80',target:'70',pain:false,injury:{},allergies:''};
+ const list=IN.forms(a,0,Coach);
+ assert.equal(list.find(x=>x.form.kind==='nutrition').form.answers.target,70);
+});

@@ -12,7 +12,7 @@ test('training form: message lists the answers, payload has exactly the server f
 test('nutrition form: allergies and dislikes as typed, body details only when given',()=>{
  const a={goal:'Afvallen',meals:4,allergies:' noten, kiwi ',likes:'kip',dislikes:'champignons',sex:'v',age:'31',height:''};
  const f=C.formOut(0,'nutrition',a);
- assert.deepEqual(f.form.answers,{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip',dislikes:'champignons',sex:'v',age:31,height:null,weight:null});
+ assert.deepEqual(f.form.answers,{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip',dislikes:'champignons',sex:'v',age:31,height:null,weight:null,target:null});
  assert.match(f.text,/Allergie of eet ik niet: noten, kiwi/);
 });
 test('training form is only ready once the pain question is answered (and with an injury: where, how bad, seen, consent)',()=>{
@@ -66,4 +66,9 @@ test('nutrition form asks the weight: required, decimal comma allowed, sent as k
  const f=C.formOut(0,'nutrition',{...a,weight:'78,5'});
  assert.equal(f.form.answers.weight,78.5);assert.match(f.text,/Gewicht: 78.5 kg/);
  assert.equal(C.formOut(0,'nutrition',{...a,weight:'7'}).form.answers.weight,null);
+});
+test('nutrition form: target weight (streefgewicht) goes along and shows in the message (Youri 2026-12-22)',()=>{
+ const f=C.formOut(0,'nutrition',{goal:'Afvallen',meals:4,allergies:'',likes:'',dislikes:'',sex:'v',age:'31',height:'170',weight:'80',target:'72,5'});
+ assert.equal(f.form.answers.target,72.5);
+ assert.match(f.text,/Streefgewicht: 72.5 kg/);
 });

@@ -99,7 +99,7 @@ function check(m){
   case 'plan_put':return exact(m,['op','kind','plan','source'])&&PLAN_SOURCES.includes(m.source)&&planOf(m.kind,m.plan);
   case 'plan_count':return exact(m,['op','kind','month'])&&['training','nutrition'].includes(m.kind)&&month(m.month);
   case 'profile_sex':return exact(m,['op','sex'])&&['m','v','x'].includes(m.sex);
-  case 'profile_put':return exact(m,['op','record'])&&exact(r,['sex','age','height','excluded'])&&(r.sex===null||['m','v','x'].includes(r.sex))
+  case 'profile_put':return exact(m,['op','record'])&&(exact(r,['sex','age','height','excluded'])||exact(r,['sex','age','height','excluded','target'])&&(r.target===null||typeof r.target==='number'&&Number.isFinite(r.target)&&r.target>=30&&r.target<=300))&&(r.sex===null||['m','v','x'].includes(r.sex))
    &&(r.age===null||int(r.age,[12,120]))&&(r.height===null||int(r.height,[100,250]))&&Array.isArray(r.excluded)&&r.excluded.length<=20
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
@@ -175,7 +175,8 @@ function apply(doc,key,mutations){
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim()};break;
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
-   case 'profile_put':s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim())};break;
+   case 'profile_put':{const t=m.record.target!==undefined?m.record.target:s.profile?.target??null; // streefgewicht stays until changed
+    s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
   }
  }

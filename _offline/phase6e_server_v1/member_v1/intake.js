@@ -40,7 +40,8 @@
   body:['Over jou','About you','Über dich'],
   bodyWhy:['Hiermee rekent Youri AI uit hoeveel calorieën en eiwit jij nodig hebt om je doel te halen.','Youri AI uses this to work out how many calories and how much protein you need for your goal.','Damit berechnet Youri AI, wie viele Kalorien und wie viel Eiweiß du für dein Ziel brauchst.'],
   sex:['Geslacht','Sex','Geschlecht'],sexes:[['Man','Vrouw'],['Male','Female'],['Mann','Frau']],
-  age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],weight:['Gewicht (kg)','Weight (kg)','Gewicht (kg)'],
+  age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],weight:['Gewicht (kg)','Weight (kg)','Gewicht (kg)'],target:['Streefgewicht (kg)','Target weight (kg)','Zielgewicht (kg)'],
+  targetWhy:['Streefgewicht mag je leeg laten. Vul je het in, dan stemt Youri AI je voedingsschema erop af.','You may leave the target weight empty. If you fill it in, Youri AI aims your nutrition schema at it.','Das Zielgewicht darfst du leer lassen. Wenn du es einträgst, stimmt Youri AI deinen Ernährungsplan darauf ab.'],
   adult:['De app is voor volwassenen (18 jaar en ouder).','The app is for adults (18 and over).','Die App ist für Erwachsene (ab 18).'],
   pain:['Heb je pijn of een blessure?','Do you have pain or an injury?','Hast du Schmerzen oder eine Verletzung?'],no:['Nee','No','Nein'],yes:['Ja','Yes','Ja'],
   area:['Waar zit het?','Where is it?','Wo ist es?'],areaHint:['Bijv. linkerknie, onderrug','E.g. left knee, lower back','Z. B. linkes Knie, unterer Rücken'],
@@ -99,13 +100,13 @@
   const m=c.mem('intake');
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
    m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
-    allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',
+    allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
     pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},wish:i?.wish||'',aiConsent:false};
    m.step=i?'goal':'welcome';}
   return m;
  }
  const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>!!a.days,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
-  body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
+  body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
   pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),wish:()=>true};
 
  // The answers as Youri AI's two schema forms (training is left out with severe pain).
@@ -117,7 +118,7 @@
     goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.days,place:COACH.place[a.place],minutes:a.minutes,likes:a.wish.trim().slice(0,200),dislikes:''};
    out.push(Coach.formOut(lang,'training',ta));
   }
-  out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:diet||'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight)}));
+  out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:diet||'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight),target:String(a.target??'')}));
   return out;
  }
  // Diet words go to the blocked foods, so every nutrition schema respects them.
@@ -199,7 +200,8 @@
    case 'body':q(tx(c,T.body),h('p','label',tx(c,T.bodyWhy)),
     h('p','vraag-kop',tx(c,T.sex)),h('div','chips groot',chip('sex','m',T.sexes[L][0]),chip('sex','v',T.sexes[L][1])),
     h('div',{class:'rijtje',style:'gap:10px'},field('age',tx(c,T.age),{mode:'numeric',max:3}),field('height',tx(c,T.height),{mode:'numeric',max:3})),
-    field('weight',tx(c,T.weight),{mode:'decimal',max:5}),
+    h('div',{class:'rijtje',style:'gap:10px'},field('weight',tx(c,T.weight),{mode:'decimal',max:5}),field('target',tx(c,T.target),{mode:'decimal',max:5})),
+    h('p','label',tx(c,T.targetWhy)),
     String(a.age).trim()&&num(a.age,1,120)!==null&&num(a.age,18,120)===null?h('p',{class:'notitie',role:'alert'},tx(c,T.adult)):null);break;
    case 'pain':{
     const j=a.injury;
@@ -224,7 +226,7 @@
     const pick=(map,v)=>v?map[v][L][0]:'—';
     const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.days})],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
-     ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'].filter(Boolean).join(' · ')],
+     ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'+(num(a.target,30,300,true)?' → '+num(a.target,30,300,true)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],['wish',a.wish.trim()||'—']];
     body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
      h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));

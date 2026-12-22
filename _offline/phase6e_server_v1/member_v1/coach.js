@@ -114,18 +114,20 @@
   typeHint:['Typ hier (mag leeg blijven)','Type here (may stay empty)','Hier tippen (darf leer bleiben)'],
   sex:['Geslacht (voor je calorieën)','Sex (for your calories)','Geschlecht (für deine Kalorien)'],sexes:[['Man','Vrouw'],['Male','Female'],['Mann','Frau']],
   age:['Leeftijd','Age','Alter'],height:['Lengte (cm)','Height (cm)','Größe (cm)'],
+  target:['Streefgewicht (kg, mag leeg)','Target weight (kg, optional)','Zielgewicht (kg, optional)'],
+  targetWhy:['Welk gewicht wil je bereiken? Je voedingsschema wordt daarop afgestemd.','What weight do you want to reach? Your nutrition schema is aimed at it.','Welches Gewicht willst du erreichen? Dein Ernährungsplan wird darauf abgestimmt.'],
   weight:['Gewicht (kg)','Weight (kg)','Gewicht (kg)'],weightWhy:['Nodig om je calorieën en eiwit goed uit te rekenen.','Needed to work out your calories and protein.','Nötig, um deine Kalorien und dein Eiweiß zu berechnen.'],
   weightFirst:['Vul je gewicht in, dan rekent Youri AI je calorieën en eiwit goed uit.','Fill in your weight so Youri AI can work out your calories and protein.','Trag dein Gewicht ein, damit Youri AI deine Kalorien und dein Eiweiß berechnen kann.'],
   make:['Maak mijn schema','Make my schema','Meinen Plan erstellen'],close:['Sluiten','Close','Schließen'],
   painFirst:['Beantwoord eerst de vraag over pijn of een blessure.','First answer the question about pain or injury.','Beantworte zuerst die Frage zu Schmerzen oder Verletzung.'],
   msgHead:{training:['Mijn antwoorden voor een nieuw trainingsschema:','My answers for a new training schema:','Meine Antworten für einen neuen Trainingsplan:'],nutrition:['Mijn antwoorden voor een nieuw voedingsschema:','My answers for a new nutrition schema:','Meine Antworten für einen neuen Ernährungsplan:']},
   unknown:['weet ik niet','not sure','weiß nicht'],
-  lab:{weight:['Gewicht','Weight','Gewicht'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],seen:['Gezien door fysio of huisarts','Seen by physio or GP','Beim Physio oder Hausarzt gewesen'],advice:['Advies','Advice','Rat'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],
+  lab:{target:['Streefgewicht','Target weight','Zielgewicht'],weight:['Gewicht','Weight','Gewicht'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],seen:['Gezien door fysio of huisarts','Seen by physio or GP','Beim Physio oder Hausarzt gewesen'],advice:['Advies','Advice','Rat'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],
    place:['Waar','Where','Wo'],minutes:['Tijd per training','Time per session','Zeit pro Training'],likes:['Leuk / lekker','Like','Mag ich'],dislikes:['Niet leuk / niet lekker','Do not like','Mag ich nicht'],
    meals:['Maaltijden per dag','Meals a day','Mahlzeiten am Tag'],allergies:['Allergie of eet ik niet','Allergy or do not eat','Allergie oder esse ich nicht']},
   end:['Maak mijn schema op basis hiervan.','Please make my schema from this.','Bitte erstelle meinen Plan daraus.']
  };
- const FIELDS={training:['pain','goal','level','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height','weight']};
+ const FIELDS={training:['pain','goal','level','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height','weight','target']};
  const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
  const fnum=(v,lo,hi)=>{const n=Number(v);return v!==''&&v!==null&&Number.isInteger(n)&&n>=lo&&n<=hi?n:null;};
  const kg=v=>{const n=Number(String(v??'').trim().replace(',','.'));return String(v??'').trim()!==''&&Number.isFinite(n)&&n>=30&&n<=300?Math.round(n*10)/10:null;};
@@ -140,12 +142,12 @@
   const ans=kind==='training'
    ?{pain:a.pain===true,injury:a.pain===true?{area:String(a.injury.area).trim().slice(0,60),severe:false,seen:a.injury.seen===true,advice:(String(a.injury.advice??'').trim().slice(0,400))||null,consent:true}:null,goal:txt(a.goal),level:txt(a.level),days:fnum(a.days,1,7),place:txt(a.place),minutes:fnum(a.minutes,10,180),likes:txt(a.likes),dislikes:txt(a.dislikes)}
    :{goal:txt(a.goal),meals:fnum(a.meals,1,8),allergies:(String(a.allergies??'').trim().slice(0,300))||null,likes:txt(a.likes),dislikes:txt(a.dislikes),
-     sex:['m','v'].includes(a.sex)?a.sex:null,age:fnum(a.age,18,120),height:fnum(a.height,100,250),weight:kg(a.weight)};
+     sex:['m','v'].includes(a.sex)?a.sex:null,age:fnum(a.age,18,120),height:fnum(a.height,100,250),weight:kg(a.weight),target:kg(a.target)};
   const L=k=>F.lab[k][lang]??F.lab[k][0],un=F.unknown[lang],yn=F.yesNo[lang];
   const lines=FIELDS[kind].filter(k=>F.lab[k]).flatMap(k=>k==='pain'
    ?['- '+L('pain')+': '+(ans.pain?yn[1].toLowerCase()+', '+ans.injury.area:yn[0].toLowerCase()),
      ...(ans.pain?['- '+L('seen')+': '+yn[ans.injury.seen?1:0].toLowerCase(),...(ans.injury.advice?['- '+L('advice')+': '+ans.injury.advice]:[])]:[])]
-   :['- '+L(k)+': '+(ans[k]===null?un:ans[k]+(k==='minutes'?' min':k==='weight'?' kg':''))]);
+   :['- '+L(k)+': '+(ans[k]===null?un:ans[k]+(k==='minutes'?' min':k==='weight'||k==='target'?' kg':''))]);
   return {text:[F.msgHead[kind][lang],...lines,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
  }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
@@ -170,7 +172,7 @@
   if(!f.a){const pr=(co.prefs||{})[kind]||{},pf=co.profile||{};
    f.a=kind==='training'?{pain:null,goal:pr.goal||null,level:pr.level||null,days:pr.days||null,place:pr.place||null,minutes:null,likes:pr.likes||'',dislikes:pr.dislikes||''}
     :{goal:pr.goal||null,meals:pr.meals||null,allergies:(pf.excluded||[]).join(', '),likes:pr.likes||'',dislikes:pr.dislikes||'',sex:pf.sex||null,age:pf.age??'',height:pf.height??'',
-     weight:(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight??''};}
+     weight:(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight??'',target:pf.target??''};}
   const a=f.a,box=h('section',{class:'kaart vraagkaart','aria-label':F.title[kind][L]});
   const q=(label,...rest)=>h('div','vraag',h('p','vraag-kop',label),...rest);
   const pick=(key,opts,vals=opts)=>h('div','chips',...opts.map((o,i)=>{const on=a[key]===vals[i];
@@ -205,7 +207,8 @@
    const pf=co.profile||{};
    if(!pf.sex||!pf.age||!pf.height)box.append(q(F.sex[L],pick('sex',F.sexes[L],['m','v'])),
     h('div',{class:'rijtje',style:'gap:10px'},field('age',F.age[L],{type:'number',max:3,mode:'numeric'}),field('height',F.height[L],{type:'number',max:3,mode:'numeric'})));
-   box.append(field('weight',F.weight[L],{max:5,mode:'decimal'}),h('p','label',F.weightWhy[L]));
+   box.append(field('weight',F.weight[L],{max:5,mode:'decimal'}),h('p','label',F.weightWhy[L]),
+    field('target',F.target[L],{max:5,mode:'decimal'}),h('p','label',F.targetWhy[L]));
   }
   box.append(h('button',{type:'button',class:'knop vol',disabled:mem.busy,on:{click:()=>{
    if(!formReady(kind,a)){c.toast(kind==='nutrition'?F.weightFirst[L]:a.pain===true?F.injFirst[L]:F.painFirst[L],true);return;}

@@ -38,7 +38,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function person(actor,doc){
   const base=await personFor(actor,doc).catch(()=>({}))||{},pr=doc.profile||{};
   const weight=[...(doc.body||[])].reverse().find(b=>b.weight!==null)?.weight??base.weight??null;
-  return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,
+  return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,target:pr.target??null,
    excluded:[...new Set([...(pr.excluded||[]),...(Array.isArray(base.excluded)?base.excluded:[])].map(x=>String(x).trim().toLowerCase()).filter(Boolean))].slice(0,40)};
  }
  async function available(actor){
@@ -90,7 +90,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    sets:setsOf(e.sets),meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
-   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
+   person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
@@ -132,14 +132,17 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   }
   // weight (kg, optional): needed for calories and protein (Youri 2026-12-22); saved as today's weight.
   const K8=['goal','meals','allergies','likes','dislikes','sex','age','height'];
-  if(!exact(a,K8)&&!exact(a,[...K8,'weight']))return null;
+  // target (streefgewicht, optional, Youri 2026-12-22): the nutrition schema is aimed at it.
+  if(![K8,[...K8,'weight'],[...K8,'target'],[...K8,'weight','target']].some(k=>exact(a,k)))return null;
   const weight=a.weight===undefined||a.weight===null?null:typeof a.weight==='number'&&Number.isFinite(a.weight)&&a.weight>=30&&a.weight<=300?Math.round(a.weight*10)/10:undefined;
   if(weight===undefined)return null;
+  const target=a.target===undefined||a.target===null?null:typeof a.target==='number'&&Number.isFinite(a.target)&&a.target>=30&&a.target<=300?Math.round(a.target*10)/10:undefined;
+  if(target===undefined)return null;
   const r={goal:str(a.goal),likes:str(a.likes),dislikes:str(a.dislikes),meals:int(a.meals,1,8)};
   const body={sex:a.sex===null||['m','v'].includes(a.sex)?a.sex:undefined,age:int(a.age,18,120),height:int(a.height,100,250)},allergies=str(a.allergies,300);
   if([...Object.values(r),...Object.values(body),allergies].includes(undefined))return null;
   const words=String(allergies||'').toLowerCase().split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean);
-  return {kind:'nutrition',pain:false,prefs:r,body,words,weight};
+  return {kind:'nutrition',pain:false,prefs:r,body,words,weight,target};
  }
  async function send(actor,input){
   const withForm=exact(input,['text','language','form']);
@@ -159,7 +162,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
     ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
-     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20)}}]:[]),
+     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20),...(form.target!==null?{target:form.target}:{})}}]:[]),
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
