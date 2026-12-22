@@ -593,3 +593,7 @@ html{touch-action:manipulation}
 .lm .intake-kaart>div,.lm .cta>div{flex:1;min-width:0}
 .lm .intake-kaart>svg,.lm .cta>svg{width:24px;height:24px}
 .lm .cta-zelf svg{width:20px;height:20px;flex:none}
+/* Titles on fjord stay light (the classic skin colours every h1-h3 dark). */
+.lm .kop :is(h1,h2,h3),.lm .fjord :is(h1,h2,h3){color:#F7F8F6}
+/* The page title gets focus on every page change (for screen readers): no ring for that, iOS shows it after a tap. */
+.lm [tabindex="-1"]:focus,.lm [tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
