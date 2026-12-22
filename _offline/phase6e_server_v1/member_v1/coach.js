@@ -32,6 +32,7 @@
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   agreeAdvice:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
+  agreeCost:['Dit kost 5 AI-acties per schema (training en voeding samen 10).','This uses 5 AI actions per schema (training and nutrition together 10).','Das kostet 5 KI-Aktionen pro Plan (Training und Ernährung zusammen 10).'],
   thinking:['Youri AI denkt even na…','Youri AI is thinking…','Youri AI denkt nach…'],
   note:['Youri AI geeft voorstellen; jij beslist. Geen medisch advies.','Youri AI makes proposals; you decide. Not medical advice.','Youri AI macht Vorschläge; du entscheidest. Keine medizinische Beratung.'],
   water:['Water: +{v} ml op {d}','Water: +{v} ml on {d}','Wasser: +{v} ml am {d}'],steps:['Stappen: {v} op {d}','Steps: {v} on {d}','Schritte: {v} am {d}'],weight:['Gewicht: {v} kg op {d}','Weight: {v} kg on {d}','Gewicht: {v} kg am {d}'],
@@ -283,7 +284,8 @@
   else if(co.check&&!mem.busy&&!mem.evLater)log.append(evalCard(c,mem,(x,f,k)=>send(x,f,k)));
   // After the form Youri AI gives advice first; one tap says it sounds good (Youri 2026-12-22).
   if(!mem.busy&&adviceWaiting(co))log.append(h('div',{class:'snel-antwoord'},
-   h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agreeAdvice'))}},c.icon('vink'),t(c,'agreeAdvice'))));
+   h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agreeAdvice'))}},c.icon('vink'),t(c,'agreeAdvice')),
+   h('p',{class:'label','data-agree-cost':''},t(c,'agreeCost')))); // the cost before the tap (browsertest 2026-12-22)
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
   const send=async(text,form,check)=>{

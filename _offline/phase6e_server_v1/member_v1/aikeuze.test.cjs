@@ -18,3 +18,13 @@ test('dashboard: maandlimiet eerder bereikt dan de teller -> eerlijke tekst met 
  assert.match(S.creditEmptyText(c,{...ac,cappedBy:'total'}),/pauze/);
  assert.match(S.creditEmptyText(c,{...ac,capped:false}),/^Op\./);
 });
+test('AI-kosten vooraf eerlijk en gelijk aan wat de server rekent (browsertest Marieke)',()=>{
+ const COST=require('../ai_tegoed_v1/rules.cjs').COST,I=require('./intake.js'),C=require('./coach.js');
+ assert.equal(COST.coach_training,5);assert.equal(COST.coach_nutrition,5);assert.equal(COST.coach_chat,1);
+ const total=2*COST.coach_chat+COST.coach_training+COST.coach_nutrition;
+ for(const [i,word] of [[0,'AI-acties'],[1,'AI actions'],[2,'KI-Aktionen']]){
+  const s=I.T.costs[i];
+  assert.ok(s.includes(String(2*COST.coach_chat)),'advies');assert.ok(s.includes(String(COST.coach_training)),'schema');assert.ok(s.includes(String(total)),'samen '+total);assert.ok(s.includes(word));
+  const n=C.T.agreeCost[i];assert.ok(n.includes(String(COST.coach_training))&&n.includes(String(COST.coach_training+COST.coach_nutrition)),'kosten bij de knop');
+ }
+});
