@@ -290,3 +290,42 @@ test('old answers alone do not open a new schema: the form (with the pain check)
  const r=await coach(client).talk({...base,form:null,advised:{training:false,nutrition:false},prefs:{training:TP,nutrition:null},history:[{from:'lid',text:'Maak een nieuw schema'}]});
  assert.equal(r.proposals.length,0);assert.equal(r.form,'training');
 });
+
+// "Als iemand vraagt of het schema een beetje aangepast kan worden dan moet dit ook kunnen" (Youri 2026-12-22).
+const CUR_T={id:'ai-cur',name:'Thuis 2 dagen',source:'ai',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('bodyweight-squat')]}]};
+const meal=(name,moment,kcal)=>({name,moment,items:[{name:'Rijst met kip',grams:300,kcal,protein:30,carbs:60,fat:10}]});
+const CUR_N={id:'ai-curn',name:'Dag',source:'ai',kcal:1800,meals:[meal('Ontbijt','08:00',450),meal('Lunch','12:30',450),meal('Snack','15:30',450),meal('Avond','18:30',450)]};
+const ADJ={...NOPREFS,form:null,limits:{training:0,nutrition:0},current:{training:CUR_T,nutrition:CUR_N},history:[{from:'lid',text:'Kan ik liever vrijdag dan donderdag trainen?'}]};
+test('adjustment: a training day may move (same number of days), also with 0 new schemas left and no form',async()=>{
+ const moved={...GOOD,days:[GOOD.days[0],{...GOOD.days[1],day:'fri'}]};
+ const r=await coach(fake([tool('training_aanpassen',moved),text('Donderdag is nu vrijdag.')])).talk(ADJ);
+ assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].kind,'adjust_training');
+ assert.deepEqual(r.proposals[0].data.plan.days.map(d=>d.day),['mon','fri']);assert.equal(r.form,undefined);
+});
+test('adjustment: another number of training days is a new schema',async()=>{
+ const client=fake([tool('training_aanpassen',{...GOOD,days:[GOOD.days[0]]}),text('Dat is een nieuw schema.')]);
+ const r=await coach(client).talk(ADJ);
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/number of training days/);
+});
+test('adjustment of a self-made 1-day schema stays possible',async()=>{
+ const own={id:'own-1',name:'Mijn dag',source:'zelf',days:[{day:'sat',exercises:[ex('push-ups'),ex('plank')]}]};
+ const r=await coach(fake([tool('training_aanpassen',{name:'Mijn dag',explanation:'Plank eruit.',days:[{day:'sat',exercises:[ex('push-ups')]}]}),text('Klaar.')]))
+  .talk({...ADJ,current:{training:own,nutrition:null}});
+ assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].kind,'adjust_training');
+});
+test('adjustment: one meal fewer (or more) is fine, two fewer is a new schema',async()=>{
+ const three={name:'Dag',explanation:'Snack eruit.',kcal:1800,meals:[meal('Ontbijt','08:00',600),meal('Lunch','12:30',600),meal('Avond','18:30',600)]};
+ const r=await coach(fake([tool('voeding_aanpassen',three),text('Klaar.')])).talk(ADJ);
+ assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].kind,'adjust_nutrition');
+ const two={...three,meals:[meal('Lunch','12:30',900),meal('Avond','18:30',900)]};
+ const client=fake([tool('voeding_aanpassen',two),text('Nee.')]);
+ assert.equal((await coach(client).talk(ADJ)).proposals.length,0);
+ assert.match(client.calls[1].messages.at(-1).content[0].content,/one meal/);
+});
+test('the instructions let an adjustment move days and change one meal',async()=>{
+ assert.doesNotMatch(C.SYSTEM,/same training days/);
+ assert.match(C.SYSTEM,/same number of training days/);assert.match(C.SYSTEM,/one meal/);
+ const t=C.tools(CATALOG);
+ assert.match(t.find(x=>x.name==='training_aanpassen').description,/number of training days/);
+ assert.match(t.find(x=>x.name==='voeding_aanpassen').description,/one meal/);
+});

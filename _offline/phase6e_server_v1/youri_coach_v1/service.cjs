@@ -56,8 +56,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  }
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
-  const plan=x=>x&&(x.days?{name:x.name,source:x.source,days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>e.slug+' '+e.sets+'x'+e.reps.min+'-'+e.reps.max)}))}
-   :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>m.moment+' '+m.name+': '+(m.items||[]).map(i=>i.name+' '+i.grams+' g').join(', '))});
+  // The whole current schema (also rest, load, kcal and macros), so an adjustment keeps what the member did not ask to change.
+  const plan=x=>x&&(x.days?{name:x.name,source:x.source,...(x.cardio?{cardio:x.cardio}:{}),days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load}))}))}
+   :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>({name:m.name,moment:m.moment,items:(m.items||[]).map(i=>({name:i.name,grams:i.grams,kcal:i.kcal,protein:i.protein,carbs:i.carbs,fat:i.fat}))}))});
   const known=R.known(p);
   // What the member logged themselves (diary), so Youri AI knows what they actually do.
   // Own schemas (current and older) use keys own:<plan>:<day>[:<exercise>:<set>]; turn them into names.
@@ -213,7 +214,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return [{op:'body_put',record:{day,weight:value,waist:same.waist,chest:same.chest,hips:same.hips}},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
   }
   const kind=p.kind.replace('adjust_',''),fresh=!p.kind.startsWith('adjust_');
-  const ok=kind==='training'?R.checkTraining(p.data.plan,slugs):R.checkNutrition(p.data.plan,await person(actor,d));
+  // An adjustment keeps the number of days of the current schema, which may be self-made or from Youri (1-7 days).
+  const ok=kind==='training'?R.checkTraining(p.data.plan,slugs,{own:!fresh}):R.checkNutrition(p.data.plan,await person(actor,d));
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
   if(fresh&&!byOwner&&await isClient(actor).catch(()=>false))return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];

@@ -457,3 +457,39 @@ test('an emptied target weight field clears the target weight (review 2026-12-22
  await op(s.svc,'coach_send',{text:'b',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:null}}});
  assert.equal((await s.store.load(A)).profile.target??null,null);
 });
+
+// "Als iemand vraagt of het schema een beetje aangepast kan worden dan moet dit ook kunnen" (Youri 2026-12-22).
+test('at 3 of 3 new schemas an adjustment still works: costs coach_adjust, becomes the active plan, not counted',async()=>{
+ const moved={...PLAN,id:'ai-adj',days:[PLAN.days[0],{...PLAN.days[1],day:'fri'}]};
+ const s=setup({talk:()=>({ok:true,text:'Donderdag is vrijdag geworden.',proposals:[{kind:'adjust_training',data:{plan:moved,explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const month=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(T)).slice(0,7);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'plan_put',kind:'training',plan:PLAN,source:'ai'},
+  {op:'plan_count',kind:'training',month},{op:'plan_count',kind:'training',month},{op:'plan_count',kind:'training',month}]);
+ assert.deepEqual((await op(s.svc,'coach_read')).left,{training:0,nutrition:3});
+ const r=await op(s.svc,'coach_send',{text:'Kan donderdag vrijdag worden?',language:'nl'});
+ assert.equal(s.answers[0].limits.training,0);assert.equal(s.answers[0].current.training.id,'ai-1');
+ assert.deepEqual(s.spent,['coach_adjust']);assert.equal(r.proposals.length,1);
+ const a=await op(s.svc,'coach_answer',{id:r.proposals[0].id,yes:true});
+ assert.equal(a.ok,true);assert.equal(a.plans.training.id,'ai-adj');assert.deepEqual(a.plans.training.days.map(d=>d.day),['mon','fri']);
+ assert.deepEqual(a.left,{training:0,nutrition:3});assert.equal((await s.store.load(A)).ai.used.training,3);
+});
+test('a self-made 1-day schema can be adjusted and used',async()=>{
+ const own={id:'own-1',name:'Zaterdag',days:[{day:'sat',exercises:[ex('push-ups'),ex('plank')]}]};
+ const s=setup({talk:()=>({ok:true,text:'Plank eruit.',proposals:[{kind:'adjust_training',data:{plan:{...own,id:'ai-adj1',days:[{day:'sat',exercises:[ex('push-ups')]}]},explanation:''}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'plan_put',kind:'training',plan:own,source:'zelf'}]);
+ const r=await op(s.svc,'coach_send',{text:'Plank eruit',language:'nl'});
+ const a=await op(s.svc,'coach_answer',{id:r.proposals[0].id,yes:true});
+ assert.equal(a.ok,true);assert.equal(a.plans.training.id,'ai-adj1');
+});
+test('Youri AI sees the whole current schema (rest, load, kcal and macros), so an adjustment can keep the rest the same',async()=>{
+ const s=setup();await consent(s.svc);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'plan_put',kind:'training',plan:{...PLAN,days:[{day:'mon',exercises:[{...ex('push-ups'),rest:90,load:12.5}]}]},source:'trainer'},
+  {op:'plan_put',kind:'nutrition',plan:FOOD,source:'zelf'}]);
+ await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
+ const sum=JSON.parse(s.answers[0].summary);
+ assert.deepEqual(sum.own_training.days[0].exercises[0],{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:90,load:12.5});
+ assert.equal(sum.own_training.source,'trainer');
+ assert.deepEqual(sum.own_nutrition.meals[0].items[0],{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4});
+});

@@ -28,7 +28,7 @@
    'Note: this is a large deficit. Possible risks: muscle loss, less strength and energy, poor sleep, low mood, hormonal problems (such as a disturbed cycle or lower sex drive), weaker bones, gallstones with fast weight loss and binge eating. Keep it short and eat enough protein. Stop at once with dizziness, fainting, heart palpitations or other complaints. On the pill, a disturbed cycle can stay hidden. This is your own choice: FitMetZorge gives advice, not medical supervision. In doubt or not feeling well? Talk to Youri or your GP.',
    'Achtung: Das ist ein großes Defizit. Mögliche Risiken: Muskelverlust, weniger Kraft und Energie, schlechter Schlaf, gedrückte Stimmung, hormonelle Beschwerden (etwa ein gestörter Zyklus oder weniger Lust auf Sex), schwächere Knochen, Gallensteine bei schnellem Abnehmen und Essanfälle. Halte es kurz und iss genug Eiweiß. Hör sofort auf bei Schwindel, Ohnmacht, Herzklopfen oder anderen Beschwerden. Mit der Pille kann ein gestörter Zyklus verborgen bleiben. Das ist deine eigene Entscheidung: FitMetZorge berät, ohne medizinische Betreuung. Im Zweifel oder wenn es dir nicht gut geht: Sprich mit Youri oder deinem Hausarzt.'],
   used:['Gebruikt','Used','Verwendet'],declined:['Niet gebruikt','Not used','Nicht verwendet'],
-  limit:['Je hebt deze maand al 2 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 2 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 2 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
+  limit:['Je hebt deze maand al 3 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 3 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 3 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   agreeAdvice:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
@@ -79,6 +79,7 @@
   spFrom:['Voorstel van Youri AI','Proposal from Youri AI','Vorschlag von Youri AI'],spWhy:['Waarom dit schema','Why this schema','Warum dieser Plan'],spDays:['trainingsdagen','training days','Trainingstage'],
   spPerDay:['oefeningen per training','exercises per workout','Übungen pro Training'],spMeals:['maaltijden','meals','Mahlzeiten'],spRest:['rust','rest','Pause'],spLater:['Later','Later','Später'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
   changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my schema: ','Kannst du das in meinem Plan ändern: '],
+  adjustChip:['Pas mijn schema aan','Adjust my schema','Meinen Plan anpassen'],
   doneTitle:['Je schema staat klaar','Your schema is ready','Dein Plan ist fertig'],
   doneText:{training:['Je vindt hem nu bij Training. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Training now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Training. Später etwas ändern? Frag Youri AI einfach im Chat.'],
    nutrition:['Je vindt hem nu bij Voeding. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Nutrition now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Ernährung. Später etwas ändern? Frag Youri AI einfach im Chat.']},
@@ -261,6 +262,8 @@
     h('button',{type:'button',class:'knop vol',style:'flex:1',disabled:!evalReady(a),on:{click:()=>{const text=evalOut(L,a);mem.ev=null;send(text,null,true);}}},c.icon('stuur'),E.send[L]),
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.evLater=true;c.rerender(true);}}},E.later[L])));
  }
+ // Chat suggestions; with an active schema also "Pas mijn schema aan" (Youri 2026-12-22: a small change must be possible).
+ function chipsFor(co,lang){const x=T.chips[lang]||T.chips[0];return co?.plans?.training||co?.plans?.nutrition?[x[0],x[1],(T.adjustChip[lang]||T.adjustChip[0]),...x.slice(2)]:x;}
  function adviceWaiting(co){
   const a=co.chat.at(-1),q=co.chat.at(-2);
   if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'||(Number.isFinite(p.at)&&Number.isFinite(q.at)&&p.at>q.at)))return false;
@@ -300,9 +303,12 @@
    h('a',{class:'pil',href:K.href('schemas')},c.icon('dumbbell'),t(c,'mySchemas')),
    h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})),
    co.chat.length?h('button',{type:'button',class:'link',on:{click:async()=>{if(!root.confirm||root.confirm(t(c,'clearAsk'))){await call(c,'coach_clear',{});c.rerender();}}}},t(c,'clear')):null);
-  // The first two chips open the question form right away (free); the others are questions.
-  const sugg=h('div','suggesties',...T.chips[c.lang].map((x,i)=>h('button',{type:'button',on:{click:()=>{
-   if(i<2){mem.form={kind:i===0?'training':'nutrition'};c.rerender(true);}else send(x);}}},x)));
+  // The first two chips open the question form right away (free); "Pas mijn schema aan" puts a start in the text box; the others are questions.
+  const sugg=h('div','suggesties',...chipsFor(co,c.lang).map((x,i)=>h('button',{type:'button',on:{click:()=>{
+   if(i<2){mem.form={kind:i===0?'training':'nutrition'};c.rerender(true);}
+   else if(x===T.adjustChip[c.lang]){mem.draft=T.changeDraft[c.lang];c.rerender(true);
+    setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}
+   else send(x);}}},x)));
   const pop=mem.done?donePopup(c,mem.done):mem.popup&&!mem.busy?(p=>p?schemaPopup(c,p):null)(co.proposals.find(p=>p.id===mem.popup&&p.status==='open')):null;
   return {head,main:[tools,log,pop],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
  }
@@ -534,5 +540,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,weekdayChips,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({T,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });
