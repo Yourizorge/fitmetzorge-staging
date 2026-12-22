@@ -135,3 +135,14 @@ test('eigen product opslaan (barcode) alleen als scannen mag',async()=>{
  assert.deepEqual([r.ok,r.code],[false,'scan_locked']);
  assert.deepEqual((await svc.handle(B,{operation:'member_read'})).products,[]);
 });
+test('welkom-intake: antwoorden bewaren en teruglezen, alleen geldige keuzes',async()=>{
+ const {call}=make();
+ assert.equal((await call(A,'member_read')).intake,null);
+ const a={goal:'afvallen',level:'beginner',days:3,place:'sportschool',minutes:45,food:'vegetarisch',meals:4,wish:'Ik wil fitter worden voor mijn kinderen'};
+ const r=await call(A,'member_intake_save',a);
+ assert.equal(r.ok,true);assert.deepEqual({...r.intake,at:undefined},{...a,at:undefined});assert.equal(typeof r.intake.at,'number');
+ assert.deepEqual((await call(B,'member_read')).intake,null,'only the member\'s own document');
+ for(const wrong of [{goal:'vliegen'},{days:9},{minutes:5},{place:'maan'},{food:'pizza'},{meals:0},{wish:'x'.repeat(301)},{level:null}])
+  assert.equal((await call(A,'member_intake_save',{...a,...wrong})).code,'request_invalid',JSON.stringify(wrong));
+ assert.equal((await call(A,'member_intake_save',{...a,wish:''})).intake.wish,'');
+});

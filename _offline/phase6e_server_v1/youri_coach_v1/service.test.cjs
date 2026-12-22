@@ -394,3 +394,12 @@ test('Claude knows the progress over the whole time: records per exercise, new r
 test('the system prompt asks to motivate with real progress and to celebrate new records',()=>{
  const C=require('./claude_chat.cjs');assert.match(C.SYSTEM,/new_records_since_last_answer/);assert.match(C.SYSTEM,/never invent/i);
 });
+test('question form (nutrition) with weight: today\'s weight is saved and Youri AI gets it (Youri 2026-12-22)',async()=>{
+ const s=setup();await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:72.5}}});
+ assert.equal(r.ok,true);
+ const d=await s.store.load(A);
+ assert.equal(d.body.at(-1).weight,72.5);
+ assert.equal(s.answers[0].person.weight,72.5);
+ for(const w of [10,500,'70'])assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:w}}})).code,'request_invalid');
+});

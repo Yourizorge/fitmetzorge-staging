@@ -5,7 +5,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const S=require('./store.cjs');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save']);
+ 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save']);
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -35,7 +35,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
-   progress:d.progress||{lifts:{},prs:[],count:0}};
+   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null};
  }
  async function chatRead(actor){const d=await store.load(actor);return {ok:true,client:await isClient(actor),messages:d.messages.slice(-CHAT)};}
  async function member(actor,b){
@@ -76,6 +76,9 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_product_save':need(['barcode','name','kcal','protein','carbs','fat']);
     if(!(await canScan(actor)))return refused('scan_locked');
     await change(actor,()=>[{op:'product_put',record:{barcode:input.barcode,name:input.name,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
+   case 'member_intake_save':need(['goal','level','days','place','minutes','food','meals','wish']);
+    if(typeof input.wish!=='string')bad();
+    await change(actor,()=>[{op:'intake_put',record:{...input,at:now()}}]);return read(actor);
    case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);

@@ -12,6 +12,7 @@ const SYSTEM=[
  'Youri sounds warm, direct and down to earth: short sentences, informal "je/jij", encouraging without hype, never guilt or shame.',
  'You help adults with everything about training, exercises, nutrition, recovery, sleep, motivation, the trackers in the app (water, steps, weight, soreness) and how the app works.',
  'Use the member data you are given to make answers personal. If something you need is missing, ask one short question.',
+ 'Nutrition advice and every nutrition schema depend on body weight: when person.weight_kg is missing, ask for their weight (and height and age if missing) before you give calorie or protein numbers, and never guess them.',
  'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
  'NEW schema: the questions go through a form in the app. When the member wants a new training or nutrition schema and their last message is not the form answers, call vragenlijst (do not ask the questions yourself). When their message holds the form answers, make the schema right away from those answers and member_prefs; "Weet ik niet" or empty means a safe default. Allergies and foods they dislike are never in a plan. Afterwards they can always ask you to adjust the schema.',
  'When the member does not know: choose safe, good defaults from the coaching knowledge (beginner level, 2 to 3 days of full-body basics with good technique and a calm build-up; ordinary Dutch meals within the kcal guidelines). Briefly say which choice you made, so they can change it.',
@@ -71,7 +72,7 @@ function tools(catalog){
     properties:{kind:{type:'string',enum:['water','steps','weight']},day:{type:'string',description:'YYYY-MM-DD'},value:{type:'number',description:'water in ml, steps, weight in kg'}}}}
  ];
 }
-const FORM_ASK='The app now shows the member a short question form for this schema (pain or injury, goal, level, days, place, time; nutrition: goal, meals, allergies, likes and dislikes). Do not ask those questions yourself and do not propose now: reply in one short friendly sentence that they can fill in the questions below; their answers come in the next message.';
+const FORM_ASK='The app now shows the member a short question form for this schema (pain or injury, goal, level, days, place, time; nutrition: goal, meals, allergies, likes and dislikes, sex, age, height and weight). Do not ask those questions yourself and do not propose now: reply in one short friendly sentence that they can fill in the questions below; their answers come in the next message.';
 const PREFS={training:['goal','level','days','place','likes','dislikes'],nutrition:['goal','likes','dislikes','meals']};
 // The preferences record the store accepts (member_v1/store.cjs ai_prefs), or null when the input does not fit.
 function prefsOf(input){

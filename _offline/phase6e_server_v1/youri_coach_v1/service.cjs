@@ -130,12 +130,16 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    else if(a.injury!==null)return null;
    return {kind:'training',pain:a.pain,severe:false,injury,prefs:r};
   }
-  if(!exact(a,['goal','meals','allergies','likes','dislikes','sex','age','height']))return null;
+  // weight (kg, optional): needed for calories and protein (Youri 2026-12-22); saved as today's weight.
+  const K8=['goal','meals','allergies','likes','dislikes','sex','age','height'];
+  if(!exact(a,K8)&&!exact(a,[...K8,'weight']))return null;
+  const weight=a.weight===undefined||a.weight===null?null:typeof a.weight==='number'&&Number.isFinite(a.weight)&&a.weight>=30&&a.weight<=300?Math.round(a.weight*10)/10:undefined;
+  if(weight===undefined)return null;
   const r={goal:str(a.goal),likes:str(a.likes),dislikes:str(a.dislikes),meals:int(a.meals,1,8)};
   const body={sex:a.sex===null||['m','v'].includes(a.sex)?a.sex:undefined,age:int(a.age,18,120),height:int(a.height,100,250)},allergies=str(a.allergies,300);
   if([...Object.values(r),...Object.values(body),allergies].includes(undefined))return null;
   const words=String(allergies||'').toLowerCase().split(/[,;\n]/).map(x=>x.trim().slice(0,40)).filter(Boolean);
-  return {kind:'nutrition',pain:false,prefs:r,body,words};
+  return {kind:'nutrition',pain:false,prefs:r,body,words,weight};
  }
  async function send(actor,input){
   const withForm=exact(input,['text','language','form']);
@@ -155,7 +159,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
     ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
-     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20)}}]:[])];});
+     excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20)}}]:[]),
+    ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
+     return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
    limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?.injury||null}).catch(()=>({ok:false,reason:'claude_unavailable'}));

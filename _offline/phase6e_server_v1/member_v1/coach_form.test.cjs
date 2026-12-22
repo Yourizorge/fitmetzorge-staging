@@ -12,7 +12,7 @@ test('training form: message lists the answers, payload has exactly the server f
 test('nutrition form: allergies and dislikes as typed, body details only when given',()=>{
  const a={goal:'Afvallen',meals:4,allergies:' noten, kiwi ',likes:'kip',dislikes:'champignons',sex:'v',age:'31',height:''};
  const f=C.formOut(0,'nutrition',a);
- assert.deepEqual(f.form.answers,{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip',dislikes:'champignons',sex:'v',age:31,height:null});
+ assert.deepEqual(f.form.answers,{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip',dislikes:'champignons',sex:'v',age:31,height:null,weight:null});
  assert.match(f.text,/Allergie of eet ik niet: noten, kiwi/);
 });
 test('training form is only ready once the pain question is answered (and with an injury: where, how bad, seen, consent)',()=>{
@@ -23,7 +23,7 @@ test('training form is only ready once the pain question is answered (and with a
  assert.equal(C.formReady('training',{pain:true,injury:{...inj,consent:true}}),true);
  assert.equal(C.formReady('training',{pain:true,injury:{...inj,area:null,consent:true}}),false);
  assert.equal(C.formReady('training',{pain:true,injury:{...inj,severe:true}}),false);
- assert.equal(C.formReady('nutrition',{}),true);
+ assert.equal(C.formReady('nutrition',{}),false,'weight is required now');
 });
 // A tiny stand-in for the app's h(): elements as plain objects, so text and buttons can be checked.
 const fakeC=()=>{const mems={},calls=[];
@@ -58,4 +58,12 @@ test('a schema built around an injury says to follow the GP or physio first and 
  const p={id:'p2',kind:'training',status:'open',data:{explanation:'Uitleg',injury:'Schouder',plan:{name:'Thuis 3',days:[{day:'mon',exercises:[{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:60,load:null}]}]}}};
  const t=f.text(C.schemaPopup(f.c,p));
  assert.match(t,/altijd eerst het advies van je huisarts of fysio/);assert.match(t,/niet aansprakelijk/);
+});
+test('nutrition form asks the weight: required, decimal comma allowed, sent as kg (Youri 2026-12-22)',()=>{
+ const a={goal:'Aankomen (bulk)',meals:5,allergies:'',likes:'',dislikes:'',sex:'m',age:'30',height:'182'};
+ assert.equal(C.formReady('nutrition',{...a,weight:''}),false);
+ assert.equal(C.formReady('nutrition',{...a,weight:'78,5'}),true);
+ const f=C.formOut(0,'nutrition',{...a,weight:'78,5'});
+ assert.equal(f.form.answers.weight,78.5);assert.match(f.text,/Gewicht: 78.5 kg/);
+ assert.equal(C.formOut(0,'nutrition',{...a,weight:'7'}).form.answers.weight,null);
 });

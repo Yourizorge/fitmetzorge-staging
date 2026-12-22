@@ -23,6 +23,13 @@ const FOOD=['id','name','grams','kcal','protein','carbs','fat'],PRODUCT=['barcod
 const name=x=>typeof x==='string'&&x.trim().length>0&&x.length<=LIMITS.name;
 const per100=r=>int(r.kcal,RANGE.kcal)&&['protein','carbs','fat'].every(k=>num(r[k],RANGE.macro));
 const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
+// Welkom-intake (Youri 2026-12-22): what the member wants, asked before the tour. No health data here:
+// pain and injuries only go to Youri AI's schema form, with the member's consent.
+const INTAKE=Object.freeze({goal:['afvallen','spieren','sterker','fitter','gezond'],level:['beginner','beetje','gevorderd'],place:['sportschool','thuis_spullen','thuis_niets','buiten'],
+ food:['alles','vegetarisch','veganistisch'],minutes:[20,30,45,60,75,90]});
+const INTAKE_KEYS=['goal','level','days','place','minutes','food','meals','wish','at'];
+const intakeOk=r=>exact(r,INTAKE_KEYS)&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
+ &&INTAKE.minutes.includes(r.minutes)&&INTAKE.food.includes(r.food)&&int(r.meals,[1,8])&&typeof r.wish==='string'&&r.wish.length<=300&&ms(r.at);
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
 // The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
@@ -96,6 +103,7 @@ function check(m){
    &&(r.age===null||int(r.age,[12,120]))&&(r.height===null||int(r.height,[100,250]))&&Array.isArray(r.excluded)&&r.excluded.length<=20
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
+  case 'intake_put':return exact(m,['op','record'])&&intakeOk(m.record);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -165,6 +173,7 @@ function apply(doc,key,mutations){
    case 'plan_put':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}
     pl[m.kind]={...structuredClone(m.plan),source:m.source};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
+   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim()};break;
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
    case 'profile_put':s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim())};break;
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
@@ -194,4 +203,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
