@@ -470,13 +470,19 @@
     const sec=h('section','kaart',h('h3',{style:'margin:0 0 6px'},dayName(c,d.day)),
      h('button',{type:'button',class:'knop vol oef-toevoegen',on:{click:()=>{mem.pick={day:d.day,q:'',g:null,n:30};c.rerender();}}},c.icon('plus'),t(c,'add')));
     d.exercises.forEach((x,i)=>{
-     const sel=(vals,cur,set)=>{const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...vals.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
+     // A value from Youri AI outside the list (4 or 7 reps, 75 s rest) is added to the list, so it shows and stays (testklanten 2026-12-22).
+     const sel=(vals,cur,set)=>{const list=[...new Set([...vals,cur])].filter(v=>Number.isFinite(v)).sort((a,b)=>a-b);
+      const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...list.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
+     const kg=h('input',{class:'veld klein',type:'text',inputmode:'decimal',maxlength:'6',value:x.load===null||x.load===undefined?'':String(x.load).replace('.',c.lang===1?'.':','),placeholder:'—',
+      'aria-label':K.W.weight[c.lang]+' (kg) · '+exName(x.slug),style:'width:80px',on:{input:ev=>{const v=String(ev.target.value).trim();if(v===''){x.load=null;return;}
+       const n=num(v,0,1000,false);if(n!==null)x.load=Math.round(n*10)/10;}}});
      sec.append(h('div',{class:'oefrij',style:'display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-top:1px solid var(--lijn)'},
       h('b',{lang:'en'},exName(x.slug)),
       h('div',{class:'rijtje',style:'gap:6px;flex-wrap:wrap'},
        h('label','label',t(c,'sets')+' ',sel([1,2,3,4,5,6],x.sets,v=>{x.sets=v;})),
        h('label','label',t(c,'reps')+' ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.min,v=>{x.reps.min=v;if(x.reps.max<v)x.reps.max=v;}),' – ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.max,v=>{x.reps.max=v;if(x.reps.min>v)x.reps.min=v;})),
        h('label','label',t(c,'rest')+' ',sel([15,30,45,60,90,120,180,240,300],x.rest,v=>{x.rest=v;}),' s'),
+       h('label','label',K.W.weight[c.lang]+' ',kg,' kg'),
        h('button',{type:'button',class:'link',on:{click:()=>{d.exercises.splice(i,1);c.rerender();}}},t(c,'remove')))));
     });
     box.append(sec);
@@ -489,7 +495,11 @@
      h('input',{class:'veld klein',type:'time',value:m.moment,'aria-label':'tijd',on:{input:ev=>{m.moment=ev.target.value;}}}),
      h('button',{type:'button',class:'link',on:{click:()=>{p.meals.splice(i,1);c.rerender();}}},t(c,'remove'))));
     m.items.forEach((it,j)=>sec.append(h('div',{class:'rijtje',style:'gap:6px;padding-top:6px;flex-wrap:wrap'},
-     h('span',{style:'flex:1;min-width:120px'},it.name+' · '+Math.round(it.grams)+' g · '+Math.round(it.kcal)+' kcal'),
+     h('span',{style:'flex:1;min-width:120px'},it.name+' · '+Math.round(it.kcal)+' kcal'),
+     // Grams can be changed (testklanten 2026-12-22); kcal and macros follow the new portion.
+     h('label','label',h('input',{class:'veld klein',type:'number',inputmode:'numeric',min:'1',max:'2000',value:String(Math.round(it.grams)),style:'width:84px','aria-label':it.name+' · gram',
+      on:{change:ev=>{const n=num(ev.target.value,1,2000);if(n===null||!(it.grams>0)){ev.target.value=String(Math.round(it.grams));return;}const f=n/it.grams,r1=v=>Math.round(v*f*10)/10;
+       Object.assign(it,{grams:n,kcal:Math.round(it.kcal*f),protein:r1(it.protein),carbs:r1(it.carbs),fat:r1(it.fat)});c.rerender();}}}),' g'),
      h('button',{type:'button',class:'link',on:{click:()=>{m.items.splice(j,1);c.rerender();}}},t(c,'remove')))));
     const add=mem.add?.[i]||{};
     const fq=h('input',{class:'veld',type:'search',placeholder:t(c,'food'),value:add.q||'','aria-label':t(c,'addItem'),on:{input:ev=>{mem.add={...(mem.add||{}),[i]:{...add,q:ev.target.value}};mem.focus='m'+i;c.rerender();}}});
@@ -506,8 +516,10 @@
    box.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{p.meals.push({name:t(c,'meals'),moment:'12:00',items:[]});c.rerender();}}},t(c,'addMeal')));
   }
   const save=async ev=>{
-   const plan=e.kind==='training'?{name:p.name.trim()||t(c,'makeOwn'),days:p.days.filter(d=>d.exercises.length)}
-    :{name:p.name.trim()||t(c,'makeOwn'),kcal:p.kcal,meals:p.meals.filter(m=>m.items.length&&m.name.trim()&&/^\d\d:\d\d$/.test(m.moment))};
+   // The explanation (and cardio) of the schema stay when the member changes it.
+   const keep=k=>typeof p[k]==='string'&&p[k]?{[k]:p[k]}:{};
+   const plan=e.kind==='training'?{name:p.name.trim()||t(c,'makeOwn'),days:p.days.filter(d=>d.exercises.length),...keep('about'),...keep('cardio')}
+    :{name:p.name.trim()||t(c,'makeOwn'),kcal:p.kcal,meals:p.meals.filter(m=>m.items.length&&m.name.trim()&&/^\d\d:\d\d$/.test(m.moment)),...keep('about')};
    if(e.kind==='training'?!plan.days.length:!plan.meals.length)return c.toast(t(c,'needOne'),true);
    ev.currentTarget.disabled=true;
    const r=await call(c,'coach_own_save',{kind:e.kind,plan},{reload:true});
