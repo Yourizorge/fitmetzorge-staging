@@ -7,7 +7,7 @@
 // driver (billing_v1/billing_store.py, reached over the backend's private stdin pipe)
 // stores the resulting document with an optimistic revision check in ONE
 // transaction, together with the new event ids and customer ids.
-const R=require('./rules.cjs');
+const R=require('./rules.cjs'),{herstelDoc}=require('./herstel_tekst.cjs');
 const OWNER_DOC='__owner__';
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -172,7 +172,8 @@ function memory(){
 function remote(call){
  if(typeof call!=='function')fail('store_transport');
  const need=r=>{if(!r||r.ok!==true)fail(r?.code==='store_conflict'?'store_conflict':'store_unavailable');return r;};
- const load=async actor=>{const r=need(await call({op:'load',actor}));return r.state?{...empty(),...r.state}:empty();};
+ // Text that was stored as mojibake before the UTF-8 pipe fix is repaired on read; the next write stores it correctly.
+ const load=async actor=>{const r=need(await call({op:'load',actor}));return r.state?{...empty(),...herstelDoc(r.state)}:empty();};
  return Object.freeze({kind:'postgresql',load,
   async apply(actor,revision,mutations){
    const current=await load(actor);
@@ -181,7 +182,7 @@ function remote(call){
    need(await call({op:'put',actor,revision,doc:next.state,events:next.events,customers:next.customers}));
    return next.state.revision;},
   async actorForCustomer(customer){return need(await call({op:'actor_for_customer',customer})).actor||null;},
-  async list(){return need(await call({op:'list'})).members.filter(m=>m.actor!==OWNER_DOC).map(m=>({actor:m.actor,state:{...empty(),...m.state}}));}
+  async list(){return need(await call({op:'list'})).members.filter(m=>m.actor!==OWNER_DOC).map(m=>({actor:m.actor,state:{...empty(),...herstelDoc(m.state)}}));}
  });
 }
 

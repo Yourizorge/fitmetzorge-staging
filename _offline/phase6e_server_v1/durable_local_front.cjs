@@ -710,6 +710,8 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
  const pending=new Map();let nextId=1,started=false;
  const ready=new Promise((resolve,reject)=>{
   let buffer='';
+  // Decode as one UTF-8 stream: a reply larger than one pipe chunk may split a character (é, –) over two chunks.
+  child.stdout.setEncoding('utf8');
   child.stdout.on('data',chunk=>{buffer+=chunk;let i;
    while((i=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
     if(!started){started=true;try{resolve(JSON.parse(line));}catch(e){reject(e);}continue;}

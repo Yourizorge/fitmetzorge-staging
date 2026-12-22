@@ -119,8 +119,11 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    .map(async ([member,r])=>(await attentionOf(member,r,pts,memo)).items.map(it=>({member,name:name(member),reason:it.reason,text:it.text}))))).flat();
   const rows=ov.members||[],inMonth=ms=>Number.isSafeInteger(ms)&&day(ms).slice(0,7)===month;
   const ptSince=new Map(pts.map(p=>[p.actor,p.since]));
-  const counts={total:rows.length,free:rows.filter(x=>x.tier==='free').length,pro:rows.filter(x=>x.tier==='pro').length,ai:rows.filter(x=>x.tier==='ai').length,
-   pt:pts.length,trial:rows.filter(x=>x.trial).length,
+  // Testronde 3: one definition (as App-leden, Cijfers and Instellingen): PT clients apart, Youri AI = AI access without PT
+  // (paid, trial or gift); trial = Youri AI in the trial. free+pro+ai+pt = total.
+  const isPtRow=x=>planLabel(x)==='Personal Coaching';
+  const counts={total:rows.length,free:rows.filter(x=>!isPtRow(x)&&x.tier==='free').length,pro:rows.filter(x=>!isPtRow(x)&&x.tier==='pro').length,ai:rows.filter(x=>!isPtRow(x)&&x.tier==='ai').length,
+   pt:rows.filter(isPtRow).length,trial:rows.filter(x=>!isPtRow(x)&&x.tier==='ai'&&x.source==='trial').length,
    new_month:rows.filter(x=>inMonth(x.subscription?.firstPaidAt)||inMonth(x.trial?x.trial.end-30*S.DAY:null)||inMonth(ptSince.get(x.actor))).length,
    cancelled_month:rows.filter(x=>x.subscription?.cancelAtPeriodEnd).length};
   // 9C: today's appointments and past ones (last 14 days) that still need attendance.

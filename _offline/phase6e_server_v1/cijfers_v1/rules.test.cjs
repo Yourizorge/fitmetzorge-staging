@@ -40,7 +40,9 @@ test('member stats: counts, new and stopped per month, trial to paid',()=>{
   {actor:'f',state:st({trial:{start:D-2*DAY}})},                                         // trial running
   {actor:'g',state:st({grants:[{id:'p',kind:'personal_coaching',tier:'ai',start:D-2*DAY,end:null,revoked:false,reason:'PT'}]})}];
  const m=R.memberStats(list,D,['2026-10','2026-11','2026-12'],['a','b','c','d','e','f','g','z']);
- assert.deepEqual(m.counts,{free:3,pro:0,ai:2,trial:1,pt:1,gift:1});
+ // Testronde 3: Youri AI = paid + trial + gift (trial and gift are 'waarvan'); PT apart; the four add up to the total.
+ assert.deepEqual(m.counts,{free:3,pro:0,ai:4,trial:1,pt:1,gift:1});
+ assert.equal(m.counts.free+m.counts.pro+m.counts.ai+m.counts.pt,m.total);
  assert.deepEqual(m.months,[{month:'2026-10',new:2,stopped:0},{month:'2026-11',new:1,stopped:0},{month:'2026-12',new:4,stopped:1}]);
  assert.deepEqual(m.trials,{done:2,paid:1});
  assert.equal(m.total,8);
@@ -79,8 +81,8 @@ test('aiForecast: extends this month\'s real cost to the whole month; early in t
  assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-11',3000),m('2026-12',1200)]},'2026-12-10'),{cents:3720,basis:'trend',sofar:1200});
  // 2 december: too early, use November
  assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-11',3000),m('2026-12',50)]},'2026-12-02'),{cents:3000,basis:'vorige',sofar:50});
- // no real cost measured yet: estimate from the actions price (cents)
- assert.deepEqual(R.aiForecast({measured:true,months:[m('2026-12',0,300)]},'2026-12-15'),{cents:620,basis:'trend',sofar:300});
+ // no real cost measured yet: no forecast (testronde 3: only measured costs, the same source as Instellingen)
+ assert.equal(R.aiForecast({measured:true,months:[m('2026-12',0,300)]},'2026-12-15'),null);
  assert.equal(R.aiForecast({measured:false},'2026-12-15'),null);
  assert.equal(R.aiForecast({measured:true,months:[m('2026-12',0,0)]},'2026-12-02'),null);
 });

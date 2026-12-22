@@ -48,7 +48,8 @@ test('dashboard tasks and counts',async()=>{
  const d=await t.call(OWNER,'coach_dashboard');
  assert.equal(d.ok,true);
  assert.deepEqual(d.tasks.map(x=>[x.kind,x.text]),[['pt_request','PT-aanvraag beoordelen: quinn@example.invalid'],['consent_wait','Wacht op toestemming: piet@example.invalid']]);
- assert.deepEqual(d.counts,{total:4,free:1,pro:0,ai:3,pt:1,trial:1,new_month:3,cancelled_month:0});
+ // Testronde 3: the PT client counts as PT, not also as Youri AI (free+pro+ai+pt = total).
+ assert.deepEqual(d.counts,{total:4,free:1,pro:0,ai:2,pt:1,trial:1,new_month:3,cancelled_month:0});
  assert.equal(typeof d.money.month,'number');assert.equal(d.today.text,'Geen afspraken vandaag');
 });
 test('attention rules order',async()=>{
