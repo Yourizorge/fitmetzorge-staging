@@ -38,3 +38,27 @@ test('rig: beeld zoomt uit als hoofd of gewicht boven de rand komt, bodem blijft
  const [x,y,w,h]=R.viewBox(up).split(' ').map(Number);
  assert.ok(y<=29-17-4,'stang past');assert.ok(Math.abs(y+h-182)<0.01,'vloer blijft onderaan');assert.ok(Math.abs(w/h-200/172)<0.01,'zelfde verhouding');
 });
+// Mini-Youri lichaam en blik (Youri 2026-12-22): strak gespierd lichaam zonder bolletjes, hoofd kijkt mee met de oefening.
+const X=require('./poses/index.cjs');
+const lijf=s=>s.replace(R.ground,'').replace(/<g data-deel="hoofd"[\s\S]*?<\/g><!--\/hoofd-->/,'');
+const kaal={gaze:[1,0],keys:[{hip:[122,96],sh:[128,54],hand:[150,70],foot:[140,168]}],poles:{knee:[170,110],elbow:[110,90]}};
+test('rig: lichaam bestaat uit vormen, niet uit rondjes',()=>{
+ for(const p of [0,1]){const s=lijf(R.frame(kaal,p));assert.doesNotMatch(s,/<circle|<ellipse/);assert.doesNotMatch(s,/stroke-linecap="round"\/><path d="M[\d. ]+L[\d. ]+" stroke="#/,'geen worstjes');}
+});
+test('rig: hoofd staat in profiel en kijkt in de richting van de oefening',()=>{
+ const s=R.frame(kaal,0);assert.match(s,/data-deel="hoofd" data-zicht="profiel"/);
+ assert.ok(R.look(kaal,0).dir[0]>.9,'staand: vooruit');
+ const ligt=R.look(bench,0).dir;assert.ok(ligt[1]<-.9,'liggend: plafond');
+ const push=X.poses['pushups']||Object.values(X.poses).find(d=>JSON.stringify(d.gaze)==='[1,1]'),d=R.look(push,1).dir;assert.ok(d[1]>.3&&d[0]>0,'push-up: vloer schuin vooruit');
+});
+test('rig: vooraanzicht kijkt naar de kijker',()=>{
+ assert.match(R.frame({...kaal,view:'front'},0),/data-deel="hoofd" data-zicht="voor"/);
+});
+test('rig: tatoeage op de rechteronderarm (dichtstbijzijnde arm)',()=>{
+ assert.equal((R.frame(kaal,0).match(/data-deel="tatoeage"/g)||[]).length,1);
+});
+test('rig: elke oefening geeft een heel figuur met profielhoofd',()=>{
+ for(const [s,d] of Object.entries(X.poses))for(const p of [0,1]){const f=R.frame(d,p);
+  assert.match(f,/data-zicht="profiel"/,s);assert.doesNotMatch(lijf(f).replace(/<g data-gear[\s\S]*?<\/g><!--\/gear-->/g,''),/<circle|<ellipse/,s);
+  const l=R.look(d,p);assert.ok(Number.isFinite(l.tilt)&&Math.abs(l.tilt)<=45,s);}
+});

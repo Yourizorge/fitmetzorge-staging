@@ -299,6 +299,23 @@
   +`<path d="M32.2 22.6q1.3 2.6-.4 3.3" fill="none" stroke="${SH}" stroke-width=".9" stroke-linecap="round"/>`
   +`<path d="M27.6 27.8q4.4 5 8.8 0z" fill="#8E3B30" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/><path d="M28.1 28q3.9 1.2 7.8 0l-.5 1q-3.4.9-6.8 0z" fill="#fff"/>`
   +`<ellipse cx="25.6" cy="25" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/><ellipse cx="38.4" cy="25" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/></g>`;
+ // The same head in profile (facing right) for the exercise animations: same skin, buzz cut, short
+ // beard, smile and outline; the eye sits between <!--oog--> markers so the animation can aim it.
+ const headSide=`<!--nek--><path d="M25.8 29h10.8l1.4 13.6q-6.8 2.4-13.4 0z" fill="${SH}" stroke="${OL}" stroke-width=".9"/><!--/nek-->`
+  +``
+  +`<g transform="translate(32 21) scale(1.12) translate(-32 -21)">`
+  +`<path d="M22.6 21C22 13.5 26.5 9 32.5 9C38.2 9 41.6 12.6 42 17.4C42.1 18.6 42.3 19.4 42.8 20.2C43.6 21.6 44.6 23 45 24.4C45.2 25.4 44.2 25.8 43.2 25.8L43.3 27.3C43.4 28.4 43 29 42.6 29.6C43.2 31 42.4 33.4 39.8 34.4C37 35.4 33.6 34.4 31.2 32.4C29.6 31 28.4 30.6 27 30.8C24 29.6 22.8 25.8 22.6 21z" fill="${SK}" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/>`
+  +`<path d="M31.4 30.8C33.6 33.4 37 34.6 39.8 34C37.4 34.4 34.4 33.4 32.4 31.4z" fill="${SH}" opacity=".55"/>`
+  +`<path d="M31.6 25.4C31.6 29.6 34 32.8 37.6 33.6C40.2 34.2 42.2 32.6 42.6 30.2L41.6 29.6C41 31 39.6 31.6 38.2 31.2C35.6 30.6 33.4 28.6 32.8 25.4z" fill="${HR}" opacity=".85"/>`
+  +`<path d="M40.8 26.6q1.4-.6 2.6 0l-.1.7q-1.2-.4-2.4 0z" fill="${HR}" opacity=".85"/>`
+  +`<path d="M28.8 19.4c1.8-1.2 3.8-.4 3.8 2 0 2-.8 3.8-2.2 4.6-1.2.6-2-.2-2-1.2z" fill="${SK}" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/><path d="M29.8 21q1.4-.4 1.4 1.4" fill="none" stroke="${SH}" stroke-width=".8" stroke-linecap="round"/>`
+  +`<path d="M23 22.8C22 14 26.6 8.2 32.6 8.2C38.6 8.2 42 12 41.8 16.4C40.4 14.2 38.4 13.2 36 13.6C34 14 32.8 15.4 32.4 17.6L31.8 19.4C30.2 18.4 28.4 18.6 27.4 19.8C26.4 21.2 25.8 23.2 25.6 25.6C24.4 25 23.4 24 23 22.8z" fill="${HR}" stroke="${OL}" stroke-width=".9" stroke-linejoin="round"/>`
+  +`<path d="M29 10.2q4.4-1.6 8.8.4" fill="none" stroke="${HR2}" stroke-width="1.2" stroke-linecap="round"/><path d="M32.4 19.8q.5 2.4-.1 4.4M25.4 26.4q1.4 1.6 3.4 2.2" fill="none" stroke="${HR}" stroke-width="1.3" opacity=".35" stroke-linecap="round"/>`
+  +`<path d="M37.4 17.3q2.6-1.1 4.6.1" fill="none" stroke="#3A281D" stroke-width="1.9" stroke-linecap="round"/>`
+  +`<!--oog--><path d="M37.7 20.8Q39.8 19.1 41.6 20.3Q41 22.3 37.7 20.8z" fill="#fff" stroke="${OL}" stroke-width=".6"/><circle cx="40.2" cy="20.8" r="1.1" fill="#7D8F70"/><circle cx="40.3" cy="20.8" r=".55" fill="${OL}"/><!--/oog-->`
+  +`<path d="M43.3 22.3q1.2 1.8.5 3.1" fill="none" stroke="${SH}" stroke-width=".9" stroke-linecap="round"/>`
+  +`<path d="M39.4 27.9Q41.6 30.4 43.1 27.5z" fill="#8E3B30" stroke="${OL}" stroke-width=".8" stroke-linejoin="round"/><path d="M39.9 28q1.6.5 3-.3l-.2.6q-1.3.5-2.6 0z" fill="#fff"/>`
+  +`<ellipse cx="38.2" cy="25.2" rx="1.7" ry="1" fill="#EE8E7E" opacity=".45"/></g>`;
  const flame=`<path d="M51.5 17c-4.6-3.6-2.8-9.2 1-12 0 3.6 2.8 4.6 3.7 1.8 2.8 3.6 3.6 8.4 0 10.2-1.3 1-3.4 1-4.7 0z" fill="#F08A2C" stroke="${OL}" stroke-width=".8"/><path d="M53 16.2c-1.8-1.6-1.3-4 .4-5.4.4 1.8 1.6 2.4 2.2 1.1 1.1 1.8 1.1 3.6-.4 4.3-.7.4-1.6.4-2.2 0z" fill="#FFD66B"/>`;
  const POSES={
   lift:`<path d="M2 7h60" stroke="${OL}" stroke-width="3.4" stroke-linecap="round"/><path d="M2 7h60" stroke="#8A949C" stroke-width="1.8" stroke-linecap="round"/>`
@@ -505,5 +522,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });
