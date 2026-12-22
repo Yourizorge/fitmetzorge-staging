@@ -25,7 +25,11 @@ def checkout_ci(here=HERE):
 
 
 def sources():
-    return ['supabase/migrations/' + f.name for f in sorted((HERE.parents[1] / 'supabase/migrations').glob('*.sql'))]
+    # The 45 canonical migrations of this (frozen) release: everything up to and including the quota
+    # migration. Later product migrations (e.g. 20261219100000, security fix 282fb31) are after the cut.
+    cut = p.QUOTA.split('_')[0]
+    return ['supabase/migrations/' + f.name for f in sorted((HERE.parents[1] / 'supabase/migrations').glob('*.sql'))
+            if f.name.split('_')[0] <= cut]
 
 
 def history(stage):
@@ -59,6 +63,12 @@ class Tests(unittest.TestCase):
             p.canonical(sources()[:-1])
         with self.assertRaisesRegex(ValueError, 'canonical_45'):
             p.canonical(sources() + [sources()[0]])
+
+    def test_later_product_migrations_are_after_the_canonical_cut(self):
+        later = sources() + ['supabase/migrations/20261219100000_phase6d0_client_save_html_guard.sql']
+        self.assertEqual(p.canonical(later), sources())
+        with self.assertRaisesRegex(ValueError, 'canonical_45'):
+            p.canonical(sources()[1:] + later[-1:])
 
     def test_four_explicit_local_steps_and_backdated_include_all(self):
         for index, phase in enumerate(('local_app_schema', 'local_app_schema', 'local_app_outbox', 'advisors_and_dryrun')):
