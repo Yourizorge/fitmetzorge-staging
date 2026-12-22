@@ -19,6 +19,11 @@ HERE=pathlib.Path(__file__).resolve().parent
 FAKE_PEM='-----BEGIN CERTIFICATE-----\nPROEF\n-----END CERTIFICATE-----\n'
 
 
+def app_password(env):
+    """fmz_app's password for the local proef: the same on every start (see hosted_migrate.local_test_app_password)."""
+    return M.local_test_app_password(env['PGPASSWORD'])
+
+
 def prepare(env):
     """Database as Supabase hands it over (auth tables, API roles), then the same migration as online."""
     L.ensure_database(env,DB)
@@ -29,14 +34,14 @@ def prepare(env):
         db.execute('create table if not exists auth.users(id uuid primary key,email text unique not null,encrypted_password text not null,created_at timestamptz not null default now())')
         db.execute('alter table auth.users add column if not exists email_confirmed_at timestamptz')
         db.execute('create table if not exists auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz,created_at timestamptz not null default now())')
-    app_password=secrets.token_urlsafe(24)
+    password=app_password(env)
     with tempfile.TemporaryDirectory() as tmp:
         f=pathlib.Path(tmp)/'proef.env'
         f.write_text('\n'.join(['PG_HOST=127.0.0.1','PG_PORT='+str(env.get('PGPORT','5432')),'PG_ADMIN_USER='+env['PGUSER'],
-            'ADMIN_DSN_PASSWORD='+env['PGPASSWORD'],'PG_DATABASE='+DB,'PG_CA_FILE=','APP_PASSWORD='+app_password,'']),encoding='utf-8')
+            'ADMIN_DSN_PASSWORD='+env['PGPASSWORD'],'PG_DATABASE='+DB,'PG_CA_FILE=','APP_PASSWORD='+password,'']),encoding='utf-8')
         result=M.run(M.read_env_file(f),apply=True,local_test=True)
     print('[proef] database klaar: %d nieuwe migraties, app-gebruiker fmz_app'%len(result['migrations']),flush=True)
-    return app_password
+    return password
 
 
 def main():
