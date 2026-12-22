@@ -142,3 +142,13 @@ test('voedingsschema: a meal clearly says you can tap it to see what to eat (wen
  assert.equal(again.getAttribute('aria-expanded'),'true');assert.match(text(again),/Verbergen/);
  c.lang=1;assert.match(text(find(S.voeding(c),x=>x.tagName==='BUTTON'&&x.getAttribute('aria-expanded')!==null)[0]),/Hide/);
 });
+// Testronde 4: in "Vandaag gegeten" a meal from the plan (Ontbijt) has a remove button too, like the food added by hand.
+test('Vandaag gegeten: a plan meal that was eaten can be taken off again with ×',async()=>{
+ const {c}=ctx();const undo=[];c.mealAll=async(id,on)=>{undo.push([id,on]);return true;};
+ const rec=(i,state)=>({id:'n'+i,kind:'nutrition',meal:'meal-1',moment:'08:00',label:['Havermout','Oats','Haferflocken'],planned:{per100:{energy:371000},nutrients:{energy:241000}},actual:{state,grams:state==='eaten'?65:null}});
+ c.view.state.records=[rec(1,'eaten')];c.view.state.active.nutrition.meals=[{name:['Ontbijt','Breakfast','Frühstück']}];
+ const out=S.voeding(c);
+ const x=find(out,n=>n.tagName==='BUTTON'&&/^Ontbijt weghalen$/.test(n.getAttribute('aria-label')||''))[0];
+ assert.ok(x,'× bij Ontbijt');
+ await x.fire('click');assert.deepEqual(undo,[['meal-1',false]]);
+});

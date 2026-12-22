@@ -177,3 +177,9 @@ test('coach-agent: English says "plan" (not "schema"); no start plan before the 
  try{assert.doesNotMatch(text(S.vandaag(c)),/Training A|goblet/i);}finally{delete globalThis.FMZMemberIntake;}
  assert.ok(S0);
 });
+// Testronde 4 (kleine UI): Meldingen is not a Vandaag page; "Toevoegen bij" has room on the left.
+test('testronde 4: the bell pages light up no menu item; the meal-choice label is indented like the headings',()=>{
+ const fs=require('node:fs');
+ assert.match(fs.readFileSync(require.resolve('./ui.js'),'utf8'),/meldingen:null,herinneringen:null/);
+ assert.match(fs.readFileSync(require.resolve('./ui.css'),'utf8'),/\.lm \.maaltijd-keuze > \.label\{display:block;margin:0 0 6px 4px\}/);
+});

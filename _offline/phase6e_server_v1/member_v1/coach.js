@@ -59,7 +59,9 @@
   pickNone:['Geen oefening gevonden. Probeer een ander woord, bijv. borst, squat of roeien.','No exercise found. Try another word, e.g. chest, squat or row.','Keine Übung gefunden. Versuch ein anderes Wort, z. B. Brust, Kniebeuge oder Rudern.'],
   pickAdded:['{n} toegevoegd','{n} added','{n} hinzugefügt'],search:['Zoek een oefening','Search for an exercise','Übung suchen'],
   sets:['Sets','Sets','Sätze'],reps:['Herhalingen','Reps','Wdh.'],rest:['Rust','Rest','Pause'],remove:['Verwijderen','Remove','Entfernen'],
-  save:['Schema opslaan','Save plan','Plan speichern'],cancel:['Annuleren','Cancel','Abbrechen'],saved:['Opgeslagen. Je training toont nu dit schema.','Saved. Your training now shows this plan.','Gespeichert. Dein Training zeigt jetzt diesen Plan.'],
+  save:['Schema opslaan','Save plan','Plan speichern'],cancel:['Annuleren','Cancel','Abbrechen'],
+  leaveQ:['Je wijzigingen zijn nog niet opgeslagen.','Your changes are not saved yet.','Deine Änderungen sind noch nicht gespeichert.'],
+  leaveNo:['Niet opslaan','Don’t save','Nicht speichern'],leaveStay:['Verder bewerken','Keep editing','Weiter bearbeiten'],saved:['Opgeslagen. Je training toont nu dit schema.','Saved. Your training now shows this plan.','Gespeichert. Dein Training zeigt jetzt diesen Plan.'],
   savedN:['Opgeslagen. Je voeding toont nu dit schema.','Saved. Your nutrition now shows this plan.','Gespeichert. Deine Ernährung zeigt jetzt diesen Plan.'],
   needOne:['Kies minstens één dag met één oefening.','Choose at least one day with one exercise.','Wähle mindestens einen Tag mit einer Übung.'],
   meals:['Maaltijden','Meals','Mahlzeiten'],addMeal:['Maaltijd toevoegen','Add meal','Mahlzeit hinzufügen'],addItem:['Product toevoegen','Add food','Lebensmittel hinzufügen'],
@@ -482,7 +484,10 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  // ---------- Mijn schema's ----------
  function schemas(c,{kop}){
   const {h}=c,co=c.d.coach,mem=c.mem('schemas');
-  const out=[kop(c,{title:t(c,'mySchemas'),sub:co?t(c,'left',{t:co.left.training,n:co.left.nutrition}):'',back:K.href('training')})];
+  // Testronde 4: changes that are not saved yet do not disappear without a word: Terug asks first (editor: leaveBox).
+  if(mem.edit&&mem.edit.orig===undefined)mem.edit.orig=JSON.stringify(mem.edit.plan);
+  const onBack=mem.edit?ev=>{if(dirty(mem.edit)){ev.preventDefault();mem.leave='back';c.rerender();}else{mem.edit=null;mem.leave=null;}}:undefined;
+  const out=[kop(c,{title:t(c,'mySchemas'),sub:co?t(c,'left',{t:co.left.training,n:co.left.nutrition}):'',back:K.href('training'),onBack})];
   const wrap=h('div','wrap');out.push(wrap);
   if(!co){wrap.append(h('p','leeg',K.W.loading?.[c.lang]||'…'));return out;}
   if(mem.edit)return [...out.slice(0,1),editor(c,mem)];
@@ -524,10 +529,21 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     list.length>pk.n?h('button',{type:'button',class:'knop rand',on:{click:()=>{pk.n+=30;pk.focus=false;c.rerender();}}},t(c,'pickMore')):null,
     list.length?null:h('p','leeg',t(c,'pickNone'))));
  }
+ const dirty=e=>!!e&&e.orig!==undefined&&JSON.stringify(e.plan)!==e.orig;
+ // Asked when the member leaves the editor with changes (Terug: mem.leave 'back', Annuleren: 'cancel').
+ function leaveBox(c,mem,save){
+  const {h}=c,back=mem.leave==='back';
+  return h('div',{class:'kaart weinig-sets',role:'alertdialog','aria-labelledby':'schema-weg'},
+   h('p',{id:'schema-weg',style:'font-weight:700;margin:0 0 10px'},t(c,'leaveQ')),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:save}},t(c,'save')),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.edit=null;mem.leave=null;if(back)c.go('training');else c.rerender();}}},t(c,'leaveNo')),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.leave=null;c.rerender();}}},t(c,'leaveStay'))));
+ }
  function editor(c,mem){
   const {h}=c,e=mem.edit,p=e.plan;
   if(mem.pick&&e.kind==='training'){const d=p.days.find(x=>x.day===mem.pick.day);if(d)return picker(c,mem,d);mem.pick=null;}
   const box=h('div','wrap');
+  if(mem.leave==='back')box.append(leaveBox(c,mem,ev=>save(ev)));
   box.append(h('label',{class:'veldlabel'},t(c,'name'),h('input',{class:'veld',type:'text',maxlength:'80',value:p.name,on:{input:ev=>{p.name=ev.target.value;}}})));
   if(e.kind==='training'){
    box.append(h('p','label',t(c,'days')),h('div','chips',...DAYS.map(d=>{const on=p.days.some(x=>x.day===d);
@@ -589,11 +605,12 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    if(e.kind==='training'?!plan.days.length:!plan.meals.length)return c.toast(t(c,'needOne'),true);
    ev.currentTarget.disabled=true;
    const r=await call(c,'coach_own_save',{kind:e.kind,plan},{reload:true});
-   if(r?.ok){mem.edit=null;mem.q=null;mem.add=null;c.toast(t(c,e.kind==='training'?'saved':'savedN'));}else c.toast(r?.problems?.length?t(c,'fail')+' ('+r.problems.join(', ')+')':t(c,'fail'),true);
+   if(r?.ok){const back=mem.leave==='back';mem.edit=null;mem.leave=null;mem.q=null;mem.add=null;c.toast(t(c,e.kind==='training'?'saved':'savedN'));if(back)return c.go('training');}else c.toast(r?.problems?.length?t(c,'fail')+' ('+r.problems.join(', ')+')':t(c,'fail'),true);
    c.rerender();
   };
-  box.append(h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:save}},t(c,'save')),
-   h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.edit=null;c.rerender();}}},t(c,'cancel'))));
+  if(mem.leave==='cancel')box.append(leaveBox(c,mem,save));
+  else box.append(h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:save}},t(c,'save')),
+   h('button',{type:'button',class:'knop rand',on:{click:()=>{if(dirty(e)){mem.leave='cancel';}else{mem.edit=null;mem.leave=null;}c.rerender();}}},t(c,'cancel'))));
   return box;
  }
  function profileCard(c){

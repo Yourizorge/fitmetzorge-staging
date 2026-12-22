@@ -185,7 +185,7 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 .lm .chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--lijn);background:var(--wit);display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--grijs)}
 .lm .chips button[aria-pressed=true]{background:var(--fjord);border-color:var(--fjord);color:#F7F8F6}
 .lm .maaltijd-keuze{margin:-2px 0 14px}
-.lm .maaltijd-keuze > .label{display:block;margin-bottom:6px}
+.lm .maaltijd-keuze > .label{display:block;margin:0 0 6px 4px}
 .lm .veldrij{display:flex;gap:10px;align-items:center}
 .lm .veld{flex:1;min-width:0;height:50px;border:1.5px solid var(--lijn);border-radius:14px;padding:0 14px;font-size:17px;background:var(--wit)}
 /* Testklanten 2026-12-22: a field on its own line (intake, injury "Ergens anders?") is full width, not ~20 characters. */
@@ -423,12 +423,13 @@ body[data-theme=dark] .lm .notitie.klaar-alles svg{color:#8FD0AE}
 /* Exercise card: moving mini-Youri + English name + easy steps (oefening.js). */
 .lm .oef-open{margin-bottom:12px}
 .lm .oef-kaart{padding:0;overflow:hidden}
-.lm .oef-podium{position:relative;background:linear-gradient(180deg,#EEF3F5,#F7F8F6);border-bottom:1px solid var(--lijn)}
+.lm .oef-podium{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,#EEF3F5,#F7F8F6);border-bottom:1px solid var(--lijn)}
 /* The figure has a dark shirt and outline: the stage stays light, also in dark mode. */
 body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,#EEF3F5);border-bottom-color:#2C3D45}
 .lm .oef-naam{overflow-wrap:anywhere}
 .lm .oef-anim{display:block;width:100%;height:auto;aspect-ratio:200/172;max-height:300px}
-.lm .oef-speel{position:absolute;right:10px;bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--lijn);background:var(--wit);color:var(--inkt);font:600 14px/1 Figtree,system-ui,sans-serif}
+/* Testronde 4: the play/pause button sits under the animation, never over the figure (it covered the plank's hands). */
+.lm .oef-speel{position:static;align-self:flex-end;margin:0 10px 10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--lijn);background:var(--wit);color:var(--inkt);font:600 14px/1 Figtree,system-ui,sans-serif}
 .lm .oef-speel:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}
 .lm .oef-tekst{padding:16px 18px 18px}
 .lm .oef-naam{font-family:'Zilla Slab',Georgia,serif;font-size:22px;line-height:1.15;margin:0 0 8px;color:var(--inkt)}
@@ -810,6 +811,8 @@ body[data-theme=dark] .lm .maal-hint{color:var(--nevel)}
 /* Testronde 3 (2026-12-22) */
 /* Rest timer: stays in view above the menu and the Youri AI button while resting ("+30 sec" was under the button). */
 .lm .rust{position:sticky;bottom:44px;z-index:3;box-shadow:0 8px 24px rgba(28,46,55,.28)}
+/* Testronde 4: while resting, what scrolls into view (the next set, a focused field) stops above the bar, not under it. */
+.lm-main:has(.rust){scroll-padding-bottom:200px}.lm .set{scroll-margin-bottom:8px}
 /* Finishing with very few sets: a kind check first. */
 .lm .weinig-sets{margin-top:12px;border-left:4px solid var(--fjord)}.lm .weinig-sets .knoppen{display:flex;gap:8px;flex-wrap:wrap}.lm .weinig-sets .knop{flex:1}
 /* Food the member added, bundled per meal like the plan items. */

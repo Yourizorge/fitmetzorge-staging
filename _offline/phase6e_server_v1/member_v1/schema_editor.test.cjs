@@ -61,3 +61,27 @@ test('nutrition: grams of an item can be changed; kcal and macros follow',async(
  g.value='60';await g.fire('change');
  assert.deepEqual(store.schemas.edit.plan.meals[0].items[0],{name:'Havermout',grams:60,kcal:222,protein:7.8,carbs:36,fat:4.2});
 });
+// Testronde 4: changes that are not saved do not disappear without a word when the member taps Terug or Annuleren.
+test('unsaved changes: Terug and Annuleren ask first; without changes they just close',async()=>{
+ const {c,store}=ctx('training',tplan());let head=null,went=[];c.go=s=>went.push(s);
+ const out=()=>C.schemas(c,{kop:(cc,o)=>{head=o;return c.h('div');}});
+ let nodes=out();assert.equal(typeof head.onBack,'function','Terug is watched while editing');
+ // nothing changed: Terug closes the editor and follows the link
+ let prevented=false;head.onBack({preventDefault(){prevented=true;}});
+ assert.equal(prevented,false);assert.equal(store.schemas.edit,null);
+ // a change, then Terug: a question, the editor stays
+ store.schemas.edit={kind:'training',plan:tplan()};nodes=out();
+ store.schemas.edit.plan.name='Kracht 2';
+ head.onBack({preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);assert.ok(store.schemas.edit);assert.equal(store.schemas.leave,'back');
+ nodes=out();const dlg=find(nodes,n=>n.attrs?.role==='alertdialog')[0];
+ assert.ok(dlg);assert.match(dlg.textContent,/niet opgeslagen/);
+ const btn=re=>find(dlg,n=>n.tagName==='BUTTON'&&re.test(n.textContent))[0];
+ await btn(/Verder bewerken/).fire('click');assert.equal(store.schemas.leave,null);assert.ok(store.schemas.edit);
+ // Annuleren with changes asks too; "Niet opslaan" closes and goes to the training for Terug
+ nodes=out();await find(nodes,n=>n.tagName==='BUTTON'&&n.textContent==='Annuleren')[0].fire('click');
+ assert.equal(store.schemas.leave,'cancel');assert.ok(store.schemas.edit);
+ store.schemas.leave='back';nodes=out();
+ await find(find(nodes,n=>n.attrs?.role==='alertdialog'),n=>n.tagName==='BUTTON'&&/Niet opslaan/.test(n.textContent))[0].fire('click');
+ assert.equal(store.schemas.edit,null);assert.deepEqual(went,['training']);
+});

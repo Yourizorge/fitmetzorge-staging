@@ -85,3 +85,25 @@ test('"vorige keer" shows per set what was done the last time',()=>{
  assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 10'})),t);
  assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 9'})));
 });
+// Testronde 4 (screenshots 35-37): an exercise you hold logs seconds, not reps; the rest bar never hides the next set;
+// the play/pause button sits under the animation, not over the figure.
+test('plank: the log column says seconds (NL/EN/DE) and "vorige keer" is in seconds',()=>{
+ const O=require('./oefening.js'),Y=require('../youri_coach_v1/rules.cjs');
+ assert.ok(O.timed({exercise:'plank'}));assert.ok(O.timed('side-bridge'));assert.ok(!O.timed('barbell-bench-press'));
+ assert.deepEqual([...O.TIMED].sort(),[...Y.TIMED].sort(),'same list as Youri AI (seconds for holds)');assert.deepEqual([...O.TIMED].sort(),[...require('./coach.js').TIMED].sort());
+ const plank={slug:'plank',sets:2,reps:{min:20,max:30},rest:60,load:null};
+ for(const [lang,word,unit] of [[0,'Seconden','sec'],[1,'Seconds','sec'],[2,'Sekunden','Sek.']]){
+  const {c}=ctx({exercises:[plank],log:{'2026-12-11':{sets:{'own:own-a:fri:0:1':{load:null,reps:25,rpe:null,exercise:'plank'}},done:[],meals:{}}}});c.lang=lang;
+  const out=S.bezig(c),head=find(out,n=>n.className==='setkop geen-kg')[0];
+  assert.ok(head,'bodyweight header');assert.match(head.textContent,new RegExp(word));assert.doesNotMatch(head.textContent,/Reps|Herhalingen|Wdh/);
+  const sec=inputs(out)[0];assert.match(sec.attrs['aria-label'],new RegExp(word,'i'));
+  assert.match(text(out),new RegExp('25 '+unit.replace('.','\\.')));}
+ const {c}=ctx();assert.match(find(S.bezig(c),n=>n.className==='setkop')[0].textContent,/Herhalingen/);
+});
+test('rest bar: the page keeps room under it and the next set scrolls above it; pause button under the figure',()=>{
+ const fs=require('node:fs'),css=fs.readFileSync(require.resolve('./ui.css'),'utf8'),ui=fs.readFileSync(require.resolve('./ui.js'),'utf8');
+ assert.match(css,/\.lm-main:has\(\.rust\)\{[^}]*scroll-padding-bottom:\d{3}px/);
+ assert.match(ui,/function startRest\(sec\)\{[^\n]*nextSet\(\)/);
+ assert.match(css,/\.lm \.oef-podium\{[^}]*display:flex;flex-direction:column/);
+ assert.match(css,/\.lm \.oef-speel\{position:static;align-self:flex-end/);
+});

@@ -89,3 +89,10 @@ test('the badge card says 1 record after the first training and lists the start 
  assert.match(t,/Recordbadges1 record/);assert.match(t,/Eerste record✓/);
  assert.match(t,/Je records/);assert.match(t,/Startrecord/);
 });
+test('a plank record is in seconds',()=>{
+ globalThis.FMZMemberOefening=require('./oefening.js');
+ try{assert.equal(R.gain(0,{exercise:'plank',reps:40,load:null,prev:{reps:30,load:null}}),'+10 sec');
+  assert.equal(R.gain(2,{exercise:'plank',reps:40,load:null,prev:{reps:30,load:null}}),'+10 Sek.');
+  assert.equal(R.gain(0,pr(null,15,{load:null,reps:12},'2026-12-18','push-up')),'+3 herh.');}
+ finally{delete globalThis.FMZMemberOefening;}
+});

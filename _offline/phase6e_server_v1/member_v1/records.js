@@ -20,7 +20,7 @@
   ms:{'pr-1':['Eerste record','First record','Erster Rekord'],'pr-5':['5 records','5 records','5 Rekorde'],'pr-10':['10 records','10 records','10 Rekorde'],
    'pr-25':['25 records','25 records','25 Rekorde'],'pr-50':['50 records','50 records','50 Rekorde'],'pr-100':['100 records','100 records','100 Rekorde'],
    'kg-10':['+10 kg sterker','+10 kg stronger','+10 kg stärker'],'kg-25':['+25 kg sterker','+25 kg stronger','+25 kg stärker']},
-  open:['nog {n}','{n} to go','noch {n}'],reps:['herh.','reps','Wdh.'],
+  open:['nog {n}','{n} to go','noch {n}'],reps:['herh.','reps','Wdh.'],sec:['sec','sec','Sek.'],
   done:['Training klaar!','Workout done!','Training geschafft!'],
   noRecord:['Geen nieuw record deze keer. Je sets staan bij Voortgang; volgende keer probeer je er één herhaling bij.','No new record this time. Your sets are in Progress; next time try one more rep.','Diesmal kein neuer Rekord. Deine Sätze stehen unter Fortschritt; versuch nächstes Mal eine Wiederholung mehr.'],
   set1:['set','set','Satz'],setsN:['sets','sets','Sätze'],volume:['kg volume','kg volume','kg Volumen'],repsTotal:['herhalingen','reps','Wiederholungen'],
@@ -33,13 +33,15 @@
  const tx=(lang,v)=>v[lang]??v[0];
  const dec=(lang,x)=>String(Math.round(x*10)/10).replace('.',lang===1?'.':',');
  const PR_GOALS=[1,5,10,25,50,100],KG_GOALS=[10,25];
+ // An exercise you hold (plank) is in seconds (member_v1/oefening.js timed, testronde 4).
+ const held=ex=>!!ex&&!!root.FMZMemberOefening?.timed?.(ex);
  // What grew in this record: kg more, or reps more at the same weight (or without weight).
  // A record on estimated max (Epley) with a lighter weight shows how much the estimated max grew.
  const e1=x=>x.load*(1+x.reps/30);
  function gain(lang,p){
   if(p.load&&p.prev?.load&&p.load>p.prev.load)return '+'+dec(lang,p.load-p.prev.load)+' kg';
   if(p.load&&p.prev?.load&&p.load<p.prev.load)return '+'+dec(lang,e1(p)-e1(p.prev))+' kg '+T.est[lang];
-  return '+'+(p.reps-(p.prev?.reps||0))+' '+T.reps[lang];
+  return '+'+(p.reps-(p.prev?.reps||0))+' '+(held(p.exercise)?T.sec[lang]:T.reps[lang]);
  }
  const heaviest=l=>l.top||l.best;
  const growth=l=>heaviest(l)?.load!=null&&l.first?.load!=null?Math.max(0,heaviest(l).load-l.first.load):0;
@@ -81,7 +83,7 @@
  // Names: the exercise library in the member's language (oefeningen_v1/naam.js) if loaded, else the slug made readable.
  const exName=(lang,slug)=>{const own=String(slug).replace(/[-_]+/g,' ').replace(/^./,x=>x.toUpperCase());
   if(root.FMZOefNaam)return root.FMZOefNaam.naam(slug,lang,own);const n=root.FMZOefNames?.[slug];return n?n[0]:own;};
- const setText=(lang,s)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps:s.reps+' '+T.reps[lang];
+ const setText=(lang,s,ex=s?.exercise)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps:s.reps+' '+(held(ex)?T.sec[lang]:T.reps[lang]);
 
  let pending=null;
  // ui.js: after "Training afronden" one summary of that training (testklanten 2026-12-22: only a toast came when there was
@@ -117,7 +119,7 @@
    st?statLine(c,st):null,
    ...(start?[h('ul',{class:'rec-lijst'},...firsts.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p)))),h('p',{class:'label'},tx(L,T.startText))]
     :!pr?[h('p',{class:'label'},tx(L,T.noRecord))]:many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
-    :[h('p',{class:'rec-oef'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev))]),
+    :[h('p',{class:'rec-oef'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev,pr.exercise))]),
    ...badges.map(b=>h('p',{class:'rec-badge'},tx(L,T.badge)+': '+tx(L,T.ms[b.id]))),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},tx(L,T.ok)),
     h('button',{type:'button',class:'knop rand',on:{click:()=>close(true)}},tx(L,T.see)))));
@@ -128,8 +130,8 @@
   if(!list.length)return [card(c,'',h('p','leeg',tx(L,T.none)))];
   return [card(c,'',...list.map(r=>h('div',{class:'meting record-rij'},
    h('div',null,h('b',null,exName(L,r.exercise)),
-    h('span',{class:'label'},tx(L,T.start)+': '+setText(L,r.first)+' · '+shortDate(r.first.day,L))),
-   h('div',{class:'rec-rechts'},h('b',null,setText(L,r.best)),
+    h('span',{class:'label'},tx(L,T.start)+': '+setText(L,r.first,r.exercise)+' · '+shortDate(r.first.day,L))),
+   h('div',{class:'rec-rechts'},h('b',null,setText(L,r.best,r.exercise)),
     r.kg>0?h('span',{class:'pil groei'},'+'+dec(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):h('span',{class:'pil groei'},tx(L,T.startPill))))))];
  }
  // The record badges: milestones (with progress rings) and one badge per record, newest first.

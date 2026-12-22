@@ -7,7 +7,7 @@
  const CLASSIC='fmz-lid-klassiek';
  const IMG={logo:'/member_v1/img/logo-sneeuw.png',ai:'/member_v1/img/youri-ai.webp',youri:'/member_v1/img/youri.webp'};
  const NAV=[['vandaag','huis','today'],['training','dumbbell','training'],['ai',null,'ai'],['voeding','appel','nutrition'],['voortgang','lijn','progress']];
- const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:'vandaag',herinneringen:'vandaag',thuis:'training',profiel:null,chat:null,abonnement:null};
+ const NAV_OF={start:null,schemas:'training',bezig:'training',herstel:'vandaag',metingen:'voortgang',meldingen:null,herinneringen:null,thuis:'training',profiel:null,chat:null,abonnement:null};
  const LOADERS={member:['member_read'],billing:['billing_read'],achieve:['achieve_read'],agenda:['agenda_mine'],notify:['youri_notify_read'],
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],maaltijd:['meal_read_status'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read'],
   weekupdate:['weekupdate_read'], // weekupdate van Youri AI
@@ -278,7 +278,9 @@
    if(left<=0){stopRest(true);try{win.navigator.vibrate?.([180,80,180]);}catch{}return;}
    rest.node.txt.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   }
-  function startRest(sec){rest.until=Date.now()+Math.max(10,Number(sec)||60)*1000;if(!rest.timer)rest.timer=win.setInterval(tick,1000);paint();}
+  // Testronde 4: the rest bar floats over the page, so the next set to fill in scrolls above it (ui.css keeps room under it).
+  const nextSet=()=>{try{root.querySelector('.lm-main .set:not(.klaar)')?.scrollIntoView?.({block:'nearest'});}catch{}};
+  function startRest(sec){rest.until=Date.now()+Math.max(10,Number(sec)||60)*1000;if(!rest.timer)rest.timer=win.setInterval(tick,1000);paint();nextSet();}
   function stopRest(repaint){rest.until=0;if(rest.timer){win.clearInterval(rest.timer);rest.timer=null;}if(rest.node){const n=restNode();rest.node.replaceWith?.(n);}if(repaint)paint();}
 
   function toast(msg,err){
