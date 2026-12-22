@@ -115,6 +115,11 @@ const verzetOk=r=>exact(r,VERZET.keys)&&id(r.id)&&typeof r.appt==='string'&&/^[A
  &&r.status==='open'&&r.reason===null&&r.chosen===null&&r.decided===null;
 
 // Eigenaar-meldingen (owner_v1/eigenaar_meldingen.cjs): only in the OWNER's own document; no e-mail addresses, first names only.
+// Push devices (testklanten 2026-12-22): the phones a member (or the owner, in his own document) turned push on for, kept
+// here so a server restart does not switch push off. Only endpoint + keys (pwa_v1/push_hook.cjs), at most 5.
+const PUSH_MAX=5,B64U=/^[A-Za-z0-9_-]+={0,2}$/;
+const pushDeviceOk=d=>exact(d,['endpoint','keys'])&&typeof d.endpoint==='string'&&d.endpoint.length<=1000&&/^https:\/\//.test(d.endpoint)
+ &&exact(d.keys,['p256dh','auth'])&&typeof d.keys.p256dh==='string'&&B64U.test(d.keys.p256dh)&&d.keys.p256dh.length<=100&&typeof d.keys.auth==='string'&&B64U.test(d.keys.auth)&&d.keys.auth.length<=32;
 const EIGENAAR=Object.freeze({modes:['uit','direct','dag'],keys:['prefs','seen','since','day','pending','steps','log','digest'],seen:5000,list:50});
 const evOk=e=>exact(e,['kind','name','at'])&&['account','proef','betaald'].includes(e.kind)&&typeof e.name==='string'&&e.name.length<=40&&!e.name.includes('@')&&ms(e.at);
 const eigenaarOk=r=>exact(r,EIGENAAR.keys)&&exact(r.prefs,['mode','tijd','push'])&&EIGENAAR.modes.includes(r.prefs.mode)&&clock(r.prefs.tijd)&&typeof r.prefs.push==='boolean'
@@ -190,6 +195,7 @@ function check(m){
   // Youri's own AI cost this month for this member (weekupdate + PT-assistent): added up, never wiped (also not on consent withdrawal).
   case 'youri_cost':return exact(m,['op','month','micro'])&&month(m.month)&&Number.isSafeInteger(m.micro)&&m.micro>=0&&m.micro<=1e8;
   case 'eigenaar_state':return exact(m,['op','record'])&&eigenaarOk(r);
+  case 'push_devices':return exact(m,['op','list'])&&Array.isArray(m.list)&&m.list.length<=PUSH_MAX&&m.list.every(pushDeviceOk)&&new Set(m.list.map(d=>d.endpoint)).size===m.list.length;
   case 'melding_prefs':return exact(m,['op','prefs'])&&meldingPrefsOk(m.prefs);
   case 'melding_sent':return exact(m,['op','kind','key','at'])&&MELDING.kinds.includes(m.kind)&&typeof m.key==='string'&&/^[A-Za-z0-9_.:-]{1,100}$/.test(m.key)&&ms(m.at);
   case 'verzet_put':return exact(m,['op','record'])&&verzetOk(r);
@@ -313,6 +319,7 @@ function apply(doc,key,mutations){
     if(m.part==='msg')cur.msg=m.to;else cur.state=m.to;break;}
    case 'youri_cost':s.youriCost=s.youriCost?.month===m.month?{month:m.month,micro:Math.min(1e9,s.youriCost.micro+m.micro)}:{month:m.month,micro:m.micro};break;
    case 'eigenaar_state':s.eigenaar=structuredClone(m.record);break;
+   case 'push_devices':if(m.list.length)s.push=structuredClone(m.list);else delete s.push;break;
    case 'melding_prefs':s.meldingen={...(s.meldingen||{}),prefs:{...m.prefs}};break;
    case 'melding_sent':{s.meldingen||={};const l=s.meldingen.sent||=[];if(l.some(x=>x.key===m.key))fail('store_conflict');
     l.push({kind:m.kind,key:m.key,at:m.at});if(l.length>MELDING.sentMax)l.splice(0,l.length-MELDING.sentMax);break;}
@@ -349,4 +356,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({FOOD_MEALS,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

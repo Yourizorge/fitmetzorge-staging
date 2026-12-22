@@ -385,7 +385,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // FMZ_WEEKUPDATE=off switches it off; FMZ_WEEKUPDATE_MAX_EUR caps Youri's month cost (default 25).
  // One push hook for the whole app (weekupdate, herinneringen, eigenaar-meldingen): the same device subscriptions and opt-in.
  // Without FMZ_VAPID_* (online now) it is in mock mode: nothing leaves the server, notices are only in the app.
- const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now()});
+ // Device subscriptions are kept in the member document (the owner's in his own document): a restart keeps push on.
+ const pushKeep={load:async()=>(await member.store.list()).filter(r=>Array.isArray(r.doc?.push)).map(r=>({actor:r.key,list:r.doc.push})),
+  save:async(actor,list)=>{for(let i=0;i<5;i++){const d=await member.store.load(actor);if(JSON.stringify(d.push||[])===JSON.stringify(list))return;
+   try{await member.store.apply(actor,d.revision,[{op:'push_devices',list}]);return;}catch(e){if(e?.message!=='store_conflict')throw e;}}}};
+ const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep});
  const weekupdate=(()=>{
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
