@@ -587,12 +587,13 @@ html{touch-action:manipulation}
 .lm .intake-kaart h2,.lm .cta h2{margin:0 0 2px;font-size:19px;color:#F7F8F6}
 .lm .intake-kaart p,.lm .cta p{margin:0;font-size:14px;opacity:.88;color:#F7F8F6}
 .lm .intake-kaart>svg,.lm .cta>svg{flex:none;margin-left:auto;color:#C9DAE1}
-.lm .cta-blok{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
-.lm .cta-zelf{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;font-weight:600}
+.lm .cta-blok{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.lm .cta.cta-zelf{min-height:72px;background:var(--diep);border-color:var(--diep)}
+.lm .cta-ico{width:52px;height:52px;flex:none;border-radius:50%;background:rgba(247,248,246,.14);display:grid;place-items:center;color:#F7F8F6}
 .lm .fjord .toestemming{color:#F7F8F6}
 .lm .intake-kaart>div,.lm .cta>div{flex:1;min-width:0}
 .lm .intake-kaart>svg,.lm .cta>svg{width:24px;height:24px}
-.lm .cta-zelf svg{width:20px;height:20px;flex:none}
+.lm .cta-ico svg{width:26px;height:26px}
 /* Titles on fjord stay light (the classic skin colours every h1-h3 dark). */
 .lm .kop :is(h1,h2,h3),.lm .fjord :is(h1,h2,h3){color:#F7F8F6}
 /* The page title gets focus on every page change (for screen readers): no ring for that, iOS shows it after a tap. */

@@ -134,7 +134,8 @@
   return h('div','cta-blok',
    h('a',{class:'kaart fjord cta',href:ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
     h('div',null,h('h2',null,t(c,kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,'ctaSub'))),c.icon('pijl')),
-   h('a',{class:'link cta-zelf',href:K.href('schemas')},c.icon(kind==='nutrition'?'appel':'dumbbell'),t(c,'ctaSelf')));
+   h('a',{class:'kaart fjord cta cta-zelf',href:K.href('schemas')},h('span','cta-ico',c.icon(kind==='nutrition'?'appel':'dumbbell')),
+    h('div',null,h('h2',null,t(c,'ctaSelf')),h('p',null,t(c,kind==='nutrition'?'ctaSelfSubN':'ctaSelfSub'))),c.icon('pijl')));
  }
  // ---------- Training ----------
  function training(c){
