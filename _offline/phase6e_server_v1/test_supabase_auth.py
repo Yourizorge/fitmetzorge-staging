@@ -92,6 +92,16 @@ class SupabaseAuthTests(unittest.TestCase):
         for body in ({'error_code':'user_already_exists'},{'error_code':'email_exists'},{'msg':'User already registered'}):
             a,_=self.auth({('POST','/signup'):(422,body)});self.assertIsNone(a.signup('a@b.nl','geheim123','Anna'))
 
+    # 2026-12-22 (Samantha): a second tap within a minute hit Supabase's per-address mail pause. A mail WAS just
+    # sent to that address, so "check your mail" is the truth; only the project-wide hourly cap is an outage.
+    def test_mail_just_sent_to_this_address_is_not_an_outage(self):
+        recent={'error_code':'over_email_send_rate_limit','msg':'For security purposes, you can only request this after 37 seconds.'}
+        a,_=self.auth({('POST','/signup'):(429,recent)});self.assertIsNone(a.signup('a@b.nl','geheim123','Anna'))
+        a,_=self.auth({('POST','/recover'):(429,recent)});self.assertIsNone(a.recover('a@b.nl'))
+        hourly={'error_code':'over_email_send_rate_limit','msg':'email rate limit exceeded'}
+        a,_=self.auth({('POST','/signup'):(429,hourly)})
+        with self.assertRaisesRegex(Denied,'auth_unavailable'):a.signup('a@b.nl','geheim123','Anna')
+
     def test_recover_failure_is_reported_but_unknown_address_stays_silent(self):
         for status in (429,500):
             a,_=self.auth({('POST','/recover'):(status,{})})

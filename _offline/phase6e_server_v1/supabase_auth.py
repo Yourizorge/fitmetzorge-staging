@@ -22,6 +22,13 @@ def _outage(status):
     return status==429 or status>=500
 
 
+def _mail_just_sent(status,body):
+    """Supabase's pause per address ("For security purposes, you can only request this after N seconds"):
+    a mail was sent to this address less than a minute ago, so "check your mail" is true. Not the hourly cap."""
+    return (status==429 and str(body.get('error_code') or '')=='over_email_send_rate_limit'
+            and 'for security purposes' in str(body.get('msg') or body.get('message') or '').lower())
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):raise Denied('auth_denied')
 
@@ -111,6 +118,7 @@ class SupabaseAuth:
         if not (isinstance(email,str) and _EMAIL.match(email) and password_ok(password)
                 and isinstance(name,str) and 0<len(name.strip())<=80):raise Denied('signup_invalid')
         status,body=self._send('POST','/signup',data={'email':email,'password':password,'data':{'name':name.strip()}})
+        if _mail_just_sent(status,body):return None
         if _outage(status):raise Denied('auth_unavailable')   # incl. the mail-sending limit: try later
         if 200<=status<300:return None
         code=str(body.get('error_code') or '');text=str(body.get('msg') or body.get('message') or '').lower()
@@ -121,7 +129,8 @@ class SupabaseAuth:
 
     def recover(self,email):
         if isinstance(email,str) and _EMAIL.match(email):
-            status,_=self._send('POST','/recover',data={'email':email})
+            status,body=self._send('POST','/recover',data={'email':email})
+            if _mail_just_sent(status,body):return None
             if _outage(status):raise Denied('auth_unavailable')
         return None
 

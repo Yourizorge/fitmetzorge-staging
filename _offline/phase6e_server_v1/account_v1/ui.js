@@ -8,19 +8,19 @@
  const WORDS={
   nl:{username:'Gebruikersnaam',loginId:'E-mail of gebruikersnaam',taken:'Deze gebruikersnaam is al in gebruik. Kies een andere.',usernameInvalid:'Kies een gebruikersnaam van 3 tot 20 tekens: letters, cijfers, punt of liggend streepje.',signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
    save:'Opslaan',send:'Link sturen',back:'Terug naar inloggen',hint:'Minstens 8 tekens.',
-   checkMail:'Kijk in je mail om je e-mailadres te bevestigen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
+   checkMail:'Kijk in je mail om je e-mailadres te bevestigen (ook bij ongewenst). Daarna kun je inloggen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
    expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
    invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
    limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
   en:{username:'Username',loginId:'E-mail or username',taken:'This username is already taken. Choose another one.',usernameInvalid:'Choose a username of 3 to 20 characters: letters, digits, dot or underscore.',signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
    save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
-   checkMail:'Check your e-mail to confirm your address.',recoverSent:'If we know this address, you will get an e-mail with a link.',
+   checkMail:'Check your e-mail to confirm your address (also your spam folder). Then you can sign in.',recoverSent:'If we know this address, you will get an e-mail with a link.',
    expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
    invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
    limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
   de:{username:'Benutzername',loginId:'E-Mail oder Benutzername',taken:'Dieser Benutzername ist schon vergeben. Wähle einen anderen.',usernameInvalid:'Wähle einen Benutzernamen mit 3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt oder Unterstrich.',signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
    save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
-   checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
+   checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach (auch im Spam-Ordner). Danach kannst du dich anmelden.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
    expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
    invalid:'Prüfe Name, E-Mail und Passwort (8 bis 128 Zeichen).',passwordInvalid:'Wähle ein Passwort mit 8 bis 128 Zeichen.',
    limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',passwordWeak:'Dieses Passwort ist zu einfach. Wähle ein längeres, das du sonst nirgends nutzt.',busy:'Das geht gerade nicht. Versuche es in ein paar Minuten erneut.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
@@ -62,6 +62,10 @@
   if(!r.ok)return say(errorFor(r.code),true);
   f.reset();show('login');say(t('checkMail'));
  });
+ // Gebruikersnaam: telefoons zetten er vaak een spatie achter; die halen we weg. Een fout krijgt onze eigen uitleg.
+ {const u=$('#fmz-signup input[name="username"]');
+  if(u)u.addEventListener('input',()=>{const v=u.value.replace(/\s+/g,'');if(v!==u.value)u.value=v;
+   u.setCustomValidity(!v||/^[A-Za-z0-9._]{3,20}$/.test(v)?'':t('usernameInvalid'));});}
  form('fmz-recover','forgot',[field('email','email','email','username')],'send',async(data,f)=>{
   const r=await post('/api/recover',{email:String(data.get('email'))});
   if(!r.ok)return say(errorFor(r.code),true);
