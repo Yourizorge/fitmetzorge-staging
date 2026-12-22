@@ -116,7 +116,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   try{
    if(OWNER_OPS.includes(op))return actor===ownerActor?await owner(body):refused('owner_only');
    if(!OPS.includes(op))return refused('request_invalid');
-   if(!isActor(actor)||actor===ownerActor||isMember(actor)===false)return refused('members_only');
+   if(!isActor(actor)||(actor!==ownerActor&&isMember(actor)===false))return refused('members_only'); // the owner trains too: own document
    return await member(actor,body);
   }catch(e){return refused(['request_invalid','mutation_invalid'].includes(e.message)?'request_invalid':'store_unavailable');}
  }

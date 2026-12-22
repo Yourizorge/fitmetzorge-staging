@@ -31,7 +31,9 @@ test('every member only sees their own document; owner and unknown ops refused',
  const {call}=make();
  await call(A,'member_water',{day:'2026-12-18',ml:750});
  assert.deepEqual((await call(B,'member_read')).water,{});
- assert.equal((await call(O,'member_read')).code,'members_only');
+ // The owner also trains: water, steps, food and so on save to the owner's own document (Youri 2026-12-22: 'niks slaat op').
+ assert.equal((await call(O,'member_water',{day:'2026-12-18',ml:500})).water['2026-12-18'],500);
+ assert.deepEqual((await call(A,'member_read')).water,{'2026-12-18':750});
  assert.equal((await call(A,'member_hack')).code,'request_invalid');
  assert.equal((await call('nope','member_read')).code,'members_only');
 });
