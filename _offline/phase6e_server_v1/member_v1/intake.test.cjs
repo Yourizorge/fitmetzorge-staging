@@ -54,3 +54,26 @@ test('PT client sees Youri (the person) in the intake texts, an AI member sees Y
  assert.doesNotMatch(IN.text(pt,'hiText'),/Youri AI/);assert.match(IN.text(pt,'hiText'),/Youri/);
  assert.match(IN.text(ai,'hiText'),/Youri AI/);
 });
+// ---- Youri 2026-12-22: the health check is "purely so Youri AI knows what to keep in mind and builds a safe schema" ----
+test('health check: a yes is no stop any more; the text says Youri AI builds a safe schema (nl/en/de), GP as advice, no caffeine line',()=>{
+ assert.equal(IN.T.healthStop,undefined,'no stop text any more');
+ for(const [i,re] of [[0,/Youri AI houdt hier rekening mee.*veilig/],[1,/Youri AI takes this into account.*safe/],[2,/Youri AI berücksichtigt das.*sicher/]]){
+  const s=IN.T.healthYes[i];
+  assert.match(s,re);assert.match(s,[/huisarts/,/GP/,/Hausarzt/][i]);
+  assert.doesNotMatch(s,/cafe|caffeine|Koffein|pre-workout|geen schema|no schema|keinen Plan/i);
+ }
+});
+test('health check: an AI member with a yes still gets the schema advice (training and nutrition forms go to Youri AI)',async()=>{
+ const Coach=require('./coach.js');globalThis.FMZMemberCoach=Coach;
+ const calls=[],toasts=[],m={};
+ const c={lang:0,isOwner:false,d:{member:{intake:null,client:false},billing:{tier:'ai'},coach:{consent:true}},mem:()=>m,rerender(){},toast:(t,bad)=>toasts.push([t,!!bad]),go:p=>calls.push('go:'+p),load:async()=>{},
+  req:async(op,body)=>{calls.push(op);if(op==='member_intake_save')return {ok:true,client:false,intake:{goal:'fitter',health:body.health},body:[],today:'2026-12-22'};
+   if(op==='member_body')return {ok:true,client:false,body:[]};return {ok:true,consent:true};}};
+ m.a={goal:'fitter',level:'beginner',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'alles',meals:4,allergies:'',sex:'v',age:'45',height:'168',weight:'80',target:'',
+  pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,bp:true,meds:true},wish:'',aiConsent:true};m.step='summary';
+ await IN.save(c,{ai:true});
+ const sends=calls.filter(x=>x==='coach_send');
+ assert.equal(sends.length,2,JSON.stringify(calls));
+ assert.ok(calls.includes('go:ai'),'goes to Youri AI, not back to Vandaag with a stop');
+ assert.ok(!toasts.some(([,bad])=>bad),JSON.stringify(toasts));
+});

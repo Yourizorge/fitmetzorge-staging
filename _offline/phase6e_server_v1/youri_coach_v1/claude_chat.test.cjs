@@ -331,13 +331,13 @@ test('the instructions let an adjustment move days and change one meal',async()=
 });
 // ---- Review 2026-12-22: health check from the intake ----
 const sys=req=>req.system.map(b=>b.text).join('\n');
-test('caffeine is only suggested without a yes in the health check and not under 18; with a yes the screening rule is in the prompt',async()=>{
+test('caffeine is only suggested without a yes in the health check and not under 18; with a yes the health part is in the prompt',async()=>{
  const ok=fake([text('ok')]);await coach(ok).talk(base);
  assert.match(sys(ok.calls[0]),/optional caffeine/i);assert.doesNotMatch(sys(ok.calls[0]),/HEALTH SCREENING/);
  assert.doesNotMatch(C.SYSTEM,/optional caffeine/i,'not in the fixed instructions any more');
  const flagged=fake([text('ok')]);await coach(flagged).talk({...base,health:{bp:true,heart:false,diabetes:false,meds:false,pregnant:false}});
  const s=sys(flagged.calls[0]);
- assert.doesNotMatch(s,/optional caffeine/i);assert.match(s,/HEALTH SCREENING/);assert.match(s,/high blood pressure/);
+ assert.doesNotMatch(s,/optional caffeine/i);assert.match(s,/HEALTH CHECK/);assert.match(s,/high blood pressure/);
  assert.match(s,/never advise caffeine, pre-workout/i);assert.match(s,/GP/);
  const young=fake([text('ok')]);await coach(young).talk({...base,person:{...base.person,age:16}});
  assert.doesNotMatch(sys(young.calls[0]),/optional caffeine/i);assert.match(sys(young.calls[0]),/never advise caffeine/i);
@@ -363,4 +363,42 @@ test('browsertest 2026-12-22: the practice (sim) coach follows the chosen weekda
  assert.ok(p.data.plan.days.flatMap(d=>d.exercises).every(e=>!R.isJump(e.slug)&&!R.isAdvanced(e.slug)));
  const n=await co.talk({...base,prefs,summary:sum,form:'nutrition',history:[{from:'lid',text:'Maak een voedingsschema'}]});
  assert.equal(n.proposals.find(x=>x.kind==='nutrition').data.plan.meals.length,3);
+});
+// ---- Youri 2026-12-22: a yes in the health check is no stop; Youri AI builds a schema adapted to it ----
+const H0={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
+const healthSys=async h=>{const f=fake([text('ok')]);await coach(f).talk({...base,health:{...H0,...h}});return f.calls[0].system.map(b=>b.text).find(t=>t.startsWith('HEALTH CHECK'))||'';};
+test('health check yes: build the schema and adapt it safely, with concrete rules per condition, never stimulants',async()=>{
+ const all=await healthSys({bp:true,heart:true,diabetes:true,meds:true,pregnant:true});
+ assert.doesNotMatch(all,/do not create/i);assert.doesNotMatch(all,/optional caffeine/i);
+ assert.match(all,/never advise caffeine, pre-workout, fat burners/i);
+ assert.match(all,/build the schema/i);assert.match(all,/one short sentence/i);
+ const bp=await healthSys({bp:true});
+ assert.match(bp,/Valsalva/);assert.match(bp,/RPE 7/);assert.doesNotMatch(bp,/hypo/i);assert.doesNotMatch(bp,/pelvic floor/i);
+ const meds=await healthSys({meds:true});
+ assert.match(meds,/beta-blocker/i);assert.match(meds,/talk test/i);assert.match(meds,/Valsalva/);
+ const dia=await healthSys({diabetes:true});
+ assert.match(dia,/regular meals/i);assert.match(dia,/insulin or sulfonylurea/i);assert.match(dia,/hypo/i);assert.match(dia,/GLP-1/);
+ const preg=await healthSys({pregnant:true});
+ assert.match(preg,/no calorie deficit/i);assert.match(preg,/lying on the (belly|stomach)/i);assert.match(preg,/flat on the back/i);assert.match(preg,/pelvic floor/i);
+ const heart=await healthSys({heart:true});
+ assert.match(heart,/low to moderate intensity/i);assert.match(heart,/chest pain or fainting/i);assert.match(heart,/GP/);assert.match(heart,/no HIIT/i);
+});
+test('health check yes: the practice (sim) coach also makes a schema, a calmer one',async()=>{
+ const catalog=require('../oefeningen_v1/catalog.json');
+ const prefs={training:{goal:null,level:'Beginner',days:2,place:null,likes:null,dislikes:null,weekdays:['tue','thu']},nutrition:{goal:null,likes:null,dislikes:null,meals:3}};
+ const co=C.create({client:Sim.create({catalog}),model:'sim',catalog});
+ const ask=health=>co.talk({...base,prefs,health,summary:JSON.stringify({member_prefs:prefs,health_screening:health}),form:'training',history:[{from:'lid',text:'Maak een trainingsschema'}]});
+ const calm=(await ask({...H0,bp:true})).proposals.find(x=>x.kind==='training');
+ const usual=(await ask(H0)).proposals.find(x=>x.kind==='training');
+ assert.ok(calm&&usual);
+ const ex1=calm.data.plan.days.flatMap(d=>d.exercises),ex2=usual.data.plan.days.flatMap(d=>d.exercises);
+ assert.ok(ex1.every(e=>e.sets<=2&&e.rest>=90&&e.reps.min>=10),JSON.stringify(ex1));
+ assert.ok(ex2.every(e=>e.sets===3));
+ assert.match(calm.data.explanation,/rekening/i);
+});
+test('coaching knowledge: the health screening rule builds an adapted plan (GP as advice), the old stop is gone',()=>{
+ const k=require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8');
+ assert.doesNotMatch(k,/do not create a plan yourself/);assert.doesNotMatch(k,/Screening rule stays|Rule stays: pregnancy/);
+ assert.match(k,/a yes is there so you know what to keep in mind, not a stop/);
+ assert.match(C.SYSTEM,/no reason to refuse a schema/);
 });
