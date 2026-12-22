@@ -116,7 +116,9 @@
   'dumbbell-scaption':fly('st',[[THIGH,[4,46]],[[42,-18],[30,-34]]],[db({at:'hand',side:true,angle:-60}),dbF({side:true,angle:-60})],{el:[20,40],elF:[0,40]}),
   // ---------- Lateral raises (arms out to the side) ----------
   'lateral-raise':fly('st',[[[4,46],[-2,46]],[TN,TF]],[db({at:'hand'}),dbF()],{el:[22,-30],elF:[-26,-30]}),
-  'side-lateral-raise':fly('st',[[[8,44],[-6,44]],[[42,0],[-42,0]]].map(([h,f])=>[h,f,{body:{sh:[125,57]}}]),[db({at:'hand'}),dbF()],{el:[22,-34],elF:[-26,-34],gaze:[1,.2]}),
+  // Seen from the front (Youri 2026-12-22): both arms rise out to the sides, elbows leading, looking at you.
+  'side-lateral-raise':{view:'front',gear:[db({at:'hand',r:7}),dbF({r:7})],gaze:[0,0],poles:{elbow:[84,20],elbowF:[156,20]},
+   keys:[{hip:[120,98],sh:[120,56],hand:[98,107],handF:[142,107],foot:[112,170],footF:[128,170]},{hip:[120,98],sh:[120,56],hand:[61,57],handF:[179,57],foot:[112,170],footF:[128,170]}]},
   'seated-side-lateral-raise':fly('se',[[[2,40],[-4,40]],[TN,TF]],[SEAT,db({at:'hand'}),dbF()],{el:[22,-30],elF:[-26,-30]}),
   'alternating-deltoid-raise':fly('st',[[[4,46],[-2,46]],[TN,[-2,46]],[[4,46],TF]],[db({at:'hand'}),dbF()],{el:[22,-30],elF:[-26,-30]}),
   'one-arm-side-laterals':D([k('st',[4,46],[30,8],{body:{sh:[123,57]}}),k('st',TN,[30,8],{body:{sh:[123,57]}})],[{id:'rack',x:150,hook:200,top:30},db({at:'hand'})],{el:[22,-30],elF:[20,30]}),

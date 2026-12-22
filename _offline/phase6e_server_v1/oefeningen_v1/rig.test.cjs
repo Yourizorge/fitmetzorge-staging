@@ -59,6 +59,40 @@ test('rig: tatoeage op de rechteronderarm (dichtstbijzijnde arm)',()=>{
 });
 test('rig: elke oefening geeft een heel figuur met profielhoofd',()=>{
  for(const [s,d] of Object.entries(X.poses))for(const p of [0,1]){const f=R.frame(d,p);
-  assert.match(f,/data-zicht="profiel"/,s);assert.doesNotMatch(lijf(f).replace(/<g data-gear[\s\S]*?<\/g><!--\/gear-->/g,''),/<circle|<ellipse/,s);
+  assert.match(f,d.view==='front'?/data-zicht="voor"/:/data-zicht="profiel"/,s);assert.doesNotMatch(lijf(f).replace(/<g data-gear[\s\S]*?<\/g><!--\/gear-->/g,''),/<circle|<ellipse/,s);
   const l=R.look(d,p);assert.ok(Number.isFinite(l.tilt)&&Math.abs(l.tilt)<=45,s);}
 });
+// Beweging tussen de standen (Youri 2026-12-22: "hoe het lichaam beweegt is soms niet goed").
+const afst=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),kruis=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+test('beweging: romp houdt zijn lengte, ook halverwege',()=>{
+ for(const [s,d] of Object.entries(X.poses)){const lim=Math.max(...d.keys.map(k=>Math.abs(afst(k.sh,k.hip)-42)))+.3;
+  for(let i=0;i<=20;i++){const q=R.at(d,i/20);assert.ok(Math.abs(afst(q.sh,q.hip)-42)<=lim,`${s} p=${i/20}`);}}
+});
+test('beweging: elleboog en knie klappen niet om tijdens een beweging',()=>{
+ for(const [s,d] of Object.entries(X.poses)){const n=d.keys.length;if(n<2)continue;
+  for(let seg=0;seg<n-1;seg++){let prev=null;for(let i=0;i<=16;i++){const p=(seg+i/16)/(n-1),q=R.at(d,p),j=R.joints(d,p);
+   const now=[kruis(q.sh,q.hand,j.elbow),kruis(q.hip,q.foot,j.knee)];if(prev)assert.deepEqual(now,prev,`${s} p=${p}`);prev=now;}}}
+});
+test('beweging: een stang in de hand blijft in de hand',()=>{
+ for(const [s,d] of Object.entries(X.poses)){if(!d.keys.every(k=>k.bar&&afst(k.bar,k.hand)<4))continue;
+  for(let i=0;i<=10;i++){const q=R.at(d,i/10);assert.ok(afst(q.bar,q.hand)<4,`${s} p=${i/10}`);}}
+});
+test('beweging: botten houden hun lengte (geen rek in arm of been)',()=>{
+ const d=X.poses['barbell-squat'];for(let i=0;i<=10;i++){const q=R.at(d,i/10),j=R.joints(d,i/10);
+  assert.ok(Math.abs(afst(q.hip,j.knee)-R.L.thigh)<.01);assert.ok(Math.abs(afst(q.sh,j.elbow)-R.L.up)<.01);}
+});
+// Gezicht en voorkant (Youri 2026-12-22: geen bakkebaarden, zelfde gezicht als de oude animatie, voorkant laten zien).
+const voor={view:'front',gaze:[0,0],gear:[{id:'dumbbell',at:'hand'},{id:'dumbbell',at:'handF'}],poles:{elbow:[80,20],elbowF:[160,20]},
+ keys:[{hip:[120,98],sh:[120,56],hand:[101,102],handF:[139,102],foot:[112,170],footF:[128,170]},{hip:[120,98],sh:[120,56],hand:[60,60],handF:[180,60],foot:[112,170],footF:[128,170]}]};
+test('gezicht: geen bakkebaarden, baard alleen rond kin en mond',()=>{
+ const baard=K.headSide.match(/<!--baard-->([\s\S]*?)<!--\/baard-->/);assert.ok(baard,'baard gemarkeerd');
+ const xs=[...baard[1].matchAll(/[ML]?(-?\d+\.?\d*)[ ,](-?\d+\.?\d*)/g)].map(m=>+m[1]);assert.ok(Math.min(...xs)>=35,'baard niet bij het oor');
+ assert.doesNotMatch(K.headSide,/M32\.4 19\.8/,'geen haarstreep langs de wang');assert.doesNotMatch(K.head,/M23\.2 18\.4q\.6 2\.6\.4 4\.6/,'vooraanzicht zonder bakkebaarden');
+});
+test('voorkant: nieuw lichaam met het oude hoofd, naar de kijker',()=>{
+ assert.deepEqual(R.check(voor),[]);
+ for(const p of [0,.5,1]){const s=R.frame(voor,p);assert.match(s,/data-zicht="voor"/);assert.doesNotMatch(s,/NaN|undefined/);
+  assert.doesNotMatch(lijf(s).replace(/<g data-gear[\s\S]*?<\/g><!--\/gear-->/g,''),/<circle|<ellipse/);assert.equal((s.match(/data-deel="tatoeage"/g)||[]).length,1);}
+ const top=R.joints(voor,1),q=R.at(voor,.5);assert.ok(Math.abs(Math.hypot(q.hand[0]-106,q.hand[1]-58)-46)<1.5,'arm blijft even lang halverwege');assert.ok(top.elbow[1]<62,'elleboog omhoog bij heffen');
+});
+test('voorkant: zijwaarts heffen staat in de app van voren',()=>{assert.equal(X.poses['side-lateral-raise'].view,'front');});
