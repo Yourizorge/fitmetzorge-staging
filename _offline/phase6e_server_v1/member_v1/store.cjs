@@ -81,6 +81,16 @@ const updateOk=r=>exact(r,['week','kind','at','stats','text','cost'])&&ISO_WEEK.
  &&exact(r.cost,['month','micro'])&&month(r.cost.month)&&Number.isSafeInteger(r.cost.micro)&&r.cost.micro>=0&&r.cost.micro<=1e9;
 // Duwtjes (spec 2026-12-22 online coach, 3 en 4): what Youri AI already sent (no texts, no health data).
 const NUDGE_KINDS=Object.freeze(['gemist','record','eiwit','stil','w1','w2','w4','w12']),NUDGE_MAX=40;
+// PT-assistent (spec 2026-12-22-pt-assistent-design.md): concepts the AI made for Youri about his PT client.
+// Only the owner ever reads them (youri_coach_v1/assistent.cjs); no member operation returns doc.assistent.
+// summary: for Youri (nl); message: the draft to the client (msg 'none' = no draft text); adjust: bijsturen proposals (aan 'youri').
+const DRAFT=Object.freeze({kinds:['checkin','week','month','chat'],msg:['open','sent','discarded','closed'],adjust:['open','accepted','discarded','closed'],max:30,
+ keys:['id','key','kind','at','week','lang','summary','message','msg','adjust'],adjustKeys:['soort','kind','data','state']});
+const draftOk=r=>exact(r,DRAFT.keys)&&id(r.id)&&typeof r.key==='string'&&/^[a-z]{2,8}:[A-Za-z0-9_.:-]{1,64}$/.test(r.key)&&DRAFT.kinds.includes(r.kind)&&ms(r.at)
+ &&(r.week===null||ISO_WEEK.test(r.week))&&['nl','en','de'].includes(r.lang)&&(r.summary===null||text(r.summary,900))
+ &&(r.message===null?r.msg==='none':text(r.message,LIMITS.text)&&r.msg==='open')
+ &&Array.isArray(r.adjust)&&r.adjust.length<=2&&r.adjust.every(a=>exact(a,DRAFT.adjustKeys)&&['progressie','licht','terug','kcal'].includes(a.soort)
+  &&['adjust_training','adjust_nutrition'].includes(a.kind)&&!!a.data&&typeof a.data==='object'&&!Array.isArray(a.data)&&small(a.data)&&a.state==='open');
 
 function check(m){
  const r=m?.record;
@@ -133,8 +143,14 @@ function check(m){
   case 'ai_update':return exact(m,['op','record'])&&updateOk(m.record); // weekupdate van Youri AI (youri_coach_v1/weekupdate.cjs)
   case 'checkin_invite':return exact(m,['op','record'])&&exact(r,['week','kind','end'])&&ISO_WEEK.test(r.week)&&['week','month'].includes(r.kind)&&day(r.end)&&new Date(r.end+'T00:00:00Z').getUTCDay()===0;
   case 'checkin_put':return exact(m,['op','record'])&&checkinOk(r);
+  case 'checkin_clear':return exact(m,['op']); // Youri AI consent withdrawn by a member who is not a PT client (review 2026-12-22)
   case 'nudge_sent':return exact(m,['op','kind','at'])&&NUDGE_KINDS.includes(m.kind)&&ms(m.at);
   case 'habit_put':case 'habit_tick':case 'habit_clear':return Habit.check(m); // gewoonte van de week
+  case 'pt_draft_put':return exact(m,['op','record'])&&draftOk(r); // PT-assistent
+  case 'pt_draft_state':return exact(m,['op','id','part','index','from','to'])&&id(m.id)&&(m.part==='msg'?m.index===null&&DRAFT.msg.includes(m.from)&&DRAFT.msg.includes(m.to)
+   :m.part==='adjust'&&int(m.index,[0,1])&&DRAFT.adjust.includes(m.from)&&DRAFT.adjust.includes(m.to));
+  // Youri's own AI cost this month for this member (weekupdate + PT-assistent): added up, never wiped (also not on consent withdrawal).
+  case 'youri_cost':return exact(m,['op','month','micro'])&&month(m.month)&&Number.isSafeInteger(m.micro)&&m.micro>=0&&m.micro<=1e8;
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -146,6 +162,9 @@ function setDay(map,d,v,keep=LIMITS.days){map[d]=v;const keys=Object.keys(map).s
 const PREFS=Object.freeze({training:['goal','level','days','place','likes','dislikes'],nutrition:['goal','likes','dislikes','meals']});
 const coach=s=>{if(!s.ai)s.ai=empty().ai;return s.ai;};
 const plans=s=>{if(!s.plans)s.plans=empty().plans;return s.plans;};
+const assistent=s=>{if(!s.assistent)s.assistent={drafts:[]};return s.assistent;};
+// A concept waits for Youri while its message or one of its adjustments is still open.
+const waiting=x=>x.msg==='open'||x.adjust.some(a=>a.state==='open');
 function entry(s,d){if(!s.log)s.log={};if(!s.log[d])setDay(s.log,d,{sets:{},done:[],meals:{}},LIMITS.logDays);return s.log[d];}
 // progress: records (PR's) that stay when a schema changes or the diary gets old.
 // lifts {exercise:{first:{load,reps,day},best:{load,reps,day},from:{day,key}}}, prs [{exercise,day,key,load,reps,prev}], count.
@@ -193,7 +212,7 @@ function apply(doc,key,mutations){
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
-   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
+   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;delete s.nudges;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
    case 'ai_checked':coach(s).checked=m.at;break; // last evaluation with Youri AI
    case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;break;
@@ -213,6 +232,7 @@ function apply(doc,key,mutations){
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{})};break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
+   case 'checkin_clear':delete s.checkins;if(s.ai)delete s.ai.invite;break;
    case 'checkin_put':{s.checkins||=[];if(s.checkins.some(c=>c.week===m.record.week))fail('store_conflict');s.checkins.push({...m.record});s.checkins.sort((a,b)=>a.week<b.week?-1:1);
     const newest=weekMonday(s.checkins.at(-1).week);s.checkins=s.checkins.filter(c=>newest-weekMonday(c.week)<CHECKIN_WEEKS*7*864e5);break;}
    case 'profile_sex':s.profile={...(s.profile||{}),sex:m.sex};break;
@@ -220,8 +240,17 @@ function apply(doc,key,mutations){
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
    case 'habit_put':case 'habit_tick':case 'habit_clear':Habit.apply(s,m);break; // gewoonte van de week
+   case 'pt_draft_put':{const a=assistent(s);if(!s.ai?.consent||a.drafts.some(x=>x.id===m.record.id||x.key===m.record.key))fail('store_conflict');
+    a.drafts.push(structuredClone(m.record));
+    while(a.drafts.length>DRAFT.max){const i=a.drafts.findIndex(x=>!waiting(x));a.drafts.splice(i>=0?i:0,1);} // oldest handled one first
+    break;}
+   case 'pt_draft_state':{const x=assistent(s).drafts.find(y=>y.id===m.id),cur=!x?null:m.part==='msg'?x:x.adjust[m.index];
+    if(!cur||(m.part==='msg'?cur.msg:cur.state)!==m.from)fail('store_conflict');
+    if(m.part==='msg')cur.msg=m.to;else cur.state=m.to;break;}
+   case 'youri_cost':s.youriCost=s.youriCost?.month===m.month?{month:m.month,micro:Math.min(1e9,s.youriCost.micro+m.micro)}:{month:m.month,micro:m.micro};break;
   }
  }
+ if(s.assistent&&!s.ai?.consent)s.assistent.drafts=[]; // PT-assistent: concepts only while there is AI consent
  if(s.ai&&!s.ai.consent)delete s.ai.update; // weekupdate: kept only while there is Youri AI consent (the check-in invite holds no health data: PT clients use it too)
  s.revision=doc.revision+1;
  return s;
@@ -247,4 +276,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

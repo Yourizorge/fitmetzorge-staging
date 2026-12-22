@@ -76,7 +76,7 @@
    noteQ:['Nog iets dat Youri AI moet weten? (mag leeg)','Anything else Youri AI should know? (optional)','Noch etwas, das Youri AI wissen sollte? (optional)'],
    send:['Stuur naar Youri AI','Send to Youri AI','An Youri AI senden'],later:['Later','Later','Später'],
    card:['Tijd voor je evaluatie','Time for your check-in','Zeit für deine Bewertung'],cardSub:['Vertel Youri AI hoe het gaat, dan kijkt hij wat je volgende stap is.','Tell Youri AI how it goes and he will look at your next step.','Erzähl Youri AI, wie es läuft, dann schaut er nach deinem nächsten Schritt.']},
-  spFrom:['Voorstel van Youri AI','Proposal from Youri AI','Vorschlag von Youri AI'],spWhy:['Waarom dit schema','Why this schema','Warum dieser Plan'],spDays:['trainingsdagen','training days','Trainingstage'],
+  spFrom:['Voorstel van Youri AI','Proposal from Youri AI','Vorschlag von Youri AI'],spFromYouri:['Voorstel van Youri','Proposal from Youri','Vorschlag von Youri'],spWhy:['Waarom dit schema','Why this schema','Warum dieser Plan'],spDays:['trainingsdagen','training days','Trainingstage'],
   spPerDay:['oefeningen per training','exercises per workout','Übungen pro Training'],spMeals:['maaltijden','meals','Mahlzeiten'],spRest:['rust','rest','Pause'],spLater:['Later','Later','Später'],popLater:['Later bekijken, hij blijft in de chat staan','Look later, it stays in the chat','Später ansehen, er bleibt im Chat'],
   changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my schema: ','Kannst du das in meinem Plan ändern: '],
   adjustChip:['Pas mijn schema aan','Adjust my schema','Meinen Plan anpassen'],
@@ -341,6 +341,8 @@
  }
  // The pop-up with the new schema: use it, change something, or look later.
  // The new schema as a clear screen: blue head, a card per day (pictures of the exercises) or per meal, buttons fixed at the bottom (Youri 2026-12-22).
+ // PT-assistent: an adjustment Youri accepted for his PT client is his proposal (data.van 'youri').
+ const fromLabel=(p,L)=>(p?.data?.van==='youri'?T.spFromYouri:T.spFrom)[L];
  const why0=(p,L)=>p.data.texts?.[['nl','en','de'][L]]||p.data.explanation||'';
  function schemaPopup(c,p){
   const {h}=c,mem=c.mem('coachCard'),cm=c.mem('coach'),L=c.lang,where=p.kind.includes('training')?'training':'nutrition',plan=p.data.plan||{};
@@ -369,7 +371,7 @@
   body.push(h('p',{class:'sp-waar'},T.popWhere[where][L]));
   return h('div',{class:'sp-scherm',role:'dialog','aria-modal':'true','aria-labelledby':'sp-titel'},
    h('div','sp-kop',
-    h('div','sp-bovenrij',h('span','sp-van',c.icon('ster'),' ',T.spFrom[L]),h('button',{type:'button',class:'sp-sluit','aria-label':T.popLater[L],on:{click:close}},c.icon('kruis'))),
+    h('div','sp-bovenrij',h('span','sp-van',c.icon('ster'),' ',fromLabel(p,L)),h('button',{type:'button',class:'sp-sluit','aria-label':T.popLater[L],on:{click:close}},c.icon('kruis'))),
     h('h2',{id:'sp-titel'},T.popTitle[p.kind][L]),
     plan.name?h('p','sp-naam',plan.name):null,
     facts.length?h('div','sp-feiten',...facts.map(f=>h('span',null,f))):null),
@@ -397,7 +399,7 @@
   if(p.kind==='tracker'){const dd=K.dateText(p.data.day,c.lang,{weekday:false});lines=[t(c,p.data.kind,{v:p.data.value,d:dd})];}
   else lines=planLines(c,p.data.plan);
   const answer=yes=>answerProposal(c,p,yes);
-  return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]),
+  return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]+(p.data?.van==='youri'?' · '+T.spFromYouri[c.lang]:'')),
    p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
    why0(p,c.lang)?h('p',{style:'margin-top:4px'},why0(p,c.lang)):null,
    h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
@@ -543,5 +545,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({T,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

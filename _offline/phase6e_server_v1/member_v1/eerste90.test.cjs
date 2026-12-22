@@ -56,3 +56,11 @@ test('Vandaag card: shows the moment of now; week 4 only when the evaluation car
  assert.equal(E.card(ctx({...coach,check:true},undefined,at(29))),null,'the 4-week evaluation card already shows');
  assert.equal(E.card(ctx(coach,undefined,at(50))),null);
 });
+
+// Review 2026-12-22: a PT client who also pays for Youri AI (subscription wins the billing source) is still Youri's client.
+test('PT client with a Youri AI subscription: no Youri AI card',()=>{
+ const coach={consent:{at:START},plans:{training:null,nutrition:null},check:false};
+ const c=ctx(coach);c.d.member={client:true};
+ assert.equal(E.card(c),null);
+ c.d.member={client:false};assert.ok(E.card(c));
+});

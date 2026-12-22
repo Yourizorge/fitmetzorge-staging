@@ -72,3 +72,18 @@ test('real mode (keys from env): VAPID-signed, aes128gcm-encrypted {lang,topic};
  status=410;p.deliver(A,{lang:'nl',topic:'weekupdate'});await p.settled();
  assert.equal(p.devices(A),0,'410 Gone: the subscription is removed');
 });
+
+// Review 2026-12-22
+test('one phone = one member: subscribing an endpoint removes it from every other member',()=>{
+ const p=Push.create({mode:'mock'}),A='1c000000-0000-4000-8000-000000000001',B='1c000000-0000-4000-8000-000000000002';
+ const sub={endpoint:'https://push.example.invalid/phone',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}};
+ assert.equal(p.subscribe(A,sub).ok,true);assert.equal(p.devices(A),1);
+ assert.equal(p.subscribe(B,sub).ok,true);
+ assert.equal(p.devices(A),0,'A no longer gets pushes on B\'s phone');assert.equal(p.devices(B),1);
+});
+test('VAPID subject must be mailto: or https:, else push stays off',()=>{
+ assert.deepEqual(Push.fromEnv({FMZ_VAPID_PUBLIC:'p',FMZ_VAPID_PRIVATE:'q'}),{mode:'mock',vapid:null},'no subject at all');
+ assert.deepEqual(Push.fromEnv({FMZ_VAPID_PUBLIC:'p',FMZ_VAPID_PRIVATE:'q',FMZ_VAPID_SUBJECT:'iets'}),{mode:'mock',vapid:null});
+ assert.deepEqual(Push.fromEnv({FMZ_VAPID_PUBLIC:'p',FMZ_VAPID_PRIVATE:'q',FMZ_PUBLIC_ORIGIN:'http://127.0.0.1:1'}),{mode:'mock',vapid:null});
+ const p=Push.create({mode:'real',vapid:{publicKey:'p',privateKey:'q',subject:''}});assert.equal(p.publicKey,null);
+});

@@ -21,6 +21,8 @@ const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
 const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin']);
 const crypto=require('node:crypto');
 const MAX_DEVICES=5,DAILY_CAP=3,QUIET_FROM=22,QUIET_TO=7;
+// VAPID subject (RFC 8292): a mailto: or https: contact; without one real push stays off (review 2026-12-22).
+const subjectOk=s=>typeof s==='string'&&(/^mailto:[^\s@]+@[^\s@]+$/.test(s)||/^https:\/\/[^\s]+$/.test(s));
 
 function amsterdam(ms){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));
@@ -40,10 +42,12 @@ function validSubscription(s){
 function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init)}={}){
  if(mode!=='mock'&&mode!=='real')throw Error('push_mode');
  const devices=new Map(),sent=new Map(),box=[],pending=new Set();
- const real=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&typeof vapid.subject==='string'?vapid:null;
+ const real=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&subjectOk(vapid.subject)?vapid:null;
  function subscribe(actor,sub){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
   const bad=validSubscription(sub);if(bad)return {ok:false,code:bad};
+  // One phone belongs to one member at a time: the same endpoint goes away at every other member (review 2026-12-22).
+  for(const [other,l] of devices)if(other!==actor&&l.some(d=>d.endpoint===sub.endpoint))unsubscribe(other,sub.endpoint);
   const list=devices.get(actor)||[];
   const rest=list.filter(d=>d.endpoint!==sub.endpoint);
   if(rest.length>=MAX_DEVICES)return {ok:false,code:'too_many_devices'};
@@ -91,6 +95,8 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
 // Real push only when BOTH keys are in the environment (Youri sets them on the server; nothing is generated here).
 function fromEnv(env=process.env){
  if(!env?.FMZ_VAPID_PUBLIC||!env?.FMZ_VAPID_PRIVATE)return {mode:'mock',vapid:null};
- return {mode:'real',vapid:{publicKey:String(env.FMZ_VAPID_PUBLIC),privateKey:String(env.FMZ_VAPID_PRIVATE),subject:String(env.FMZ_VAPID_SUBJECT||env.FMZ_PUBLIC_ORIGIN||'')}};
+ const subject=String(env.FMZ_VAPID_SUBJECT||env.FMZ_PUBLIC_ORIGIN||'');
+ if(!subjectOk(subject))return {mode:'mock',vapid:null};
+ return {mode:'real',vapid:{publicKey:String(env.FMZ_VAPID_PUBLIC),privateKey:String(env.FMZ_VAPID_PRIVATE),subject}};
 }
 module.exports=Object.freeze({create,fromEnv,MAX_DEVICES,DAILY_CAP});

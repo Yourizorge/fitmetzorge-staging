@@ -177,12 +177,12 @@ test('the member sends the check-in: answers stored (format for other modules), 
  for(const bad of [{...ANSWERS,energy:6},{...ANSWERS,note:'x'.repeat(401)},{...ANSWERS,weight:'80'},{...ANSWERS,extra:1}])
   assert.equal((await svc.handle(A,{operation:'checkin_send',input:bad})).code,'request_invalid');
 });
-test('not filled in before Tuesday 12:00: the update from the numbers alone; the check-in closes',async()=>{
+test('not filled in before Tuesday 12:00: the update from the numbers alone; a late check-in is still stored (review 2026-12-22)',async()=>{
  const {store,svc,calls,clock}=rig({t:SUN});await seed(store,A);await svc.tick();
  clock.t=TUE;await svc.tick();
  assert.equal(calls.texts.length,1);assert.equal(calls.texts[0].checkin,null);
- assert.equal((await svc.handle(A,{operation:'weekupdate_read',input:{}})).checkin,null);
- assert.equal((await svc.handle(A,{operation:'checkin_send',input:ANSWERS})).code,'no_checkin_open');
+ assert.equal((await svc.handle(A,{operation:'weekupdate_read',input:{}})).checkin.week,'2026-W51');
+ assert.equal((await svc.handle(A,{operation:'checkin_send',input:ANSWERS})).received,'stored');assert.equal(calls.texts.length,1);
 });
 test('month check-in with an open 4-week evaluation: combined, the evaluation counts as done (not asked twice)',async()=>{
  const {store,svc,calls,clock}=rig({t:ams('2027-01-03T19:10:00')});await seed(store,A,{days:['2026-12-29','2026-12-31']});

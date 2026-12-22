@@ -101,3 +101,10 @@ test('with an active schema the chat suggests "Pas mijn schema aan"',()=>{
  assert.ok(C.chipsFor({plans:{training:null,nutrition:{id:'y'}}},1).includes('Adjust my schema'));
  assert.equal(C.chipsFor({plans:{training:{id:'x'}}},0)[0],'Maak een trainingsschema voor mij','the form chips stay first');
 });
+
+// PT-assistent (2026-12-22): an adjustment Youri accepted shows as his proposal, in nl/en/de.
+test('a proposal from Youri (data.van youri) is labelled "Voorstel van Youri"',()=>{
+ const C=require('./coach.js');
+ assert.deepEqual(C.T.spFromYouri,['Voorstel van Youri','Proposal from Youri','Vorschlag von Youri']);
+ assert.equal(C.fromLabel({data:{van:'youri'}},0),'Voorstel van Youri');assert.equal(C.fromLabel({data:{}},2),'Vorschlag von Youri AI');
+});

@@ -52,7 +52,7 @@
  // Card on Vandaag, in the style of the 4-week evaluation card. Week 4 only when that card is not there.
  function card(c){
   const co=c.d?.coach,now=typeof c.now==='function'?c.now():Date.now();
-  if(!co||!forAi(c.d?.billing))return null;
+  if(!co||!forAi(c.d?.billing)||c.d?.member?.client===true)return null; // PT client (coach relation), also with a subscription (review 2026-12-22)
   const m=moment(startOf(co),now);
   if(!m||m.kind==='w4'&&co.check)return null;
   const {h}=c,i=li(c.lang),href=root.FMZMemberKit?.href?root.FMZMemberKit.href('ai'):'#lid/ai';

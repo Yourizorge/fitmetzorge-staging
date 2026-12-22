@@ -224,7 +224,7 @@
    return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
     mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
-    classic:(tab,full)=>goClassic(tab,full),logout:()=>logout(),openOwner:()=>openOwner()};
+    classic:(tab,full)=>goClassic(tab,full),logout:()=>{Promise.resolve(globalThis.FMZMemberWeekupdate?.pushOff?.(R)).catch(()=>{}).finally(()=>logout());}, /* push off first (review 2026-12-22) */openOwner:()=>openOwner()};
   }
   function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
 

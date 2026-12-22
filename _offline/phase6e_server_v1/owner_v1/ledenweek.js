@@ -3,6 +3,9 @@
 // Traffic light per client, "Hier is je aandacht nodig" on top, the latest weekly check-in, and a
 // "Stuur persoonlijk bericht" box: Youri's own words go into the client's chat as a message from Youri
 // (member_chat_reply), with a notification in their bell. Members with only Youri AI never show here.
+// PT-assistent (youri_coach_v1/assistent.cjs): "N concepten wachten" on top and per client the concepts the AI made
+// for Youri: Versturen (as Youri), Aanpassen (edit, then send), Weggooien; for an adjustment Accepteren / Weggooien.
+// Edited texts stay in page memory only (never in browser storage). Owner texts are Dutch, like the rest of the owner app.
 // All text through textContent. Rendered by owner_v1/ui.js (page 'week').
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerLedenWeek=api;})(globalThis,()=>{
  const T={title:'Je leden deze week',lead:w=>`Je PT-klanten over de afgelopen 7 dagen (week ${String(w||'').slice(6)}). Leden met alleen Youri AI staan hier niet: dat zijn niet jouw klanten.`,
@@ -14,7 +17,18 @@
   note:'Notitie van je klant',message:'Stuur persoonlijk bericht',messageLabel:n=>`Bericht aan ${n} (komt in de chat als bericht van jou)`,
   send:'Versturen',sending:'Versturen…',sent:n=>`Verstuurd. ${n} krijgt een melding.`,cancel:'Annuleren',
   empty:'Schrijf eerst een bericht.',tooLong:'Maximaal 1000 tekens.',noRelation:'Dit lid is geen PT-klant meer.',
-  monday:'Het is maandag: tijd voor je wekelijkse ronde.'};
+  monday:'Het is maandag: tijd voor je wekelijkse ronde.',
+  // PT-assistent
+  assistent:'Je assistent',waiting:n=>n===0?'Geen concepten die wachten':n===1?'1 concept wacht':n+' concepten wachten',
+  assistentLead:'De AI zet voor je PT-klanten concepten klaar. Niets gaat naar je klant zonder jouw klik.',
+  assistentOff:'De assistent staat uit.',noConsent:'Assistent staat uit: geen toestemming',
+  oefen:'Oefen: maak concept voor Sanne Proef',oefenBusy:'Concept maken…',oefenNote:'Oefenmodus: geen echte Claude, geen echte klant.',
+  kind:{checkin:w=>'Concept na check-in'+(w?' week '+String(w).slice(6):''),week:w=>'Concept weekupdate'+(w?' week '+String(w).slice(6):''),month:()=>'Concept maandterugblik',chat:()=>'Concept antwoord op een vraag in de chat'},
+  summary:'Samenvatting voor jou',draft:'Concept-bericht',noDraft:'Geen concept-bericht: schrijf zelf iets via "Stuur persoonlijk bericht".',
+  adjust:'Voorstel aanpassing',adjustKind:{adjust_training:'Trainingsschema',adjust_nutrition:'Voedingsschema'},
+  edit:'Aanpassen',discard:'Weggooien',accept:'Accepteren',sentDraft:'Verstuurd als bericht van jou.',discarded:'Weggegooid.',
+  accepted:'Geaccepteerd: je klant ziet het als voorstel van jou en bevestigt het zelf in de app.',
+  planChanged:'Het schema is intussen veranderd; deze aanpassing past niet meer.',proposalOpen:'Er staat al een voorstel open voor dit schema.'};
  const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const dayText=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]}`;
  // Monday task on the dashboard: how many clients need attention.
@@ -62,9 +76,80 @@
    for(const [k,label] of T.scores){const row=el('div',null,null,dl);el('dt',label,null,row);el('dd',c[k]===null||c[k]===undefined?'—':c[k]+'/5',null,row);}
    if(c.note){el('p',T.note,'lw-kop',box);el('p',c.note,'lw-note',box);}
   }
+  // PT-assistent ---------------------------------------------------------------
+  const edits=new Map(); // edited concept texts, page memory only
+  async function act(host,op,input,okText,box){
+   try{await call(op,input);if(!alive)return;flash=okText;await rerender(host);}
+   catch(e){if(!alive)return;const n=box.querySelector('p');const m=e?.code==='plan_changed'?T.planChanged:e?.code==='proposal_open'?T.proposalOpen:e?.code==='no_relation'?T.noRelation:errText(e);
+    if(n&&n.className==='ow-msg')n.textContent=m;else{const x=el('p',m,'ow-msg',box);x.setAttribute('role','status');}}
+  }
+  let flash=null;
+  function draftBox(host,parent,m,x){
+   const box=el('div',null,'lw-concept',parent);
+   el('p',(T.kind[x.kind]||T.kind.week)(x.week),'lw-kop',box);
+   if(x.summary){el('p',T.summary,'lw-label',box);el('p',x.summary,'lw-samenvatting',box);}
+   if(x.msg==='open'){
+    el('p',T.draft,'lw-label',box);
+    const shown=el('p',edits.get(x.id)??x.message,'lw-concept-tekst',box);
+    const row=el('div',null,'ow-actions lw-knoppen',box);
+    const send=el('button',T.send,'ow-primary ow-small',row);send.type='button';
+    const edit=el('button',T.edit,'ow-ghost ow-small',row);edit.type='button';
+    const gooi=el('button',T.discard,'ow-ghost ow-small lw-weg',row);gooi.type='button';
+    send.addEventListener('click',async()=>{send.disabled=true;send.textContent=T.sending;await act(host,'assistent_send',{member:m.member,id:x.id,text:(edits.get(x.id)??x.message).trim()},T.sentDraft,box);if(alive){send.disabled=false;send.textContent=T.send;}});
+    gooi.addEventListener('click',()=>act(host,'assistent_discard',{member:m.member,id:x.id,part:'msg',index:null},T.discarded,box));
+    edit.addEventListener('click',()=>{
+     if(box.querySelector('form'))return;shown.hidden=true;row.hidden=true;
+     const form=el('form',null,'lw-form',box),id='lwc-'+x.id;
+     const label=el('label',T.messageLabel(m.name),'ow-field',form);label.htmlFor=id;
+     const ta=el('textarea',null,null,form);ta.id=id;ta.rows=5;ta.maxLength=1000;ta.value=edits.get(x.id)??x.message;
+     ta.addEventListener('input',()=>{edits.set(x.id,ta.value);});
+     const r2=el('div',null,'ow-actions',form);
+     const ok=el('button',T.send,'ow-primary ow-small',r2);ok.type='submit';
+     const cancel=el('button',T.cancel,'ow-ghost ow-small',r2);cancel.type='button';
+     const note=el('p',null,'ow-msg',form);note.setAttribute('role','status');
+     cancel.addEventListener('click',()=>{form.remove();shown.hidden=false;row.hidden=false;shown.textContent=edits.get(x.id)??x.message;edit.focus();});
+     form.addEventListener('submit',async ev=>{ev.preventDefault();const bad=check(ta.value);if(bad){note.textContent=bad;ta.focus();return;}
+      ok.disabled=true;ok.textContent=T.sending;await act(host,'assistent_send',{member:m.member,id:x.id,text:ta.value.trim()},T.sentDraft,form);if(alive){ok.disabled=false;ok.textContent=T.send;}});
+     ta.focus();
+    });
+   }else if(x.msg==='none')el('p',T.noDraft,'ow-sub',box);
+   for(const a of x.adjust||[]){
+    if(a.state!=='open')continue;
+    const ab=el('div',null,'lw-aanpassing',box);
+    el('p',T.adjust+': '+(T.adjustKind[a.kind]||'')+(a.plan?' ('+a.plan+')':''),'lw-label',ab);
+    el('p',a.text,null,ab);
+    const row=el('div',null,'ow-actions lw-knoppen',ab);
+    const yes=el('button',T.accept,'ow-primary ow-small',row);yes.type='button';
+    const no=el('button',T.discard,'ow-ghost ow-small lw-weg',row);no.type='button';
+    yes.addEventListener('click',()=>act(host,'assistent_accept',{member:m.member,id:x.id,index:a.index},T.accepted,ab));
+    no.addEventListener('click',()=>act(host,'assistent_discard',{member:m.member,id:x.id,part:'adjust',index:a.index},T.discarded,ab));
+   }
+  }
+  function assistentTop(host,a){
+   const sec=el('section',null,'ow-card lw-assistent',host);sec.setAttribute('aria-label',T.assistent);
+   el('h2',T.assistent,null,sec);
+   if(!a.on){el('p',T.assistentOff,'ow-sub',sec);return;}
+   const n=el('p',T.waiting(a.waiting),'lw-teller'+(a.waiting?' lw-teller-aan':''),sec);n.setAttribute('role','status');
+   el('p',T.assistentLead,'ow-sub',sec);
+   if(flash){const f=el('p',flash,'ow-msg lw-ok',sec);f.setAttribute('role','status');flash=null;}
+   if(a.practice){
+    const b=el('button',T.oefen,'ow-ghost ow-small',sec);b.type='button';el('p',T.oefenNote,'ow-sub',sec);
+    b.addEventListener('click',async()=>{b.disabled=true;b.textContent=T.oefenBusy;await act(host,'assistent_oefen',{},null,sec);});
+   }
+  }
+  function assistentCard(host,card,am){
+   if(!am)return;
+   if(am.state==='geen_toestemming'){el('p',T.noConsent,'ow-sub lw-uit',card);return;}
+   for(const x of am.drafts||[])draftBox(host,card,am,x);
+  }
+  async function rerender(host){host.replaceChildren();await page(host);}
   async function page(host){
    const r=await call('owner_week_overview');if(!alive)return;
+   let a=null;try{a=await call('assistent_read');}catch{a=null;} // an older server without the assistant: the page still works
+   if(!alive)return;
    head(host,T.title,T.lead(r.week));
+   if(a)assistentTop(host,a);
+   const byMember=new Map((a?.members||[]).map(x=>[x.member,x]));
    if(r.monday)el('p',T.monday,'ow-sub lw-maandag',host);
    const att=el('section',null,'ow-card lw-aandacht',host);att.setAttribute('aria-label',T.attention);
    el('h2',T.attention,null,att);
@@ -83,6 +168,7 @@
      facts.textContent=[m.trained!==null?T.trained(m.trained,m.planned):null,m.lastActive?T.lastActive(dayText(m.lastActive)):T.never].filter(Boolean).join(' · ');
      checkinBox(card,m.checkin);
     }
+    assistentCard(host,card,byMember.get(m.member));
     messageBox(card,m);
    }
   }

@@ -65,3 +65,13 @@ test('personal message: member_chat_reply puts it in the client chat as Youri an
  assert.equal((await s.handle(OWNER,{operation:'member_chat_reply',member:C,text:'x'})).code,'no_relation');
  assert.equal((await s.handle(A,{operation:'member_chat_reply',member:A,text:'x'})).code,'owner_only');
 });
+
+// Review 2026-12-22: a client who switched the weekly check-in off is not "check-in niet ingevuld" forever.
+test('check-in switched off by the client: not counted as missing',async()=>{
+ const d=doc({log:log(['2026-12-14','2026-12-16','2026-12-18']),checkins:[{week:'2026-W50',energy:4,sleep:3,stress:2,hunger:3,training:5,adherence:4,note:''}]});
+ assert.deepEqual(codes(L.light(d,TODAY)),['checkin_missing']);
+ assert.deepEqual(codes(L.light(d,TODAY,{checkinOn:false})),[]);
+ const store=S.memory();await store.apply(A,0,[{op:'water',day:'2026-12-20',ml:500},{op:'checkin_invite',record:{week:'2026-W51',kind:'week',end:'2026-12-20'}}]);
+ const o=L.create({store,ownerActor:OWNER,now:()=>Date.UTC(2026,11,21,8),clients:async()=>[{member:A,consent:true}],checkinOn:async()=>false});
+ assert.ok(!(await o.overview()).members[0].reasons.some(r=>r.code==='checkin_missing'));
+});

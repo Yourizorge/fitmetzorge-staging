@@ -28,6 +28,8 @@ const T={
  invite:{week:['Je check-in staat klaar','Your check-in is ready','Dein Check-in ist da'],month:['Je maandcheck-in staat klaar','Your monthly check-in is ready','Dein Monats-Check-in ist da']},
  inviteBody:['Hoe ging je week? Een paar tikken, dan kijkt Youri AI mee en krijg je je focus voor volgende week.','How did your week go? A few taps, then Youri AI takes a look and gives you your focus for next week.','Wie lief deine Woche? Ein paar Tipps, dann schaut Youri AI drauf und gibt dir deinen Fokus für nächste Woche.'],
  inviteBodyPt:['Hoe ging je week? Een paar tikken, dan kan Youri je check-in bekijken.','How did your week go? A few taps, then Youri can look at your check-in.','Wie lief deine Woche? Ein paar Tipps, dann kann Youri deinen Check-in ansehen.'],
+ // PT client who has not shared their data with Youri (review 2026-12-22): do not promise that he looks at it.
+ inviteBodyPtShare:['Hoe ging je week? Een paar tikken. Youri kan je antwoorden pas zien als je je gegevens met hem wilt delen.','How did your week go? A few taps. Youri can only see your answers once you choose to share your data with him.','Wie lief deine Woche? Ein paar Tipps. Youri sieht deine Antworten erst, wenn du deine Daten mit ihm teilen möchtest.'],
  mine:['Mijn check-in','My check-in','Mein Check-in'],
  q:{energy:['energie','energy','Energie'],sleep:['slaap','sleep','Schlaf'],stress:['stress','stress','Stress'],hunger:['honger','hunger','Hunger'],training:['trainen','training','Training'],adherence:['plan','plan','Plan']},
  waist:['taille','waist','Taille'],weightW:['gewicht','weight','Gewicht'],
@@ -117,26 +119,31 @@ function numbersLine(st,lang){
 }
 // The 4-week evaluation (youri_coach_v1/service.cjs checkDue) is open: the month review points to it.
 const checkDue=(d,t)=>['training','nutrition'].some(k=>{const p=d.plans?.[k];return !!p&&p.source==='ai'&&Number.isFinite(p.since)&&t-Math.max(p.since,d.ai?.checked||0)>=EVAL_MS;});
+// Youri's AI cost of one member document this month: the never-wiped youri_cost counter (weekupdate + PT-assistent),
+// or the older ai.update.cost for documents from before that counter (the larger of the two).
+function spentOf(doc,month){const a=doc?.youriCost?.month===month?doc.youriCost.micro:0,b=doc?.ai?.update?.cost?.month===month?doc.ai.update.cost.micro:0;return Math.max(a,b);}
 function capMicro(env){const v=Number.parseFloat(env?.FMZ_WEEKUPDATE_MAX_EUR);return Math.round((Number.isFinite(v)&&v>=0?v:DEFAULT_MAX_EUR)*1e6);}
 
 function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=async()=>false,settingOn=async()=>true,onUsage=async()=>{},
- isPt=async()=>false,ownerActor=null,practice=false,env=process.env,now=()=>Date.now()}){
+ isPt=async()=>false,shares=async()=>true,onPtCheckin=async()=>{},ownerActor=null,practice=false,env=process.env,now=()=>Date.now()}){
  const running=new Set(),langs=new Map();
  const off=()=>String(env?.FMZ_WEEKUPDATE||'').toLowerCase()==='off';
  const idOf=(p,at)=>p+at.toString(36)+'-'+Math.random().toString(36).slice(2,7);
  const langOf=actor=>langs.get(actor)||'nl';
  async function spentThisMonth(){
   const month=monthKey(now());let sum=0;
-  for(const {doc} of await store.list())if(doc.ai?.update?.cost?.month===month)sum+=doc.ai.update.cost.micro;
+  for(const {doc} of await store.list())sum+=spentOf(doc,month);
   return sum;
  }
- const pt=actor=>isPt(actor).catch(()=>false);
+ // Review 2026-12-22: an error while checking PT is never "not PT" (that would give a PT client Youri AI): the caller skips.
+ const pt=actor=>isPt(actor).then(x=>x===true);
  // 'ai': Youri AI consent + Youri AI access (subscription/trial; an empty credit is fine: it is free) + setting on.
  // 'pt': a PT client (Youri is the coach): check-in only, stored for Youri. Else a refusal code.
  async function who(actor,d){
   if(!S.KEY.test(String(actor))||actor===ownerActor)return {no:'request_invalid'};
   if(await settingOn(actor).catch(()=>true)===false)return {no:'setting_off'};
-  if(await pt(actor))return {as:'pt'};
+  let isPtNow;try{isPtNow=await pt(actor);}catch{return {no:'pt_unknown'};}
+  if(isPtNow)return {as:'pt',share:await shares(actor).then(x=>x===true,()=>false)}; // share: the client shares their data with Youri
   if(!d.ai?.consent)return {no:'consent_required'};
   const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
   if(!(c.ok||c.code==='ai_credit_empty'))return {no:c.code||'ai_no_access'};
@@ -149,7 +156,8 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
  const serial=async(actor,fn)=>{if(running.has(actor))return refused('busy');running.add(actor);try{return await fn();}finally{running.delete(actor);}};
  const answered=(d,week)=>(d.checkins||[]).some(c=>c.week===week);
  // The open check-in: invited, not answered, and no update made for that week yet.
- const openCheckin=d=>{const v=d.ai?.invite;return v&&!answered(d,v.week)&&d.ai?.updated!==v.week?v:null;};
+ // Review 2026-12-22: after the Tuesday update (from the numbers) a late check-in is still taken, until Saturday.
+ const openCheckin=d=>{const v=d.ai?.invite;return v&&!answered(d,v.week)&&(d.ai?.updated!==v.week||parts(now()).day<=addDays(v.end,6))?v:null;};
 
  // Sunday 19:00: invite to the check-in (once per week). Not for members without activity for 14 days.
  async function invite(actor,{slot,force=false}){
@@ -161,7 +169,7 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
    const ok=await write(actor,()=>[{op:'checkin_invite',record:{week:slot.week,kind:slot.kind,end:slot.end}}]);
    if(!ok)return refused('already_done');
    const i=li(langOf(actor));
-   await notice(actor,{key:'checkin-'+slot.week+(force?'-'+now():''),title:T.invite[slot.kind][i],body:(w.as==='pt'?T.inviteBodyPt:T.inviteBody)[i],category:'weekupdate'}).catch(()=>{});
+   await notice(actor,{key:'checkin-'+slot.week+(force?'-'+now():''),title:T.invite[slot.kind][i],body:(w.as==='pt'?(w.share?T.inviteBodyPt:T.inviteBodyPtShare):T.inviteBody)[i],category:'weekupdate'}).catch(()=>{});
    if(push&&await pushOn(actor).catch(()=>false))try{push.deliver(actor,{lang:langOf(actor),topic:'checkin'});}catch{}
    return {ok:true};
   });
@@ -194,7 +202,7 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
   const record={week:slot.week,kind:slot.kind,at,stats:st,text,cost:{month,micro:prev+micro}};
   const ok=await write(actor,doc=>!force&&doc.ai?.updated===slot.week||!doc.ai?.consent?[]:[{op:'ai_update',record},
    {op:'ai_msg',record:{id:idOf('wu',at),from:'ai',text:chat.slice(0,4000),at}},
-   ...(answers&&evaluation?[{op:'ai_checked',at}]:[])]); // month check-in = the 4-week evaluation (not asked twice)
+   ...(answers&&evaluation?[{op:'ai_checked',at}]:[]),...(micro?[{op:'youri_cost',month,micro}]:[])]); // month check-in = the 4-week evaluation (not asked twice)
   if(!ok)return refused('already_done');
   if(!answers){ // the member is in the app after a check-in: no bell or push needed then
    await notice(actor,{key:'weekupdate-'+slot.week+(force?'-'+at:''),title:T.title[slot.kind][i],body:(line+' '+(text?T.read:T.look)[i]).slice(0,400),category:'weekupdate'}).catch(()=>{});
@@ -211,6 +219,7 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
   return serial(actor,async()=>{
    const d=await store.load(actor),v=openCheckin(d);if(!v)return refused('no_checkin_open');
    const w=await who(actor,d);if(w.no)return refused(w.no);
+   const late=d.ai?.updated===v.week; // the update for this week was already made from the numbers
    const at=now(),today=parts(at).day,i=li(langOf(actor)),weight=input.weight===null?null:round1(input.weight),waist=input.waist===null?null:round1(input.waist);
    const answers={week:v.week,energy:input.energy,sleep:input.sleep,stress:input.stress,hunger:input.hunger,training:input.training,adherence:input.adherence,note:input.note.trim()};
    const said=T.mine[i]+': '+K.map(k=>T.q[k][i]+' '+input[k]+'/5').join(' · ')+(weight!==null?' · '+T.weightW[i]+' '+String(weight).replace('.',i===1?'.':',')+' kg':'')
@@ -220,7 +229,12 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
      ...(weight!==null||waist!==null?[{op:'body_put',record:{day:today,weight:weight??same.weight??null,waist:waist??same.waist??null,chest:same.chest??null,hips:same.hips??null}}]:[]),
      ...(w.as==='ai'?[{op:'ai_msg',record:{id:idOf('ci',at),from:'lid',text:said.slice(0,4000),at}}]:[])];});
    if(!ok)return refused('no_checkin_open');
-   if(w.as==='pt')return {ok:true,received:'youri'}; // PT client: Youri reads it himself (no AI)
+   if(w.as==='pt'){ // PT client: Youri reads it himself (no AI answer); with data sharing the PT-assistent makes him a concept
+    if(!w.share)return {ok:true,received:'stored'};
+    Promise.resolve().then(()=>onPtCheckin(actor,{week:v.week,end:v.end,kind:v.kind})).catch(()=>{});
+    return {ok:true,received:'youri'};
+   }
+   if(late)return {ok:true,received:'stored'}; // no second AI update for the same week
    const r=await run(actor,{slot:{week:v.week,end:v.end,kind:v.kind},force:true,answers:{...input,weight,waist,note:answers.note}});
    return r.ok?{ok:true}:{ok:true,update_failed:r.code};
   });
@@ -229,7 +243,7 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
   if(off())return;
   const slot=slotOf(now());if(!slot)return;
   const docs=await store.list(),month=monthKey(now()),budget={spent:0};
-  for(const {doc} of docs)if(doc.ai?.update?.cost?.month===month)budget.spent+=doc.ai.update.cost.micro;
+  for(const {doc} of docs)budget.spent+=spentOf(doc,month);
   for(const {key,doc} of docs){
    if(doc.ai?.updated===slot.week||answered(doc,slot.week))continue;
    try{
@@ -240,10 +254,11 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
  }
  const shown=u=>u&&u.kind!=='restart'?{week:u.week,kind:u.kind,at:u.at,stats:u.stats,text:u.text}:null;
  async function view(actor){
-  const d=await store.load(actor),isPtNow=openCheckin(d)?await pt(actor):false,v=isPtNow||d.ai?.consent?openCheckin(d):null;
+  const d=await store.load(actor),isPtNow=openCheckin(d)?await pt(actor).catch(()=>false):false,v=isPtNow||d.ai?.consent?openCheckin(d):null;
+  const share=isPtNow?await shares(actor).then(x=>x===true,()=>false):true;
   return {ok:true,update:d.ai?.consent?shown(d.ai.update):null,
    checkin:v?{week:v.week,kind:v.kind,evaluation:!isPtNow&&v.kind==='month'&&checkDue(d,now())}:null,
-   ...(isPtNow?{pt:true}:{}),practice:!!practice&&!off(),push:{key:push?.publicKey||null}};
+   ...(isPtNow?{pt:true,...(share?{}:{share:false})}:{}),practice:!!practice&&!off(),push:{key:push?.publicKey||null}};
  }
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};
@@ -272,4 +287,4 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
  }
  return Object.freeze({OPS,tick,handle,run,invite});
 }
-module.exports=Object.freeze({create,slotOf,statsFor,numbersLine,lastActive,capMicro,OPS});
+module.exports=Object.freeze({create,slotOf,statsFor,numbersLine,lastActive,capMicro,spentOf,OPS});

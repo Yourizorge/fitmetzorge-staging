@@ -287,8 +287,28 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // consent-checked Python member_view (pipe). Without the pipe: memory store, no member data.
  const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});coachRef=coach;
  billing.afterAge(async ms=>{await coach.simShift(ms);await coach.tick();});
+ // PT-assistent practice (FMZ_PROEF_AI=sim, never with real Claude, never on a hosted non-proef server): the synthetic
+ // PT client "Sanne Proef" exists only after Youri presses "Oefen" (youri_coach_v1/assistent.cjs proefSeed).
+ const Assist=require('./youri_coach_v1/assistent.cjs');
+ const proefSanne=aiMeter.mode==='sim'&&(!hosted||hosted.proef)?Assist.PROEF_SANNE:null;
+ const isProef=m=>!!proefSanne&&m===proefSanne;
+ // PT client (review 2026-12-22): an active coach relation OR a live Personal Coaching grant, whatever wins the billing
+ // source (a PT client may also pay for Youri AI). A billing error throws: callers then skip, never "not PT".
+ async function ptOf(a){
+  if(isProef(a)||await coach.isClient(a))return true;
+  return require('./cijfers_v1/rules.cjs').isPt(await billing.store.load(a),billing.now());
+ }
+ // Data sharing with Youri (coach relation consent), as on the overview; Sanne Proef shares.
+ async function sharesOf(a){
+  if(isProef(a))return true;
+  const r=await coach.handle(BillingFront.OWNER_ACTOR,{operation:'coach_pt_list',input:{}});
+  const c=(r?.clients||[]).find(x=>x.member===a);return !!c&&c.status!=='wait';
+ }
+ const nameOf=m=>isProef(m)?'Sanne Proef':nameFor(m);
+ let assistent=null; // the PT-assistent (made below; the member chat and the weekupdate call it)
  // member_v1: own trackers + chat; only PT clients (active coach relation) may chat with Youri.
- const member=MemberFront.create({memberStore,isClient:m=>coach.isClient(m),ownerActor:BillingFront.OWNER_ACTOR,nameFor,
+ const member=MemberFront.create({memberStore,isClient:m=>isProef(m)?Promise.resolve(true):coach.isClient(m),
+  onChat:(a,id)=>assistent?assistent.onChat(a,id):null, /* PT-assistent: a concept answer for Youri */ ownerActor:BillingFront.OWNER_ACTOR,nameFor,
   isMember:actor=>{const views=model.cache.get(actor);return views?views.some(x=>x?.role==='member'):null;},
   notify:(m,n)=>achieve.notice(m,{...n,category:'afspraak'}),now:()=>billing.now(),
   // Barcode scanning only with Pro, Youri AI, Personal Coaching or as owner (same rule as the app).
@@ -299,8 +319,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   onHabitFull:actor=>achieve.award(actor,'habit-7')}); // gewoonte van de week 7/7 (member_v1/gewoonte.js)
  coach.useChat(()=>member.unreadThreads());
  // Maandag-overzicht for the owner: only PT clients (coach_v1 relations), data only with their consent (owner_v1/ledenoverzicht.cjs).
- const ledenWeek=require('./owner_v1/ledenoverzicht.cjs').create({store:member.store,ownerActor:BillingFront.OWNER_ACTOR,nameFor,now:()=>billing.now(),
-  clients:async()=>{const r=await coach.handle(BillingFront.OWNER_ACTOR,{operation:'coach_pt_list',input:{}});return (r?.clients||[]).map(c=>({member:c.member,consent:c.status!=='wait'}));}});
+ const ptClients=async()=>{const r=await coach.handle(BillingFront.OWNER_ACTOR,{operation:'coach_pt_list',input:{}});
+  const list=(r?.clients||[]).map(c=>({member:c.member,consent:c.status!=='wait'}));
+  if(proefSanne&&(await member.store.load(proefSanne)).revision>0)list.push({member:proefSanne,consent:true});
+  return list;};
+ const ledenWeek=require('./owner_v1/ledenoverzicht.cjs').create({store:member.store,ownerActor:BillingFront.OWNER_ACTOR,nameFor:nameOf,now:()=>billing.now(),clients:ptClients,
+  // the client's own weekly check-in setting (off: a missing check-in is not counted, review 2026-12-22)
+  checkinOn:async a=>isProef(a)||(await achieve.store.load(a)).settings?.weekupdate!==false});
  // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): free chat with Claude, proposals the member
  // confirms, own schemas. sim = pretend Claude (local test, free); claude = real Claude (key file outside git).
  let coachLlm=null; // the coach's Claude client + model, also used by the weekupdate
@@ -336,9 +361,22 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   return require('./youri_coach_v1/weekupdate.cjs').create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,practice:aiMeter.mode==='sim',
    check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:Push.create({...Push.fromEnv(),now:()=>billing.now()}),
    settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
-   isPt:async a=>{const BR=require('./billing_v1/rules.cjs');return BR.summary(await billing.store.load(a),billing.now()).source==='personal_coaching';},
+   isPt:ptOf,shares:sharesOf,onPtCheckin:(a,x)=>assistent?assistent.onCheckin(a,x):null, // review 2026-12-22 + PT-assistent
    onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackAiCost(a,u):async()=>{},now:()=>billing.now()});
  })();
+ // PT-assistent (youri_coach_v1/assistent.cjs, spec 2026-12-22-pt-assistent-design.md): concepts for Youri about his PT
+ // clients; nothing reaches the client without his click. Cost for Youri within the weekupdate month cap; FMZ_PT_ASSISTENT=off.
+ assistent=(()=>{
+  const AT=require('./youri_coach_v1/assistent_text.cjs'),catalog=require('./oefeningen_v1/catalog.json');
+  const writer=aiMeter.mode==='sim'?AT.sim():aiMeter.mode==='claude'&&coachLlm?AT.create(coachLlm):null;
+  return Assist.create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,isPt:ptOf,shares:sharesOf,clients:ptClients,nameFor:nameOf,catalog,
+   reply:(m,text)=>member.handle(BillingFront.OWNER_ACTOR,{operation:'member_chat_reply',input:{member:m,text}}), // as Youri, same route as his own messages
+   notice:(a,n)=>achieve.notice(a,{...n,category:'afspraak'}),langFor:a=>memberView(a)?.state?.preferences?.language||'nl',
+   onUsage:aiMeter.mode==='claude'?(a,u)=>billing.svc.trackAiCost(a,u):async()=>{},now:()=>billing.now(),
+   practice:proefSanne?{seed:()=>Assist.proefSeed({store:member.store,now:()=>billing.now(),catalog})}:null});
+ })();
+ setInterval(()=>{assistent.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{assistent.tick().catch(()=>{});},16000).unref();
+ billing.afterAge(async()=>{await assistent.tick();});
  const weekupdateTimer=setInterval(()=>{weekupdate.tick().catch(()=>{});},3600000);weekupdateTimer.unref();
  setTimeout(()=>{weekupdate.tick().catch(()=>{});},15000).unref();
  billing.afterAge(async()=>{await weekupdate.tick();});
@@ -348,12 +386,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // (category 'duwtjes'). Only the Youri AI package (also its trial); never PT clients (Youri is their coach).
  const duwtjes=require('./youri_coach_v1/duwtjes.cjs').runner({store:member.store,now:()=>billing.now(),
   notice:(a,n)=>achieve.notice(a,n),settingOn:async a=>(await achieve.store.load(a)).settings?.duwtjes!==false,
-  eligible:async a=>{if(a===BillingFront.OWNER_ACTOR||await coach.isClient(a))return false;
+  eligible:async a=>{if(a===BillingFront.OWNER_ACTOR||await ptOf(a).catch(()=>true))return false; // unsure: no duwtjes
    const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return require('./member_v1/eerste90.js').forAi(s);},
   langFor:a=>memberView(a)?.state?.preferences?.language||'nl',nameFor:slug=>require('./oefeningen_v1/names.js')[slug]?.[0]||null});
  billing.afterAge(async()=>{await duwtjes.tick();}); // owner 'Testen' (time forward) also runs it
  // Automatisch bijsturen (youri_coach_v1/bijsturen.cjs): hourly proposals, only Youri AI package members, never PT clients.
- const bijsturen=require('./youri_coach_v1/bijsturen.cjs').create({store:member.store,now:()=>billing.now(),catalog:require('./oefeningen_v1/catalog.json'),isClient:m=>coach.isClient(m),
+ const bijsturen=require('./youri_coach_v1/bijsturen.cjs').create({store:member.store,now:()=>billing.now(),catalog:require('./oefeningen_v1/catalog.json'),isClient:ptOf, // ptOf throws when unsure: bijsturen then skips (its .catch(()=>true))
   allowed:async a=>{const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return s.tier==='ai'&&s.source!=='personal_coaching';}});
  setInterval(()=>{bijsturen.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{bijsturen.tick().catch(()=>{});},14000).unref();
  billing.afterAge(async()=>{await bijsturen.tick();});
@@ -514,6 +552,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
      if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
      if(typeof body?.operation==='string'&&ledenWeek.OPS.includes(body.operation))return reply(200,await ledenWeek.handle(actor,body)); // owner_v1 maandag-overzicht (owner only)
+     if(typeof body?.operation==='string'&&assistent.OPS.includes(body.operation))return reply(200,await assistent.handle(actor,body)); // PT-assistent (owner only)
      // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
      const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
      if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
@@ -595,6 +634,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  });
  server.fmz=Object.freeze({growth,achieve,coach,member,nameFor,knownMembers}); // for tests
  server.fmzDuwtjes=duwtjes; // for tests (Youri AI duwtjes)
+ server.fmzPt=ptOf;server.fmzBilling=billing;server.fmzAssistent=assistent; // for tests (PT-assistent, review 2026-12-22)
  return server;
 }
 

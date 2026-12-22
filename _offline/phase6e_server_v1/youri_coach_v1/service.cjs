@@ -219,7 +219,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
   if(fresh&&!byOwner&&await isClient(actor).catch(()=>false))return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];
-  return [{op:'plan_put',kind,plan:ok.plan,source:'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  // An adjustment Youri accepted for his PT client (PT-assistent, data.van 'youri') is his schema: source 'trainer'.
+  return [{op:'plan_put',kind,plan:ok.plan,source:p.data?.van==='youri'?'trainer':'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
  }
  async function answer(actor,input){
   const withLang=exact(input,['id','yes','language']);
@@ -318,7 +319,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     case 'coach_consent':{
      if(!exact(input,['consent','photos'])||typeof input.consent!=='boolean'||typeof input.photos!=='boolean')return refused('request_invalid');
      // Withdrawing also wipes the chat: what was said about health stays only while there is consent.
-     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null},...(input.consent?[]:[{op:'ai_clear'}])]);
+     // Review 2026-12-22: also the check-ins and the open check-in, except for a PT client (they belong to the
+     // coaching with Youri, shared under the PT relation) or when we cannot tell (never delete Youri's data by mistake).
+     const keepCheckins=input.consent||await isClient(actor).then(x=>x===true,()=>true);
+     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null},...(input.consent?[]:[{op:'ai_clear'}]),...(keepCheckins?[]:[{op:'checkin_clear'}])]);
      return await view(actor,d);}
     case 'coach_send':return await send(actor,input);
     case 'coach_clear':return await view(actor,await change(actor,()=>[{op:'ai_clear'}]));

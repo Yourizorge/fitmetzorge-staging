@@ -39,3 +39,24 @@ test('an open month check-in with the 4-week evaluation hides the separate evalu
  assert.equal(W.hidesEval({d:{weekupdate:{checkin:{week:'2026-W53',kind:'month',evaluation:true}}}}),true);
  assert.equal(W.hidesEval({d:{weekupdate:{checkin:null}}}),false);assert.equal(W.hidesEval({d:{}}),false);
 });
+
+// Review 2026-12-22
+test('check-in form starts empty: no weight filled in from the last measurement (no fake measurement each week)',()=>{
+ assert.deepEqual(W.startAnswers(),{note:'',weight:'',waist:''});
+ assert.equal(W.T.weightQ[0],'Gewicht (kg, mag leeg)');assert.equal(W.T.weightQ[1],'Weight (kg, optional)');
+ assert.doesNotMatch(require('node:fs').readFileSync(require.resolve('./weekupdate.js'),'utf8'),/weightSet/);
+});
+test('PT texts follow data sharing; a stored (late or unshared) check-in gets its own thanks',()=>{
+ assert.equal(W.subKey({pt:true}),'ciSubPt');assert.equal(W.subKey({pt:true,share:false}),'ciSubPtShare');assert.equal(W.subKey({}),'ciSub');
+ assert.equal(W.sentKey({received:'youri'}),'sentPt');assert.equal(W.sentKey({received:'stored'}),'sentStored');assert.equal(W.sentKey({}),'sentAi');
+ assert.doesNotMatch(W.T.ciSubPtShare[0],/bekijkt/);
+});
+test('sign-out: this phone\'s push subscription is removed on the server and in the browser',async()=>{
+ const calls=[];let gone=false;
+ const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{gone=true;return true;}};
+ const nav={serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}};
+ assert.equal(await W.pushOff(async(op,input)=>{calls.push([op,input]);return {ok:true};},nav),true);
+ assert.deepEqual(calls,[['weekupdate_push_off',{endpoint:'https://push.example.invalid/x'}]]);assert.equal(gone,true);
+ assert.equal(await W.pushOff(async()=>({ok:true}),{}),false,'no service worker: nothing to do');
+ assert.equal(await W.pushOff(async()=>{throw Error('x');},nav),true,'the browser subscription goes even when the server call fails');
+});

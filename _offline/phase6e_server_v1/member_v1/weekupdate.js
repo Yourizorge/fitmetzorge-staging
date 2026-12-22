@@ -23,6 +23,7 @@
   ci:['Je check-in staat klaar','Your check-in is ready','Dein Check-in ist da'],ciMonth:['Je maandcheck-in staat klaar','Your monthly check-in is ready','Dein Monats-Check-in ist da'],
   ciSub:['Een paar tikken over je week. Youri AI geeft je daarna je focus voor volgende week.','A few taps about your week. Then Youri AI gives you your focus for next week.','Ein paar Tipps zu deiner Woche. Danach gibt dir Youri AI deinen Fokus für nächste Woche.'],
   ciSubPt:['Een paar tikken over je week. Youri bekijkt je antwoorden zelf.','A few taps about your week. Youri looks at your answers himself.','Ein paar Tipps zu deiner Woche. Youri sieht sich deine Antworten selbst an.'],
+  ciSubPtShare:['Een paar tikken over je week. Youri ziet je antwoorden pas als je je gegevens met hem deelt.','A few taps about your week. Youri only sees your answers once you share your data with him.','Ein paar Tipps zu deiner Woche. Youri sieht deine Antworten erst, wenn du deine Daten mit ihm teilst.'],
   ciEval:['Dit is ook je 4-wekenevaluatie: je hoeft die niet apart in te vullen.','This is also your 4-week evaluation: no need to fill that in separately.','Das ist auch deine 4-Wochen-Auswertung: Du musst sie nicht extra ausfüllen.'],
   fill:['Invullen','Fill in','Ausfüllen'],
   q_energy:['Energie','Energy','Energie'],lo_energy:['laag','low','niedrig'],hi_energy:['hoog','high','hoch'],
@@ -31,11 +32,12 @@
   q_hunger:['Honger','Hunger','Hunger'],lo_hunger:['weinig','little','wenig'],hi_hunger:['veel','a lot','viel'],
   q_training:['Hoe ging trainen?','How did training go?','Wie lief das Training?'],lo_training:['zwaar','hard','schwer'],hi_training:['top','great','super'],
   q_adherence:['Hoe goed hield je je aan je plan?','How well did you stick to your plan?','Wie gut hast du deinen Plan eingehalten?'],lo_adherence:['nauwelijks','hardly','kaum'],hi_adherence:['helemaal','fully','voll'],
-  weightQ:['Gewicht (kg)','Weight (kg)','Gewicht (kg)'],waistQ:['Taille (cm, mag leeg)','Waist (cm, optional)','Taille (cm, optional)'],
+  weightQ:['Gewicht (kg, mag leeg)','Weight (kg, optional)','Gewicht (kg, optional)'],waistQ:['Taille (cm, mag leeg)','Waist (cm, optional)','Taille (cm, optional)'],
   noteQ:['Nog iets kwijt?','Anything else?','Noch etwas?'],photo:['Foto toevoegen bij de fotocheck','Add a photo in the photo check','Foto beim Fotocheck hinzufügen'],
   send:['Versturen','Send','Senden'],sending:['Versturen…','Sending…','Senden…'],
   sentAi:['Verstuurd. Het antwoord van Youri AI staat hieronder en in de chat.','Sent. Youri AI\'s answer is below and in the chat.','Gesendet. Die Antwort von Youri AI steht unten und im Chat.'],
   sentPt:['Verstuurd. Youri bekijkt je check-in.','Sent. Youri will look at your check-in.','Gesendet. Youri sieht sich deinen Check-in an.'],
+  sentStored:['Verstuurd en bewaard. Dank je!','Sent and saved. Thank you!','Gesendet und gespeichert. Danke!'],
   makeCheckin:['Open check-in','Open check-in','Check-in öffnen'],
   failed:['Dat lukte nu niet. Heb je Youri AI aangezet en deze week iets gelogd?','That did not work. Did you switch on Youri AI and log something this week?','Das hat nicht geklappt. Hast du Youri AI eingeschaltet und diese Woche etwas protokolliert?']
  };
@@ -102,13 +104,24 @@
   else c.toast(T.failed[c.lang],true);
   c.rerender();
  }
+ // Review 2026-12-22: the form starts empty (an old weight sent again every week looked like a new measurement).
+ const startAnswers=()=>({note:'',weight:'',waist:''});
+ const subKey=w=>w?.pt?(w.share===false?'ciSubPtShare':'ciSubPt'):'ciSub';
+ const sentKey=r=>r?.received==='youri'?'sentPt':r?.received==='stored'?'sentStored':'sentAi';
+ // Sign-out: remove this phone's push subscription on the server and in the browser, so the next member on this
+ // phone never gets a push meant for someone else.
+ async function pushOff(req,nav=globalThis.navigator){
+  try{const reg=await nav?.serviceWorker?.getRegistration?.(),sub=await reg?.pushManager?.getSubscription?.();if(!sub)return false;
+   try{await req('weekupdate_push_off',{endpoint:sub.endpoint});}catch{}
+   try{await sub.unsubscribe();}catch{}
+   return true;}catch{return false;}
+ }
  function checkinCard(c,w,practice){
-  const {h}=c,l=c.lang,m=c.mem('weekupdate'),v=w.checkin,a=m.answers||(m.answers={note:'',weight:'',waist:''});
+  const {h}=c,l=c.lang,m=c.mem('weekupdate'),v=w.checkin,a=m.answers||(m.answers=startAnswers());
   const head=h('div','rijtje',h('img',{src:c.img.ai,alt:'',width:'44',height:'44',class:'wu-foto'}),
-   h('div',{style:'flex:1;min-width:0'},h('h2',null,(v.kind==='month'?T.ciMonth:T.ci)[l]),h('p','label',(w.pt?T.ciSubPt:T.ciSub)[l])));
+   h('div',{style:'flex:1;min-width:0'},h('h2',null,(v.kind==='month'?T.ciMonth:T.ci)[l]),h('p','label',T[subKey(w)][l])));
   if(!m.open)return h('section',{class:'kaart wu'},head,v.evaluation?h('p','label',T.ciEval[l]):null,
    h('div','wu-acties',h('button',{type:'button',class:'knop vol klein',on:{click:()=>{m.open=true;c.load?.(['fotocheck','member']);c.rerender();}}},T.fill[l])),practice);
-  if(!m.weightSet){m.weightSet=true;const last=[...(c.d.member?.body||[])].reverse().find(b=>b.weight!==null);if(last&&!a.weight)a.weight=String(last.weight).replace('.',l===1?'.':',');}
   const rows=QUESTIONS.map(q=>h('div',{class:'wu-vraag',role:'group','aria-label':T['q_'+q][l]},h('p',null,h('b',null,T['q_'+q][l])),
    h('div','wu-schaal',...[1,2,3,4,5].map(n=>h('button',{type:'button',class:'wu-tik','aria-pressed':String(a[q]===n),'aria-label':T['q_'+q][l]+' '+n,on:{click:()=>{a[q]=n;c.rerender();}}},String(n)))),
    h('div','wu-uiteinden',h('span',null,'1 '+T['lo_'+q][l]),h('span',null,'5 '+T['hi_'+q][l]))));
@@ -122,7 +135,7 @@
    h('div','wu-acties',h('button',{type:'button',class:'knop vol klein',disabled:!ready(a)||m.busy,on:{click:async()=>{
     const body=payload(a);if(!body){c.toast(T.failed[l],true);return;}m.busy=true;c.rerender();
     const r=await c.req('checkin_send',body).catch(()=>null);m.busy=false;
-    if(r?.ok){m.open=false;m.answers=null;m.weightSet=false;c.d.weekupdate=r;c.toast((r.received==='youri'?T.sentPt:T.sentAi)[l]);c.load?.(['chat','coach','member','achieve']);}
+    if(r?.ok){m.open=false;m.answers=null;c.d.weekupdate=r;c.toast(T[sentKey(r)][l]);c.load?.(['chat','coach','member','achieve']);}
     else c.toast(T.failed[l],true);
     c.rerender();}}},m.busy?T.sending[l]:T.send[l])),practice);
  }
@@ -153,5 +166,5 @@
     h('button',{type:'button',class:'pil',on:{click:()=>{store.set(K_ASKED,'1');c.rerender();}}},T.ok[l])):null,
    practice);
  }
- return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card});
+ return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card,startAnswers,subKey,sentKey,pushOff});
 });

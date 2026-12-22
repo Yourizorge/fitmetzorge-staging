@@ -137,3 +137,32 @@ test('Youri AI duwtjes: only with the Youri AI package (trial too), in the bell 
  const js=await new Promise((res,rej)=>http.get({host:'127.0.0.1',port:fport,path:'/member_v1/eerste90.js'},r=>{let x='';r.on('data',c=>x+=c);r.on('end',()=>res({status:r.statusCode,x}));}).on('error',rej));
  assert.equal(js.status,200);assert.match(js.x,/FMZEerste90/);
 });
+test('PT-assistent: owner ops dispatched, a member gets owner_only; PT = coach relation OR a live Personal Coaching grant (review 2026-12-22)',async t=>{
+ const OWNER=require('./billing_v1/front.cjs').OWNER_ACTOR;
+ const o=fakeBackend(OWNER),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ const r=JSON.parse((await post(ofp,'/api/extensions',{operation:'assistent_read',workspace:'w1',input:{}})).raw);
+ assert.equal(r.ok,true);assert.equal(typeof r.waiting,'number');
+ const m=fakeBackend(),mport=await listen(m.server);t.after(()=>m.server.close());
+ const mf=createServer({backendPort:mport}),mfp=await listen(mf);t.after(()=>mf.close());
+ assert.equal(JSON.parse((await post(mfp,'/api/extensions',{operation:'assistent_read',workspace:'w1',input:{}})).raw).code,'owner_only');
+ assert.equal(await mf.fmzPt(ACTOR),false);
+ const bs=mf.fmzBilling.store,st=await bs.load(ACTOR),now=mf.fmzBilling.now();
+ await bs.apply(ACTOR,st.revision,[{op:'grant_put',record:{id:'pc-test1',kind:'personal_coaching',tier:'ai',start:now-1000,end:null,revoked:false,reason:'Personal Coaching'}}]);
+ assert.equal(await mf.fmzPt(ACTOR),true,'a PT grant counts, whatever wins the billing source');
+});
+test('PT-assistent practice (sim): Oefen makes Sanne Proef with a concept; Versturen puts it in her chat as Youri; nothing real',async t=>{
+ const OWNER=require('./billing_v1/front.cjs').OWNER_ACTOR,was=process.env.FMZ_AI_PROVIDER;
+ process.env.FMZ_AI_PROVIDER='sim';t.after(()=>{if(was===undefined)delete process.env.FMZ_AI_PROVIDER;else process.env.FMZ_AI_PROVIDER=was;});
+ const o=fakeBackend(OWNER),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ const ask=async(operation,input={})=>JSON.parse((await post(ofp,'/api/extensions',{operation,workspace:'w1',input})).raw);
+ const r=await ask('assistent_oefen');
+ assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.practice,true);assert.equal(r.waiting,1);
+ const sanne=r.members.find(m=>m.name==='Sanne Proef');assert.ok(sanne);
+ const x=sanne.drafts[0];assert.match(x.summary,/Oefenmodus/);
+ const w=await ask('owner_week_overview');assert.ok(w.members.some(m=>m.name==='Sanne Proef'),'Sanne shows on the week page');
+ const s=await ask('assistent_send',{member:sanne.member,id:x.id,text:x.message});assert.equal(s.ok,true,JSON.stringify(s));
+ const d=await of.fmz.member.store.load(sanne.member);assert.equal(d.messages.at(-1).from,'youri');assert.equal(d.messages.at(-1).text,x.message);
+ assert.equal((await ask('assistent_read')).waiting,0);
+});

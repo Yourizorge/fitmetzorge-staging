@@ -14,7 +14,7 @@ const isActor=x=>typeof x==='string'&&S.KEY.test(x);
 const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{}}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -98,7 +98,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);
    case 'member_chat_send':{need(['text']);const t=text(input.text);
     if(!await isClient(actor))return refused('no_relation');
-    await change(actor,d=>{const at=now();return [{op:'msg_put',record:{id:msgId(d,at),from:'lid',text:t,at,seen:false}}];});return chatRead(actor);}
+    let sent=null;await change(actor,d=>{const at=now();sent=msgId(d,at);return [{op:'msg_put',record:{id:sent,from:'lid',text:t,at,seen:false}}];});
+    // PT-assistent: Youri gets a concept answer (youri_coach_v1/assistent.cjs); never waited on, never fails the send.
+    if(onChat&&sent)Promise.resolve().then(()=>onChat(actor,sent)).catch(()=>{});
+    return chatRead(actor);}
   }
   return bad();
  }

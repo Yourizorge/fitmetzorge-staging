@@ -36,7 +36,8 @@ function checkins(doc){
 const say=(code,vars={})=>{let t=REASONS[code][1];for(const [k,v] of Object.entries(vars))t=t.replace('{'+k+'}',String(v));return {code,color:REASONS[code][0],text:t};};
 
 // One client's light. doc: the member_v1 document; today: Amsterdam day.
-function light(doc,today,{consent=true}={}){
+// checkinOn: the client's own setting for the weekly check-in (off: a missing check-in is not counted, review 2026-12-22).
+function light(doc,today,{consent=true,checkinOn=true}={}){
  if(!consent)return {color:'grijs',reasons:[say('no_consent')],line:REASONS.no_consent[1],lastActive:null,trained:null,planned:null,checkin:null};
  const d=doc||{},from=addDays(today,-7),to=addDays(today,-1),inWeek=x=>isDay(x)&&x>=from&&x<=to;
  const active=new Set();
@@ -54,7 +55,7 @@ function light(doc,today,{consent=true}={}){
  if(latest&&latest.week>=due&&latest.energy!==null&&latest.energy<=2)reasons.push(say('low_energy'));
  if(planned&&lastActive!==null&&idle<7){const missed=Math.max(0,planned-trainedDays);
   if(trainedDays===0)reasons.push(say('no_training'));else if(missed>=2)reasons.push(say('missed',{n:missed,m:planned}));}
- if((list.length||d.ai?.invite)&&!list.some(c=>c.week===due))reasons.push(say('checkin_missing'));
+ if(checkinOn&&(list.length||d.ai?.invite)&&!list.some(c=>c.week===due))reasons.push(say('checkin_missing'));
  const weights=(d.body||[]).filter(b=>isDay(b?.day)&&b.day<=today&&b.day>=addDays(today,-21)&&typeof b.weight==='number').sort((a,b)=>a.day<b.day?-1:1);
  const target=typeof d.profile?.target==='number'?d.profile.target:null;
  if(target!==null&&weights.length>=2&&diff(weights[0].day,weights.at(-1).day)>=10){const w0=weights[0].weight,w1=weights.at(-1).weight;
@@ -66,14 +67,15 @@ function light(doc,today,{consent=true}={}){
 }
 
 // clients(): [{member,consent}] of the active PT relations (coach_v1).
-function create({store,clients,nameFor=()=>null,now=()=>Date.now(),ownerActor}){
+function create({store,clients,nameFor=()=>null,now=()=>Date.now(),ownerActor,checkinOn=async()=>true}){
  const name=m=>{const s=String(nameFor(m)||'').trim();if(!s)return 'Lid';const b=s.includes('@')?s.split('@')[0]:s;return b.charAt(0).toUpperCase()+b.slice(1);};
  async function overview(){
   const t=now(),today=amsDay(t),rows=[];
   for(const c of await clients()){
    if(!c||!KEY.test(String(c.member)))continue;
    let doc=null;if(c.consent){try{doc=await store.load(c.member);}catch{doc=null;}}
-   const l=light(doc,today,{consent:!!c.consent});
+   const on=doc?await checkinOn(c.member).then(x=>x!==false,()=>true):true;
+   const l=light(doc,today,{consent:!!c.consent,checkinOn:on});
    rows.push({member:c.member,name:name(c.member),consent:!!c.consent,...l});
   }
   rows.sort((a,b)=>RANK[a.color]-RANK[b.color]||a.name.localeCompare(b.name));

@@ -738,3 +738,18 @@ table.ow-sr{display:block} /* fase 12: a table ignores overflow; as a block it c
 .lw-form{display:grid;gap:8px;margin-top:8px}
 .lw-form textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--ow-line);border-radius:8px}
 .lw-ok{color:#2F6B4F}
+/* PT-assistent in "Je leden deze week" (owner_v1/ledenweek.js): fjord, mobile first, buttons at least 44px. */
+.lw-assistent{margin-bottom:20px;border-left:5px solid var(--ow-deep)}
+.lw-teller{margin:0 0 4px;font-size:20px;font-weight:700;color:var(--ow-muted)}
+.lw-teller-aan{color:var(--ow-deep)}
+.lw-concept{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--ow-snow);border:1px solid var(--ow-mist)}
+.lw-label{margin:8px 0 2px;font-size:13px;font-weight:600;color:var(--ow-muted);text-transform:uppercase;letter-spacing:.03em}
+.lw-samenvatting{margin:0}
+.lw-concept-tekst{margin:0;padding:10px 12px;border-radius:8px;background:#fff;border-left:4px solid var(--ow-fjord);white-space:pre-wrap}
+.lw-aanpassing{margin-top:10px;padding-top:10px;border-top:1px solid var(--ow-mist)}
+.lw-aanpassing>p{margin:0 0 6px}
+.lw-knoppen{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ow-shell .lw-knoppen .ow-small,.ow-shell .lw-assistent .ow-small,.ow-shell .lw-concept .lw-form .ow-small{min-height:44px}
+.ow-shell .lw-weg{color:var(--ow-alert)}
+.lw-uit{margin-top:8px;color:var(--ow-muted)}
+@media (max-width:480px){.lw-knoppen>button{flex:1 1 100%}}

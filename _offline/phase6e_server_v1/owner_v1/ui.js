@@ -218,6 +218,8 @@
      :'Je database is voor '+b.pct+'% vol. Tijd om Supabase op te schalen naar het betaalde plan.'},...d.tasks];}catch{}
    // Mondays: the weekly overview of the PT clients comes first (owner_v1/ledenweek.js).
    try{if(typeof FMZOwnerLedenWeek==='object'){const tk=FMZOwnerLedenWeek.task(await call('owner_week_overview'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
+   // PT-assistent: concepts waiting for Youri's click (owner_v1/ledenweek.js, youri_coach_v1/assistent.cjs).
+   try{if(typeof FMZOwnerLedenWeek==='object'){const a=await call('assistent_read');if(my!==token)return;if(a?.on&&a.waiting)d.tasks=[{kind:'week',key:null,text:'Assistent: '+FMZOwnerLedenWeek.T.waiting(a.waiting)},...d.tasks];}}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
