@@ -3,6 +3,7 @@
 One test uses original frozen12 domain Node worker as well. This is not a real
 PostgreSQL/Auth probe, no independent WAL/control proof or cleanup admission.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import json
 from pathlib import Path

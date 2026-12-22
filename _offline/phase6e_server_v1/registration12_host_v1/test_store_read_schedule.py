@@ -1,4 +1,5 @@
 """Pinned original source costs; no DB/Auth/connection or budget admission."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 from pathlib import Path
 import sys

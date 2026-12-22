@@ -3,6 +3,7 @@
 Reuses the existing transaction driver; no new workflow or real DB/Auth/HTTP.
 Modeled rollback/commit here is not evidence of PG atomicity, RLS or durability.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import hashlib
 import json

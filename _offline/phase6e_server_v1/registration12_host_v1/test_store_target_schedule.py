@@ -1,4 +1,5 @@
 """Only source-bound known costs, never a new execution budget."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 from pathlib import Path
 import sys

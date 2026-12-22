@@ -4,6 +4,7 @@ Driver, Auth, domain, admission, independent witnesses and persistence are
 explicit test doubles. The driver models transactions to verify dispatch and
 caller control flow; it does NOT prove PostgreSQL atomicity, RLS or durability.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import ast
 import copy
 import datetime

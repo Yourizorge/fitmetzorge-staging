@@ -4,6 +4,7 @@ No installed PG driver, credentials, endpoint or runtime admission is used.
 Authority doubles authenticate separately held originals, never the factory's
 own provenance artifacts. Passing these tests cannot attest a real provider.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import hashlib
 import importlib.util

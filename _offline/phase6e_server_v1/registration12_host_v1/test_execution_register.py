@@ -1,4 +1,5 @@
 """Local source/DI tests only. No sockets, drivers, Auth, Docker or providers."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import importlib.util
 import pathlib

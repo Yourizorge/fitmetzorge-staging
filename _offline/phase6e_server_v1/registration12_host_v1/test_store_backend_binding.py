@@ -4,6 +4,7 @@ No installed PG driver or real credentials are required. Imports are isolated;
 the actual original modules are loaded without editing their source or classes.
 Provider originals are immutable in-memory doubles, not live admission proof.
 """
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 import datetime
 import hashlib

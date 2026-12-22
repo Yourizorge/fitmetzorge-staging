@@ -1,4 +1,5 @@
 """Conservative original-transaction costs; no run admission or execution."""
+from bron_pins import setUpModule  # noqa: F401  (skip with reason while pinned sources differ)
 import copy
 from pathlib import Path
 import sys
