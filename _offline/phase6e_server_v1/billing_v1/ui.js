@@ -73,6 +73,12 @@
   aiWarn:['Je tegoed is bijna op. Je coaching blijft gewoon werken; alleen de extra AI-hulp pauzeert als het op is.','Your credit is almost used up. Your coaching keeps working; only the extra AI help pauses when it runs out.','Dein Guthaben ist fast aufgebraucht. Dein Coaching läuft weiter; nur die zusätzliche KI-Hilfe pausiert, wenn es aufgebraucht ist.'],
   aiEmpty:['Je AI-tegoed is op. Je coaching werkt gewoon door. Wil je de extra AI-hulp nu al terug? Koop dan een extra pakket.','Your AI credit is used up. Your coaching keeps working. Want the extra AI help back now? Buy an extra pack.','Dein KI-Guthaben ist aufgebraucht. Dein Coaching läuft weiter. Willst du die zusätzliche KI-Hilfe jetzt zurück? Kauf ein Zusatzpaket.'],
   aiWhatIs:['Een AI-actie is één keer dat Youri AI iets voor je doet. Een vraag of kleine aanpassing kost 1, een startplan 2, een nieuw trainings- of voedingsschema 5 en een fotocheck 5.','An AI action is one time Youri AI does something for you. A question or small adjustment costs 1, a starting plan 2, a new training or nutrition schema 5 and a photo check 5.','Eine KI-Aktion ist einmal, dass Youri AI etwas für dich erledigt. Eine Frage oder kleine Anpassung kostet 1, ein Startplan 2, ein neuer Trainings- oder Ernährungsplan 5 und ein Fotocheck 5.'],
+  aiCapped:['Je maandlimiet voor Youri AI is bereikt. Vanaf {date} kun je weer verder. Je coaching werkt gewoon door.','Your monthly limit for Youri AI has been reached. From {date} you can continue. Your coaching keeps working.','Dein Monatslimit für Youri AI ist erreicht. Ab {date} geht es weiter. Dein Coaching läuft normal weiter.'],
+  aiCappedTotal:['Youri AI heeft deze maand even pauze: de maandgrens van de app is bereikt. Vanaf {date} kun je weer verder. Je coaching werkt gewoon door.','Youri AI is taking a short pause this month: the app\'s monthly limit has been reached. From {date} you can continue. Your coaching keeps working.','Youri AI macht diesen Monat eine kurze Pause: das Monatslimit der App ist erreicht. Ab {date} geht es weiter. Dein Coaching läuft normal weiter.'],
+  aiCappedPack:['Je extra pakket kun je nog wel gebruiken.','You can still use your extra pack.','Dein Zusatzpaket kannst du weiter nutzen.'],
+  ptInvite:['Youri nodigt je uit voor Personal Coaching. Zeg je ja, dan wordt Youri je persoonlijke coach en krijg je Youri AI erbij. Je kiest zelf; Nee bedankt kan ook.','Youri invites you to Personal Coaching. If you say yes, Youri becomes your personal coach and you get Youri AI with it. It is your choice; no thanks is fine too.','Youri lädt dich zu Personal Coaching ein. Sagst du ja, wird Youri dein persönlicher Coach und du bekommst Youri AI dazu. Du entscheidest; Nein danke geht auch.'],
+  ptInviteYes:['Ja, graag','Yes, please','Ja, gerne'],ptInviteNo:['Nee bedankt','No thanks','Nein danke'],
+  ptInviteDone:['Gelukt! Youri is nu je coach.','Done! Youri is now your coach.','Geschafft! Youri ist jetzt dein Coach.'],ptInviteDeclined:['Oké, er verandert niets.','Okay, nothing changes.','Okay, es ändert sich nichts.'],
   aiPackBtn:['Extra pakket kopen: {n} AI-acties voor {price}','Buy an extra pack: {n} AI actions for {price}','Zusatzpaket kaufen: {n} KI-Aktionen für {price}'],
   aiPackNote:['Eenmalige betaling, nooit automatisch. {days} dagen geldig; wordt pas gebruikt als je maandtegoed op is.','One-off payment, never automatic. Valid {days} days; only used once your monthly credit is used up.','Einmalige Zahlung, nie automatisch. {days} Tage gültig; wird erst genutzt, wenn dein Monatsguthaben aufgebraucht ist.'],
   aiPackPay:['Naar betalen','Go to payment','Zur Zahlung'],
@@ -100,6 +106,10 @@
   const btn=(text,cls,parent,fn)=>{const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b;};
   const box=el('section',null,'fmz-billing',host);box.dataset.billing='member';
   const say=(text,kind='')=>{let s=box.querySelector('[data-fb-status]');if(!s){s=el('p','','fb-status',box);s.dataset.fbStatus='';s.setAttribute('role','status');s.setAttribute('aria-live','polite');}s.textContent=text;s.dataset.kind=kind;};
+  // "Tick the box first" right below the box, which is scrolled into view and focused (not at the bottom, out of sight).
+  const needTick=(cb,label)=>{const msg=W.errors.consent_required[lang];let e=label.parent?.querySelector?.('[data-fb-consent-error]')||label.parentNode?.querySelector?.('[data-fb-consent-error]');
+   if(!e){e=el('p',msg,'fb-warn fb-consent-error');e.dataset.fbConsentError='';e.setAttribute('role','alert');label.after(e);}else e.textContent=msg;
+   try{label.scrollIntoView({block:'center',behavior:'smooth'});}catch{}cb.focus();cb.onchange=()=>{if(cb.checked)e.remove();};};
   const errorText=r=>W.errors[r?.code]?W.errors[r.code][lang]:t('failed');
   async function call(op,input,done){
    if(busy||!alive)return null;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -150,7 +160,7 @@
    el('p',t('leave'),'fb-note',form).dataset.fbLeave='';
    const go=el('button',t('pay'),'fb-primary',form);go.type='submit';go.dataset.fbPay='';
    form.onsubmit=e=>{e.preventDefault();
-    if(!cb.checked){say(W.errors.consent_required[lang],'error');cb.focus();return;}
+    if(!cb.checked){needTick(cb,cl);return;}
     call('billing_checkout_start',{plan,interval,promo:pi.value.trim()||null,consent:{immediateStart:true,textVersion:d.consent.version}},r=>navigate(r.url));};
   }
   function manage(d,parent){
@@ -182,7 +192,9 @@
     el('p',fill(t('aiRenews'),{date:fmt(c.renewsAt,lang)}),'fb-note',wrap);
    }
    if(c.packLeft>0)el('p',fill(t('aiPacks'),{n:c.packLeft,date:fmt(Math.max(...c.packs.map(p=>p.expiresAt)),lang)}),'fb-note',wrap).dataset.fbPackLeft=String(c.packLeft);
-   if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
+   // The € 4 month stop (or the app's total limit) can come before the counter: say so honestly, with the date.
+   if(c.access&&c.capped){const p=el('p',fill(t(c.cappedBy==='total'?'aiCappedTotal':'aiCapped'),{date:fmt(c.renewsAt,lang)})+(c.packLeft>0?' '+t('aiCappedPack'):''),'fb-warn',wrap);p.dataset.fbAiCapped=c.cappedBy||'member';}
+   else if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
    else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
    el('p',t('aiWhatIs'),'fb-note fb-small',wrap);
    if(!c.access)return;
@@ -193,12 +205,16 @@
     terms(f);
     el('p',t('leave'),'fb-note',f);
     const go=el('button',t('aiPackPay'),'fb-primary',f);go.type='submit';go.dataset.fbPackPay='';
-    f.onsubmit=e=>{e.preventDefault();if(!cb.checked){say(W.errors.consent_required[lang],'error');cb.focus();return;}
+    f.onsubmit=e=>{e.preventDefault();if(!cb.checked){needTick(cb,cl);return;}
      call('billing_ai_pack_checkout',{consent:{immediateStart:true,textVersion:p.consent.version}},r=>navigate(r.url));};
    });open.dataset.fbPackOpen='';
   }
   function coaching(d,parent){
    const wrap=el('div',null,'fb-pt',parent);el('h3',t('pt'),null,wrap);
+   if(d.ptInvite){const inv=el('div',null,'fb-pt-invite',wrap);inv.dataset.fbPtInvite=d.ptInvite.id;el('p',t('ptInvite'),null,inv);
+    const row=el('div',null,'fb-actions',inv);
+    btn(t('ptInviteYes'),'fb-primary',row,()=>call('billing_pt_invite_answer',{id:d.ptInvite.id,accept:true},()=>reload(t('ptInviteDone')))).dataset.fbPtInviteYes='';
+    btn(t('ptInviteNo'),null,row,()=>call('billing_pt_invite_answer',{id:d.ptInvite.id,accept:false},()=>reload(t('ptInviteDeclined')))).dataset.fbPtInviteNo='';}
    const last=d.requests[d.requests.length-1];
    if(last)el('p',W.ptStatus[last.status][lang],'fb-note',wrap).dataset.fbPtStatus=last.status;
    if(last?.status==='open'||d.source==='personal_coaching')return;
