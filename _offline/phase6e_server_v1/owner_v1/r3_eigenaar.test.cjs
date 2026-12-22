@@ -177,3 +177,19 @@ test('Abonnementen: proefleden "van 30 voor de hele proef"; prijzen staan er ech
  assert.match(text,/alleen aan in de nagebootste testmodus/);
  const U=require('./ui.js');assert.doesNotMatch(U.T.settingsLead,/testen/i);
 });
+
+test('schema-editor: zoeken op een spiergroep zet de basisoefeningen bovenaan, stretches en worpen onderaan',()=>{
+ const en=q=>W.zoek(q).map(h=>h.en);
+ const borst=en('borst');
+ assert.equal(borst[0],'Barbell Bench Press','eerst bankdrukken: '+borst.join(', '));
+ for(const x of ['Dumbbell Bench Press','Barbell Incline Bench Press','Push Up'])assert.ok(borst.slice(0,6).includes(x),x+' hoort bij de eerste 6: '+borst.join(', '));
+ const bijzaak=/stretch|throw|pass|isometric|release|squeeze/i,i=borst.findIndex(x=>bijzaak.test(x));
+ assert.ok(i===-1||borst.slice(i).every(x=>bijzaak.test(x)),'stretches/worpen/statisch staan onderaan: '+borst.join(', '));
+ // exacte of begin-match op de Nederlandse naam gaat voor
+ assert.equal(W.zoek('opdrukken')[0].en,'Push Up');
+ assert.equal(W.zoek('bankdrukken')[0].en,'Barbell Bench Press');
+ assert.equal(W.zoek('plank')[0].en,'Plank');
+ assert.match(W.zoek('benen')[0].en,/Squat|Leg Press|Lunge|Deadlift|Leg Curl|Leg Extension/);
+ assert.match(W.zoek('rug')[0].en,/Row|Pulldown|Pull Up|Deadlift/);
+ assert.match(W.zoek('schouders')[0].en,/Shoulder Press/);
+});
