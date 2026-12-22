@@ -113,13 +113,13 @@
   const dash=v=>m?v:'—';
   const water=m?.water?.[today(c)]||0,steps=m?.steps?.[today(c)]||0,goals=m?.goals||{water:2000,steps:8000};
   const fs=c.view.state.foodSummary,protein=K.grams(fs?.totals?.protein||0),pGoal=K.grams(fs?.goal?.totals?.protein||0);
-  const sleep=latest(c,'sleep');
+  const sleepMin=m?.sleep?.[today(c)]??latest(c,'sleep')?.value??null; // own document first (browsertest 2026-12-22)
   wrap.append(h('div','duo',
    tile(c,{href:K.href('herstel'),icon:'druppel',label:t(c,'water'),value:dash(K.litres(water)),unit:'/ '+K.litres(goals.water)+' L',pct:K.pct(water,goals.water)}),
    tile(c,{href:K.href('herstel'),icon:'voet',label:t(c,'steps'),value:dash(K.thousands(steps)),unit:'/ '+K.thousands(goals.steps),pct:K.pct(steps,goals.steps)})));
   wrap.append(h('div',{class:'duo',style:'margin-top:12px'},
    tile(c,{href:K.href('voeding'),icon:'appel',label:t(c,'protein'),value:dash(String(protein)),unit:pGoal?'/ '+pGoal+' g':'g',pct:pGoal?K.pct(protein,pGoal):null}),
-   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleep?.value!==null&&sleep?.value!==undefined?K.sleepText(sleep.value):'—',unit:sleep?.value!==null&&sleep?.value!==undefined?t(c,'lastNight'):t(c,'notYet')})));
+   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleepMin!==null?K.sleepText(sleepMin,c.lang):'—',unit:sleepMin!==null?t(c,'lastNight'):t(c,'notYet')})));
   const sore=m?.sore?.[today(c)];
   if(m&&sore===undefined)wrap.append(h('a',{class:'kaart tegel',href:K.href('herstel'),style:'margin-top:12px'},h('div','rijtje',h('span','ico',c.icon('vink')),h('div',{style:'flex:1'},h('p',{style:'font-weight:700'},t(c,'checkin')),h('p','label',t(c,'checkinSub'))),c.icon('pijl','chev'))));
   {const hb=globalThis.FMZMemberHabit?.card(c);if(hb){hb.style.marginTop='12px';wrap.append(hb);}} // gewoonte van de week (member_v1/gewoonte.js)
@@ -379,23 +379,19 @@
   const out=[kop(c,{title:t(c,'recovery'),sub:K.dateText(day,c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
   // slaap
-  const sleep=latest(c,'sleep');
-  if(sleep){
-   const v=mem.sleep??sleep.value??450;
+  // Sleep and feel are saved in the member's own document (browsertest 2026-12-22: the classic path saved nothing).
+  // Empty until filled in: no made-up hours; the first tap starts from 7u 30.
+  {const saved=m.sleep?.[day]??null,v=mem.sleep??saved;
    const set=n=>{mem.sleep=Math.max(0,Math.min(1440,n));c.rerender();};
    wrap.append(card(c,'',h('p','vraag',t(c,'sleepQ')),
-    h('div','stepper',h('button',{type:'button',class:'min','aria-label':'-15 min',on:{click:()=>set(v-15)}},c.icon('min')),
-     h('div',{style:'text-align:center','aria-live':'polite'},h('b',null,K.sleepText(v))),h('button',{type:'button',class:'min','aria-label':'+15 min',on:{click:()=>set(v+15)}},c.icon('plus'))),
-    v!==sleep.value?h('button',{type:'button',class:'knop vol',style:'margin-top:12px',on:{click:async ev=>{ev.currentTarget.disabled=true;
-     const r=await c.act('recovery',{id:sleep.id,version:sleep.version,value:v});if(r==='confirmed'){mem.sleep=undefined;c.toast(t(c,'saved'));}else c.toast(t(c,'notSaved'),true);}}},t(c,'sleepSave')):null));
-  }
+    h('div','stepper',h('button',{type:'button',class:'min','aria-label':'-15 min',on:{click:()=>set((v??450)-15)}},c.icon('min')),
+     h('div',{style:'text-align:center','aria-live':'polite'},h('b',null,v===null?'—':K.sleepText(v,c.lang))),h('button',{type:'button',class:'min','aria-label':'+15 min',on:{click:()=>set((v??450)+15)}},c.icon('plus'))),
+    v!==null&&v!==saved?h('button',{type:'button',class:'knop vol',style:'margin-top:12px',on:{click:async ev=>{ev.currentTarget.disabled=true;
+     if(await c.member('member_sleep',{day,minutes:v})){mem.sleep=undefined;c.toast(t(c,'saved'));}else ev.currentTarget.disabled=false;}}},t(c,'sleepSave')):null));}
   // gevoel
-  const rec=latest(c,'recovery');
-  if(rec){
-   const cur=rec.value===null?-1:rec.value<=4?0:rec.value<=7?1:2;
+  {const val=m.feel?.[day]??null,cur=val===null?-1:val<=4?0:val<=7?1:2;
    wrap.append(card(c,'',h('p','vraag',t(c,'feelQ')),h('div','chips',...FEEL.map((score,j)=>h('button',{type:'button','aria-pressed':String(j===cur),on:{click:async()=>{
-    const r=await c.act('recovery',{id:rec.id,version:rec.version,value:score});c.toast(t(c,r==='confirmed'?'feelSaved':'notSaved'),r!=='confirmed');}}},K.W.feel[c.lang][j])))));
-  }
+    if(await c.member('member_feel',{day,value:score}))c.toast(t(c,'feelSaved'));}}},K.W.feel[c.lang][j])))));}
   // spierpijn
   const sore=m.sore?.[day],sc=sore===undefined?-1:SORE.indexOf(SORE.reduce((a,b)=>Math.abs(b-sore)<Math.abs(a-sore)?b:a));
   wrap.append(card(c,'',h('p','vraag',t(c,'soreQ')),h('div','chips',...SORE.map((v,j)=>h('button',{type:'button','aria-pressed':String(j===sc),on:{click:()=>c.member('member_sore',{day,value:v})}},K.W.sore[c.lang][j]))),
@@ -514,7 +510,7 @@
 
  // ---------- Profiel ----------
  function profiel(c){
-  const {h}=c,b=c.d.billing,pref=c.view.state.preferences||{language:'nl',theme:'light',units:'metric'},m=c.d.member||{};
+  const {h}=c,b=c.d.billing,pref=c.pref||c.view.state.preferences||{language:'nl',theme:'light',units:'metric'},m=c.d.member||{};
   const tier=b?.source==='personal_coaching'?'pt':b?.tier||'free';
   const tierText=label(c,K.W.tiers[tier]||K.W.tiers.free)+(b?.trial?' · '+t(c,'trialUntil',{n:b.trial.daysLeft}):' · '+t(c,'active'));
   const out=[h('header','kop klein',h('div','rij',h('a',{class:'terug',href:K.href('vandaag')},c.icon('terug'),t(c,'today'))),

@@ -13,6 +13,11 @@
   weekupdate:['weekupdate_read']}; // weekupdate van Youri AI
  // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
  const ownerLanding=hash=>/^(#?|#lid\/?|#lid\/vandaag)$/.test(String(hash||''));
+ // The preferences that are really on: language of the app, theme on <body>, units from the plan state.
+ const LANGS=['nl','en','de'],PREF_KEY='fmz-voorkeur';
+ const prefNow=(l,theme,p)=>({language:LANGS[l]||'nl',theme:theme==='dark'?'dark':'light',units:p?.units==='imperial'?'imperial':'metric'});
+ function loadPref(store){try{const p=JSON.parse(store?.getItem(PREF_KEY)||'null');return p&&LANGS.includes(p.language)&&['light','dark'].includes(p.theme)?{language:p.language,theme:p.theme}:null;}catch{return null;}}
+ function savePref(store,p){try{store?.setItem(PREF_KEY,JSON.stringify({language:p.language,theme:p.theme}));}catch{}}
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -103,11 +108,15 @@
    try{const r=await R(op,data);if(!r?.ok)throw Error();d.member=r;paint();return true;}
    catch{toast(K.W.notSaved[lang()],true);return false;}
   }
+  // Theme and language (browsertest 2026-12-22): applied at once on this device, like the selects in the header, and
+  // kept in this browser (no health data); the classic plan state is asked to keep them too, but is not waited for.
   async function prefs(p){
-   const out=await act('preferences',p);
-   if(out==='confirmed'){applyPrefs(p);toast(K.W.saved[lang()]);}else toast(K.W.notSaved[lang()],true);
-   paint();
+   applyPrefs(p);savePref(win.localStorage,p);
+   try{Promise.resolve(act('preferences',p)).catch(()=>{});}catch{}
+   toast(K.W.saved[lang()]);paint();
   }
+  {const p=loadPref(win.localStorage),now=prefNow(lang(),doc.body?.dataset?.theme,getView()?.state?.preferences);
+   if(p&&(p.language!==now.language||p.theme!==now.theme))win.setTimeout(()=>{try{applyPrefs({...now,...p});}catch{}},0);} // after create() returned
   async function consent(on){
    try{const r=await R('coach_consent_set',{on});if(!r?.ok)throw Error();d.consent=r;paint();}catch{toast(K.W.notSaved[lang()],true);}
   }
@@ -231,7 +240,7 @@
   // ---- context for screens ----
   function ctx(){
    const l=lang(),v=viewNow();
-   return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,
+   return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,pref:prefNow(l,doc.body?.dataset?.theme,v?.state?.preferences),
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
     mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
     classic:(tab,full)=>goClassic(tab,full),logout:()=>{Promise.resolve(globalThis.FMZMemberWeekupdate?.pushOff?.(R)).catch(()=>{}).finally(()=>logout());}, /* push off first (review 2026-12-22) */openOwner:()=>openOwner()};
@@ -331,5 +340,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,prefNow,loadPref,savePref});
 });

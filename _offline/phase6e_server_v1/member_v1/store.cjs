@@ -98,6 +98,9 @@ function check(m){
   case 'water':return exact(m,['op','day','ml'])&&day(m.day)&&int(m.ml,RANGE.water);
   case 'steps':return exact(m,['op','day','steps'])&&day(m.day)&&int(m.steps,RANGE.steps);
   case 'sore':return exact(m,['op','day','value'])&&day(m.day)&&int(m.value,RANGE.sore);
+  // Sleep (minutes) and how you feel (1-10) per day, in the member's own document (browsertest 2026-12-22: the classic path did not save).
+  case 'sleep':return exact(m,['op','day','minutes'])&&day(m.day)&&int(m.minutes,[0,1440]);
+  case 'feel':return exact(m,['op','day','value'])&&day(m.day)&&int(m.value,[1,10]);
   case 'body_put':return exact(m,['op','record'])&&exact(r,BODY)&&day(r.day)&&opt(r.weight,RANGE.weight)&&['waist','chest','hips'].every(k=>opt(r[k],RANGE.cm))
    &&['weight','waist','chest','hips'].some(k=>r[k]!==null);
   case 'body_remove':return exact(m,['op','day'])&&day(m.day);
@@ -214,6 +217,8 @@ function apply(doc,key,mutations){
    case 'water':setDay(s.water,m.day,m.ml);break;
    case 'steps':setDay(s.steps,m.day,m.steps);break;
    case 'sore':setDay(s.sore,m.day,m.value);break;
+   case 'sleep':setDay(s.sleep||=({}),m.day,m.minutes);break;
+   case 'feel':setDay(s.feel||=({}),m.day,m.value);break;
    case 'body_put':s.body=s.body.filter(b=>b.day!==m.record.day);s.body.push({...m.record});s.body.sort((a,b)=>a.day<b.day?-1:1);
     if(s.body.length>LIMITS.body)s.body.splice(0,s.body.length-LIMITS.body);break;
    case 'body_remove':s.body=s.body.filter(b=>b.day!==m.day);break;

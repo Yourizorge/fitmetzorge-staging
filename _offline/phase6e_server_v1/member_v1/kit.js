@@ -143,7 +143,7 @@
  const thousands=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
  const decimal=(n,digits=1)=>(Math.round(n*10**digits)/10**digits).toFixed(digits).replace('.',',').replace(/,0+$/,'');
  const litres=ml=>decimal(ml/1000,1);
- const sleepText=m=>m===null||m===undefined?'—':Math.floor(m/60)+'u '+String(m%60).padStart(2,'0');
+ const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
  const kcal=milli=>Math.round((milli||0)/1000);
  const grams=mg=>Math.round((mg||0)/1000);
  const pct=(a,b)=>b>0?Math.max(0,Math.min(100,Math.round(a/b*100))):0;
