@@ -88,3 +88,9 @@ test('evaluation form: the answers become one clear message (Youri 2026-12-22)',
  assert.match(m,/Hoe gaat het: Goed/);assert.match(m,/Vooruitgang: Ja, duidelijk/);assert.match(m,/Minder tijd per training/);assert.match(m,/knie doet beter mee/);
  assert.equal(C.evalReady({feel:1,progress:0,wish:null}),false);assert.equal(C.evalReady({feel:1,progress:0,wish:0}),true);
 });
+test('with an active schema the chat suggests "Pas mijn schema aan"',()=>{
+ assert.ok(!C.chipsFor({plans:{training:null,nutrition:null}},0).includes('Pas mijn schema aan'));
+ assert.ok(C.chipsFor({plans:{training:{id:'x'},nutrition:null}},0).includes('Pas mijn schema aan'));
+ assert.ok(C.chipsFor({plans:{training:null,nutrition:{id:'y'}}},1).includes('Adjust my schema'));
+ assert.equal(C.chipsFor({plans:{training:{id:'x'}}},0)[0],'Maak een trainingsschema voor mij','the form chips stay first');
+});
