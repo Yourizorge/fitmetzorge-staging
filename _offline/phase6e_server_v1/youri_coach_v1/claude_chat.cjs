@@ -35,7 +35,12 @@ const SYSTEM=[
  'Only say a schema is ready after the tool result says "Proposal ready"; if it returned an error, fix it or say plainly that it did not work.',
  'After a proposal, explain why you made it this way (layout, number of exercises or meals, sets and reps or kcal and protein, cardio) in a few short sentences, say they can tap "Ja, gebruiken" (in their language) to use it, and ask if it is good like this or if something should change.',
  'Cardio is part of every training schema: put it in the cardio field (what, how often, how long, how hard, and on which days or after which training) and mention it in your advice and explanation.',
- 'Target weight: when person.target_weight_kg is set, aim the nutrition schema at it within the safety rules: losing about 0.5-1% of body weight a week, gaining about 0.25-0.5% a week, and say how long that roughly takes.'
+ 'Target weight: when person.target_weight_kg is set, aim the nutrition schema at it within the safety rules: losing about 0.5-1% of body weight a week, gaining about 0.25-0.5% a week, and say how long that roughly takes.',
+ // Browsertest nepklanten 2026-12-22 (Kees 67 with high blood pressure and beta-blockers, Sophie recently given birth).
+ 'Protein: protein_target_g in the data is the daily protein range for this member (kennis.txt: 1.2-1.6 g/kg healthy, 1.6-2.0 muscle or strength, 1.6-2.2 on the goal weight when losing fat, 65+ at least 1.2 g/kg, about 10% more for vegetarians). A new nutrition schema reaches at least its minimum.',
+ 'The intake (member data "intake") holds the member\'s own answers: goal, level, place, minutes per training, diet (alles, flexitarisch = mostly vegetarian, vegetarisch, veganistisch), a note for Youri (wish), and after a birth how many weeks ago and whether they have abdominal separation (diastasis) or pelvic floor complaints. Use them; the place and the goal in the schema name must match what they chose.',
+ 'Fit the schema to the person (the server checks this too): the number of exercises and sets fits the minutes per training (about 5 minutes warm-up plus about 45 seconds per set plus the rest); stretches are never exercises with sets and reps: put mobility and stretching (hold 20-30 seconds) in the explanation as warm-up or cool-down advice; age 65+ or the goal "vallen voorkomen / balans": a balance exercise on every training day (for example step-ups, single-leg glute bridge, standing calf raises, balance board); high blood pressure, heart problems or beta-blockers: no dips, no planks or other long holds, no head-down positions and no jumping; pregnant or recently given birth: no sit-ups, crunches, planks or lying on the belly, no jumping, but pelvic floor and gentle deep core work (pelvic tilts, dead bug, bridges). Give every training day a name that matches what is in it.',
+ 'Member-friendly words: never write RPE or RIR to the member; say "hoe zwaar het voelt, bijvoorbeeld een 7 van 10 (je kunt nog 2 a 3 herhalingen extra)". Never show the member technical check messages or codes from a tool result (such as kcal_floor, excluded:, not valid, protein_low); fix the proposal, or say in plain words that it did not work and what they can change.'
 ].join('\n');
 // Review 2026-12-22: caffeine only without a yes in the intake health check and not under 18.
 const CAFFEINE='Supplements: optional caffeine before training may be one of the suggestions (1-3 mg per kg, max 200 mg per dose, count coffee and energy drinks, not in the evening).';
@@ -118,6 +123,12 @@ const dislikeWords=n=>String(n?.dislikes||'').toLowerCase().split(/[,;\/\n]|\s+e
 // Researched coaching guidelines Youri checked (kennis.txt; see docs/youri_ai/kennisbank_onderzoek.md). Missing file: none.
 const KNOWLEDGE=(()=>{try{return require('node:fs').readFileSync(require('node:path').join(__dirname,'kennis.txt'),'utf8').trim().slice(0,150000);}catch{return '';}})();
 const TRACKER={water:[50,10000],steps:[1,100000],weight:[20,400]};
+// What a NEW schema for this member must fit (browsertest nepklanten 2026-12-22): health answers, age, goal, minutes, after a birth.
+const choicesOf=ctx=>({prefs:ctx.prefs,injury:ctx.injury,health:ctx.health,age:ctx.person?.age??null,goal:ctx.prefs?.training?.goal??ctx.intake?.goal??null,
+ minutes:Number.isSafeInteger(ctx.prefs?.training?.minutes)?ctx.prefs.training.minutes:Number.isSafeInteger(ctx.intake?.minutes)?ctx.intake.minutes:null,postpartum:ctx.intake?.postpartum||null});
+const VEG=/vegetari|vegan/i;
+const proteinFor=ctx=>R.proteinTarget(ctx.person||{},{goal:ctx.prefs?.nutrition?.goal??ctx.intake?.goal??null,
+ veg:VEG.test(String(ctx.intake?.food||''))||['vlees','vis'].every(w=>(ctx.person?.excluded||[]).includes(w))});
 const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).format(new Date(ms));
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 
@@ -153,8 +164,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    return {ok:false,message:'a new schema uses exactly the training days the member chose: '+chosen.join(', ')+'. Put one training on each of these days and no others; no full body on two days in a row.'};
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   // The member's own choices (browsertest 2026-12-22): the server checks this again before anything is shown.
-  if(!adjust&&ctx.audience!=='trainer'){const bad=R.fitsChoices(kind,input,{prefs:ctx.prefs,injury:ctx.injury});
-   if(bad.length)return {ok:false,message:'does not follow the member\'s choices: '+bad.join(', ')+'. Use exactly the chosen training days and number of meals; with a knee, hip, ankle or back complaint no jumping or plyometric exercises; for a beginner no advanced variants (decline push-ups, pistols, handstands, depth jumps and similar).'};}
+  if(!adjust&&ctx.audience!=='trainer'){const bad=R.fitsChoices(kind,input,choicesOf(ctx));
+   if(bad.length)return {ok:false,message:'does not follow the member\'s choices: '+bad.join(', ')+'. Use exactly the chosen training days and number of meals; with a knee, hip, ankle or back complaint no jumping or plyometric exercises; for a beginner no advanced variants (decline push-ups, pistols, handstands, depth jumps and similar). stretch: no stretches as sets x reps (put them in the explanation); strain: with high blood pressure, heart problems or beta-blockers no dips, planks or other long holds, head-down positions or jumps; postnatal: pregnant or after a birth no sit-ups, crunches, planks, lying on the belly or jumps; balance: from 65 or with a balance goal one balance exercise on every training day; too_long/too_short: fit the exercises and sets to '+(choicesOf(ctx).minutes||'the chosen')+' minutes per training (5 min warm-up + about 45 s per set + rest).'};}
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
   const plan={id:newId(),...rest,...(explanation?{about:String(explanation).slice(0,900)}:{})};
@@ -164,9 +175,11 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    return {ok:false,message:'an adjustment keeps the same number of training days ('+current.days.length+'; days may move to other weekdays); a different number is a new schema'};
   if(adjust&&!training&&Math.abs((plan.meals?.length??0)-current.meals.length)>1)return {ok:false,message:'an adjustment changes the number of meals by at most one meal (now '+current.meals.length+'); more is a new schema'};
   // Same number of days as the current schema, which may be self-made or from Youri (1-7 days).
-  const check=training?R.checkTraining(plan,slugs,{own:adjust}):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]},{low:low_kcal_ok===true});
+  const protein=!training&&!adjust&&ctx.audience!=='trainer'?proteinFor(ctx):null;
+  const check=training?R.checkTraining(plan,slugs,{own:adjust}):R.checkNutrition(plan,{...(ctx.person||{}),excluded:[...(ctx.person?.excluded||[]),...dislikeWords(ctx.prefs.nutrition)]},{low:low_kcal_ok===true,protein});
   if(!check.ok)return {ok:false,message:'not valid: '+check.problems.join(', ')+(training?'':' (standard floor '+R.floorKcal(ctx.person||{})+' kcal, hard floor '+R.hardFloorKcal(ctx.person||{})+' kcal'
-   +(check.problems.includes('kcal_floor')?'; below the standard floor only after you warned the member about the risks and they confirmed in a later message, then set low_kcal_ok true':'')+')')};
+   +(check.problems.includes('kcal_floor')?'; below the standard floor only after you warned the member about the risks and they confirmed in a later message, then set low_kcal_ok true':'')
+   +(check.problems.includes('protein_low')?'; protein at least '+protein.min+' g a day':'')+')')};
   return {ok:true,proposal:{kind:(adjust?'adjust_':'')+kind,data:{plan:check.plan,explanation:String(explanation||'').slice(0,600),...(check.low?{warning:'low_kcal'}:{}),...(training&&ctx.injury?{injury:ctx.injury.area}:{})}}};
  }
  function turns(history){
@@ -179,8 +192,8 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null,health=null,pain=false}){
-  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,advised:{training:advised?.training===true,nutrition:advised?.nutrition===true},prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null,health=null,pain=false,intake=null}){
+  const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,advised:{training:advised?.training===true,nutrition:advised?.nutrition===true},prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null},health:health&&typeof health==='object'?health:null,intake:intake&&typeof intake==='object'?intake:null};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},

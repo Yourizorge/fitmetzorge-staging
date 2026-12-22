@@ -33,14 +33,19 @@ const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
 // Youri AI's schema form, with the member's consent. Review 2026-12-22: a short health check (yes/no: high blood
 // pressure, heart, diabetes, medication for heart rate or blood pressure, pregnant or just given birth) is kept here,
 // in the member's own document; Youri AI gets it only with AI consent, Youri (PT) only through the member's own message.
-const INTAKE=Object.freeze({goal:['afvallen','spieren','sterker','fitter','gezond'],level:['beginner','beetje','gevorderd'],place:['sportschool','thuis_spullen','thuis_niets','buiten'],
- food:['alles','vegetarisch','veganistisch'],minutes:[20,30,45,60,75,90]});
+// Browsertest nepklanten 2026-12-22: goal "balans" (vallen voorkomen), 15 minutes, "flexitarisch" (meestal vegetarisch), and after a
+// birth (optional postpartum): zwanger or bevallen, how many weeks ago, abdominal separation (diastase) and pelvic floor complaints.
+const INTAKE=Object.freeze({goal:['afvallen','spieren','sterker','fitter','gezond','balans'],level:['beginner','beetje','gevorderd'],place:['sportschool','thuis_spullen','thuis_niets','buiten'],
+ food:['alles','flexitarisch','vegetarisch','veganistisch'],minutes:[15,20,30,45,60,75,90]});
+const yesNoUnknown=x=>x===null||typeof x==='boolean';
+const postpartumOk=p=>exact(p,['state','weeks','diastase','pelvic'])&&['zwanger','bevallen'].includes(p.state)&&(p.weeks===null||int(p.weeks,[0,104]))&&yesNoUnknown(p.diastase)&&yesNoUnknown(p.pelvic);
 const INTAKE_KEYS=['goal','level','days','place','minutes','food','meals','wish','at'];
 // Training days (Youri 2026-12-22): which weekdays, in week order, one per training day. Optional: older records have none.
 const weekdaysOk=(w,days)=>Array.isArray(w)&&w.length>=1&&w.length===days&&w.every((x,i)=>WEEK.includes(x)&&(i===0||WEEK.indexOf(w[i-1])<WEEK.indexOf(x)));
 const HEALTH_KEYS=['bp','heart','diabetes','meds','pregnant'];
 const healthOk=h=>exact(h,HEALTH_KEYS)&&HEALTH_KEYS.every(k=>typeof h[k]==='boolean');
-const intakeOk=r=>{if(!r||typeof r!=='object')return false;const {health,...rest}=r;if(Object.hasOwn(r,'health')&&!healthOk(health))return false;return intakeBase(rest);};
+const intakeOk=r=>{if(!r||typeof r!=='object')return false;const {health,postpartum,...rest}=r;if(Object.hasOwn(r,'health')&&!healthOk(health))return false;
+ if(Object.hasOwn(r,'postpartum')&&!(postpartumOk(postpartum)&&health?.pregnant===true))return false;return intakeBase(rest);};
 const intakeBase=r=>(exact(r,INTAKE_KEYS)||exact(r,[...INTAKE_KEYS,'weekdays'])&&weekdaysOk(r.weekdays,r.days))&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
  &&INTAKE.minutes.includes(r.minutes)&&INTAKE.food.includes(r.food)&&int(r.meals,[1,8])&&typeof r.wish==='string'&&r.wish.length<=300&&ms(r.at);
 
@@ -163,8 +168,11 @@ function check(m){
   case 'ai_advised':return exact(m,['op','kind','at'])&&['training','nutrition'].includes(m.kind)&&Number.isSafeInteger(m.at)&&m.at>0;
   case 'ai_injury':return exact(m,['op','injury'])&&(m.injury===null||exact(m.injury,['area','seen','advice'])&&typeof m.injury.area==='string'&&m.injury.area.length>=1&&m.injury.area.length<=60
    &&typeof m.injury.seen==='boolean'&&(m.injury.advice===null||typeof m.injury.advice==='string'&&m.injury.advice.length<=400));
-  case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&(exact(m.prefs,PREFS[m.kind])||m.kind==='training'&&exact(m.prefs,[...PREFS.training,'weekdays'])&&weekdaysOk(m.prefs.weekdays,m.prefs.days))
-   &&Object.entries(m.prefs).every(([k,v])=>v===null||k==='weekdays'||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
+  // training prefs may also hold minutes (time per training, 10-180 or null; browsertest nepklanten 2026-12-22)
+  case 'ai_prefs':{if(!exact(m,['op','kind','prefs'])||!Object.hasOwn(PREFS,m.kind)||!m.prefs||typeof m.prefs!=='object')return false;
+   const {minutes,...p}=m.prefs;if(Object.hasOwn(m.prefs,'minutes')&&(m.kind!=='training'||!(minutes===null||int(minutes,[10,180]))))return false;
+   return (exact(p,PREFS[m.kind])||m.kind==='training'&&exact(p,[...PREFS.training,'weekdays'])&&weekdaysOk(p.weekdays,p.days))
+    &&Object.entries(p).every(([k,v])=>v===null||k==='weekdays'||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));}
   case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
   // Automatisch bijsturen (youri_coach_v1/bijsturen.cjs): when Youri AI last proposed each kind of adjustment.
   case 'ai_bijsturen':return exact(m,['op','soort','at'])&&['progressie','licht','terug','kcal'].includes(m.soort)&&ms(m.at);
@@ -302,7 +310,7 @@ function apply(doc,key,mutations){
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
-   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{}),...(m.record.health?{health:{...m.record.health}}:{})};break;
+   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{}),...(m.record.health?{health:{...m.record.health}}:{}),...(m.record.postpartum?{postpartum:{...m.record.postpartum}}:{})};break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
    case 'checkin_clear':delete s.checkins;if(s.ai)delete s.ai.invite;break;

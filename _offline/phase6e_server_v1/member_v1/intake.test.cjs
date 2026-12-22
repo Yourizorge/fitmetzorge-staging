@@ -77,3 +77,45 @@ test('health check: an AI member with a yes still gets the schema advice (traini
  assert.ok(calls.includes('go:ai'),'goes to Youri AI, not back to Vandaag with a stop');
  assert.ok(!toasts.some(([,bad])=>bad),JSON.stringify(toasts));
 });
+// ---- Browsertest nepklanten 2026-12-22 (Kees 67 sportschool "Gezond en fit blijven"; Sophie net bevallen, vegetarisch) ----
+const NEPA=(o={})=>({goal:'gezond',level:'beginner',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'vegetarisch',meals:4,allergies:'Noten',sex:'v',age:'34',height:'168',weight:'60',target:'',
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'12',diastase:true,pelvic:null},wish:'Ik wil sterker worden voor het tillen van de baby',...o});
+test('nepklanten: every intake answer lands in the right field of the AI request',()=>{
+ const C=require('./coach.js'),list=IN.forms(NEPA(),0,C),t=list.find(x=>x.form.kind==='training'),n=list.find(x=>x.form.kind==='nutrition');
+ // goal and place stay what the member chose
+ assert.equal(t.form.answers.goal,'Gezond en fit blijven');assert.equal(t.form.answers.place,'Sportschool');assert.equal(t.form.answers.minutes,45);
+ // the note for Youri is no "Leuk / lekker"
+ assert.equal(t.form.answers.likes,null);assert.equal(n.form.answers.likes,null);
+ assert.doesNotMatch(t.text,/Leuk \/ lekker: Ik wil/);assert.match(t.text,/Voor Youri: Ik wil sterker worden/);
+ // vegetarian: only as foods they do not eat, not also as "lekker"
+ assert.equal(n.form.answers.allergies,'Noten, vlees, vis');assert.doesNotMatch(n.text,/Leuk \/ lekker: vegetarisch/);assert.match(n.text,/Eten: Vegetarisch/);
+ // the health answer (with the after-birth details) is in the list for the AI
+ for(const x of [t,n]){assert.match(x.text,/Gezondheid: zwanger of net bevallen/);assert.match(x.text,/Net bevallen, 12 weken geleden; buikspieren \(diastase\): ja; bekkenbodemklachten: weet ik niet/);}
+ assert.match(IN.forms(NEPA({health:H,postpartum:undefined,sex:'m'}),0,C)[0].text,/Gezondheid: geen van de gezondheidsvragen/);
+ assert.equal(IN.forms(NEPA({goal:'balans'}),0,C)[0].form.answers.goal,'Vallen voorkomen / balans');
+ assert.equal(IN.forms(NEPA({food:'flexitarisch'}),0,C).find(x=>x.form.kind==='nutrition').form.answers.allergies,'Noten');
+});
+test('nepklanten: a man gets no pregnancy question; after a pregnancy yes the follow-up questions must be answered',()=>{
+ const man={sex:'m',health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:null},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
+ assert.equal(IN.READY.health(man),true);
+ const woman={sex:'v',health:{...H,pregnant:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
+ assert.equal(IN.READY.health(woman),false,'zwanger or bevallen first');
+ assert.equal(IN.READY.health({...woman,postpartum:{...woman.postpartum,state:'bevallen'}}),true,'weeks may stay empty');
+ assert.equal(IN.READY.health({...woman,postpartum:{...woman.postpartum,state:'bevallen',weeks:'abc'}}),false);
+});
+test('nepklanten: new intake options: goal balans, 15 and 20 minutes, mostly vegetarian',()=>{
+ assert.ok(IN.T.goals.balans);assert.ok(IN.T.foods.flexitarisch);
+ assert.match(IN.T.goals.balans[0][0],/Vallen voorkomen/);assert.match(IN.T.foods.flexitarisch[0][0],/Meestal vegetarisch/);
+});
+test('nepklanten: the intake saves health for a man without a pregnancy answer, and the after-birth details',async()=>{
+ const Coach=require('./coach.js');globalThis.FMZMemberCoach=Coach;
+ const bodies={},m={};
+ const c={lang:0,isOwner:false,d:{member:{intake:null,client:false},billing:{tier:'ai'},coach:{consent:true}},mem:()=>m,rerender(){},toast(){},go(){},load:async()=>{},
+  req:async(op,body)=>{bodies[op]=body;if(op==='member_intake_save')return {ok:true,client:false,intake:{},body:[],today:'2026-12-22'};return {ok:true,consent:true};}};
+ m.a={...NEPA(),aiConsent:true};m.step='summary';
+ await IN.save(c,{ai:false});
+ assert.deepEqual(bodies.member_intake_save.postpartum,{state:'bevallen',weeks:12,diastase:true,pelvic:null});
+ m.a={...NEPA({sex:'m',health:{bp:true,heart:false,diabetes:false,meds:true,pregnant:null}}),aiConsent:true};
+ await IN.save(c,{ai:false});
+ assert.equal(bodies.member_intake_save.health.pregnant,false);assert.equal(Object.hasOwn(bodies.member_intake_save,'postpartum'),false);
+});

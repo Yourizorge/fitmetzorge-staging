@@ -100,7 +100,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    // weekdays (Youri 2026-12-22): which days they train; older apps send none.
    // health (review 2026-12-22): the short health check, optional (older apps send none).
    case 'member_intake_save':{const K=['goal','level','days','place','minutes','food','meals','wish'];
-    if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health']].some(k=>exact(input,k)))need(K);}
+    if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health'],[...K,'health','postpartum'],[...K,'weekdays','health','postpartum']].some(k=>exact(input,k)))need(K);}
     if(typeof input.wish!=='string')bad();
     await change(actor,()=>[{op:'intake_put',record:{...input,at:now()}}]);return read(actor);
    // Product catalog (Open Food Facts): search for everyone, barcode with the scanner rights (Youri 2026-12-22).

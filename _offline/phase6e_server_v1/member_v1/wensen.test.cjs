@@ -41,6 +41,9 @@ test('low impact: knee, hip or back injury, an unknown area, pregnancy or "Bless
  for(const area of ['linkerknie','Knee','heup','onderrug','lower back','Rücken','pijnlijk'])assert.equal(W.lowImpact({injury:{area}}),true,area);
  assert.equal(W.lowImpact({injury:{area:'schouder'}}),false);
  assert.equal(W.lowImpact({health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:true}}),true);
+ // browsertest nepklanten 2026-12-22 (Kees: bloeddruk + betablokkers got Star Jumps and Mountain Climbers)
+ for(const k of ['bp','heart','meds'])assert.equal(W.lowImpact({health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:false,[k]:true}}),true,k);
+ assert.equal(W.lowImpact({health:{bp:false,heart:false,diabetes:true,meds:false,pregnant:false}}),false);
  assert.equal(W.lowImpact({sore:{'2026-12-16':9},today}),true);
  assert.equal(W.lowImpact({sore:{'2026-12-13':9,'2026-12-17':3},today}),false,'last week or a bit sore does not count');
 });

@@ -178,3 +178,14 @@ test('a product the member saved wins over the same barcode from the catalog (re
  const r=K.mergeFoods(own,[{barcode:'08710400000001',name:'Halfvolle melk',brand:'Campina',kcal:46,protein:3.5,carbs:4.7,fat:1.5,source:'off'}]);
  assert.deepEqual(r.map(x=>x.name),['Mijn melk']);
 });
+test('nepklanten 2026-12-22: no test dish ("Rijst-bonenkom", "Rijst (test)") for a member without a nutrition schema',()=>{
+ const view={state:{active:{nutrition:{meals:[{name:['Rijst-bonenkom','Rice and beans','Reis']}]}},foodSummary:{goal:{totals:{energy:2000000,protein:60000}}},
+  records:[{id:'t1',kind:'training',workout:'w',exercise:'squat',planned:{}},{id:'n1',kind:'nutrition',meal:'meal-1',moment:'08:00',label:['Rijst (test)','Rice (test)','Reis (test)'],planned:{grams:100,per100:{energy:1},nutrients:{energy:1}}}]}};
+ const v=K.overlay(view,{},'2026-12-22',{training:null,nutrition:null,history:[]});
+ assert.equal(v.state.records.some(r=>r.kind==='nutrition'),false);assert.equal(v.state.records.length,1);
+ assert.equal(v.state.active.nutrition,undefined);assert.equal(v.state.foodSummary.goal,undefined);
+ assert.equal(K.meals(v.state.records).length,0);
+ assert.equal(K.overlay(view,{},'2026-12-22').state.records.length,2,'no member document known: unchanged');
+ const own={nutrition:{id:'own-1',name:'Eten',kcal:500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:100,kcal:370,protein:13,carbs:60,fat:7}]}]}};
+ assert.deepEqual(K.meals(K.overlay(view,{},'2026-12-22',own).state.records).flatMap(m=>m.items.map(r=>r.label[0])),['Havermout']);
+});

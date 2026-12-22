@@ -23,7 +23,12 @@
    'Hi{name}! Ask me anything about training, nutrition, recovery and the app. I can also make a training or nutrition schema for you, or adjust your current one. You always decide.',
    'Hi{name}! Frag mich alles über Training, Ernährung, Erholung und die App. Ich erstelle auch einen Trainings- oder Ernährungsplan oder passe deinen an. Du entscheidest immer.'],
   chips:[['Maak een trainingsschema voor mij','Maak een voedingsschema','Ik heb vandaag maar 30 minuten','Leg mijn trackers uit'],['Make a training schema for me','Make a nutrition schema','I only have 30 minutes today','Explain my trackers'],['Erstelle mir einen Trainingsplan','Erstelle einen Ernährungsplan','Ich habe heute nur 30 Minuten','Erkläre meine Tracker']],
-  left:['Deze maand nog {t} van 3 trainingsschema\'s en {n} van 3 voedingsschema\'s','This month {t} of 3 training and {n} of 3 nutrition schemas left','Diesen Monat noch {t} von 3 Trainings- und {n} von 3 Ernährungsplänen'],
+  // Browsertest nepklanten 2026-12-22: the AI credit (what the server takes: 1 per question, 5 per new schema) next to the
+  // monthly maximum of new schemas, so the chat, Vandaag and Abonnement tell the same story.
+  left:['Nieuwe schema\'s deze maand: nog {t} van 3 training, {n} van 3 voeding','New schemas this month: {t} of 3 training, {n} of 3 nutrition left','Neue Pläne diesen Monat: noch {t} von 3 Training, {n} von 3 Ernährung'],
+  credit:['AI-tegoed: nog {a} acties (vraag 1, nieuw schema 5)','AI credit: {a} actions left (question 1, new schema 5)','KI-Guthaben: noch {a} Aktionen (Frage 1, neuer Plan 5)'],
+  replaceAsk:{training:['Je hebt al een trainingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a training schema. A new one replaces it; the old one stays under My schemas. Make a new schema?','Du hast schon einen Trainingsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?'],
+   nutrition:['Je hebt al een voedingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a nutrition schema. A new one replaces it; the old one stays under My schemas. Make a new schema?','Du hast schon einen Ernährungsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?']},
   mySchemas:['Mijn schema\'s','My schemas','Meine Pläne'],clear:['Gesprek wissen','Clear chat','Chat löschen'],
   clearAsk:['Het hele gesprek wissen? Je schema\'s blijven.','Clear the whole chat? Your schemas stay.','Den ganzen Chat löschen? Deine Pläne bleiben.'],
   empty:['Je AI-tegoed is op. Kijk bij Profiel → Abonnement, of wacht tot de 1e van de maand. Zelf je schema aanpassen blijft gratis.','Your AI credit is used up. See Profile → Subscription, or wait for the 1st of the month. Adjusting your schema yourself stays free.','Dein KI-Guthaben ist aufgebraucht. Siehe Profil → Abo, oder warte bis zum 1. des Monats. Selbst anpassen bleibt kostenlos.'],
@@ -162,8 +167,9 @@
   const j=a.injury||{};
   return a.pain===true&&!!String(j.area||'').trim()&&j.severe===false&&typeof j.seen==='boolean'&&j.consent===true;
  };
- // The member's chat message and the checked form for the server.
- function formOut(lang,kind,a){
+ // The member's chat message and the checked form for the server. extra: more answer lines for Youri AI that are no form
+ // field (from the intake: health answers, after a birth, diet, the note for Youri; browsertest nepklanten 2026-12-22).
+ function formOut(lang,kind,a,extra=[]){
   // Training days (Youri 2026-12-22): chosen weekdays, in week order, set the number of days.
   const wd=kind==='training'&&Array.isArray(a.weekdays)?DAYS.filter(d=>a.weekdays.includes(d)):[];
   const ans=kind==='training'
@@ -175,7 +181,8 @@
    ?['- '+L('pain')+': '+(ans.pain?yn[1].toLowerCase()+', '+ans.injury.area:yn[0].toLowerCase()),
      ...(ans.pain?['- '+L('seen')+': '+yn[ans.injury.seen?1:0].toLowerCase(),...(ans.injury.advice?['- '+L('advice')+': '+ans.injury.advice]:[])]:[])]
    :['- '+L(k)+': '+(ans[k]===null?un:ans[k]+(k==='minutes'?' min':k==='weight'||k==='target'?' kg':''))]);
-  return {text:[F.msgHead[kind][lang],...lines,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
+  const more=(Array.isArray(extra)?extra:[]).map(x=>String(x||'').trim()).filter(Boolean).map(x=>'- '+x.slice(0,400));
+  return {text:[F.msgHead[kind][lang],...lines,...more,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
  }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
  const names=()=>root.FMZOefNames||null;
@@ -186,6 +193,8 @@
  async function call(c,op,input,{reload=false}={}){
   let r;try{r=await c.req(op,input);}catch{r=null;}
   if(r?.ok){c.d.coach=r;if(reload)await c.load(['member']);}
+  // The credit counter on Vandaag and in Profiel follows what was just used (browsertest 2026-12-22: 18 vs 24 van 30).
+  if(r?.ok&&(op==='coach_send'||op==='coach_answer'))c.load?.(['billing'])?.catch?.(()=>{});
   return r;
  }
  // An answer of Youri AI: short titles with a small piste slope under them, real lists, paragraphs (all as text).
@@ -204,8 +213,11 @@
  // The form card in the chat. Prefilled with what the member answered last time.
  function formCard(c,mem,send){
   const {h}=c,co=c.d.coach,f=mem.form,L=c.lang,kind=f.kind;
-  if(!f.a){const pr=(co.prefs||{})[kind]||{},pf=co.profile||{};
-   f.a=kind==='training'?{pain:null,goal:pr.goal||null,level:pr.level||null,days:pr.days||null,weekdays:[...(pr.weekdays||[])],place:pr.place||null,minutes:null,likes:pr.likes||'',dislikes:pr.dislikes||''}
+  if(!f.a){const pr=(co.prefs||{})[kind]||{},pf=co.profile||{},ik=c.d.member?.intake||null,IN=root.FMZMemberIntake,M=IN?.COACH;
+   // After the intake the chat form starts from those answers (browsertest nepklanten 2026-12-22): one story, not two.
+   const fromIntake=kind==='training'&&ik&&M?{goal:M.goal[ik.goal]||null,level:M.level[ik.level]||null,days:ik.days||null,weekdays:[...(ik.weekdays||[])],place:M.place[ik.place]||null,minutes:ik.minutes||null}:{};
+   f.a=kind==='training'?{pain:null,goal:pr.goal||fromIntake.goal||null,level:pr.level||fromIntake.level||null,days:pr.days||fromIntake.days||null,weekdays:[...(pr.weekdays||fromIntake.weekdays||[])],place:pr.place||fromIntake.place||null,
+    minutes:pr.minutes||fromIntake.minutes||null,likes:pr.likes||'',dislikes:pr.dislikes||''}
     :{goal:pr.goal||null,meals:pr.meals||null,allergies:(pf.excluded||[]).join(', '),likes:pr.likes||'',dislikes:pr.dislikes||'',sex:pf.sex||null,age:pf.age??'',height:pf.height??'',
      weight:(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight??'',target:pf.target??''};}
   const a=f.a,box=h('section',{class:'kaart vraagkaart','aria-label':F.title[kind][L]});
@@ -234,7 +246,7 @@
     box.append(h('label',{class:'vinkrij'},h('input',{type:'checkbox',checked:!!j.consent,on:{change:ev=>{j.consent=ev.target.checked;}}}),h('span',null,F.injConsent[L])));
    }
    box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.weekdays[L],weekdayChips(c,a),a.weekdays?.length?h('p','label',perWeekText(L,a.weekdays.length)):null),
-    q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[30,45,60,90].map(x=>x+' min'),[30,45,60,90])),
+    q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[15,20,30,45,60,90].map(x=>x+' min'),[15,20,30,45,60,90])),
     field('likes',F.likesT[L]),field('dislikes',F.dislikesT[L]));
   }else{
    box.append(q(F.goal[L],pick('goal',F.goalsN[L])),q(F.meals[L],pick('meals',[3,4,5,6])),
@@ -298,10 +310,12 @@
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
   const send=async(text,form,check)=>{
    text=String(text||'').trim();if(!text||mem.busy)return;
+   mem.popup=null;mem.done=null; // typing on: a pop-up never hides the question (browsertest nepklanten 2026-12-22)
    const before=new Set(co.proposals.map(p=>p.id));
    mem.busy=true;mem.draft='';co.chat=[...co.chat,{id:'tmp',from:'lid',text,at:Date.now()}];c.rerender(true);
    const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:check?{check:true}:{})});
-   if(r?.ok&&r.form)mem.form={kind:r.form}; // Youri AI asks for the question form: show it
+   if(r?.ok&&r.form){const IN=root.FMZMemberIntake; // Youri AI asks for the question form: show it (training without intake: the intake first)
+    if(r.form==='training'&&IN?.forAi?.(c)&&!IN.done?.(c)&&!IN.isPt?.(c)){mem.busy=false;IN.restart(c);return;}mem.form={kind:r.form};}
    const fresh=r?.ok?(r.proposals||[]).find(p=>p.status==='open'&&p.kind!=='tracker'&&!before.has(p.id)):null;
    if(fresh)mem.popup=fresh.id; // a new schema: show it in a pop-up
    if(r?.code==='pain_refer')c.toast(F.painStop[c.lang],true);
@@ -309,18 +323,35 @@
    if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
    mem.busy=false;c.rerender(true);
   };
+  const ac=c.d.billing?.aiCredit,credit=ac?.access&&Number.isFinite(ac.total)?t(c,'credit',{a:Math.max(0,ac.total)}):null;
   const tools=h('div',{class:'rijtje',style:'justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px'},
    h('a',{class:'pil',href:K.href('schemas')},c.icon('dumbbell'),t(c,'mySchemas')),
-   h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})),
+   h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})+(credit?' · '+credit:'')),
    co.chat.length?h('button',{type:'button',class:'link',on:{click:async()=>{if(!root.confirm||root.confirm(t(c,'clearAsk'))){await call(c,'coach_clear',{});c.rerender();}}}},t(c,'clear')):null);
   // The first two chips open the question form right away (free); "Pas mijn schema aan" puts a start in the text box; the others are questions.
   const sugg=h('div','suggesties',...chipsFor(co,c.lang).map((x,i)=>h('button',{type:'button',on:{click:()=>{
-   if(i<2){mem.form={kind:i===0?'training':'nutrition'};c.rerender(true);}
+   if(i<2)openForm(c,mem,i===0?'training':'nutrition');
    else if(x===T.adjustChip[c.lang]){mem.draft=T.changeDraft[c.lang];c.rerender(true);
     setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}
    else send(x);}}},x)));
   const pop=mem.done?donePopup(c,mem.done):mem.popup&&!mem.busy?(p=>p?schemaPopup(c,p):null)(co.proposals.find(p=>p.id===mem.popup&&p.status==='open')):null;
+  if(pop)onceShown(mem);
   return {head,main:[tools,log,pop],footer:[sugg,typ(c,mem,send,t(c,'note'))],nav:true,scrollEnd:true};
+ }
+ // A pop-up is shown once (browsertest nepklanten 2026-12-22: "Je schema staat klaar" came back at every visit of the chat):
+ // leaving the chat forgets it. The proposal itself stays in the chat as a card.
+ function onceShown(mem){
+  if(mem.popWatch||!root.addEventListener)return;mem.popWatch=true;
+  const off=()=>{mem.popup=null;mem.done=null;mem.popWatch=false;root.removeEventListener('hashchange',off);};
+  root.addEventListener('hashchange',off);
+ }
+ // The question form in the chat (browsertest nepklanten 2026-12-22, Sophie made two schemas in two ways): a Youri AI member who
+ // did not do the intake does that first (with the health questions); with a current schema a new one replaces it, so ask first.
+ function openForm(c,mem,kind){
+  const IN=root.FMZMemberIntake;
+  if(kind==='training'&&IN&&IN.forAi?.(c)&&!IN.done?.(c)&&!IN.isPt?.(c)){IN.restart(c);return;}
+  if(c.d.coach?.plans?.[kind]&&root.confirm&&!root.confirm(T.replaceAsk[kind][c.lang]??T.replaceAsk[kind][0]))return;
+  mem.form={kind};c.rerender(true);
  }
  const PRIVACY='https://www.fitmetzorge.com/privacy.html';
  function consentCard(c){
@@ -406,12 +437,14 @@
       setTimeout(()=>{const ta=root.document?.querySelector('textarea');if(ta){ta.focus();ta.setSelectionRange?.(ta.value.length,ta.value.length);}},50);}}},T.popChange[L]),
      h('button',{type:'button',class:'knop rand',on:{click:close}},T.spLater[L]))));
  }
+ // The "ready" note never blocks the chat's text box below it (browsertest nepklanten 2026-12-22): taps go through the dimmed part.
+ const FREE='pointer-events:none';
  function donePopup(c,{kind,waiting}){
   const {h}=c,cm=c.mem('coach'),L=c.lang,close=go=>{cm.done=null;if(go)c.go(kind==='training'?'training':'voeding');else c.rerender(true);};
-  if(waiting)return h('div',{class:'rondleiding-scherm schema-pop'},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sd-titel'},
+  if(waiting)return h('div',{class:'rondleiding-scherm schema-pop',style:FREE},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'false','aria-labelledby':'sd-titel',style:'pointer-events:auto'},
    h('h2',{id:'sd-titel'},T.waitTitle[L]),h('p',null,T.waitText[kind][L]),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},T.ok[L]))));
-  return h('div',{class:'rondleiding-scherm schema-pop'},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'sd-titel'},
+  return h('div',{class:'rondleiding-scherm schema-pop',style:FREE},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'false','aria-labelledby':'sd-titel',style:'pointer-events:auto'},
    h('h2',{id:'sd-titel'},c.icon('ster'),' ',T.doneTitle[L]),h('p',null,T.doneText[kind][L]),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},T.doneGo[kind][L]),
     h('button',{type:'button',class:'knop rand',on:{click:()=>close(false)}},T.doneStay[L]))));
@@ -580,5 +613,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

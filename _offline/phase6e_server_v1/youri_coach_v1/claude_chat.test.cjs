@@ -62,7 +62,7 @@ test('the search tool only returns catalogue exercises',async()=>{
  assert.deepEqual(out.map(x=>x.slug),['bodyweight-squat']);
 });
 test('tracker and nutrition proposals',async()=>{
- const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:8,carbs:36,fat:4}]}]};
+ const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:65,carbs:36,fat:4}]}]};
  const r=await coach(fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'x',name:'tracker_voorstel',input:{kind:'water',day:'2026-12-19',value:500}},
   {type:'tool_use',id:'y',name:'voeding_voorstel',input:food}],usage:{input_tokens:1,output_tokens:1}},text('Klaar.')])).talk({...base,form:'nutrition'});
  assert.deepEqual(r.proposals.map(p=>p.kind),['tracker','nutrition']);
@@ -401,4 +401,70 @@ test('coaching knowledge: the health screening rule builds an adapted plan (GP a
  assert.doesNotMatch(k,/do not create a plan yourself/);assert.doesNotMatch(k,/Screening rule stays|Rule stays: pregnancy/);
  assert.match(k,/a yes is there so you know what to keep in mind, not a stop/);
  assert.match(C.SYSTEM,/no reason to refuse a schema/);
+});
+// ---- Browsertest nepklanten 2026-12-22: Kees (67, bloeddruk + betablokkers, sportschool, gezond en fit blijven) and
+// Sophie (34, net bevallen, vegetarisch, knie, thuis, 30 minuten). The practice coach must pass the server's own checks. ----
+const NEP=(()=>{const catalog=require('../oefeningen_v1/catalog.json'),R=require('./rules.cjs');
+ const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
+ const kees={person:{sex:'m',age:67,height:178,weight:86,excluded:[]},health:{...H,bp:true,meds:true},intake:{goal:'gezond',place:'sportschool',minutes:45,food:'alles'},
+  prefs:{training:{goal:'Gezond en fit blijven',level:'Beginner',days:3,place:'Sportschool',likes:null,dislikes:null,weekdays:['mon','wed','fri'],minutes:45},nutrition:{goal:'Op gewicht blijven',likes:null,dislikes:null,meals:4}}};
+ const sophie={person:{sex:'v',age:34,height:168,weight:60,excluded:['vlees','vis']},health:{...H,pregnant:true},intake:{goal:'fitter',place:'thuis_niets',minutes:30,food:'vegetarisch',postpartum:{state:'bevallen',weeks:12,diastase:true,pelvic:false}},
+  injury:{area:'knie',seen:false,advice:null},
+  prefs:{training:{goal:'Fitter worden',level:'Beginner',days:3,place:'Thuis zonder materiaal',likes:null,dislikes:null,weekdays:['tue','thu','sat'],minutes:30},nutrition:{goal:'Op gewicht blijven',likes:null,dislikes:null,meals:5}}};
+ const sum=m=>JSON.stringify({person:{sex:m.person.sex,age:m.person.age,height_cm:m.person.height,weight_kg:m.person.weight,target_weight_kg:null},excluded_foods:m.person.excluded,
+  member_prefs:m.prefs,kcal_floor:R.floorKcal(m.person),health_screening:m.health,intake:m.intake,body_known:true});
+ const ask=async(m,form)=>C.create({client:Sim.create({catalog}),model:'sim',catalog}).talk({...base,person:m.person,prefs:m.prefs,health:m.health,intake:m.intake,injury:m.injury||null,
+  summary:sum(m),form,history:[{from:'lid',text:form==='training'?'Mijn antwoorden voor een nieuw trainingsschema:\n- Voor Youri: ik wil beter eten':'Mijn antwoorden voor een nieuw voedingsschema:'}]});
+ return {catalog,R,kees,sophie,ask};})();
+test('nepklanten: Kees gets a nutrition schema (not the English check text) with enough protein and kcal above the floor',async()=>{
+ const r=await NEP.ask(NEP.kees,'nutrition'),p=r.proposals.find(x=>x.kind==='nutrition');
+ assert.ok(p,r.text);assert.doesNotMatch(r.text,/not valid|kcal_floor|excluded:/);
+ assert.ok(p.data.plan.kcal>=NEP.R.floorKcal(NEP.kees.person));
+ assert.ok(NEP.R.proteinOf(p.data.plan)>=103*0.9,'Kees 86 kg: at least about 1.2 g/kg, not 60 g');
+});
+test('nepklanten: Sophie (vegetarian) gets no meat or fish and enough protein',async()=>{
+ const r=await NEP.ask(NEP.sophie,'nutrition'),p=r.proposals.find(x=>x.kind==='nutrition');
+ assert.ok(p,r.text);
+ const names=p.data.plan.meals.flatMap(m=>m.items.map(i=>i.name)).join(' ').toLowerCase();
+ assert.doesNotMatch(names,/kip|zalm|vis|vlees|\(test\)/);
+ assert.equal(p.data.plan.meals.length,5);
+ assert.ok(NEP.R.proteinOf(p.data.plan)>=NEP.R.proteinTarget(NEP.sophie.person,{veg:true}).min*0.9);
+});
+test('nepklanten: Kees gets a calm gym schema with balance work, no dips/sit-ups/holds, fitting 45 minutes, named after the gym',async()=>{
+ const r=await NEP.ask(NEP.kees,'training'),p=r.proposals.find(x=>x.kind==='training');
+ assert.ok(p,r.text);const plan=p.data.plan,all=plan.days.flatMap(d=>d.exercises);
+ assert.deepEqual(plan.days.map(d=>d.day),['mon','wed','fri']);
+ assert.ok(plan.days.every(d=>d.exercises.some(e=>NEP.R.isBalance(e.slug))),'balance every day (67)');
+ assert.ok(all.every(e=>!/dip|sit-up|crunch|plank|clock-push-up|jump/.test(e.slug)),all.map(e=>e.slug).join());
+ assert.match(plan.name,/sportschool/);assert.doesNotMatch(plan.name,/Thuis/);
+ assert.doesNotMatch(p.data.explanation,/RPE/);
+ assert.deepEqual(NEP.R.fitsChoices('training',plan,{prefs:NEP.kees.prefs,health:NEP.kees.health,age:67,minutes:45}),[]);
+});
+test('nepklanten: Sophie (after birth, knee, home, 30 min) gets no sit-ups, crunches, stretches in reps or knee-loading work',async()=>{
+ const r=await NEP.ask(NEP.sophie,'training'),p=r.proposals.find(x=>x.kind==='training');
+ assert.ok(p,r.text);const plan=p.data.plan,all=plan.days.flatMap(d=>d.exercises);
+ assert.ok(all.every(e=>!/sit-up|crunch|plank|stretch|squat|lunge|step-up|jump|clock-push-up/.test(e.slug)),all.map(e=>e.slug).join());
+ assert.ok(plan.days.every(d=>d.exercises.length>=3));
+ assert.deepEqual(NEP.R.fitsChoices('training',plan,{prefs:NEP.sophie.prefs,health:NEP.sophie.health,age:34,minutes:30,postpartum:NEP.sophie.intake.postpartum,injury:NEP.sophie.injury}),[]);
+ assert.match(p.data.explanation,/bekkenbodem/);
+});
+test('nepklanten: a refused proposal reaches the member as plain words, never as check codes (sim)',async()=>{
+ const sim=Sim.create({catalog:CATALOG});
+ const r=await sim.beta.messages.create({system:[{type:'text',text:''}],messages:[{role:'user',content:[{type:'tool_result',tool_use_id:'x',is_error:true,content:'not valid: kcal_floor (standard floor 1700 kcal, hard floor 1500 kcal)'}]}]});
+ assert.doesNotMatch(r.content[0].text,/not valid|kcal_floor|floor/);assert.match(r.content[0].text,/veiligheidsregels/);
+});
+test('nepklanten: Claude is told the protein target, the intake, the person rules and never to show check codes or RPE',()=>{
+ for(const re of [/protein_target_g/,/intake/,/balance exercise on every training day/,/no dips/,/no sit-ups, crunches/,/stretches are never exercises/,/never write RPE/,/Never show the member technical check messages/])assert.match(C.SYSTEM,re);
+});
+test('nepklanten: real Claude path: a protein-poor or unfitting new schema goes back to Claude as an error with the reason',async()=>{
+ const food={name:'Eten',explanation:'x',kcal:2300,meals:[{name:'Dag',moment:'12:00',items:[{name:'Rijst',grams:500,kcal:1150,protein:15,carbs:250,fat:5},{name:'Pasta',grams:500,kcal:1150,protein:30,carbs:230,fat:5}]}]};
+ const client=fake([tool('voeding_voorstel',food,'v1'),text('Sorry.')]);
+ const r=await coach(client).talk({...base,form:'nutrition',person:NEP.kees.person});
+ assert.equal(r.proposals.length,0);
+ const res=client.calls[1].messages.at(-1).content.find(b=>b.tool_use_id==='v1');
+ assert.equal(res.is_error,true);assert.match(res.content,/protein_low/);assert.match(res.content,/protein at least \d+ g/);
+ const dips={...GOOD,days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('plank')]}]};
+ const c2=fake([tool('schema_voorstel',dips,'s1'),text('Sorry.')]);
+ await coach(c2).talk({...base,health:{bp:true}});
+ assert.match(c2.calls[1].messages.at(-1).content.find(b=>b.tool_use_id==='s1').content,/strain:plank/);
 });

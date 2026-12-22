@@ -355,6 +355,12 @@
  function overlay(view,log,today,plans=null){
   if(!view?.state)return view;
   const own=ownRecords(plans);
+  // The server's own meal rows are fictional fixture data ("Rijst-bonenkom", "Rijst (test)", 60 g protein; browsertest
+  // nepklanten 2026-12-22). A member (plans known) without a nutrition schema sees no plan meals and no day goal.
+  if(plans&&typeof plans==='object'&&!own.nutrition&&(view.state.records||[]).some(r=>r.kind==='nutrition')){
+   const st=view.state,{nutrition,...active}=st.active||{},{goal,...fs}=st.foodSummary||{};
+   view={...view,state:{...st,active,foodSummary:fs,records:(st.records||[]).filter(r=>r.kind!=='nutrition')}};
+  }
   if(own.training||own.nutrition){
    const st=view.state,keep=r=>!(own.training&&r.kind==='training')&&!(own.nutrition&&r.kind==='nutrition');
    const active={...(st.active||{})};

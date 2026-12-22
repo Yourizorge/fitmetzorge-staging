@@ -18,6 +18,10 @@ const W={
  unfit:['Dat schema paste niet bij je keuzes (dagen, maaltijden, niveau of je klacht), dus ik laat het niet zien. Vraag het gerust opnieuw; er is geen schema van je tegoed afgegaan.',
   'That schema did not match your choices (days, meals, level or your complaint), so I am not showing it. Feel free to ask again; no schema was taken from your credit.',
   'Dieser Plan passte nicht zu deinen Angaben (Tage, Mahlzeiten, Niveau oder Beschwerden), darum zeige ich ihn nicht. Frag gern noch einmal; es wurde kein Plan von deinem Guthaben abgezogen.'],
+ // Browsertest nepklanten 2026-12-22: a check code ("not valid: kcal_floor ...") never reaches the member.
+ failed:['Het lukte me niet om een voorstel te maken dat binnen alle veiligheidsregels past. Vraag het gerust nog eens, of pas iets aan (bijvoorbeeld je doel of het aantal maaltijden). Er is geen schema van je tegoed afgegaan.',
+  'I could not make a proposal that fits all the safety rules. Feel free to ask again, or change something (for example your goal or the number of meals). No schema was taken from your credit.',
+  'Ich konnte keinen Vorschlag machen, der alle Sicherheitsregeln erfüllt. Frag gern noch einmal oder ändere etwas (zum Beispiel dein Ziel oder die Zahl der Mahlzeiten). Es wurde kein Plan von deinem Guthaben abgezogen.'],
  ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Profiel → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Profile → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Profil → Abo gibt es ein Zusatzpaket.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','',''],
@@ -31,6 +35,13 @@ const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const refused=(code,extra)=>({ok:false,code,...extra});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+// Text with a check code from the rules (claude_chat tool errors) is not for a member's eyes.
+const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short):[a-z]/i;
+const memberText=(t,lang)=>TECH.test(String(t||''))?W.failed[li(lang)]:t;
+// The member's own intake answers for Youri AI (browsertest nepklanten 2026-12-22: goal, place, minutes, diet, note, after a birth).
+const intakeFor=i=>i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
+ wish:String(i.wish||'').trim()||null,postpartum:i.postpartum||null}).filter(([,v])=>v!==undefined)):null;
+const VEG=/vegetari|vegan/i;
 
 // isPt (review 2026-12-22): a PT client = coach relation OR Personal Coaching grant (also with a Youri AI subscription).
 // Youri coaches them himself: Youri AI does not answer them in the chat and every AI change of their schema waits for him.
@@ -104,7 +115,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10).map(w=>own(w)?.workout||'een training'),
    sets:setsOf(e.sets),meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
-  return JSON.stringify({health_screening:d.intake?.health||null,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
+  const veg=VEG.test(String(d.intake?.food||''))||['vlees','vis'].every(w=>(p.excluded||[]).includes(w));
+  const protein=R.proteinTarget(p,{goal:d.ai.prefs?.nutrition?.goal??d.intake?.goal??null,veg});
+  return JSON.stringify({health_screening:d.intake?.health||null,intake:intakeFor(d.intake),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
@@ -135,6 +148,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    if(!(exact(a,TK)||exact(a,[...TK,'weekdays']))||typeof a.pain!=='boolean')return null;
    const r={goal:str(a.goal),level:str(a.level),days:int(a.days,1,7),place:str(a.place),likes:str(a.likes),dislikes:str(a.dislikes)};
    if(Object.values(r).includes(undefined)||int(a.minutes,10,180)===undefined)return null;
+   r.minutes=int(a.minutes,10,180); // the chosen time per training: the schema has to fit it (browsertest nepklanten 2026-12-22)
    // Training days (Youri 2026-12-22): which weekdays, in week order, one per training day (older apps send none).
    if(Object.hasOwn(a,'weekdays')){const W=['mon','tue','wed','thu','fri','sat','sun'],w=a.weekdays;
     if(!Array.isArray(w)||!w.length||w.length!==r.days||!w.every((x,i)=>W.includes(x)&&(i===0||W.indexOf(w[i-1])<W.indexOf(x))))return null;
@@ -201,7 +215,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const pain=!form&&V.painIn(text);
   if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
   const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:d.intake?.health||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:d.intake?.health||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at),intake:intakeFor(d.intake)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    if(pain)return view(actor,d); // the safety text is there; no "try again" on top of it
@@ -214,7 +228,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
   // Hard check (browsertest 2026-12-22): a NEW schema follows the member's choices (weekdays, meals, level, complaint).
   const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
-  const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,{prefs:prefsNow,injury:form?.injury||d.ai.injury||null}).length;
+  const ik=d.intake||{},choices={prefs:prefsNow,injury:form?.injury||d.ai.injury||null,health:ik.health||null,age:p.age??null,goal:prefsNow.training?.goal??ik.goal??null,
+   minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:ik.postpartum||null};
+  const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
   const unfit=(out.proposals||[]).some(q=>!fits(q));
   if(unfit)out.proposals=out.proposals.filter(fits);
   const bill=await pay(actor,out.proposals);
@@ -223,8 +239,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
-  const answer=(unfit?W.unfit[li(lang)]:(out.text||'').trim())+(bill.short?'\n\n'+W.low[li(lang)]:'');
-  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+2),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
+  const answer=(unfit?W.unfit[li(lang)]:memberText((out.text||'').trim(),lang))+(bill.short?'\n\n'+W.low[li(lang)]:'');
+  // A new proposal replaces an older open one of the same kind (browsertest 2026-12-22: Sophie ended up with two training schemas).
+  const kinds=new Set(bill.kept.map(q=>q.kind)),stale=doc=>doc.ai.proposals.filter(q=>q.status==='open'&&kinds.has(q.kind)).map(q=>({op:'ai_proposal_status',id:q.id,from:'open',to:'expired'}));
+  d=await change(actor,doc=>[...stale(doc),{op:'ai_msg',record:{id:idOf('m',at+2),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
   const v={...await view(actor,d),...(['training','nutrition'].includes(out.form)?{form:out.form}:{})};
   return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up

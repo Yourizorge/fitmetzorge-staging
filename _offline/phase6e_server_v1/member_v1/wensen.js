@@ -59,13 +59,15 @@
  const itemSec=x=>x.sec||(x.reps||0)*3;
  const homeSeconds=h=>[...h.warmup,...h.cooldown].reduce((a,x)=>a+itemSec(x)+15,0)+h.rounds*(h.circuit.reduce((a,x)=>a+itemSec(x)+20,0)+60);
  const HOME_SETS=CIRCUIT.length*ROUNDS; // counts as a training (growth_v1 counts 3 sets or more)
- // No jumps with a knee, hip or back complaint. Unknown injury area: the safe side. Pregnant, or "Blessure" in this week's check-in: also no jumps.
+ // No jumps with a knee, hip or back complaint. Unknown injury area: the safe side. Pregnant, high blood pressure, heart or blood-pressure
+ // medication, or "Blessure" in this week's check-in: also no jumps.
  const JOINT=/knie|knee|heup|hip|h(ü|u)fte|rug|back|r(ü|u)cken|wervel|spine|enkel|ankle|lies|groin/i,UPPER=/schouder|shoulder|schulter|elleboog|elbow|ellbogen|pols|wrist|handgelenk|nek|neck|nacken|arm|hand|vinger|finger/i;
  const painWeek=(sore,today)=>{if(!sore||!today||!K)return false;const from=K.addDays(today,-K.dayIndex(today));return Object.entries(sore).some(([d,v])=>d>=from&&d<=today&&v>=9);};
  function lowImpact({injury=null,health=null,sore=null,today=null}={}){
   const a=String(injury?.area||'').trim();
   if(a&&(JOINT.test(a)||!UPPER.test(a)))return true;
-  if(health?.pregnant===true)return true;
+  // High blood pressure, heart problems or that medication: no jumps or explosive work either (browsertest nepklanten 2026-12-22: Kees got Star Jumps).
+  if(health?.pregnant===true||health?.bp===true||health?.heart===true||health?.meds===true)return true;
   return painWeek(sore,today);
  }
 
