@@ -16,7 +16,8 @@
    spieren:[['Spieren opbouwen','Meer spiermassa'],['Build muscle','More muscle mass'],['Muskeln aufbauen','Mehr Muskelmasse']],
    sterker:[['Sterker worden','Zwaarder tillen'],['Get stronger','Lift heavier'],['Stärker werden','Schwerer heben']],
    fitter:[['Fitter worden','Meer conditie en energie'],['Get fitter','More stamina and energy'],['Fitter werden','Mehr Ausdauer und Energie']],
-   gezond:[['Gezond en fit blijven','Lekker in je vel'],['Stay healthy and fit','Feel good'],['Gesund und fit bleiben','Wohlfühlen']]},
+   gezond:[['Gezond en fit blijven','Lekker in je vel'],['Stay healthy and fit','Feel good'],['Gesund und fit bleiben','Wohlfühlen']],
+   balans:[['Vallen voorkomen / balans','Stevig staan en lopen'],['Prevent falls / balance','Stand and walk steadily'],['Stürze vermeiden / Gleichgewicht','Sicher stehen und gehen']]},
   level:['Hoeveel ervaring heb je met trainen?','How much training experience do you have?','Wie viel Trainingserfahrung hast du?'],
   levels:{beginner:[['Beginner','Net begonnen of lang niet getraind'],['Beginner','Just started or long break'],['Anfänger','Gerade angefangen oder lange Pause']],
    beetje:[['Een beetje','Ik train af en toe'],['Some','I train now and then'],['Etwas','Ich trainiere ab und zu']],
@@ -32,6 +33,7 @@
    buiten:[['Buiten','Park, bankje, trap'],['Outdoors','Park, bench, stairs'],['Draußen','Park, Bank, Treppe']]},
   food:['Hoe eet je?','How do you eat?','Wie isst du?'],
   foods:{alles:[['Ik eet alles','Vlees, vis, alles'],['I eat everything','Meat, fish, everything'],['Ich esse alles','Fleisch, Fisch, alles']],
+   flexitarisch:[['Meestal vegetarisch','Af en toe vlees of vis'],['Mostly vegetarian','Meat or fish now and then'],['Meist vegetarisch','Ab und zu Fleisch oder Fisch']],
    vegetarisch:[['Vegetarisch','Geen vlees en vis'],['Vegetarian','No meat or fish'],['Vegetarisch','Kein Fleisch und Fisch']],
    veganistisch:[['Veganistisch','Niets van dieren'],['Vegan','Nothing from animals'],['Vegan','Nichts vom Tier']]},
   meals:['Hoeveel keer per dag eet je?','How many times a day do you eat?','Wie oft am Tag isst du?'],
@@ -60,6 +62,15 @@
    diabetes:['Heb je diabetes?','Do you have diabetes?','Hast du Diabetes?'],
    meds:['Gebruik je medicijnen die je hartslag of bloeddruk beïnvloeden (bijv. bètablokkers)?','Do you take medication that affects your heart rate or blood pressure (e.g. beta blockers)?','Nimmst du Medikamente, die Herzfrequenz oder Blutdruck beeinflussen (z. B. Betablocker)?'],
    pregnant:['Ben je zwanger of net bevallen?','Are you pregnant or did you recently give birth?','Bist du schwanger oder hast du vor Kurzem entbunden?']},
+  // After a pregnancy yes (browsertest nepklanten 2026-12-22): which one, and after a birth how long ago, diastasis and pelvic floor.
+  pp:['Zwanger of net bevallen?','Pregnant or recently given birth?','Schwanger oder vor Kurzem entbunden?'],
+  ppStates:[['Zwanger','Net bevallen'],['Pregnant','Recently gave birth'],['Schwanger','Vor Kurzem entbunden']],
+  ppWeeks:['Hoeveel weken geleden ben je bevallen? (mag leeg)','How many weeks ago did you give birth? (optional)','Vor wie vielen Wochen hast du entbunden? (optional)'],
+  ppDiastase:['Heb je last van je buikspieren, bijvoorbeeld een spleet ertussen (diastase)?','Do you have trouble with your abdominal muscles, for example a gap between them (diastasis)?','Hast du Probleme mit deinen Bauchmuskeln, zum Beispiel einen Spalt dazwischen (Rektusdiastase)?'],
+  ppPelvic:['Heb je klachten van je bekkenbodem, bijvoorbeeld urineverlies of een zwaar gevoel?','Do you have pelvic floor complaints, for example leaking or a heavy feeling?','Hast du Beckenbodenbeschwerden, zum Beispiel Urinverlust oder ein Schweregefühl?'],
+  dunno:['Weet ik niet','Not sure','Weiß nicht'],
+  ppLine:{zwanger:['Zwanger','Pregnant','Schwanger'],bevallen:['Net bevallen','Recently gave birth','Vor Kurzem entbunden'],weeks:['{n} weken geleden','{n} weeks ago','vor {n} Wochen'],
+   diastase:['buikspieren (diastase)','abdominal separation','Rektusdiastase'],pelvic:['bekkenbodemklachten','pelvic floor complaints','Beckenbodenbeschwerden']},
   healthYes:['Dank je. Youri AI houdt hier rekening mee en bouwt een schema dat veilig is voor jou. Twijfel je of krijg je klachten tijdens het trainen? Overleg met je huisarts.','Thanks. Youri AI takes this into account and builds a schema that is safe for you. In doubt, or do you get complaints while training? Check with your GP.','Danke. Youri AI berücksichtigt das und erstellt einen Plan, der für dich sicher ist. Bist du unsicher oder bekommst du beim Training Beschwerden? Sprich mit deinem Hausarzt.'],
   healthYesPt:['Dank je voor je eerlijkheid. Youri ziet je antwoorden en bespreekt met je wat veilig is; overleg ook met je huisarts (of verloskundige).','Thanks for being open. Youri sees your answers and discusses with you what is safe; also check with your GP (or midwife).','Danke für deine Offenheit. Youri sieht deine Antworten und bespricht mit dir, was sicher ist; sprich auch mit deinem Hausarzt (oder deiner Hebamme).'],
   bodyAge:['Vul een leeftijd tussen 18 en 120 in. De app is voor volwassenen.','Fill in an age between 18 and 120. The app is for adults.','Gib ein Alter zwischen 18 und 120 ein. Die App ist für Erwachsene.'],
@@ -107,15 +118,18 @@
  const HEALTH=['bp','heart','diabetes','meds','pregnant'];
  const healthFlag=h=>!!h&&HEALTH.some(k=>h[k]===true);
  const QUESTIONS=STEPS.filter(s=>s!=='welcome'&&s!=='summary');
- const GOALS=['afvallen','spieren','sterker','fitter','gezond'],LEVELS=['beginner','beetje','gevorderd'],PLACES=['sportschool','thuis_spullen','thuis_niets','buiten'];
- const FOODS=['alles','vegetarisch','veganistisch'],MINUTES=[30,45,60,75,90],MEALS=[3,4,5,6];
+ const GOALS=['afvallen','spieren','sterker','fitter','gezond','balans'],LEVELS=['beginner','beetje','gevorderd'],PLACES=['sportschool','thuis_spullen','thuis_niets','buiten'];
+ const FOODS=['alles','flexitarisch','vegetarisch','veganistisch'],MINUTES=[15,20,30,45,60,75,90],MEALS=[3,4,5,6];
  const WEEK=['mon','tue','wed','thu','fri','sat','sun'],shortDays=(c,w)=>w.map(d=>K.W.weekdays[c.lang][WEEK.indexOf(d)]).join(', ');
  // How the answers read in Youri AI's own forms (member_v1/coach.js, youri_coach_v1).
- const COACH={goal:{afvallen:'Afvallen',spieren:'Spieropbouw',sterker:'Sterker worden',fitter:'Fitter worden',gezond:'Fitter worden'},
+ // Browsertest nepklanten 2026-12-22: "Gezond en fit blijven" stays itself (was "Fitter worden").
+ const COACH={goal:{afvallen:'Afvallen',spieren:'Spieropbouw',sterker:'Sterker worden',fitter:'Fitter worden',gezond:'Gezond en fit blijven',balans:'Vallen voorkomen / balans'},
   level:{beginner:'Beginner',beetje:'Een beetje ervaring',gevorderd:'Gevorderd'},
   place:{sportschool:'Sportschool',thuis_spullen:'Thuis met dumbbells',thuis_niets:'Thuis zonder materiaal',buiten:'Buiten, zonder materiaal'},
-  food:{afvallen:'Afvallen',spieren:'Aankomen (bulk)',sterker:'Op gewicht blijven',fitter:'Op gewicht blijven',gezond:'Op gewicht blijven'},
-  diet:{alles:null,vegetarisch:'vegetarisch (geen vlees en vis)',veganistisch:'veganistisch (niets van dieren)'}};
+  food:{afvallen:'Afvallen',spieren:'Aankomen (bulk)',sterker:'Op gewicht blijven',fitter:'Op gewicht blijven',gezond:'Op gewicht blijven',balans:'Op gewicht blijven'},
+  diet:{alles:null,flexitarisch:null,vegetarisch:'vegetarisch (geen vlees en vis)',veganistisch:'veganistisch (niets van dieren)'}};
+ // The diet as blocked foods (same words as excluded()), so the "Allergie of eet ik niet" line holds foods, not a sentence.
+ const DIET_WORDS={vegetarisch:['vlees','vis'],veganistisch:['vlees','vis','zuivel','ei','honing']};
  // "1 dag" / "2 dagen"; kilos with a comma in Dutch and German (browsertest 2026-12-22).
  const daysText=(c,n)=>n===1?tx(c,T.daysN1):tx(c,T.daysN,{n});
  const kgText=(n,L)=>{const s=String(n);return L===1?s:s.replace('.',',');};
@@ -138,13 +152,21 @@
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
    m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
     allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
-    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false};
+    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false,
+    postpartum:i?.postpartum?{...i.postpartum,weeks:i.postpartum.weeks??''}:{state:null,weeks:'',diastase:null,pelvic:null}};
    m.step=i?'goal':'welcome';}
   return m;
  }
  const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>Array.isArray(a.weekdays)&&a.weekdays.length>=2&&a.weekdays.length<=6,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
   body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
-  pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),health:a=>!!a.health&&HEALTH.every(k=>typeof a.health[k]==='boolean'),wish:()=>true};
+  pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),
+  // A man is not asked about pregnancy; after a pregnancy yes: pregnant or recently given birth (weeks may stay empty).
+  health:a=>!!a.health&&HEALTH.every(k=>typeof a.health[k]==='boolean'||k==='pregnant'&&a.sex==='m')
+   &&(!(a.health.pregnant===true&&a.sex!=='m')||['zwanger','bevallen'].includes(a.postpartum?.state)&&(String(a.postpartum.weeks??'').trim()===''||num(a.postpartum.weeks,0,104)!==null)),wish:()=>true};
+ const healthOut=a=>Object.fromEntries(HEALTH.map(k=>[k,k==='pregnant'&&a.sex==='m'?false:a.health[k]===true]));
+ const postpartumOut=a=>a.sex!=='m'&&a.health?.pregnant===true&&['zwanger','bevallen'].includes(a.postpartum?.state)
+  ?{state:a.postpartum.state,weeks:a.postpartum.state==='bevallen'?num(a.postpartum.weeks,0,104):null,diastase:a.postpartum.state==='bevallen'&&typeof a.postpartum.diastase==='boolean'?a.postpartum.diastase:null,
+   pelvic:typeof a.postpartum.pelvic==='boolean'?a.postpartum.pelvic:null}:null;
  // Why "Volgende" stays grey on the body step (browsertest 2026-12-22: age 4 gave a grey button without a word).
  function bodyProblem(a,lang){const L=T.bodyAge[lang]!==undefined?lang:0,filled=v=>String(v??'').trim()!=='';
   if(filled(a.age)&&num(a.age,18,120)===null)return T.bodyAge[L];
@@ -167,15 +189,25 @@
 
  // The answers as Youri AI's two schema forms (training is left out with severe pain).
  function forms(a,lang,Coach){
-  const out=[];const diet=COACH.diet[a.food];
-  const allergies=[a.allergies.trim(),diet].filter(Boolean).join(', ').slice(0,300);
+  const out=[];
+  const allergies=[...new Set([...a.allergies.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),...(DIET_WORDS[a.food]||[])])].join(', ').slice(0,300);
   if(!(a.pain===true&&a.injury.severe===true)){
    const ta={pain:a.pain===true,injury:a.pain===true?{area:a.injury.area,severe:false,seen:a.injury.seen===true,advice:a.injury.advice,consent:true}:null,
-    goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.weekdays?.length||a.days,weekdays:a.weekdays||[],place:COACH.place[a.place],minutes:a.minutes,likes:a.wish.trim().slice(0,200),dislikes:''};
-   out.push(Coach.formOut(lang,'training',ta));
+    goal:COACH.goal[a.goal],level:COACH.level[a.level],days:a.weekdays?.length||a.days,weekdays:a.weekdays||[],place:COACH.place[a.place],minutes:a.minutes,likes:'',dislikes:''};
+   out.push(Coach.formOut(lang,'training',ta,extraLines(a,lang,'training')));
   }
-  out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:diet||'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight),target:String(a.target??'')}));
+  out.push(Coach.formOut(lang,'nutrition',{goal:COACH.food[a.goal],meals:a.meals,allergies,likes:'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight),target:String(a.target??'')},extraLines(a,lang,'nutrition')));
   return out;
+ }
+ // Browsertest nepklanten 2026-12-22: the note for Youri is no "Leuk / lekker", the diet is no "like", and the health answers
+ // (with the after-birth details) are in the list that goes to Youri AI.
+ function extraLines(a,lang,kind){
+  const L=[0,1,2].includes(lang)?lang:0,h=a.health||{},yes=HEALTH.filter(k=>h[k]===true&&!(k==='pregnant'&&a.sex==='m')).map(k=>T.hshort[k][L]);
+  const pp=postpartumOut(a),P=T.ppLine,dn=T.dunno[L].toLowerCase(),yn=v=>v===true?T.yes[L].toLowerCase():v===false?T.no[L].toLowerCase():dn;
+  return [T.ptHealth[L]+': '+(yes.length?yes.join(', '):T.ptHealthNone[L]),
+   pp?(P[pp.state][L]+(pp.state==='bevallen'?(pp.weeks!==null?', '+P.weeks[L].replace('{n}',pp.weeks):'')+'; '+P.diastase[L]+': '+yn(pp.diastase):'')+'; '+P.pelvic[L]+': '+yn(pp.pelvic)):null,
+   kind==='nutrition'&&a.food?T.lbl.food[L]+': '+T.foods[a.food][L][0]:null,
+   String(a.wish||'').trim()?T.lbl.wish[L]+': '+String(a.wish).trim().slice(0,300):null].filter(Boolean);
  }
  // Diet words go to the blocked foods, so every nutrition schema respects them.
  function excluded(a){
@@ -187,8 +219,9 @@
  async function save(c,{ai}){
   const m=state(c),a=m.a,L=c.lang;m.busy=tx(c,T.saving);m.error=null;c.rerender();
   try{
+   const pp=READY.health(a)?postpartumOut(a):null;
    const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300),
-    ...(READY.health(a)?{health:Object.fromEntries(HEALTH.map(k=>[k,a.health[k]]))}:{})});
+    ...(READY.health(a)?{health:healthOut(a)}:{}),...(pp?{postpartum:pp}:{})});
    if(!r?.ok)throw Error('intake');c.d.member=r;
    const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
    const w=num(a.weight,30,300,true);
@@ -212,7 +245,7 @@
    }
   }catch{m.busy=null;m.finished=true;c.toast(tx(c,T.aiOff),true);c.go('vandaag');return;}
   m.busy=null;m.finished=true;c.toast(tx(c,T.ready));
-  await c.load(['member','coach']);c.go('ai');
+  await c.load(['member','coach','billing']);c.go('ai'); // billing too: the credit counter shows what the advice used
  }
 
  function screen(c){
@@ -289,8 +322,17 @@
    case 'health':{
     const yn=k=>h('div','chips groot',h('button',{type:'button','aria-pressed':String(a.health[k]===false),on:{click:()=>{a.health[k]=false;c.rerender();}}},tx(c,T.no)),
      h('button',{type:'button','aria-pressed':String(a.health[k]===true),on:{click:()=>{a.health[k]=true;c.rerender();}}},tx(c,T.yes)));
-    q(tx(c,T.health),h('p','label',tx(c,T.healthWhy)),...HEALTH.flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k)]),
-     healthFlag(a.health)?h('p',{class:'notitie',role:'alert'},tx(c,isPt(c)?T.healthYesPt:T.healthYes)):null);break;}
+    // No pregnancy question for a man (browsertest nepklanten 2026-12-22); after a yes: pregnant or given birth, and the details.
+    const pp=a.postpartum||(a.postpartum={state:null,weeks:'',diastase:null,pelvic:null});
+    const tri=(key,label)=>[h('p','vraag-kop',label),h('div','chips groot',...[[false,T.no],[true,T.yes],[null,T.dunno]].map(([v,t])=>
+     h('button',{type:'button','aria-pressed':String(pp[key]===v&&(v!==null||pp[key+'Set']===true)),on:{click:()=>{pp[key]=v;pp[key+'Set']=true;c.rerender();}}},tx(c,t))))];
+    const follow=a.sex!=='m'&&a.health.pregnant===true?[h('p','vraag-kop',tx(c,T.pp)),h('div','chips groot',...['zwanger','bevallen'].map((s,i)=>
+      h('button',{type:'button','aria-pressed':String(pp.state===s),on:{click:()=>{pp.state=s;c.rerender();}}},T.ppStates[L][i]))),
+     ...(pp.state==='bevallen'?[h('label',{class:'veldlabel'},tx(c,T.ppWeeks),h('input',{class:'veld',type:'text',inputmode:'numeric',maxlength:'3',value:String(pp.weeks??''),
+       on:{input:ev=>{pp.weeks=ev.target.value;if(nextBtn)nextBtn.disabled=!READY.health(a);}}})),...tri('diastase',tx(c,T.ppDiastase))]:[]),
+     ...(pp.state?tri('pelvic',tx(c,T.ppPelvic)):[])]:[];
+    q(tx(c,T.health),h('p','label',tx(c,T.healthWhy)),...HEALTH.filter(k=>!(k==='pregnant'&&a.sex==='m')).flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k),...(k==='pregnant'?follow:[])]),
+     healthFlag(healthOut(a))?h('p',{class:'notitie',role:'alert'},tx(c,isPt(c)?T.healthYesPt:T.healthYes)):null);break;}
    case 'wish':q(tx(c,T.wish),h('p','label',tx(c,T.optional)),h('textarea',{class:'veld',rows:'4',maxlength:'300',placeholder:tx(c,T.wishHint),'aria-label':tx(c,T.wish),style:'height:auto;padding:12px 14px',on:{input:ev=>{a.wish=ev.target.value;}}},a.wish));break;
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
@@ -299,7 +341,7 @@
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
      ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,kgText(num(a.weight,30,300,true),L)+' kg'+(num(a.target,30,300,true)?' → '+kgText(num(a.target,30,300,true),L)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],
-     ['health',healthFlag(a.health)?HEALTH.filter(k=>a.health[k]===true).map(k=>T.hshort[k][L]).join(', '):tx(c,T.no)],['wish',a.wish.trim()||'—']];
+     ['health',healthFlag(healthOut(a))?HEALTH.filter(k=>healthOut(a)[k]).map(k=>T.hshort[k][L]).join(', '):tx(c,T.no)],['wish',a.wish.trim()||'—']];
     body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
      h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));
     const tier=c.d.billing?.tier,pt=isPt(c),ai=!pt&&c.d.coach?.available===true&&(tier==='ai'||c.isOwner);

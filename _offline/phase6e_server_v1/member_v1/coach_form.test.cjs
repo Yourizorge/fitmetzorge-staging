@@ -113,3 +113,32 @@ test('browsertest 2026-12-22: the pop-up only says "your previous schema stays" 
  for(const L of [0,1,2])for(const w of ['training','nutrition']){
   assert.doesNotMatch(C2.whereText(L,w,false),/vorige|previous|vorheriger/);assert.match(C2.whereText(L,w,true),/vorige|previous|vorheriger/);}
 });
+// ---- Browsertest nepklanten 2026-12-22 ----
+test('nepklanten: the "schema ready" pop-up is shown once: leaving the chat forgets it',()=>{
+ const C=require('./coach.js'),ls={};
+ const prev={add:globalThis.addEventListener,rm:globalThis.removeEventListener};
+ globalThis.addEventListener=(e,f)=>{ls[e]=f;};globalThis.removeEventListener=e=>{delete ls[e];};
+ try{
+  const mem={done:{kind:'training',waiting:false},popup:'p1'};
+  C.onceShown(mem);C.onceShown(mem);assert.equal(typeof ls.hashchange,'function');
+  ls.hashchange();assert.equal(mem.done,null);assert.equal(mem.popup,null);assert.equal(ls.hashchange,undefined);
+ }finally{globalThis.addEventListener=prev.add;globalThis.removeEventListener=prev.rm;}
+});
+test('nepklanten: no second, separate schema form: without intake the intake comes first; with a schema the member is asked to replace it',()=>{
+ const C=require('./coach.js'),calls=[];let answer=true;
+ const prevIn=globalThis.FMZMemberIntake,prevC=globalThis.confirm;
+ globalThis.FMZMemberIntake={forAi:()=>true,done:c=>!!c.d.member.intake,isPt:()=>false,restart:()=>calls.push('intake')};
+ globalThis.confirm=q=>{calls.push(q);return answer;};
+ try{
+  const mem={},c={lang:0,d:{member:{intake:null},coach:{plans:{training:null,nutrition:null}}},rerender(){}};
+  C.openForm(c,mem,'training');assert.deepEqual(calls,['intake']);assert.equal(mem.form,undefined);
+  c.d.member.intake={goal:'fitter'};c.d.coach.plans.training={id:'x'};calls.length=0;answer=false;
+  C.openForm(c,mem,'training');assert.match(calls[0],/vervangt het/);assert.equal(mem.form,undefined,'no: nothing opens');
+  answer=true;C.openForm(c,mem,'training');assert.deepEqual(mem.form,{kind:'training'});
+ }finally{globalThis.FMZMemberIntake=prevIn;globalThis.confirm=prevC;}
+});
+test('nepklanten: the chat counter says what the server takes (question 1, new schema 5) next to the schema maximum',()=>{
+ const C=require('./coach.js');
+ assert.match(C.T.credit[0],/vraag 1, nieuw schema 5/);assert.match(C.T.left[0],/van 3 training/);
+ assert.match(C.T.replaceAsk.nutrition[2],/ersetzt/);
+});

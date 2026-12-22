@@ -537,3 +537,9 @@ test('nepklanten: a second new training schema replaces the open one instead of 
  assert.equal(a.proposals.length,1);assert.equal(b.proposals.length,1);assert.notEqual(a.proposals[0].id,b.proposals[0].id);
  const d=await s.store.load(A);assert.equal(d.ai.proposals.find(p=>p.id===a.proposals[0].id).status,'expired');
 });
+test('nepklanten: every chat question costs exactly 1 action, also a pain question (two questions: 2)',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Hoe vaak moet ik trainen?',language:'nl'});
+ await op(s.svc,'coach_send',{text:'Ik heb pijn in mijn knie, wat nu?',language:'nl'});
+ assert.deepEqual(s.spent,['coach_chat','coach_chat']);assert.equal(s.left(),298);
+});

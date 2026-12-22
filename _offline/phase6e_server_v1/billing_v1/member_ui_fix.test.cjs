@@ -69,3 +69,14 @@ test('proef: de knop zegt eerlijk dat het 30 AI-acties zijn',async()=>{
  const s=await mount(read({trialAvailable:true}));
  assert.match(byData(s.host,'fbTrial')[0].parent.textContent,/30 AI-acties/);
 });
+// Browsertest nepklanten 2026-12-22: "Vernieuwd op 1 januari" while the trial ran until 21 January; "startplan 2" no longer exists.
+test('nepklanten: AI-tegoed in de proef noemt de echte data en geen startplan',async()=>{
+ const tr=read({tier:'ai',source:'trial',trial:{end:Date.UTC(2027,0,21,12),daysLeft:30},aiCredit:credit({monthly:30,usedMonth:12,leftMonth:18,total:18,gift:0})});
+ const s=await mount(tr);const box=byData(s.host,'fbCredit')[0];assert.ok(box);
+ const t=box.textContent;
+ assert.match(t,/18 van 30/);assert.match(t,/1 januari 2027/);assert.match(t,/21 januari 2027/);assert.doesNotMatch(t,/startplan/i);assert.match(t,/advies na je intake 2/);
+ const end=await mount(read({tier:'ai',source:'trial',trial:{end:Date.UTC(2026,11,28,12),daysLeft:6},aiCredit:credit({monthly:30,leftMonth:18,total:18,gift:0})}));
+ assert.match(byData(end.host,'fbCredit')[0].textContent,/Geldig tot het einde van je proef op 28 december 2026/);
+ const sub=await mount(read({tier:'ai',source:'subscription',aiCredit:credit()}));
+ assert.match(byData(sub.host,'fbCredit')[0].textContent,/Vernieuwt op 1 januari 2027/);
+});
