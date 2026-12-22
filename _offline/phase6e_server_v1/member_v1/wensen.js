@@ -189,8 +189,10 @@
  function inviteBlock(c){
   const G=globalThis.FMZGrowth;if(!G||!c.doc)return null;
   const {h}=c,m=c.mem('uitnodigen');
-  if(!m.host){m.host=c.doc.createElement('div');m.host.className='uitnodigen';m.ctrl=G.member({document:c.doc,host:m.host,request:(op,input)=>c.req(op,input)});}
-  return h('section',{class:'kaart uitnodig-kaart',lang:'nl'},h('h2',{class:'sr'},tx(T.invite,c.lang)),m.host);
+  if(m.ctrl&&m.lang!==c.lang){try{m.ctrl.destroy();}catch{}m.host=null;m.ctrl=null;} // other language: build it again in that language
+  if(!m.host){m.host=c.doc.createElement('div');m.host.className='uitnodigen';m.lang=c.lang;
+   m.ctrl=G.member({document:c.doc,host:m.host,request:(op,input)=>c.req(op,input),language:()=>c.lang});}
+  return h('section',{class:'kaart uitnodig-kaart',lang:['nl','en','de'][c.lang]||'nl'},h('h2',{class:'sr'},tx(T.invite,c.lang)),m.host);
  }
  return Object.freeze({T,SIZES,SIZE_KEY,loadSize,saveSize,HOME_ID,HOME_SETS,homeWorkout,homeSeconds,lowImpact,painWeek,missed,CHOICES,withCatchup,
   weekAverages,weekText,strengthWeeks,tip,tipText,homeButton,homeScreen,missedCard,weightCard,strengthCard,sizeRow,inviteBlock});

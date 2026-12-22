@@ -56,6 +56,8 @@ test('Profiel: the existing invite block (growth_v1) is shown and built once',()
   const {c}=ctx();
   assert.ok(text(S.profiel(c)).includes('Nodig een vriend uit'));
   S.profiel(c);assert.equal(made,1,'kept between repaints');
+  let lang=null;globalThis.FMZGrowth.member=({host,language})=>{made++;lang=typeof language==='function'?language():language;host.append({nodeType:3,textContent:'Invite a friend'});return {destroy(){}};};
+  c.lang=1;assert.ok(text(S.profiel(c)).includes('Invite a friend'));assert.equal(made,2,'built again in the new language');assert.equal(lang,1);
  }finally{delete globalThis.FMZGrowth;}
 });
 test('Vandaag and Training: the "15 minuten thuis, nu" button',()=>{
