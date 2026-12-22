@@ -84,10 +84,10 @@ class SupabaseAuth:
         with self._lock:
             hit=self._verified.get(key)
             if hit and hit[0]>now and hit[1]['exp']>now:return dict(hit[1])
-        claims=self._verify(token)
+        claims,user=self._verify(token)
         with self._lock:
             if len(self._verified)>=VERIFY_CACHE_MAX:self._verified.clear()
-            self._verified[key]=(now+VERIFY_CACHE_SECONDS,claims)
+            self._verified[key]=(now+VERIFY_CACHE_SECONDS,claims,user)
         return dict(claims)
     def forget(self,token):
         """Drop a token from the short verify cache (logout)."""
@@ -106,11 +106,17 @@ class SupabaseAuth:
         except Denied as e:
             raise Denied('auth_unavailable' if str(e)=='auth_unavailable' else 'auth_binding') from None
         except (ValueError,KeyError,IndexError,TypeError):raise Denied('auth_binding') from None
-        return {'sub':actor,'session_id':session,'exp':claims['exp']}
+        return {'sub':actor,'session_id':session,'exp':claims['exp']},user
 
     def user(self,token):
-        """Profile for the member list: {'id','email','name'} (name from sign-up, else the part before @)."""
-        status,user=self._send('GET','/user',token)
+        """Profile for the member list: {'id','email','name'} (name from sign-up, else the part before @).
+        Right after verify() of the same token (login) its /user answer is reused: one Supabase call less."""
+        user=None
+        if isinstance(token,str):
+            key=hashlib.sha256(token.encode()).hexdigest();now=self.clock()
+            with self._lock:hit=self._verified.get(key)
+            if hit and hit[0]>now and hit[1]['exp']>now:user=hit[2]
+        status,user=(200,user) if user is not None else self._send('GET','/user',token)
         try:
             if status!=200:raise ValueError()
             email=user['email'].strip().lower();name=((user.get('user_metadata') or {}).get('name') or '').strip()

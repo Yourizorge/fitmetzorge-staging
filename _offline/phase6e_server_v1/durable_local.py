@@ -371,7 +371,9 @@ def build_app(env,database):
     # Instance attribute only: the store classes keep Store.connect (see test_durable_local UnitBoundaries).
     pool=durable_speed.ConnectionPool(lambda:Store.connect(primary),size=6)
     primary.connect=pool.connect;registration.connect=pool.connect
-    durable_speed.install(durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),HERE/'domain_worker.cjs',size=3))
+    workers=durable_speed.DomainWorkers(os.environ.get('FMZ_NODE','node'),HERE/'domain_worker.cjs',size=3)
+    durable_speed.install(workers)
+    durable_speed.warm_up(workers,pool)   # first request after a start: no wait for Node or new connections
     store=ComposedStore(primary,primary_workspaces,registration)
     return Application(store,primary_workspaces+list(bindings),enabled=True)
 

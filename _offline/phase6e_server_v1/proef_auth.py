@@ -5,7 +5,7 @@ Doet wat de app van Supabase gebruikt: /signup, /recover, /verify, /token (wacht
 auth.sessions van de proefdatabase. "Mails" worden niet verstuurd: de link staat in de console
 en is op te vragen via GET /proef/mails (alleen voor de browserproef).
 """
-import base64,hashlib,hmac,json,secrets,threading,time,uuid
+import base64,contextlib,hashlib,hmac,json,secrets,threading,time,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import psycopg
 
@@ -30,13 +30,20 @@ def _check(password,stored):
 class FakeGoTrue:
     def __init__(self,dsn,app_origin,port=0):
         self.dsn=dsn;self.app_origin=app_origin;self.lock=threading.Lock()
+        self._conn=None;self._db_lock=threading.RLock()
         self.links={};self.mails=[];self.refresh={};self.meta={}
         handler=self._handler()
         self.server=ThreadingHTTPServer(('127.0.0.1',port),handler)
         self.base='http://127.0.0.1:%d/auth/v1'%self.server.server_port
         self._ensure_owner()
 
-    def db(self):return psycopg.connect(self.dsn,autocommit=True)
+    @contextlib.contextmanager
+    def db(self):
+        # One reused connection (a new one costs ~140 ms on Windows, and a login asked four times).
+        with self._db_lock:
+            c=self._conn
+            if c is None or c.closed or getattr(c,'broken',False):c=self._conn=psycopg.connect(self.dsn,autocommit=True)
+            yield c
 
     def _ensure_owner(self):
         with self.db() as c:
