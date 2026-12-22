@@ -122,7 +122,7 @@ function licht(d,now){
  const why=byEnergy?{nl:'Je gaf 2 weken op rij aan dat je energie laag is.',en:'You told me 2 weeks in a row that your energy is low.',de:'Du hast 2 Wochen hintereinander gesagt, dass deine Energie niedrig ist.'}
   :(n=>({nl:'Je traint nu '+n+' weken flink door.',en:'You have been training hard for '+n+' weeks now.',de:'Du trainierst jetzt seit '+n+' Wochen richtig durch.'}))(Math.round((now-start)/WEEK));
  const texts={nl:why.nl+' Tijd voor een lichtere week: dezelfde oefeningen en gewichten, maar ongeveer een derde minder sets. Zo herstelt je lijf en kom je daarna sterker terug. Na een week zet ik je gewone schema weer voor je klaar.',
-  en:why.en+' Time for a lighter week: the same exercises and weights, but about a third fewer sets. Your body recovers and you come back stronger. After a week I will have your normal schema ready again.',
+  en:why.en+' Time for a lighter week: the same exercises and weights, but about a third fewer sets. Your body recovers and you come back stronger. After a week I will have your normal plan ready again.',
   de:why.de+' Zeit für eine leichtere Woche: dieselben Übungen und Gewichte, aber etwa ein Drittel weniger Sätze. So erholt sich dein Körper und du kommst stärker zurück. Nach einer Woche steht dein normaler Plan wieder für dich bereit.'};
  return {soort:'licht',plan,texts};
 }
@@ -132,7 +132,7 @@ function terug(d,now){
  const before=(d.plans.history||[]).find(h=>h?.kind==='training'&&Array.isArray(h.days));if(!before)return null;
  const plan=clean(before);plan.id=newId('terug',now);
  return {soort:'terug',plan,texts:{nl:'Je lichtere week zit erop, goed gedaan! Klaar om weer vol te gaan? Met dit voorstel staat je gewone schema weer klaar, met je normale aantal sets.',
-  en:'Your lighter week is done, well done! Ready to go full again? With this proposal your normal schema is back, with your usual number of sets.',
+  en:'Your lighter week is done, well done! Ready to go full again? With this proposal your normal plan is back, with your usual number of sets.',
   de:'Deine leichtere Woche ist geschafft, gut gemacht! Bereit, wieder voll einzusteigen? Mit diesem Vorschlag steht dein normaler Plan wieder bereit, mit deiner üblichen Satzzahl.'}};
 }
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;

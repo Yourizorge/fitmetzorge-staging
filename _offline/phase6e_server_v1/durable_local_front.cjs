@@ -404,7 +404,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
   const setting=async a=>({...require('./achieve_v1/store.cjs').defaults(),...(await achieve.store.load(a)).settings});
+  // Testronde 3: practice buttons only for Youri himself (and the synthetic proef client), never for regular members.
   return require('./youri_coach_v1/weekupdate.cjs').create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,practice:aiMeter.mode==='sim',
+   practiceFor:async a=>a===BillingFront.OWNER_ACTOR||isProef(a),
    check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:pushHook,
    settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
    isPt:ptOf,shares:sharesOf,onPtCheckin:(a,x)=>assistent?assistent.onCheckin(a,x):null, // review 2026-12-22 + PT-assistent

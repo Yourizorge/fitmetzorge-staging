@@ -51,5 +51,5 @@ test('with the check-in answers: the fixed coach format (went well, point of att
  assert.match(sys,/never say .*changed/i);assert.match(sys,/stress.*5 = high/i);
  assert.match(q.messages[0].content,/"note":"Drukke week."/);assert.match(q.messages[0].content,/"energy":2/);
  const sim=await W.sim().weekText({stats:STATS,kind:'week',lang:'en',checkin:CI});
- assert.deepEqual(sim.text.split('\n').map(x=>x.split(':')[0]),['(Practice mode, not real Claude) What went well','Point of attention','Proposal','Focus next week']);
+ assert.deepEqual(sim.text.split('\n').map(x=>x.split(':')[0]),['(Practice mode) What went well','Point of attention','Proposal','Focus next week']);
 });

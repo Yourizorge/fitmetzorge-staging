@@ -127,7 +127,7 @@ function spentOf(doc,month){const a=doc?.youriCost?.month===month?doc.youriCost.
 function capMicro(env){const v=Number.parseFloat(env?.FMZ_WEEKUPDATE_MAX_EUR);return Math.round((Number.isFinite(v)&&v>=0?v:DEFAULT_MAX_EUR)*1e6);}
 
 function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=async()=>false,settingOn=async()=>true,onUsage=async()=>{},
- isPt=async()=>false,shares=async()=>true,onPtCheckin=async()=>{},ownerActor=null,practice=false,env=process.env,now=()=>Date.now()}){
+ isPt=async()=>false,shares=async()=>true,onPtCheckin=async()=>{},ownerActor=null,practice=false,practiceFor=async()=>true,env=process.env,now=()=>Date.now()}){
  const running=new Set(),langs=new Map();
  const off=()=>String(env?.FMZ_WEEKUPDATE||'').toLowerCase()==='off';
  const idOf=(p,at)=>p+at.toString(36)+'-'+Math.random().toString(36).slice(2,7);
@@ -260,7 +260,9 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
   const share=isPtNow?await shares(actor).then(x=>x===true,()=>false):true;
   return {ok:true,update:d.ai?.consent?shown(d.ai.update):null,
    checkin:v?{week:v.week,kind:v.kind,evaluation:!isPtNow&&v.kind==='month'&&checkDue(d,now())}:null,
-   ...(isPtNow?{pt:true,...(share?{}:{share:false})}:{}),practice:!!practice&&!off(),push:{key:push?.publicKey||null}};
+   // Testronde 3: the practice buttons (Maak weekupdate / Open check-in) only for whom the server allows it (the owner
+   // testing), never for regular members, also not on the proef server.
+   ...(isPtNow?{pt:true,...(share?{}:{share:false})}:{}),practice:!!practice&&!off()&&await practiceFor(actor).catch(()=>false)===true,push:{key:push?.publicKey||null}};
  }
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};
@@ -275,7 +277,7 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
    if(op==='weekupdate_now'||op==='checkin_now'){
     if(!exact(input,['kind'])||!['week','month'].includes(input.kind))return refused('request_invalid');
     if(off())return refused('weekupdate_off');
-    if(!practice)return refused('practice_only');
+    if(!practice||await practiceFor(actor).catch(()=>false)!==true)return refused('practice_only');
     const today=parts(now()).day,sunday=addDays(mondayOf(today),6),week=S.isoWeek(today);
     const r=op==='checkin_now'?await invite(actor,{slot:{week,end:sunday,kind:input.kind},force:true})
      :await serial(actor,()=>run(actor,{slot:{week,end:today,kind:input.kind},force:true}));
