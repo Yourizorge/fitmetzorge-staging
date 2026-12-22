@@ -106,7 +106,7 @@ function plan(doc,now,{lang='nl',nameFor=()=>null}={}){
  const since=doc.plans?.training?.since?ams(doc.plans.training.since).day:startDay;
  if(!quiet&&missedTwo(doc,today,since<startDay?since:startDay))cand.set('gemist',{});
  const pr=(doc.progress?.prs||[]).filter(p=>p.day>=addDays(today,-1)).at(-1);
- if(pr)cand.set('record',{exercise:nameFor(pr.exercise)||readable(pr.exercise)});
+ if(pr)cand.set('record',{exercise:nameFor(pr.exercise,lang)||readable(pr.exercise)});
  if(proteinLow(doc,today))cand.set('eiwit',{});
  for(const kind of ORDER){
   if(!cand.has(kind))continue;

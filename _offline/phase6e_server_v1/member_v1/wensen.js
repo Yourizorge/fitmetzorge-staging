@@ -126,7 +126,7 @@
  function homeScreen(c,{kop,card}){
   const {h}=c,L=c.lang,m=c.d.member||{},today=m.today||K.amsDay(Date.now()),gentle=gentleNow(c),w=homeWorkout({gentle});
   const done=(m.log?.[today]?.done||[]).includes(HOME_ID);
-  const row=x=>h('li','thuis-oef',h('b',{lang:'en'},exName(x.slug,L)),h('span','label',x.reps?fill(tx(T.reps,L),{n:x.reps}):fill(tx(T.sec,L),{n:x.sec})));
+  const row=x=>h('li','thuis-oef',h('b',null,exName(x.slug,L)),h('span','label',x.reps?fill(tx(T.reps,L),{n:x.reps}):fill(tx(T.sec,L),{n:x.sec})));
   const block=(title,items)=>card(c,'',h('h2',{class:'thuis-kop'},title),h('ol',{class:'thuis-lijst'},...items.map(row)));
   const out=[kop(c,{title:tx(T.homeTitle,L),sub:tx(T.homeLead,L),back:K.href('vandaag')})];
   const wrap=h('div','wrap');out.push(wrap);

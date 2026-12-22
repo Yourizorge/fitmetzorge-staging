@@ -27,7 +27,8 @@
  };
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'],DAY_NL=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
  const names=()=>root.FMZOefNames||null;
- const exName=slug=>names()?.[slug]?.[0]||slug;
+ // Youri reads Dutch names (oefeningen_v1/naam.js); without it the English library name.
+ const exName=slug=>root.FMZOefNaam?root.FMZOefNaam.naam(slug,'nl',slug):names()?.[slug]?.[0]||slug;
  // The client does not share data with Youri (review 2026-12-22): no app schema, sparring only with what Youri types.
  const NO_SHARING='Deze klant deelt zijn of haar gegevens nu niet met je. Pas als de klant in Profiel "Youri mag je gegevens zien" aanzet, zie je het schema hier.';
  const talks=new Map(); // per member, in memory only (page session)
@@ -70,15 +71,15 @@
      const sec=mk('fieldset',{cls:'ow-day'},mk('legend',null,T.day+' '+(di+1)),field(T.day,daySel));
      d.exercises.forEach((x,i)=>{
       const n=(label,v,min,max,set)=>field(label,mk('input',{type:'number',min:String(min),max:String(max),value:String(v),cls:'ow-num',on:{input:e=>set(num(e.target.value,min,max))}}));
-      sec.append(mk('div',{cls:'ow-exrow'},mk('strong',{lang:'en'},exName(x.slug)),
+      sec.append(mk('div',{cls:'ow-exrow'},mk('strong',null,exName(x.slug)),
        n(T.sets,x.sets,1,10,v=>{x.sets=v;}),n(T.reps+' min',x.reps.min,1,50,v=>{x.reps.min=v;}),n(T.reps+' max',x.reps.max,1,50,v=>{x.reps.max=v;}),n(T.rest,x.rest,0,600,v=>{x.rest=v;}),
        mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{d.exercises.splice(i,1);drawApp();}}},T.remove)));
      });
      const hits=mk('div',{cls:'ow-chips'});
      const q=mk('input',{type:'search',placeholder:T.search,'aria-label':T.search,on:{input:e=>{
-      hits.replaceChildren();const w=e.target.value.toLowerCase().split(/\s+/).filter(Boolean);if(!names()||e.target.value.trim().length<2)return;
-      for(const [slug,[nm,gear]] of Object.entries(names()).filter(([s,[nm]])=>w.every(x=>(s+' '+nm.toLowerCase()).includes(x))).slice(0,8))
-       hits.append(mk('button',{type:'button',cls:'ow-chip',lang:'en',on:{click:()=>{d.exercises.push({slug,sets:3,reps:{min:8,max:12},rest:90,load:null});drawApp();}}},nm+(gear?' · '+gear:'')));}}});
+      hits.replaceChildren();const NM=root.FMZOefNaam,low=v=>NM?NM.plain(v):String(v).toLowerCase(),w=low(e.target.value).split(/\s+/).filter(Boolean);if(!names()||e.target.value.trim().length<2)return;
+      for(const [slug,[nm,gear]] of Object.entries(names()).filter(([s,[nm]])=>w.every(x=>((NM?NM.zoekTekst(s):'')+' '+low(s+' '+nm)).includes(x))).slice(0,8))
+       hits.append(mk('button',{type:'button',cls:'ow-chip',on:{click:()=>{d.exercises.push({slug,sets:3,reps:{min:8,max:12},rest:90,load:null});drawApp();}}},exName(slug)+(gear?' · '+gear:'')));}}});
      sec.append(q,hits,mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{p.days.splice(di,1);drawApp();}}},T.removeDay));
      box.append(sec);
     });

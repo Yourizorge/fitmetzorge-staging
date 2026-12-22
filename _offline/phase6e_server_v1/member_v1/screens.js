@@ -51,7 +51,7 @@
  // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
  const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
- // Exercise names always show in English (library name); unknown ones keep the trainer's own text.
+ // Exercise names show in the member's language (oefening.js -> oefeningen_v1/naam.js); unknown ones keep the trainer's own text.
  const O=globalThis.FMZMemberOefening||(typeof require==='function'?require('./oefening.js'):null);
  const exName=(c,e)=>O?O.name(e,c.lang):label(c,e.label);
  const EFFORT=[6,7,8,9,10];
@@ -204,7 +204,7 @@
      done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
-      h('span','t',h('b',{lang:'en'},exName(c,e)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
+      h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
   return out;

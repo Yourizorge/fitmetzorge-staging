@@ -71,10 +71,10 @@ test('Thuis: no jumps with a knee complaint; "Klaar" saves it as a workout of to
  const {c,calls}=ctx({member:{lowImpact:true}});
  const out=W.homeScreen(c,{kop:S.kop,card:(cc,cls,...k)=>cc.h('section','kaart '+cls,...k)});
  const t=text(out);
- assert.ok(t.includes(W.T.gentle[0]));assert.ok(!t.includes('Star Jump')&&!/mountain/i.test(t),t);
+ assert.ok(t.includes(W.T.gentle[0]));assert.ok(!/star jump|stersprong/i.test(t)&&!/mountain|bergbeklimmer/i.test(t),t);
  await button(out,W.T.homeDone[0]).fire('click');
  assert.deepEqual(calls.find(x=>x.op),{op:'member_workout_done',data:{day:TODAY,workout:W.HOME_ID}});
- const {c:c2}=ctx({member:{}});assert.ok(/star jump/i.test(text(W.homeScreen(c2,{kop:S.kop,card:(cc,cls,...k)=>cc.h('section',null,...k)}))));
+ const {c:c2}=ctx({member:{}});assert.ok(/stersprong/i.test(text(W.homeScreen(c2,{kop:S.kop,card:(cc,cls,...k)=>cc.h('section',null,...k)}))));
 });
 test('Vandaag: yesterday missed -> Inhalen / Overslaan; Inhalen puts that workout first, marked as caught up',async()=>{
  const {c,calls}=ctx();
