@@ -43,3 +43,17 @@ test('lastTime: what was done the last time this exercise was logged (before tod
  const old={'2026-12-09':{sets:{'own:a:wed:0:1':{load:50,reps:9,rpe:null}}}};
  assert.deepEqual(K.lastTime(old,'squat','2026-12-16',['own:a:wed:0:1','own:a:wed:0:2']),{day:'2026-12-09',sets:[{load:50,reps:9}]});
 });
+// Browsertest 2026-12-22: Voortgang zei "Eerste training: nog te halen" na het afronden.
+test('workout done counts the sets of this weekday also when the schema got a new id this week',async()=>{
+ const seen=[];
+ const svc=Svc.create({store:S.memory(),ownerActor:O,isClient:async()=>false,isMember:m=>m!==O,nameFor:()=>null,notify:async()=>{},now:()=>T,onWorkoutDone:async(a,x)=>{seen.push(x);}});
+ for(const [k,s] of [['own:ai-old:fri:0:1',1],['own:ai-old:fri:0:2',2],['own:ai-new:fri:1:1',1]])
+  await svc.handle(A,{operation:'member_set',day:'2026-12-18',key:k,load:50,reps:8,rpe:null});
+ await svc.handle(A,{operation:'member_workout_done',day:'2026-12-18',workout:'own:ai-new:fri'});
+ assert.deepEqual(seen,[{sets:3}]);
+});
+test('after finishing a training the app reloads achievements (streak, first training)',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.js'),'utf8');
+ const fn=src.slice(src.indexOf('async function finish('),src.indexOf('async function saveSet('));
+ assert.match(fn,/load\(\[[^\]]*'achieve'/);
+});

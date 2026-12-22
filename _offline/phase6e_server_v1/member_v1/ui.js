@@ -79,6 +79,7 @@
    if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
     for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
     if(fresh.length){R.trigger(fresh,s.before,pg);paint();}}
+   if(ok)load(['achieve']).catch?.(()=>{}); // streak and "Eerste training" on Voortgang (browsertest 2026-12-22)
    return ok;
   }
   // A ticked-off set also counts for records (PR's); the pop-up comes after the training (finish).

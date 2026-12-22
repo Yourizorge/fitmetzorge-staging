@@ -74,8 +74,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
     // A workout finished today goes into the training log (week streak, achievements), like finish_workout did.
     if(onWorkoutDone&&input.day===dayOf(now())){
-     const d=await store.load(actor),prefix=input.workout+':',keys=new Set();
-     for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(key.startsWith(prefix))keys.add(key);
+     // An own schema changed this week has a new id: its sets of this weekday under the old id count too (2026-12-22).
+     const d=await store.load(actor),prefix=input.workout+':',keys=new Set(),own=/^own:.+:(mon|tue|wed|thu|fri|sat|sun)$/.exec(input.workout);
+     const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);
+     for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(ours(key))keys.add(key);
      try{await onWorkoutDone(actor,{sets:keys.size});}catch{}
     }
     return read(actor);}
