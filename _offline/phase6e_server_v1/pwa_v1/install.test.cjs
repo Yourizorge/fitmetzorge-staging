@@ -36,7 +36,8 @@ test('the durable front serves the fjord manifest, icons, favicon and install-re
  const html=(await get(port,'/')).body.toString();
  assert.match(html,/<title>Fit Met Zorge<\/title>/);
  assert.doesNotMatch(html,/<title>[^<]*coachkandidaat/);
- assert.match(html,/<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">/);
+ assert.match(html,/<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);
+ assert.doesNotMatch(html,/user-scalable=no|maximum-scale=1/); // zoomen moet kunnen (toegankelijkheid, browsertest 2026-12-22)
  assert.match(html,/<meta name="mobile-web-app-capable" content="yes">/);
  assert.match(html,/<link rel="icon" href="\/favicon.ico" type="image\/png">/);
 });

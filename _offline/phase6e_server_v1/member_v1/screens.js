@@ -33,7 +33,11 @@
   youriSaid:['Youri:','Youri:','Youri:'],tipFrom:['Tip van Youri AI','Tip from Youri AI','Tipp von Youri AI'],askAi:['Vraag Youri AI','Ask Youri AI','Frag Youri AI'],
   notifSettings:['Meldingen instellen','Notification settings','Mitteilungen einstellen'],
   weightNow:['Nu','Now','Jetzt'],change:['sinds de eerste meting','since the first measurement','seit der ersten Messung'],
-  recordSet:['Set opslaan','Save set','Satz speichern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
+  recordSet:['Set opslaan','Save set','Satz speichern'],trialLeft:['proefperiode, nog {n} dagen','trial, {n} days left','Testphase, noch {n} Tage'],trialLeft1:['proefperiode, nog 1 dag','trial, 1 day left','Testphase, noch 1 Tag'],noGoal:['Nog geen dagdoel. Maak een voedingsschema of vraag Youri AI.','No day goal yet. Make a nutrition plan or ask Youri AI.','Noch kein Tagesziel. Erstelle einen Ernährungsplan oder frag Youri AI.'],
+  fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
+  fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
+  prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
+  rpeOf:['RPE {r} · {e}','RPE {r} · {e}','RPE {r} · {e}'],rpeChange:['Zwaarte van set {n} aanpassen','Change effort of set {n}','Anstrengung von Satz {n} ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
   results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
@@ -41,7 +45,8 @@
   statusSeen:['Bekeken door Youri','Seen by Youri','Von Youri angesehen'],consentNeeded:['Zet eerst "Youri mag je gegevens zien" aan in Profiel.','First turn on "Youri may see your data" in Profile.','Aktiviere zuerst „Youri darf deine Daten sehen“ im Profil.'],
   tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
  };
- const t=(c,k,vars)=>{const row=X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
+ // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
+ const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
  // Exercise names always show in English (library name); unknown ones keep the trainer's own text.
  const O=globalThis.FMZMemberOefening||(typeof require==='function'?require('./oefening.js'):null);
@@ -109,13 +114,13 @@
   const dash=v=>m?v:'—';
   const water=m?.water?.[today(c)]||0,steps=m?.steps?.[today(c)]||0,goals=m?.goals||{water:2000,steps:8000};
   const fs=c.view.state.foodSummary,protein=K.grams(fs?.totals?.protein||0),pGoal=K.grams(fs?.goal?.totals?.protein||0);
-  const sleep=latest(c,'sleep');
+  const sleepMin=m?.sleep?.[today(c)]??latest(c,'sleep')?.value??null; // own document first (browsertest 2026-12-22)
   wrap.append(h('div','duo',
    tile(c,{href:K.href('herstel'),icon:'druppel',label:t(c,'water'),value:dash(K.litres(water)),unit:'/ '+K.litres(goals.water)+' L',pct:K.pct(water,goals.water)}),
    tile(c,{href:K.href('herstel'),icon:'voet',label:t(c,'steps'),value:dash(K.thousands(steps)),unit:'/ '+K.thousands(goals.steps),pct:K.pct(steps,goals.steps)})));
   wrap.append(h('div',{class:'duo',style:'margin-top:12px'},
    tile(c,{href:K.href('voeding'),icon:'appel',label:t(c,'protein'),value:dash(String(protein)),unit:pGoal?'/ '+pGoal+' g':'g',pct:pGoal?K.pct(protein,pGoal):null}),
-   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleep?.value!==null&&sleep?.value!==undefined?K.sleepText(sleep.value):'—',unit:sleep?.value!==null&&sleep?.value!==undefined?t(c,'lastNight'):t(c,'notYet')})));
+   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleepMin!==null?K.sleepText(sleepMin,c.lang):'—',unit:sleepMin!==null?t(c,'lastNight'):t(c,'notYet')})));
   const sore=m?.sore?.[today(c)];
   if(m&&sore===undefined)wrap.append(h('a',{class:'kaart tegel',href:K.href('herstel'),style:'margin-top:12px'},h('div','rijtje',h('span','ico',c.icon('vink')),h('div',{style:'flex:1'},h('p',{style:'font-weight:700'},t(c,'checkin')),h('p','label',t(c,'checkinSub'))),c.icon('pijl','chev'))));
   {const hb=globalThis.FMZMemberHabit?.card(c);if(hb){hb.style.marginTop='12px';wrap.append(hb);}} // gewoonte van de week (member_v1/gewoonte.js)
@@ -193,7 +198,7 @@
   if(!w)return training(c);
   let i=c.route.b!==null?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
   if(!Number.isInteger(i)||i<0||i>=w.exercises.length)i=0;
-  const e=w.exercises[i],mem=c.mem('bezig'),effort=mem.effort??1;
+  const e=w.exercises[i],mem=c.mem('bezig');
   const open0=mem.uitleg===e.exercise;
   const anim=O&&O.mini?O.mini(c,e,{label:t(c,open0?'howClose':'howOpen'),onClick:()=>{mem.uitleg=open0?null:e.exercise;c.rerender();}}):null;
   const out=[kop(c,{title:exName(c,e),sub:t(c,'exOf',{i:i+1,n:w.exercises.length})+' · '+focusName(c,w),back:K.href('training'),aside:anim,cls:anim?'oefkop':null})];
@@ -203,27 +208,40 @@
   if(O){const open=mem.uitleg===e.exercise;
    wrap.append(h('button',{type:'button',class:'knop rand oef-open','aria-expanded':String(open),on:{click:()=>{mem.uitleg=open?null:e.exercise;c.rerender();}}},c.icon('info'),t(c,open?'howClose':'howOpen')));
    if(open)wrap.append(O.card(c,e));}
-  const rows=e.sets.map(r=>{
-   const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps';
+  // Testklanten 2026-12-22: a set is saved with what the member typed (the grey placeholder is the plan, not a value);
+  // RPE is chosen per set after ticking it off (no hidden default); "vorige keer" under each set; no kg field for bodyweight.
+  const bw=e.sets.every(r=>r.planned.load===null||r.planned.load===undefined)&&!!O?.bodyweight?.(e);
+  const prev=K.lastTime(c.d.member?.log,e.exercise,today(c),e.sets.map(r=>r.id));
+  const fmt=x=>{const v=String(Math.round(x*10)/10);return c.lang===1?v:v.replace('.',',');};
+  const setTxt=x=>x.load!==null&&x.load!==undefined?fmt(x.load)+' kg × '+(x.reps??'—'):(x.reps??'—')+' '+t(c,'reps').toLowerCase();
+  const rows=e.sets.flatMap(r=>{
+   const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps',hasPlanLoad=r.planned.load!==null&&r.planned.load!==undefined;
    const lv=c.input[keyL]??(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
-   const load=h('input',{class:'vak',type:'number',inputmode:'decimal',step:'0.5',min:'0',value:String(lv),placeholder:r.planned.load!==null&&r.planned.load!==undefined?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
+   const load=bw?null:h('input',{class:'vak',type:'number',inputmode:'decimal',step:'0.5',min:'0',value:String(lv),placeholder:hasPlanLoad?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
    const reps=h('input',{class:'vak',type:'number',inputmode:'numeric',min:'0',value:String(rv),placeholder:K.repsText(r.planned),'aria-label':t(c,'set')+' '+r.index+' '+t(c,'reps'),on:{input:ev=>{c.input[keyR]=ev.target.value;}}});
    const vink=h('button',{type:'button',class:done?'vink ja':'vink','aria-label':t(c,'recordSet')+' '+r.index,'aria-pressed':String(done),on:{click:async()=>{
     if(done){vink.disabled=true;const ok=await c.record(r.id,null);if(!ok){vink.disabled=false;c.toast(t(c,'notSaved'),true);}return;}
     const num=(v,int)=>{if(v===''||v===null||v===undefined)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0&&(!int||Number.isInteger(n))?n:NaN;};
-    let L=num(load.value,false),R=num(reps.value,true);
+    const L=load?num(load.value,false):null,R=num(reps.value,true);
     if(Number.isNaN(L)||Number.isNaN(R))return c.toast(t(c,'notSaved'),true);
-    if(L===null)L=r.planned.load??null;if(R===null)R=r.planned.reps?.max??r.planned.reps?.min??null;
-    if(L===null&&R===null)return c.toast(t(c,'notSaved'),true);
+    if(R===null||!bw&&L===null&&hasPlanLoad){const f=R===null&&(bw||L!==null||!hasPlanLoad)?'fillReps':'fillSet';c.toast(t(c,f),true);try{(L===null&&load&&hasPlanLoad?load:reps).focus();}catch{}return;}
     vink.disabled=true;
-    const ok=await c.record(r.id,{load:L,reps:R,rir:null,rpe:EFFORT[effort]});
+    const ok=await c.record(r.id,{load:L,reps:R,rir:null,rpe:null});
     if(ok){delete c.input[keyL];delete c.input[keyR];c.startRest(e.rest);}else{vink.disabled=false;c.toast(t(c,'notSaved'),true);}
    }}},c.icon('vink'));
-   return h('div',done?'set klaar':'set',h('span','n',String(r.index)),load,reps,vink);
+   const out=[h('div',(done?'set klaar':'set')+(bw?' geen-kg':''),h('span','n',String(r.index)),load,reps,vink)];
+   const last=prev?.sets[r.index-1];
+   if(last)out.push(h('p','set-extra',t(c,'prevSet',{v:setTxt(last)})));
+   if(done){const rpe=r.actual.rpe,pick=rpe===null||rpe===undefined||mem.rpeEdit===r.id;
+    if(pick)out.push(h('div',{class:'set-rpe',role:'group','aria-label':t(c,'setHowHard',{n:r.index})},h('span','label',t(c,'setHowHard',{n:r.index})),
+     h('div','keuze klein',...EFFORT.map((x,j)=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':'RPE '+x+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
+      ev.currentTarget.disabled=true;const ok=await c.record(r.id,{load:r.actual.load,reps:r.actual.reps,rir:null,rpe:x});
+      if(ok){if(mem.rpeEdit===r.id)mem.rpeEdit=null;c.rerender();}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},h('b',null,String(x)),K.W.efforts[c.lang][j])))));
+    else out.push(h('button',{type:'button',class:'link set-extra','aria-label':t(c,'rpeChange',{n:r.index}),on:{click:()=>{mem.rpeEdit=r.id;c.rerender();}}},t(c,'rpeOf',{r:rpe,e:K.W.efforts[c.lang][EFFORT.indexOf(rpe)]??''})));}
+   return out;
   });
-  wrap.append(card(c,'',h('div','setkop',h('span',{style:'text-align:center'},t(c,'set')),h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
+  wrap.append(card(c,'',h('div','setkop'+(bw?' geen-kg':''),h('span',{style:'text-align:center'},t(c,'set')),bw?null:h('span',null,e.sets[0].unit),h('span',null,t(c,'reps')),h('span')),...rows,
    h('p',{class:'label',style:'margin-top:6px'},t(c,'lastTime')),c.restNode()));
-  wrap.append(card(c,'',h('p','vraag',t(c,'howHeavy')),h('div','keuze',...EFFORT.map((rpe,j)=>h('button',{type:'button','aria-pressed':String(j===effort),on:{click:()=>{mem.effort=j;c.rerender();}}},h('b',null,String(rpe)),K.W.efforts[c.lang][j])))));
   {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
   const last=i===w.exercises.length-1;
   if(!last)wrap.append(h('button',{type:'button',class:'knop vol',on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
@@ -235,18 +253,20 @@
  }
 
  // ---------- Voeding ----------
+ // No day goal (no nutrition schema): only what was eaten, never "van 0 kcal" (testklanten 2026-12-22).
  function ring(c,eaten,goal){
-  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0;
-  return c.h('div',{class:'ring',role:'img','aria-label':eaten+' '+t(c,'kcalOf')+' '+goal+' kcal'},
+  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0,sub=goal>0?t(c,'kcalOf')+' '+goal+' kcal':'kcal '+t(c,'today').toLowerCase();
+  return c.h('div',{class:'ring',role:'img','aria-label':eaten+' '+sub},
    c.svg(`<circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--zacht)" stroke-width="12"/><circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--fjord)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/>`,{viewBox:'0 0 118 118'}),
-   c.h('div','mid',c.h('div',null,c.h('b',null,String(eaten)),c.h('span',null,t(c,'kcalOf')+' '+goal+' kcal'))));
+   c.h('div','mid',c.h('div',null,c.h('b',null,String(eaten)),c.h('span',null,sub))));
  }
  function voeding(c){
   const {h}=c,s=c.view.state,fs=s.foodSummary||{},tot=fs.totals||{},goal=fs.goal?.totals||{},mem=c.mem('voeding');
   const out=[kop(c,{title:t(c,'nutrition'),sub:K.dateText(today(c),c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
   const macro=(k,key)=>{const a=K.grams(tot[key]||0),b=K.grams(goal[key]||0);return h('div',null,h('div','rij',h('span',null,t(c,k)),h('b',null,a+(b?' / '+b:'')+' g')),bar(c,K.pct(a,b)));};
-  wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat')))));
+  wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat'))),
+   K.kcal(goal.energy||0)>0?null:h('a',{class:'link',href:K.href('schemas'),style:'display:inline-flex;align-items:center;min-height:44px;margin-top:6px'},t(c,'noGoal'))));
   {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
@@ -328,6 +348,8 @@
      h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:k;c.rerender();}}},
       h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),sub?h('span',{class:'merk'},sub):null,
        h('span',null,Math.round(it.kcal)+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+(unit==='ml'?t(c,'per100ml'):t(c,'per100')))),c.icon('plus','chev')),
+     pick&&K.portionsOf(it,c.lang).length?h('div',{class:'chips',style:'margin-top:8px'},...K.portionsOf(it,c.lang).map(p=>h('button',{type:'button',
+      on:{click:()=>{c.input[key]=String(p.grams);if(g)g.value=String(p.grams);}}},p.label+' · '+p.grams+' '+unit))):null,
      pick?h('div',{class:'veldrij',style:'margin-top:8px'},g,h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{
       const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
       const ok=await c.food.add(it,p.grams);if(ok){delete c.input[key];c.toast(t(c,'foodAdded',{n:it.name}));}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'add'))):null);
@@ -360,23 +382,19 @@
   const out=[kop(c,{title:t(c,'recovery'),sub:K.dateText(day,c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
   // slaap
-  const sleep=latest(c,'sleep');
-  if(sleep){
-   const v=mem.sleep??sleep.value??450;
+  // Sleep and feel are saved in the member's own document (browsertest 2026-12-22: the classic path saved nothing).
+  // Empty until filled in: no made-up hours; the first tap starts from 7u 30.
+  {const saved=m.sleep?.[day]??null,v=mem.sleep??saved;
    const set=n=>{mem.sleep=Math.max(0,Math.min(1440,n));c.rerender();};
    wrap.append(card(c,'',h('p','vraag',t(c,'sleepQ')),
-    h('div','stepper',h('button',{type:'button',class:'min','aria-label':'-15 min',on:{click:()=>set(v-15)}},c.icon('min')),
-     h('div',{style:'text-align:center','aria-live':'polite'},h('b',null,K.sleepText(v))),h('button',{type:'button',class:'min','aria-label':'+15 min',on:{click:()=>set(v+15)}},c.icon('plus'))),
-    v!==sleep.value?h('button',{type:'button',class:'knop vol',style:'margin-top:12px',on:{click:async ev=>{ev.currentTarget.disabled=true;
-     const r=await c.act('recovery',{id:sleep.id,version:sleep.version,value:v});if(r==='confirmed'){mem.sleep=undefined;c.toast(t(c,'saved'));}else c.toast(t(c,'notSaved'),true);}}},t(c,'sleepSave')):null));
-  }
+    h('div','stepper',h('button',{type:'button',class:'min','aria-label':'-15 min',on:{click:()=>set((v??450)-15)}},c.icon('min')),
+     h('div',{style:'text-align:center','aria-live':'polite'},h('b',null,v===null?'—':K.sleepText(v,c.lang))),h('button',{type:'button',class:'min','aria-label':'+15 min',on:{click:()=>set((v??450)+15)}},c.icon('plus'))),
+    v!==null&&v!==saved?h('button',{type:'button',class:'knop vol',style:'margin-top:12px',on:{click:async ev=>{ev.currentTarget.disabled=true;
+     if(await c.member('member_sleep',{day,minutes:v})){mem.sleep=undefined;c.toast(t(c,'saved'));}else ev.currentTarget.disabled=false;}}},t(c,'sleepSave')):null));}
   // gevoel
-  const rec=latest(c,'recovery');
-  if(rec){
-   const cur=rec.value===null?-1:rec.value<=4?0:rec.value<=7?1:2;
+  {const val=m.feel?.[day]??null,cur=val===null?-1:val<=4?0:val<=7?1:2;
    wrap.append(card(c,'',h('p','vraag',t(c,'feelQ')),h('div','chips',...FEEL.map((score,j)=>h('button',{type:'button','aria-pressed':String(j===cur),on:{click:async()=>{
-    const r=await c.act('recovery',{id:rec.id,version:rec.version,value:score});c.toast(t(c,r==='confirmed'?'feelSaved':'notSaved'),r!=='confirmed');}}},K.W.feel[c.lang][j])))));
-  }
+    if(await c.member('member_feel',{day,value:score}))c.toast(t(c,'feelSaved'));}}},K.W.feel[c.lang][j])))));}
   // spierpijn
   const sore=m.sore?.[day],sc=sore===undefined?-1:SORE.indexOf(SORE.reduce((a,b)=>Math.abs(b-sore)<Math.abs(a-sore)?b:a));
   wrap.append(card(c,'',h('p','vraag',t(c,'soreQ')),h('div','chips',...SORE.map((v,j)=>h('button',{type:'button','aria-pressed':String(j===sc),on:{click:()=>c.member('member_sore',{day,value:v})}},K.W.sore[c.lang][j]))),
@@ -413,17 +431,17 @@
    const pts=body.filter(b=>b.weight!==null).map(b=>({day:b.day,value:b.weight}));
    if(!pts.length)wrap.append(card(c,'',h('p','leeg',t(c,'noMeasure'))));
    else{
-    const ch=K.chart(pts,340,130,14),first=pts[0].value,last=pts.at(-1).value,diff=K.decimal(last-first,1);
-    wrap.append(card(c,'grafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',t(c,'weightNow')),h('p','waarde',K.decimal(last,1),h('small',null,' kg'))),
+    const ch=K.chart(pts,340,130,14),first=pts[0].value,last=pts.at(-1).value,diff=K.decimal(last-first,1,c.lang);
+    wrap.append(card(c,'grafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',t(c,'weightNow')),h('p','waarde',K.decimal(last,1,c.lang),h('small',null,' kg'))),
       pts.length>1?h('span','pil',(last-first>0?'+':'')+diff+' kg'):null),
      c.svg(`<path d="${ch.path}" fill="none" stroke="var(--fjord)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+ch.dots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="4.5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="2.5"/>`).join(''),
-      {viewBox:'0 0 340 130',role:'img','aria-label':t(c,'weight')+': '+pts.map(p=>K.shortDate(p.day,c.lang)+' '+K.decimal(p.value,1)+' kg').join(', ')}),
+      {viewBox:'0 0 340 130',role:'img','aria-label':t(c,'weight')+': '+pts.map(p=>K.shortDate(p.day,c.lang)+' '+K.decimal(p.value,1,c.lang)+' kg').join(', ')}),
      h('div',{class:'rijtje',style:'justify-content:space-between'},h('span','label',K.shortDate(pts[0].day,c.lang)),h('span','label',K.shortDate(pts.at(-1).day,c.lang)))));
    }
   }else if(tab==='measures'){
    const rows=body.slice().reverse().slice(0,12);
    wrap.append(card(c,'',!rows.length?h('p','leeg',t(c,'noMeasure')):null,...rows.map(b=>h('div','meting',h('b',null,K.dateText(b.day,c.lang,{weekday:false})),
-    h('span','label',[b.weight!==null?K.decimal(b.weight,1)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
+    h('span','label',[b.weight!==null?K.decimal(b.weight,1,c.lang)+' kg':null,b.waist!==null?t(c,'waist')+' '+b.waist:null,b.chest!==null?t(c,'chest')+' '+b.chest:null,b.hips!==null?t(c,'hips')+' '+b.hips:null].filter(Boolean).join(' · '))))));
   }else if(globalThis.FMZMemberRecords&&Object.keys(m.progress?.lifts||{}).length){
    // Records (PR's) kept by the server: they stay when the schema changes (member_v1/records.js).
    wrap.append(...globalThis.FMZMemberRecords.tab(c,m.progress,{card,shortDate:K.shortDate}));
@@ -495,9 +513,9 @@
 
  // ---------- Profiel ----------
  function profiel(c){
-  const {h}=c,b=c.d.billing,pref=c.view.state.preferences||{language:'nl',theme:'light',units:'metric'},m=c.d.member||{};
+  const {h}=c,b=c.d.billing,pref=c.pref||c.view.state.preferences||{language:'nl',theme:'light',units:'metric'},m=c.d.member||{};
   const tier=b?.source==='personal_coaching'?'pt':b?.tier||'free';
-  const tierText=label(c,K.W.tiers[tier]||K.W.tiers.free)+(b?.trial?' · '+t(c,'trialUntil',{n:b.trial.daysLeft}):' · '+t(c,'active'));
+  const tierText=label(c,K.W.tiers[tier]||K.W.tiers.free)+(b?.trial?' · '+t(c,'trialLeft',{n:b.trial.daysLeft}):' · '+t(c,'active'));
   const out=[h('header','kop klein',h('div','rij',h('a',{class:'terug',href:K.href('vandaag')},c.icon('terug'),t(c,'today'))),
    h('div','profielkop',h('span','avatar',c.initial),h('div',null,h('h1',{style:'margin:0;font-size:26px'},c.firstName||t(c,'profile')),h('p','sub',tierText))))];
   const wrap=h('div','wrap');out.push(wrap);

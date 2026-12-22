@@ -118,7 +118,7 @@
   else box.append(h('button',{type:'button',class:'knop '+(v.today.done?'rand':'vol'),style:'margin-top:10px','aria-pressed':String(v.today.done),
    on:{click:()=>c.member('member_habit_tick',{day,done:!v.today.done})}},c.icon('vink'),v.today.done?T.undo[l]:T.doneToday[l]),
    ...(v.kind==='water'||v.kind==='steps'?[h('p',{class:'label',style:'margin-top:6px'},T.autoHint[l])]:[])); // no 'null' text node
-  const why={protein:'eiwit',sleep:'rust',steps:'cardio'}[v.kind],u=why&&globalThis.FMZMemberUitleg?.link(c,why);if(u)box.append(u);
+  const why={protein:'eiwit',sleep:'rust',steps:'stappen'}[v.kind],u=why&&globalThis.FMZMemberUitleg?.link(c,why);if(u)box.append(u);
   box.append(h('div',{class:'rijtje',style:'gap:12px;margin-top:6px'},h('button',{type:'button',class:'link',on:{click:()=>{mem.pick=true;c.rerender();}}},T.change[l]),
    h('button',{type:'button',class:'link',on:{click:()=>c.member('member_habit_clear',{})}},T.stop[l])));
   return box;

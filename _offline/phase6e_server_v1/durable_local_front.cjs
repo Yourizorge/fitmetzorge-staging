@@ -72,7 +72,7 @@ const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name
  '<meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="/favicon.ico" type="image/png">';
 // Fase 12: member-facing title (was developer text) and safe-area aware viewport.
 const HEAD_FIXES=[['<title>FitMetZorge | Lokale coachkandidaat</title>','<title>Fit Met Zorge</title>'],
- ['<meta name="viewport" content="width=device-width,initial-scale=1">','<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">']];
+ ['<meta name="viewport" content="width=device-width,initial-scale=1">','<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">']];
 const BANNER=[
  ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
  ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
@@ -168,6 +168,24 @@ function confirmPage(token_hash,type){
 }
 function newAccountRule({hosted,ownerActor,fixtureName}){
  return actor=>actor!==ownerActor&&(hosted?true:['member3','member4'].includes(fixtureName(actor)));
+}
+// Body as text, or null when too big. A refused body is drained (not cut off) so the browser receives the 400 instead
+// of a connection reset. Up to 128 KB for everyone; on /api/extensions photo operations may be up to 600 KB (fotocheck_put
+// with 3 photos of up to 90 KB, coach_photo_put; technische test 2026-12-22) and the owner may upload up to 7 MB.
+const BODY_LIMIT=131072,PHOTO_LIMIT=600000,OWNER_LIMIT=7000000,PHOTO_OPS=new Set(['fotocheck_put','coach_photo_put']);
+function readBodyWith(req,ownerUpload){
+ return new Promise(resolve=>{
+  const parts=[];let size=0,limit=BODY_LIMIT,checked=false,refused=false,photoOnly=false;
+  const refuse=()=>{refused=true;parts.length=0;resolve(null);};
+  req.on('data',chunk=>{if(refused)return;parts.push(chunk);size+=chunk.length;if(size<=limit)return;
+   if(req.url!=='/api/extensions'||checked)return refuse();
+   checked=true;req.pause();
+   ownerUpload(req).then(ok=>{if(ok)limit=OWNER_LIMIT;else{limit=PHOTO_LIMIT;photoOnly=true;}if(size>limit)refuse();req.resume();},()=>{refuse();req.resume();});});
+  req.on('end',()=>{if(refused)return;const text=Buffer.concat(parts).toString();
+   if(photoOnly){let op=null;try{op=JSON.parse(text)?.operation;}catch{}if(!PHOTO_OPS.has(op))return refuse();}
+   resolve(text);});
+  req.on('error',()=>{if(!refused)refuse();});
+ });
 }
 function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
@@ -429,20 +447,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   if(!expected||csrf.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(csrf),Buffer.from(expected)))return false;
   return c.json.views?.[0]?.actor===BillingFront.OWNER_ACTOR;
  }
- // Body as text, or null when too big. A refused body is drained (not cut off) so the
- // browser receives the 400 instead of a connection reset.
- function readBody(req){
-  return new Promise(resolve=>{
-   const parts=[];let size=0,limit=131072,checked=false,refused=false;
-   const refuse=()=>{refused=true;parts.length=0;resolve(null);};
-   req.on('data',chunk=>{if(refused)return;parts.push(chunk);size+=chunk.length;if(size<=limit)return;
-    if(req.url!=='/api/extensions'||checked)return refuse();
-    checked=true;req.pause();
-    ownerUpload(req).then(ok=>{if(ok){limit=7000000;if(size>limit)refuse();}else refuse();req.resume();},()=>{refuse();req.resume();});});
-   req.on('end',()=>{if(!refused)resolve(Buffer.concat(parts).toString());});
-   req.on('error',()=>{if(!refused)refuse();});
-  });
- }
+ const readBody=req=>readBodyWith(req,ownerUpload);
  // Online: requests per client address. Render's proxy appends the real address as the LAST X-Forwarded-For
  // value; anything to the left of it came from the client and is ignored.
  const limitHits=new Map();
@@ -671,7 +676,7 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
 const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
-module.exports={createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
+module.exports={readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
  // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
  const hosted=require('./hosted_config.cjs').load(process.env);

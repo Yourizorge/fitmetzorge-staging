@@ -23,7 +23,7 @@
    gevorderd:[['Gevorderd','Ik train al lang en vaak'],['Advanced','I have trained often for a long time'],['Fortgeschritten','Ich trainiere schon lange und oft']]},
   days:['Op welke dagen wil je trainen?','On which days do you want to train?','An welchen Tagen willst du trainieren?'],
   daysWhy:['Tik 2 tot 6 dagen aan. Youri AI zet je schema precies op deze dagen en houdt rekening met de rust ertussen.','Tap 2 to 6 days. Youri AI puts your schema on exactly these days and plans the rest in between.','Tippe 2 bis 6 Tage an. Youri AI legt deinen Plan genau auf diese Tage und plant die Pausen dazwischen.'],
-  daysN:['{n} dagen','{n} days','{n} Tage'],
+  daysN:['{n} dagen','{n} days','{n} Tage'],daysN1:['1 dag','1 day','1 Tag'],
   minutes:['Hoe lang mag een training duren?','How long may a workout take?','Wie lange darf ein Training dauern?'],
   place:['Waar train je?','Where do you train?','Wo trainierst du?'],
   places:{sportschool:[['In de sportschool','Alle apparaten en gewichten'],['At the gym','All machines and weights'],['Im Fitnessstudio','Alle Geräte und Gewichte']],
@@ -87,6 +87,9 @@
   place:{sportschool:'Sportschool',thuis_spullen:'Thuis met dumbbells',thuis_niets:'Thuis zonder materiaal',buiten:'Buiten, zonder materiaal'},
   food:{afvallen:'Afvallen',spieren:'Aankomen (bulk)',sterker:'Op gewicht blijven',fitter:'Op gewicht blijven',gezond:'Op gewicht blijven'},
   diet:{alles:null,vegetarisch:'vegetarisch (geen vlees en vis)',veganistisch:'veganistisch (niets van dieren)'}};
+ // "1 dag" / "2 dagen"; kilos with a comma in Dutch and German (browsertest 2026-12-22).
+ const daysText=(c,n)=>n===1?tx(c,T.daysN1):tx(c,T.daysN,{n});
+ const kgText=(n,L)=>{const s=String(n);return L===1?s:s.replace('.',',');};
  const tx=(c,v,vars)=>{let s=Array.isArray(v)?(v[c.lang]??v[0]):String(v);for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
  const store=()=>{try{return root.localStorage||null;}catch{return null;}};
  const laterSet=()=>{try{return !!store()?.getItem(LATER);}catch{return false;}};
@@ -190,7 +193,7 @@
    case 'level':q(tx(c,T.level),h('div','keuzes',...LEVELS.map(g=>choice('level',g,T.levels[g][L]))));break;
    // Which weekdays (Youri 2026-12-22): Mon+Tue+Fri asks another split than Mon+Wed+Fri.
    case 'days':q(tx(c,T.days),h('p','label',tx(c,T.daysWhy)),root.FMZMemberCoach.weekdayChips(c,a),
-    a.weekdays.length?h('p',{class:'vraag-kop intake-sub','aria-live':'polite'},tx(c,T.daysN,{n:a.weekdays.length})+' · '+shortDays(c,a.weekdays)):null);break;
+    a.weekdays.length?h('p',{class:'vraag-kop intake-sub','aria-live':'polite'},daysText(c,a.weekdays.length)+' · '+shortDays(c,a.weekdays)):null);break;
    case 'minutes':q(tx(c,T.minutes),h('div','chips groot',...MINUTES.map(n=>chip('minutes',n,n+' min'))));break;
    case 'place':q(tx(c,T.place),h('div','keuzes',...PLACES.map(g=>choice('place',g,T.places[g][L]))));break;
    case 'food':q(tx(c,T.food),h('div','keuzes',...FOODS.map(g=>choice('food',g,T.foods[g][L]))),
@@ -228,9 +231,9 @@
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
     const pick=(map,v)=>v?map[v][L][0]:'—';
-    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.weekdays.length||a.days})+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
+    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',daysText(c,a.weekdays.length||a.days)+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
-     ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'+(num(a.target,30,300,true)?' → '+num(a.target,30,300,true)+' kg':'')].filter(Boolean).join(' · ')],
+     ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,kgText(num(a.weight,30,300,true),L)+' kg'+(num(a.target,30,300,true)?' → '+kgText(num(a.target,30,300,true),L)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],['wish',a.wish.trim()||'—']];
     body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
      h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));
@@ -266,5 +269,5 @@
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
+ return Object.freeze({daysText,kgText,screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
 });

@@ -12,7 +12,17 @@
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read'],
   weekupdate:['weekupdate_read']}; // weekupdate van Youri AI
  // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
+ const PHOTO_MAX=90*1024;
+ async function fitPhoto(encode,max){
+  for(const side of [1280,1080,900,720,560])for(const q of [0.82,0.68,0.55]){const r=await encode(side,q);if(r&&r.data&&Math.floor(r.data.length*3/4)<=max)return r;}
+  return null;
+ }
  const ownerLanding=hash=>/^(#?|#lid\/?|#lid\/vandaag)$/.test(String(hash||''));
+ // The preferences that are really on: language of the app, theme on <body>, units from the plan state.
+ const LANGS=['nl','en','de'],PREF_KEY='fmz-voorkeur';
+ const prefNow=(l,theme,p)=>({language:LANGS[l]||'nl',theme:theme==='dark'?'dark':'light',units:p?.units==='imperial'?'imperial':'metric'});
+ function loadPref(store){try{const p=JSON.parse(store?.getItem(PREF_KEY)||'null');return p&&LANGS.includes(p.language)&&['light','dark'].includes(p.theme)?{language:p.language,theme:p.theme}:null;}catch{return null;}}
+ function savePref(store,p){try{store?.setItem(PREF_KEY,JSON.stringify({language:p.language,theme:p.theme}));}catch{}}
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
@@ -22,8 +32,7 @@
 
  function create({document:doc,request,act,getView,getLanguage,applyPrefs=()=>{},openClassic=()=>{},logout=()=>{},openOwner=()=>{location.hash='#eigenaar/dashboard';}}){
   const win=doc.defaultView,{h,icon,svg}=K.dom(doc);
-  // No pinch zoom on iPhone (Safari ignores user-scalable=no in a browser tab).
-  for(const ev of ['gesturestart','gesturechange'])doc.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  // Pinch zoom stays possible (accessibility, browsertest 2026-12-22).
   const root=h('div',{class:'lm',hidden:true,role:'application','aria-label':'FitMetZorge'});
   const back=h('button',{type:'button',class:'lm-terug',hidden:true},K.W.backToApp[0]);
   doc.body.append(root,back);
@@ -61,16 +70,27 @@
   const row=id=>(viewNow()?.state?.records||[]).find(r=>r.id===id);
   async function record(id,actual){
    const r=row(id);if(!r)return false;
-   if(r.kind==='training')return actual===null?(async()=>{const on=K.setDayOf(d.member?.log,id,day());return on?quiet('member_set_remove',{day:on,key:id}):true;})()
+   // r.from: the set was logged under the schema's old id this week (K.overlay); untick removes that one too.
+   if(r.kind==='training')return actual===null?(async()=>{for(const key of [id,r.from].filter(Boolean)){const on=K.setDayOf(d.member?.log,key,day());if(on&&!await quiet('member_set_remove',{day:on,key}))return false;}return true;})()
     :saveSet(r,id,actual);
    return quiet('member_meal',{day:day(),key:id,state:actual.state,grams:actual.grams});
   }
-  async function finish(workout){return quiet('member_workout_done',{day:day(),workout});}
-  // A ticked-off set also counts for records (PR's): a new record jumps on screen (member_v1/records.js).
+  // Records (PR's) show once, after "Training afronden": one summary of that training (testklanten 2026-12-22).
+  const shownPr=new Set();
+  async function finish(workout){
+   const ok=await quiet('member_workout_done',{day:day(),workout});
+   const R=globalThis.FMZMemberRecords;
+   if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
+    for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
+    if(fresh.length){R.trigger(fresh,s.before,pg);paint();}}
+   if(ok)load(['achieve']).catch?.(()=>{}); // streak and "Eerste training" on Voortgang (browsertest 2026-12-22)
+   return ok;
+  }
+  // A ticked-off set also counts for records (PR's); the pop-up comes after the training (finish).
   async function saveSet(r,id,actual){
-   const before=d.member?.progress||null,ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
+   const ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
    try{const res=await R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex});if(!res?.ok)return false;
-    if(res.pr)globalThis.FMZMemberRecords?.trigger(res.pr,before,res.progress);d.member=res;paint();return true;}catch{return false;}
+    d.member=res;paint();return true;}catch{return false;}
   }
   async function quiet(op,data){
    try{const r=await R(op,data);if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
@@ -93,21 +113,26 @@
    try{const r=await R(op,data);if(!r?.ok)throw Error();d.member=r;paint();return true;}
    catch{toast(K.W.notSaved[lang()],true);return false;}
   }
+  // Theme and language (browsertest 2026-12-22): applied at once on this device, like the selects in the header, and
+  // kept in this browser (no health data); the classic plan state is asked to keep them too, but is not waited for.
   async function prefs(p){
-   const out=await act('preferences',p);
-   if(out==='confirmed'){applyPrefs(p);toast(K.W.saved[lang()]);}else toast(K.W.notSaved[lang()],true);
-   paint();
+   applyPrefs(p);savePref(win.localStorage,p);
+   try{Promise.resolve(act('preferences',p)).catch(()=>{});}catch{}
+   toast(K.W.saved[lang()]);paint();
   }
+  {const p=loadPref(win.localStorage),now=prefNow(lang(),doc.body?.dataset?.theme,getView()?.state?.preferences);
+   if(p&&(p.language!==now.language||p.theme!==now.theme))win.setTimeout(()=>{try{applyPrefs({...now,...p});}catch{}},0);} // after create() returned
   async function consent(on){
    try{const r=await R('coach_consent_set',{on});if(!r?.ok)throw Error();d.consent=r;paint();}catch{toast(K.W.notSaved[lang()],true);}
   }
+  // Step down in size and quality until the photo fits the server limit (coach_v1 PHOTO_MAX 90 KB); WebKit makes no WebP: then JPEG.
   async function shrink(file){
    const url=URL.createObjectURL(file);
    try{const img=await new Promise((ok,no)=>{const i=new win.Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
-    const s=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),cv=doc.createElement('canvas');
-    cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    const data=cv.toDataURL('image/webp',0.82);const b64=data.split(',')[1]||'';
-    return b64.length>1500000?null:{mime:data.startsWith('data:image/webp')?'image/webp':'image/png',data:b64};}
+    return await fitPhoto(async(side,q)=>{const s=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),cv=doc.createElement('canvas');
+     cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+     let data=cv.toDataURL('image/webp',q);if(!data.startsWith('data:image/webp'))data=cv.toDataURL('image/jpeg',q);
+     return {mime:data.startsWith('data:image/webp')?'image/webp':'image/jpeg',data:data.split(',')[1]||''};},PHOTO_MAX);}
    finally{URL.revokeObjectURL(url);}
   }
   async function photo(file){
@@ -149,12 +174,12 @@
   }
   const food={
    // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
-   async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw; // keep what was typed, spaces toom.pick=null;m.unknown=null;
+   async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw;m.pick=null;m.unknown=null; // keep what was typed, spaces too
     if(q.length<2){m.results=null;paint();return;}
     const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
     if(String(m.query||'').trim()!==q)return; // a newer search is running
-    const items=K.mergeFoods(local,remote,30);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
+    const items=K.mergeFoods(local,remote,30,q);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
    typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
    async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
@@ -221,7 +246,7 @@
   // ---- context for screens ----
   function ctx(){
    const l=lang(),v=viewNow();
-   return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,
+   return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,pref:prefNow(l,doc.body?.dataset?.theme,v?.state?.preferences),
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
     mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
     classic:(tab,full)=>goClassic(tab,full),logout:()=>{Promise.resolve(globalThis.FMZMemberWeekupdate?.pushOff?.(R)).catch(()=>{}).finally(()=>logout());}, /* push off first (review 2026-12-22) */openOwner:()=>openOwner()};
@@ -321,5 +346,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref});
 });

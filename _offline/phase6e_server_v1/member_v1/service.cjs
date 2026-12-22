@@ -4,7 +4,7 @@
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js');
-const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_body','member_body_remove','member_goals',
+const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
  'member_habit_set','member_habit_tick','member_habit_clear']); // gewoonte van de week (2026-12-22)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
@@ -33,7 +33,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
 
  async function read(actor){
   const d=await store.load(actor);
-  return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
+  return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,
    progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today())};
@@ -54,6 +54,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_habit_tick':need(['day','done']);if(input.day!==today()&&input.day!==dayOf(now()-DAY)||typeof input.done!=='boolean')bad();
     await habitFull(actor,await change(actor,d=>{if(!d.habit)bad();return [{op:'habit_tick',day:input.day,done:input.done}];}));return read(actor);
    case 'member_habit_clear':need([]);await change(actor,d=>d.habit?[{op:'habit_clear'}]:[]);return read(actor);
+   case 'member_sleep':need(['day','minutes']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sleep',day:input.day,minutes:input.minutes}]);return read(actor);
+   case 'member_feel':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'feel',day:input.day,value:input.value}]);return read(actor);
    case 'member_sore':need(['day','value']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sore',day:input.day,value:input.value}]);return read(actor);
    case 'member_body':need(['day','weight','waist','chest','hips']);if(!okDay(input.day))bad();
     await change(actor,()=>[{op:'body_put',record:{day:input.day,weight:input.weight,waist:input.waist,chest:input.chest,hips:input.hips}}]);return read(actor);
@@ -63,7 +65,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     const counts=ex&&Number.isSafeInteger(input.reps)&&input.reps>=1;
     const same=p=>p.day===input.day&&p.key===input.key;
     const old=((await store.load(actor)).progress?.prs||[]).find(same)||null;
-    const doc=await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe},{op:'lift_undo',day:input.day,key:input.key},
+    const doc=await change(actor,()=>[{op:'set_put',day:input.day,key:input.key,load:input.load,reps:input.reps,rpe:input.rpe,...(ex?{exercise:input.exercise}:{})},{op:'lift_undo',day:input.day,key:input.key},
      ...(counts?[{op:'lift',day:input.day,key:input.key,exercise:input.exercise,load:input.load,reps:input.reps}]:[])]);
     const pr=(doc.progress?.prs||[]).find(same)||null;
     // Only a new record (or a set changed into a bigger one) is celebrated; the same set saved again is not.
@@ -72,8 +74,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
     // A workout finished today goes into the training log (week streak, achievements), like finish_workout did.
     if(onWorkoutDone&&input.day===dayOf(now())){
-     const d=await store.load(actor),prefix=input.workout+':',keys=new Set();
-     for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(key.startsWith(prefix))keys.add(key);
+     // An own schema changed this week has a new id: its sets of this weekday under the old id count too (2026-12-22).
+     const d=await store.load(actor),prefix=input.workout+':',keys=new Set(),own=/^own:.+:(mon|tue|wed|thu|fri|sat|sun)$/.exec(input.workout);
+     const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);
+     for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(ours(key))keys.add(key);
      try{await onWorkoutDone(actor,{sets:keys.size});}catch{}
     }
     return read(actor);}

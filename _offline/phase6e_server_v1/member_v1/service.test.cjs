@@ -117,7 +117,7 @@ test('records: a set with its exercise is remembered; a new record is reported o
  let r=await set('w:0:1',60,8,'2026-12-16');assert.equal(r.ok,true);assert.equal(r.pr,null);
  r=await set('w:0:2',60,7);assert.equal(r.pr,null);
  r=await set('w:0:3',62.5,6);assert.deepEqual(r.pr,{exercise:'barbell-bench-press',day:'2026-12-18',key:'w:0:3',load:62.5,reps:6,prev:{load:60,reps:8,day:'2026-12-16'}});
- assert.equal(r.progress.count,1);assert.deepEqual(r.progress.lifts['barbell-bench-press'].best,{load:62.5,reps:6,day:'2026-12-18'});
+ assert.equal(r.progress.count,1);assert.deepEqual(r.progress.lifts['barbell-bench-press'].top,{load:62.5,reps:6,day:'2026-12-18'}); // heavier than ever; best estimated max stays 60x8
  r=await set('w:0:3',62.5,6);assert.equal(r.pr,null,'saving the same set again is not a second record');assert.equal(r.progress.count,1);
  r=await call(A,'member_set_remove',{day:'2026-12-18',key:'w:0:3'});assert.equal(r.progress.count,0);
  // without exercise (old app) still works, no record
