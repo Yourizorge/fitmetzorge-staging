@@ -124,7 +124,7 @@
   const slots=POSES.map(p=>{const got=m.picked[p];
    return h('label',{class:'fc-vak'+(got?' gekozen':'')},got?h('img',{src:got.url,alt:''}):c.icon('camera'),h('b',null,t('pose_'+p)),h('span','label',t('tip_'+p)),
     h('span','pil',got?t('change'):t('pick')),
-    h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',capture:'environment',class:'sr','aria-label':t('pick')+': '+t('pose_'+p),on:{change:async ev=>{
+    h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',class:'sr','aria-label':t('pick')+': '+t('pose_'+p),on:{change:async ev=>{
      const f=ev.target.files?.[0];if(!f)return;try{const s=await shrink(c.h('div').ownerDocument,f);if(!s)return c.toast(t('tooBig'),true);m.picked[p]=s;c.rerender();}catch{c.toast(t('failed'),true);}}}}));});
   const all=POSES.every(p=>m.picked[p]);
   box.append(h('h3',{class:'fc-kop'},t('newSet')),h('p','label',t('guide')),h('div','fc-vakken',...slots),

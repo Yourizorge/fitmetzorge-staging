@@ -21,6 +21,8 @@
 
  function create({document:doc,request,act,getView,getLanguage,applyPrefs=()=>{},openClassic=()=>{},logout=()=>{},openOwner=()=>{location.hash='#eigenaar/dashboard';}}){
   const win=doc.defaultView,{h,icon,svg}=K.dom(doc);
+  // No pinch zoom on iPhone (Safari ignores user-scalable=no in a browser tab).
+  for(const ev of ['gesturestart','gesturechange'])doc.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   const root=h('div',{class:'lm',hidden:true,role:'application','aria-label':'FitMetZorge'});
   const back=h('button',{type:'button',class:'lm-terug',hidden:true},K.W.backToApp[0]);
   doc.body.append(root,back);

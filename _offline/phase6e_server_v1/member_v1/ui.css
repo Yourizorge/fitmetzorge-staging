@@ -544,3 +544,7 @@ body[data-theme=dark] .lm .abo .fb-price{color:var(--nevel)}
 .lm .zoek .scan.slot{background:var(--nevel);color:var(--fjord)}
 .lm .zoek .scan .slotje{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--diep);color:var(--sneeuw);display:grid;place-items:center}
 .lm .zoek .scan .slotje svg{width:12px;height:12px}
+
+/* No zooming in the app (Youri 2026-12-22): no double-tap zoom, and iPhone does not zoom into a field under 16px. */
+html{touch-action:manipulation}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
