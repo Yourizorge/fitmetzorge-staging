@@ -215,6 +215,13 @@
   });return out;}
  // The picture: normally 20 10 200 172; zooms out (same shape, floor stays at the bottom) when the head,
  // a hand or a weight would go above the top edge somewhere in the movement.
+ // Where the figure itself reaches over the whole movement: torso, head, hands, feet, elbows and knees with their thickness.
+ function extent(def){const n=(def.keys||[]).length,ps=n>1?Array.from({length:13},(_,i)=>i/12):[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  const add=(p,m)=>{if(!p)return;x0=Math.min(x0,p[0]-m);y0=Math.min(y0,p[1]-m);x1=Math.max(x1,p[0]+m);y1=Math.max(y1,p[1]+m);};
+  for(const p of ps){const q=at(def,p),j=joints(def,p),lm=limbs(def,q),u=unit(sub(q.sh,q.hip));
+   add(q.hip,14);add(q.sh,15);add(off(q.sh,[u[0]*21,u[1]*21]),23);
+   for(const k of Object.keys(lm)){add(j[k],9);add(lm[k][1],k.startsWith('knee')?10:7);}}
+  return {x0,y0,x1,y1};}
  function viewBox(def){
   let top=10;
   const n=(def.keys||[]).length,steps=n>1?Array.from({length:13},(_,i)=>at(def,i/12)):(def.keys||[]);
@@ -224,8 +231,12 @@
    for(const g of def.gear||[])if(g.at&&typeof g.at==='string'&&k[g.at]&&(g.id==='barbell'||g.id==='plate'||g.id==='medicine_ball'||g.id==='kettlebell'||g.id==='dumbbell'))ys.push(k[g.at][1]-(g.r??18)-4);
    top=Math.min(top,...ys);
   }
-  if(top>=10)return '20 10 200 172';
-  const r=n=>Math.round(n*10)/10,h=182-top,w=200*h/172;return `${r(120-w/2)} ${r(top)} ${r(w)} ${r(h)}`;
+  // Also zoom out (same shape) when the figure would leave the picture at a side or below the floor line.
+  const e0=extent(def),e={...e0,x0:e0.x0-4,x1:e0.x1+4},bot=Math.max(182,e.y1+1);top=Math.min(top,e.y0-1);
+  if(top>=10&&bot<=182&&e.x0>=20&&e.x1<=220)return '20 10 200 172';
+  const r=n=>Math.round(n*10)/10;let h=bot-top,w=200*h/172;
+  if(e.x1-e.x0+2>w){w=e.x1-e.x0+2;h=w*172/200;top=bot-h;}
+  let x=120-w/2;if(x>e.x0-1)x=e.x0-1;if(x+w<e.x1+1)x=e.x1+1-w;return `${r(x)} ${r(top)} ${r(w)} ${r(h)}`;
  }
- return Object.freeze({frame,frameStep,step,STEPS,cacheSize,at,phase,check,L,ground,viewBox,look,joints});
+ return Object.freeze({frame,frameStep,step,STEPS,cacheSize,at,phase,check,L,ground,viewBox,extent,look,joints});
 });

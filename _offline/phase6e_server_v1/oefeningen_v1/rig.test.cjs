@@ -106,3 +106,24 @@ test('broekje: één dichte vorm over heupen en bovenbenen, na beide benen getek
 test('badges: nieuw lichaam met het oude gezicht van voren',()=>{
  for(const p of ['lift','flame','cal','cheer']){const s=K.mini(p);assert.match(s,/^<svg [^>]*viewBox="0 0 64 64"/);assert.match(s,/data-zicht="voor"/);assert.match(s,/data-deel="broek"|data-deel="tatoeage"/);assert.doesNotMatch(s,/NaN|undefined/);}
 });
+// Badges (Youri 2026-12-23): the whole figure with its prop stays inside the round badge (radius 30 round 32,32).
+test('badges: armen, handen en ellebogen binnen de ronde rand',()=>{
+ for(const p of ['lift','flame','cal','cheer']){
+  const s=K.mini(p),m=s.match(/translate\(32 ([\d.]+)\) scale\(([\d.]+)\) translate\(-120 -70\.5\)/);assert.ok(m,'transform');
+  const ty=+m[1],sc=+m[2],d=K.rigDef(p),j=R.joints(d,0),k=d.keys[0];
+  const far=([x,y],r)=>Math.hypot((x-120)*sc,(y-70.5)*sc+ty-32)+r*sc;
+  for(const [n,pt,r] of [['hand',k.hand,5],['handF',k.handF,5],['elbow',j.elbow,7],['elbowF',j.elbowF,7]])assert.ok(far(pt,r)<=30,p+' '+n+' '+far(pt,r).toFixed(1));
+ }
+});
+// Alle oefeningen (Youri 2026-12-23): het hele figuur (lijf, hoofd, handen, voeten) valt in elk tussenframe binnen de uitsnede.
+test('alle oefeningen: figuur binnen de viewBox in elk tussenframe',()=>{
+ const bad=[];
+ for(const [slug,d] of Object.entries(X.poses)){const [x,y,w,h]=R.viewBox(d).split(' ').map(Number),e=R.extent(d);
+  if(e.x0<x-.5||e.y0<y-.5||e.x1>x+w+.5||e.y1>y+h+.5)bad.push(slug);}
+ assert.deepEqual(bad,[]);
+});
+test('badges: de oude bolletjes-figuur bestaat niet meer in kit.js',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../member_v1/kit.js'),'utf8');
+ assert.doesNotMatch(src,/M5 66C5 50|const POSES=|const fist=|const cap=/);
+ for(const p of ['lift','flame','cal','cheer'])assert.doesNotMatch(K.mini(p),/r="4\.8"|r="3\.9"/);
+});

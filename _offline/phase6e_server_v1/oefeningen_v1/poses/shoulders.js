@@ -186,7 +186,7 @@
   'standing-two-arm-overhead-throw':D([k('sp',[-12,-30],null,{body:{hip:[116,100],sh:[114,58]}}),k('sp',[46,-12],null,{body:{hip:[124,100],sh:[134,60]}})],[{id:'medicine_ball',at:'hand'}],{el:[10,-40],gaze:[1,-.2],timing:FAST}),
   'return-push-from-stance':D([k('sp',[14,8],null,{body:{hip:[112,110],sh:[132,72]}}),k('sp',[46,-4],null,{body:{hip:[124,102],sh:[142,64]}})],[{id:'medicine_ball',at:'hand'}],{el:[10,40],timing:FAST}),
   // ---------- Bodyweight ----------
-  'handstand-push-ups':D([{hip:[136,76],sh:[134,118],hand:[130,168],foot:[116,36],footF:[118,42]},{hip:[136,86],sh:[134,128],hand:[130,168],foot:[116,46],footF:[118,52]}],[{id:'box',x0:18,x1:110,y:10},{id:'mat',x0:110}],{el:[110,140],knee:[166,50],gaze:[0,1],fd:[-.3,-1]}),
+  'handstand-push-ups':D([{hip:[136,76],sh:[134,118],hand:[130,168],foot:[116,36],footF:[118,42]},{hip:[136,86],sh:[134,128],hand:[130,168],foot:[116,46],footF:[118,52]}],[{id:'rack',x:108,top:10,hook:400},{id:'mat',x0:110}],{el:[110,140],knee:[166,50],gaze:[0,1],fd:[-.3,-1]}),
   'kneeling-arm-drill':D([k('kn',[22,12],[-24,22]),k('kn',[-24,24],[22,10])],[{id:'mat'}],{el:[-4,40],elF:[-4,40],knee:[124,190],timing:{total:1.2,down:.45,hold:0,up:.45}}),
   'arm-circles':fly('st',[[0,0],[3,-5],[6,0],[3,5]].map(([x,y])=>[[40+x,y],[-40-x,y]]),[],{el:[22,-30],elF:[-26,-30],timing:{total:1.6,down:.45,hold:0,up:.45}}),
   'elbow-circles':D([k('st',[8,-6],[8,-6]),k('st',[4,-12],[4,-12]),k('st',[-2,-6],[-2,-6]),k('st',[4,0],[4,0])],[],{el:[30,16],elF:[30,16],timing:{total:2.4,down:.45,hold:0,up:.45}}),
