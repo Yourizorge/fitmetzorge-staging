@@ -12,11 +12,11 @@
   sign:['Youri','Youri','Youri'],ok:['Top, dank je!','Great, thanks!','Super, danke!'],
   emptyTitle:['Je AI-tegoed is op','Your AI credit is used up','Dein KI-Guthaben ist aufgebraucht'],
   emptyText:['Je hebt je AI-tegoed van deze maand helemaal gebruikt. Je training, voeding en schema\'s werken gewoon door. Op de 1e van de maand krijg je weer nieuw tegoed.',
-   'You have used all your AI credit for this month. Your training, nutrition and schemas keep working. New credit arrives on the 1st of the month.',
+   'You have used all your AI credit for this month. Your training, nutrition and plans keep working. New credit arrives on the 1st of the month.',
    'Du hast dein KI-Guthaben für diesen Monat aufgebraucht. Training, Ernährung und Pläne laufen weiter. Am 1. des Monats bekommst du neues Guthaben.'],
   // Trial (Youri 2026-12-22): 30 AI actions for the whole trial, no new credit on the 1st of the month.
   emptyTrialText:['Je hebt de 30 AI-acties van je proef gebruikt. Ze golden voor je hele proef (tot {end}); tijdens de proef komen er geen nieuwe bij. Je training, voeding en schema\'s werken gewoon door.',
-   'You have used the 30 AI actions of your trial. They were for your whole trial (until {end}); no new ones are added during the trial. Your training, nutrition and schemas keep working.',
+   'You have used the 30 AI actions of your trial. They were for your whole trial (until {end}); no new ones are added during the trial. Your training, nutrition and plans keep working.',
    'Du hast die 30 KI-Aktionen deiner Testphase genutzt. Sie galten für deine ganze Testphase (bis {end}); während der Testphase kommen keine neuen dazu. Training, Ernährung und Pläne laufen weiter.'],
   packText:['Wil je nu al verder met Youri AI? Koop een extra pakket: {n} AI-acties voor {p}.','Want to continue with Youri AI now? Buy an extra pack: {n} AI actions for {p}.','Möchtest du jetzt schon weiter mit Youri AI? Kauf ein Zusatzpaket: {n} KI-Aktionen für {p}.'],
   packPlain:['Wil je nu al verder met Youri AI? Dan kun je tegoed bijkopen.','Want to continue with Youri AI now? You can buy extra credit.','Möchtest du jetzt schon weiter mit Youri AI? Dann kannst du Guthaben nachkaufen.'],
@@ -37,7 +37,7 @@
   const {h}=c,trial=ac?.period==='trial',k='fmz.tegoedop.'+(trial?'proef':month);
   let done=true;try{done=!!store()?.getItem(k);}catch{}
   if(!(pendingEmpty||ac?.access&&typeof ac.total==='number'&&ac.total<=0)||done)return null;
-  const close=open=>{pendingEmpty=false;try{store()?.setItem(k,'gezien');}catch{}c.rerender();if(open)c.classic?.('settings');};
+  const close=open=>{pendingEmpty=false;try{store()?.setItem(k,'gezien');}catch{}c.rerender();if(open)c.go?.('abonnement');}; // the pack is bought in Abonnement (testronde 3: never the old settings)
   const pk=ac?.pack,more=pk&&pk.actions&&pk.amount?tx(c,T.packText).replace('{n}',String(pk.actions)).replace('{p}',eur(pk.amount)):tx(c,T.packPlain);
   return h('div',{class:'rondleiding-scherm cadeau-scherm'},h('div',{class:'rondleiding welkom tegoed-op',role:'dialog','aria-modal':'true','aria-labelledby':'op-titel'},
    h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,trial&&Number.isFinite(ac.renewsAt)?tx(c,T.emptyTrialText).replace('{end}',day(c,ac.renewsAt)):tx(c,T.emptyText)),h('p',null,more),

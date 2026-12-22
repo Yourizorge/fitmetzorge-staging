@@ -30,10 +30,10 @@ test('credit fully used (300 + gift, or the 4 euro stop): pop-up "op" with a buy
  const G=fresh();localStorage.setItem('fmz.cadeau.'+MON,'gezien');
  assert.equal(G.layer(ctx({access:true,month:MON,total:5,giftActive:true,giftLeft:5})),null,'still credit: nothing');
  const c=ctx({access:true,month:MON,total:0,giftActive:true,giftLeft:0,pack:{actions:200,amount:499}});
- let opened=null;c.classic=x=>{opened=x;};
+ let opened=null;c.classic=x=>{opened='classic:'+x;};c.go=x=>{opened=x;};
  localStorage.setItem('fmz.cadeau.'+MON,'gezien');
  const n=G.layer(c);assert.ok(n);assert.match(text(n),/op/);assert.match(text(n),/200 AI-acties/);
- const buy=find(n,x=>x.tag==='button'&&/bijkopen/i.test(text(x)));assert.ok(buy);buy.attrs.on.click();assert.equal(opened,'settings');
+ const buy=find(n,x=>x.tag==='button'&&/bijkopen/i.test(text(x)));assert.ok(buy);buy.attrs.on.click();assert.equal(opened,'abonnement'); // testronde 3: never the old settings
  assert.equal(G.layer(ctx({access:true,month:MON,total:0})),null,'once a month');
  const G2=fresh();G2.empty();assert.ok(G2.layer(ctx(undefined)),'coach answer "empty" opens it too');
 });

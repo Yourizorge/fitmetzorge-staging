@@ -100,8 +100,8 @@ test('badges: alle 10 in vaste volgorde, behaald met datum, anders voortgang',()
   next:[{id:'train-10',title:'10 trainingen'},{id:'streak-4',title:'4 weken op rij'},{id:'month-1',title:'Eerste trainingsmaand'}]};
  const b=K.badges(a);
  assert.deepEqual(b.map(x=>x.id),['train-1','train-10','streak-4','month-1']);
- assert.deepEqual(b[0],{id:'train-1',title:'Eerste training',kind:'train',earned:true,day:'2026-12-03',now:null,goal:1});
- assert.deepEqual(b[2],{id:'streak-4',title:'4 weken op rij',kind:'streak',earned:false,day:null,now:3,goal:4});
+ assert.deepEqual(b[0],{id:'train-1',title:'Eerste training',first:'1e',kind:'train',earned:true,day:'2026-12-03',now:null,goal:1});
+ assert.deepEqual(b[2],{id:'streak-4',title:'4 weken op rij',first:'1e',kind:'streak',earned:false,day:null,now:3,goal:4});
  assert.equal(b[3].kind,'month');assert.deepEqual(K.badges(null),[]);
 });
 test('mini-Youri: vaste houdingen als svg, onbekend valt terug op lift',()=>{

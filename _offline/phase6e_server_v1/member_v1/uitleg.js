@@ -8,10 +8,15 @@
    'Eiwit is het bouwmateriaal van je spieren. Je herstelt er beter mee na je training en het geeft een vol gevoel, handig als je wilt afvallen. Mik op zo\'n 1,6 tot 2 gram per kilo lichaamsgewicht per dag, verdeeld over je maaltijden. Denk aan kwark, eieren, kip, vis, peulvruchten of tofu.',
    'Protein is the building material of your muscles. It helps you recover after training and keeps you full, handy when you want to lose fat. Aim for about 1.6 to 2 grams per kilo of body weight a day, spread over your meals. Think quark, eggs, chicken, fish, beans or tofu.',
    'Eiweiß ist das Baumaterial deiner Muskeln. Du erholst dich damit besser nach dem Training und es macht satt, praktisch beim Abnehmen. Ziel sind etwa 1,6 bis 2 Gramm pro Kilo Körpergewicht am Tag, verteilt auf deine Mahlzeiten. Denk an Quark, Eier, Hähnchen, Fisch, Hülsenfrüchte oder Tofu.']},
-  rpe:{title:['Wat is RPE?','What is RPE?','Was ist RPE?'],text:[
-   'RPE zegt hoe zwaar een set voelde, op een schaal van 1 tot 10. Een 10 is echt alles: er kan geen herhaling meer bij. Een 8 betekent dat je er nog zo\'n 2 had gekund. De meeste sets doe je rond 7 tot 9. Zo train je zwaar genoeg om sterker te worden, zonder jezelf kapot te trainen.',
-   'RPE tells how hard a set felt, on a scale from 1 to 10. A 10 is everything: not one more rep. An 8 means you had about 2 reps left. Most sets sit around 7 to 9. That way you train hard enough to get stronger, without wearing yourself out.',
-   'RPE sagt, wie schwer sich ein Satz angefühlt hat, auf einer Skala von 1 bis 10. Eine 10 ist alles: keine Wiederholung mehr möglich. Eine 8 heißt, du hättest noch etwa 2 geschafft. Die meisten Sätze liegen bei 7 bis 9. So trainierst du hart genug, um stärker zu werden, ohne dich kaputt zu machen.']},
+  // Testronde 3: members never see the word "RPE"; the scale is "zwaarte" / "effort" / "Anstrengung".
+  rpe:{title:['Hoe zwaar voelde het?','How hard did it feel?','Wie schwer war es?'],text:[
+   'Na elke set geef je aan hoe zwaar hij voelde, van 1 tot 10. Een 10 is echt alles: er kan geen herhaling meer bij. Een 8 betekent dat je er nog zo\'n 2 had gekund. De meeste sets doe je rond 7 tot 9. Zo train je zwaar genoeg om sterker te worden, zonder jezelf kapot te trainen.',
+   'After each set you say how hard it felt, from 1 to 10. A 10 is everything: not one more rep. An 8 means you had about 2 reps left. Most sets sit around 7 to 9. That way you train hard enough to get stronger, without wearing yourself out.',
+   'Nach jedem Satz gibst du an, wie schwer er sich angefühlt hat, von 1 bis 10. Eine 10 ist alles: keine Wiederholung mehr möglich. Eine 8 heißt, du hättest noch etwa 2 geschafft. Die meisten Sätze liegen bei 7 bis 9. So trainierst du hart genug, um stärker zu werden, ohne dich kaputt zu machen.'],
+   // With a limit from the coach (after a birth, high blood pressure, heart...): never "7 to 9".
+   textMax:['Na elke set geef je aan hoe zwaar hij voelde, van 1 tot 10. Een 10 is echt alles: er kan geen herhaling meer bij. Voor jou geldt: blijf op of onder {max}. Je houdt dan altijd een paar herhalingen over. Zo word je sterker en blijft het veilig voor je lichaam.',
+   'After each set you say how hard it felt, from 1 to 10. A 10 is everything: not one more rep. For you: stay at or below {max}. You always keep a few reps in reserve. That way you get stronger and it stays safe for your body.',
+   'Nach jedem Satz gibst du an, wie schwer er sich angefühlt hat, von 1 bis 10. Eine 10 ist alles: keine Wiederholung mehr möglich. Für dich gilt: bleib bei oder unter {max}. Du hast dann immer ein paar Wiederholungen übrig. So wirst du stärker und es bleibt sicher für deinen Körper.']},
   deload:{title:['Wat is een lichte week?','What is a light week?','Was ist eine leichte Woche?'],text:[
    'Een lichte week (deload) is geen luie week. Je traint gewoon, maar met minder sets of iets minder gewicht. Je spieren, pezen en gewrichten krijgen zo de kans om bij te komen, en daarna ben je vaak sterker dan ervoor. Elke 4 tot 6 weken, of als je je een tijd moe voelt, is dat slim.',
    'A light week (deload) is not a lazy week. You still train, but with fewer sets or a bit less weight. Your muscles, tendons and joints get a chance to catch up, and afterwards you are often stronger than before. Every 4 to 6 weeks, or when you have felt tired for a while, it is a smart move.',
@@ -52,15 +57,16 @@
  // Remember which cards the member has seen, so a card opens by itself only the first time.
  const seenKey=k=>'fmz-uitleg-'+k;
  function firstTime(k){try{const s=root.localStorage;if(!s)return false;if(s.getItem(seenKey(k)))return false;s.setItem(seenKey(k),'1');return true;}catch{return false;}}
- function body(c,k){const x=CARDS[k];return c.h('div',{class:'uitleg-kaart',role:'note'},c.h('p',{class:'uitleg-titel'},x.title[c.lang]),c.h('p',null,x.text[c.lang]));}
+ const textOf=(c,k,max)=>{const x=CARDS[k];return max&&x.textMax?x.textMax[c.lang].replace('{max}',String(max)):x.text[c.lang];};
+ function body(c,k,max){const x=CARDS[k];return c.h('div',{class:'uitleg-kaart',role:'note'},c.h('p',{class:'uitleg-titel'},x.title[c.lang]),c.h('p',null,textOf(c,k,max)));}
  // An "Uitleg" link that opens the card in place. auto: open by itself the first time this card comes up.
- function link(c,k,{auto=false}={}){
+ function link(c,k,{auto=false,max=null}={}){
   if(!CARDS[k])return null;
   const mem=c.mem('uitleg');
   if(auto&&mem[k]===undefined)mem[k]=firstTime(k);
   const open=!!mem[k];
   return c.h('div',{class:'uitleg'},c.h('button',{type:'button',class:'link uitleg-link','aria-expanded':String(open),on:{click:()=>{mem[k]=!open;try{root.localStorage?.setItem(seenKey(k),'1');}catch{}c.rerender();}}},
-   c.icon('info'),' '+(open?W.close:W.link)[c.lang]+(open?'':': '+CARDS[k].title[c.lang])),open?body(c,k):null);
+   c.icon('info'),' '+(open?W.close:W.link)[c.lang]+(open?'':': '+CARDS[k].title[c.lang])),open?body(c,k,max):null);
  }
  // All cards, for Profiel.
  function list(c){

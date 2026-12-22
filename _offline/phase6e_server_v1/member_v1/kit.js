@@ -3,7 +3,7 @@
 // new member app (FMZMember). Pure parts are exported for node tests.
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 (function(root,factory){const api=factory(root.FMZFoods||(typeof require==='function'?require('./foods.js'):[]));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,FOODS=>{
- const SCREENS=Object.freeze(['start','vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement','thuis']);
+ const SCREENS=Object.freeze(['start','vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement','thuis','herinneringen']);
  const W={
   today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
   ai:['Youri AI','Youri AI','Youri AI'],profile:['Profiel','Profile','Profil'],recovery:['Herstel','Recovery','Erholung'],back:['Terug','Back','Zurück'],
@@ -49,8 +49,8 @@
   injuryNote:['Heb je pijn of een blessure? Train niet door. Laat het Youri weten, of ga bij twijfel naar je huisarts.','In pain or injured? Do not train through it. Tell Youri, or see your doctor when in doubt.','Schmerzen oder verletzt? Trainiere nicht weiter. Sag Youri Bescheid oder geh im Zweifel zum Arzt.'],
   tapGlass:['Tik op een glas (250 ml)','Tap a glass (250 ml)','Tippe auf ein Glas (250 ml)'],stepsQ:['Hoeveel stappen heb je gezet?','How many steps did you take?','Wie viele Schritte bist du gegangen?'],
   stepsNote:['Kijk op je telefoon of horloge en typ het getal over.','Check your phone or watch and type the number.','Schau auf Handy oder Uhr und gib die Zahl ein.'],
-  sinceStart:['Je ontwikkeling','Your progress','Deine Entwicklung'],streak:['Streak','Streak','Serie'],weeksInRow:['weken op rij getraind','weeks in a row','Wochen in Folge'],
-  weekInRow:['week getraind','week trained','Woche trainiert'],noStreak:['Train deze week om je streak te starten','Train this week to start your streak','Trainiere diese Woche, um deine Serie zu starten'],
+  sinceStart:['Je ontwikkeling','Your progress','Deine Entwicklung'],streak:['Reeks','Streak','Serie'],weeksInRow:['weken op rij getraind','weeks in a row','Wochen in Folge'],
+  weekInRow:['week getraind','week trained','Woche trainiert'],noStreak:['Train deze week om je reeks te starten','Train this week to start your streak','Trainiere diese Woche, um deine Serie zu starten'],
   weight:['Gewicht','Weight','Gewicht'],measures:['Metingen','Measurements','Maße'],strength:['Records','Records','Rekorde'],waist:['Taille','Waist','Taille'],chest:['Borst','Chest','Brust'],hips:['Heup','Hips','Hüfte'],
   addMeasure:['Meting toevoegen','Add measurement','Messung hinzufügen'],noMeasure:['Nog geen metingen. Voeg je eerste toe.','No measurements yet. Add your first one.','Noch keine Messungen. Füge deine erste hinzu.'],
   photos:["Voortgangsfoto's","Progress photos",'Fortschrittsfotos'],addPhoto:['Foto toevoegen','Add photo','Foto hinzufügen'],
@@ -62,13 +62,13 @@
   askProgress:['Vraag Youri AI naar je progressie','Ask Youri AI about your progress','Frag Youri AI nach deinem Fortschritt'],
   askProgressSub:['Youri AI kijkt naar je metingen, foto\'s en trainingen.','Youri AI looks at your measurements, photos and workouts.','Youri AI schaut auf deine Messungen, Fotos und Trainings.'],
   askProgressQ:['Hoe gaat mijn progressie? Kijk naar mijn metingen, foto\'s en trainingen en zeg wat goed gaat en wat beter kan.','How is my progress going? Look at my measurements, photos and workouts and tell me what is going well and what could be better.','Wie läuft mein Fortschritt? Schau dir meine Messungen, Fotos und Trainings an und sag mir, was gut läuft und was besser geht.'],
-  ctaTitle:['Laat Youri AI je schema maken','Let Youri AI make your schema','Lass Youri AI deinen Plan erstellen'],
-  ctaNutri:['Laat Youri AI je voedingsschema maken','Let Youri AI make your nutrition schema','Lass Youri AI deinen Ernährungsplan erstellen'],
-  ctaSub:['Een paar vragen, dan staat je schema op maat klaar.','A few questions, then your schema is ready.','Ein paar Fragen, dann ist dein Plan fertig.'],
+  ctaTitle:['Laat Youri AI je schema maken','Let Youri AI make your plan','Lass Youri AI deinen Plan erstellen'],
+  ctaNutri:['Laat Youri AI je voedingsschema maken','Let Youri AI make your nutrition plan','Lass Youri AI deinen Ernährungsplan erstellen'],
+  ctaSub:['Een paar vragen, dan staat je schema op maat klaar.','A few questions, then your plan is ready.','Ein paar Fragen, dann ist dein Plan fertig.'],
   // PT client (review 2026-12-22): Youri (the person) is the coach; Youri AI only prepares things for him.
-  ctaPt:['Vraag Youri om je schema','Ask Youri for your schema','Frag Youri nach deinem Plan'],ctaPtSub:['Youri is je coach en maakt je schema zelf. Stuur hem een bericht.','Youri is your coach and makes your schema himself. Send him a message.','Youri ist dein Coach und erstellt deinen Plan selbst. Schreib ihm.'],
+  ctaPt:['Vraag Youri om je schema','Ask Youri for your plan','Frag Youri nach deinem Plan'],ctaPtSub:['Youri is je coach en maakt je schema zelf. Stuur hem een bericht.','Youri is your coach and makes your plan himself. Send him a message.','Youri ist dein Coach und erstellt deinen Plan selbst. Schreib ihm.'],
   ptCard:['Je coach · stuur hem een bericht, hij antwoordt zelf','Your coach · send him a message, he replies himself','Dein Coach · schreib ihm, er antwortet selbst'],askYouri:['Stuur Youri een bericht','Message Youri','Youri schreiben'],
-  ctaSelf:['Zelf een schema maken of aanpassen','Make or change a schema yourself','Selbst einen Plan erstellen oder ändern'],
+  ctaSelf:['Zelf een schema maken of aanpassen','Make or change a plan yourself','Selbst einen Plan erstellen oder ändern'],
   ctaSelfSub:['Kies zelf je oefeningen.','Pick your own exercises.','Wähle deine Übungen selbst.'],ctaSelfSubN:['Kies zelf je maaltijden.','Pick your own meals.','Wähle deine Mahlzeiten selbst.'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
   appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Eerdere schema's en trainingen",'Earlier plans and workouts','Frühere Pläne und Trainings'],
   notifications:['Meldingen','Notifications','Mitteilungen'],notifSub:['Training, voeding en berichten','Workouts, nutrition and messages','Training, Ernährung und Nachrichten'],
@@ -131,7 +131,8 @@
   stuur:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
   ster:'<path d="M12 2.5l2.1 5.6 5.6 2.1-5.6 2.1L12 17.9l-2.1-5.6-5.6-2.1 5.6-2.1zM19 15l.9 2.4 2.4.9-2.4.9L19 21.6l-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor" stroke="none"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-  kruis:'<path d="M6 6l12 12M18 6 6 18"/>',lint:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>',
+  kruis:'<path d="M6 6l12 12M18 6 6 18"/>',lijst:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
+  liniaal:'<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10.5 8v4M14.5 8v3M18.5 8v4"/>',lint:'<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7"/>',
   sleutel:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',uit:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
  };
 
@@ -316,12 +317,21 @@
  const badgePose=id=>id==='train-100'||id==='streak-52'?'cheer':id.startsWith('streak')?'flame':id.startsWith('month')||id.startsWith('habit')?'cal':'lift';
  // Achievement badges (achieve_v1 read): earned and still to get, in the catalogue order.
  const BADGE_ORDER=['train-1','train-10','train-25','train-50','train-100','streak-4','streak-12','streak-26','streak-52','month-1','habit-7']; // habit-7: gewoonte van de week
- function badges(a){
+ // Testronde 3: achievement names in the member's language (achieve_v1 only knows the Dutch title).
+ const BADGE_TITLES=Object.freeze({'train-1':['Eerste training','First workout','Erstes Training'],'month-1':['Eerste trainingsmaand','First training month','Erster Trainingsmonat'],
+  'habit-7':['Gewoonte 7/7','Habit 7/7','Gewohnheit 7/7']});
+ function badgeTitle(id,lang=0){
+  const l=[0,1,2].includes(lang)?lang:0,own=BADGE_TITLES[id];if(own)return own[l];
+  const m=/^(train|streak)-(\d+)$/.exec(String(id));if(!m)return null;
+  return m[1]==='train'?[m[2]+' trainingen',m[2]+' workouts',m[2]+' Trainings'][l]:[m[2]+' weken op rij',m[2]+' weeks in a row',m[2]+' Wochen in Folge'][l];
+ }
+ const FIRST=['1e','1st','1.'];
+ function badges(a,lang=0){
   if(!a)return [];
   const all=[...(a.achievements||[]).map(x=>({...x,earned:true})),...(a.next||[]).map(x=>({...x,earned:false}))];
   return all.sort((x,y)=>BADGE_ORDER.indexOf(x.id)-BADGE_ORDER.indexOf(y.id)).map(x=>{
    const [kind,n]=x.id.split('-'),goal=Number(n)||1;
-   return {id:x.id,title:x.title||x.id,kind,earned:x.earned,day:x.earned&&Number.isSafeInteger(x.at)?amsDay(x.at):null,
+   return {id:x.id,title:badgeTitle(x.id,lang)||x.title||x.id,first:FIRST[[0,1,2].includes(lang)?lang:0],kind,earned:x.earned,day:x.earned&&Number.isSafeInteger(x.at)?amsDay(x.at):null,
     now:!x.earned&&kind==='streak'?Math.min(goal,a.streak?.best||0):null,goal};
   });
  }
@@ -504,6 +514,6 @@
   if(n.p&&n.t)return n.p/up>=0.75?pick('push'):n.t/up>=0.75?pick('pull'):pick('upper');
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
- return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+ return Object.freeze({badgeTitle,workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
   workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

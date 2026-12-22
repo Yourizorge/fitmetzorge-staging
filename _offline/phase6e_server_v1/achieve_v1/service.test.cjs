@@ -53,7 +53,7 @@ test('streak warning only sunday evening with streak>=2',async()=>{
  assert.equal((await t.call(A,'achieve_read')).notifications.filter(n=>n.category==='streak').length,0);
  await t.to(7,'18:00');await t.achieve.tick();await t.achieve.tick();
  const w=(await t.call(A,'achieve_read')).notifications.filter(n=>n.category==='streak');
- assert.deepEqual(w.map(n=>[n.title,n.body]),[['Je streak loopt gevaar','Je traint al 2 weken op rij. Eén training deze week houdt hem in stand. Geen tijd of geblesseerd? Zet Pauze aan bij Instellingen.']]);
+ assert.deepEqual(w.map(n=>[n.title,n.body]),[['Je reeks loopt gevaar','Je traint al 2 weken op rij. Eén training deze week houdt hem in stand. Geen tijd of geblesseerd? Zet Pauze aan bij Instellingen.']]);
 });
 test('health week keeps streak and no warning',async()=>{
  const t=setup();await t.to(1,'12:00');await t.call(A,'achieve_read');

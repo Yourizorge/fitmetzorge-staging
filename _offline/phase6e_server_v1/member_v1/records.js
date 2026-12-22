@@ -24,7 +24,11 @@
   done:['Training klaar!','Workout done!','Training geschafft!'],
   noRecord:['Geen nieuw record deze keer. Je sets staan bij Voortgang; volgende keer probeer je er één herhaling bij.','No new record this time. Your sets are in Progress; next time try one more rep.','Diesmal kein neuer Rekord. Deine Sätze stehen unter Fortschritt; versuch nächstes Mal eine Wiederholung mehr.'],
   set1:['set','set','Satz'],setsN:['sets','sets','Sätze'],volume:['kg volume','kg volume','kg Volumen'],repsTotal:['herhalingen','reps','Wiederholungen'],
-  ex1:['oefening','exercise','Übung'],exN:['oefeningen','exercises','Übungen']
+  ex1:['oefening','exercise','Übung'],exN:['oefeningen','exercises','Übungen'],
+  // Testronde 3 (Fleur, Mo): the very first sets of an exercise are a start record, shown positively ("Geen nieuw record" was wrong).
+  startTitle:['Je eerste records staan!','Your first records are set!','Deine ersten Rekorde stehen!'],startTitle1:['Je eerste record staat!','Your first record is set!','Dein erster Rekord steht!'],
+  startText:['Dit is je startpunt. Volgende keer probeer je er één herhaling of een beetje gewicht bij te doen.','This is your starting point. Next time, try one more rep or a little more weight.','Das ist dein Startpunkt. Versuch nächstes Mal eine Wiederholung oder etwas mehr Gewicht.'],
+  startPill:['Startrecord','Start record','Startrekord']
  };
  const tx=(lang,v)=>v[lang]??v[0];
  const dec=(lang,x)=>String(Math.round(x*10)/10).replace('.',lang===1?'.':',');
@@ -48,11 +52,14 @@
  }
  const latest=pg=>perDay(pg?.prs);
  // The records of one finished training (workout id = key prefix) and the progress before it (for new badges).
- function session(pg,day,workout,keys=null){
+ // firsts: exercises done for the very first time in this training (their start record), when exercises (slugs) are given.
+ function session(pg,day,workout,keys=null,exercises=null){
   const list=perDay((pg?.prs||[]).filter(p=>p.day===day&&(String(p.key).startsWith(workout+':')||!!keys?.has?.(p.key))));
   const lifts={...(pg?.lifts||{})};
   for(const p of list)if(lifts[p.exercise])lifts[p.exercise]={...lifts[p.exercise],best:p.prev,top:p.prev};
-  return {list,before:{...(pg||{}),count:Math.max(0,(pg?.count||0)-list.length),lifts}};
+  const firsts=Object.entries(pg?.lifts||{}).filter(([ex,l])=>l?.first?.day===day&&l.best&&!!exercises?.has?.(ex)&&!list.some(p=>p.exercise===ex))
+   .map(([exercise,l])=>({exercise,load:l.best.load,reps:l.best.reps,day}));
+  return {list,firsts,before:{...(pg||{}),count:Math.max(0,(pg?.count||0)-list.length),lifts}};
  }
  function milestones(pg){
   const n=pg?.count||0,kg=Math.round(most(pg)*10)/10;
@@ -73,9 +80,9 @@
  let pending=null;
  // ui.js: after "Training afronden" one summary of that training (testklanten 2026-12-22: only a toast came when there was
  // no new record): sets, volume (kg × reps) and the new records of that training (session().list), with the badges.
- function trigger(list,before,after,stats=null){const l=(Array.isArray(list)?list:[list]).filter(Boolean);
+ function trigger(list,before,after,stats=null,firsts=[]){const l=(Array.isArray(list)?list:[list]).filter(Boolean),f=(firsts||[]).filter(Boolean);
   const st=stats&&Number.isSafeInteger(stats.sets)&&stats.sets>0?stats:null;
-  if(l.length||st)pending={list:l,badges:l.length?unlocked(before,after):[],stats:st};}
+  if(l.length||st||f.length)pending={list:l,firsts:f,badges:l.length?unlocked(before,after):[],stats:st};}
  const open=()=>!!pending;
  // The numbers of one workout as the screens see it (K.workouts): ticked sets, kg × reps and reps.
  function stats(w){
@@ -96,13 +103,14 @@
  }
  function layer(c){
   if(!pending)return null;
-  const {h}=c,L=c.lang,{list,badges,stats:st}=pending,pr=list[0],many=list.length>1;
+  const {h}=c,L=c.lang,{list,badges,stats:st}=pending,firsts=pending.firsts||[],pr=list[0],many=list.length>1,start=!pr&&firsts.length>0;
   const close=go=>{pending=null;if(go){c.mem('voortgang').tab='strength';c.go('voortgang');}else c.rerender();};
   return h('div',{class:'rondleiding-scherm cadeau-scherm record-scherm'},h('div',{class:'rondleiding welkom record-pop',role:'dialog','aria-modal':'true','aria-labelledby':'rec-titel'},
-   h('ul',{class:'badges record-groot',role:'presentation'},h('li',{class:'badge k-pr ja'},medal(c,'pr',pr?'pr':'kg',pr?gain(L,pr):'✓'))),
-   h('h2',{id:'rec-titel'},!pr?tx(L,T.done):many?tx(L,T.titleN).replace('{n}',list.length):tx(L,T.title)),
+   h('ul',{class:'badges record-groot',role:'presentation'},h('li',{class:'badge k-pr ja'},medal(c,'pr',pr||start?'pr':'kg',pr?gain(L,pr):'✓'))),
+   h('h2',{id:'rec-titel'},start?tx(L,firsts.length===1?T.startTitle1:T.startTitle):!pr?tx(L,T.done):many?tx(L,T.titleN).replace('{n}',list.length):tx(L,T.title)),
    st?statLine(c,st):null,
-   ...(!pr?[h('p',{class:'label'},tx(L,T.noRecord))]:many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
+   ...(start?[h('ul',{class:'rec-lijst'},...firsts.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p)))),h('p',{class:'label'},tx(L,T.startText))]
+    :!pr?[h('p',{class:'label'},tx(L,T.noRecord))]:many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
     :[h('p',{class:'rec-oef'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev))]),
    ...badges.map(b=>h('p',{class:'rec-badge'},tx(L,T.badge)+': '+tx(L,T.ms[b.id]))),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},tx(L,T.ok)),
@@ -116,7 +124,7 @@
    h('div',null,h('b',null,exName(L,r.exercise)),
     h('span',{class:'label'},tx(L,T.start)+': '+setText(L,r.first)+' · '+shortDate(r.first.day,L))),
    h('div',{class:'rec-rechts'},h('b',null,setText(L,r.best)),
-    r.kg>0?h('span',{class:'pil groei'},'+'+dec(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):null))))];
+    r.kg>0?h('span',{class:'pil groei'},'+'+dec(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):h('span',{class:'pil groei'},tx(L,T.startPill))))))];
  }
  // The record badges: milestones (with progress rings) and one badge per record, newest first.
  function badgeCard(c,pg,{card}){

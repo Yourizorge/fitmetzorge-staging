@@ -186,8 +186,16 @@
  // One portion as one diary entry: values per 100 g of the dish (the store's food_add rules).
  function logItem(r,lang){
   const n=nutrition(r),per=x=>r1(x/n.grams*100);
-  return {name:r.name[lang]||r.name[0],grams:n.grams,kcal:Math.round(n.kcal/n.grams*100),protein:per(n.protein),carbs:per(n.carbs),fat:per(n.fat)};
+  return {name:r.name[lang]||r.name[0],grams:n.grams,kcal:Math.round(n.kcal/n.grams*100),protein:per(n.protein),carbs:per(n.carbs),fat:per(n.fat),meal:SLOT[r.meal]||null};
  }
+ // What the screen shows per portion: the same numbers the diary gets from logItem (testronde 3: recipe 437 kcal / 61 g,
+ // diary 436 / 60). Whole kcal like the diary (K.foodKcal), macros from the stored values per 100 g.
+ function perPortion(r){
+  const it=logItem(r,0),g=it.grams,of=x=>x*g/100;
+  return {grams:g,kcal:Math.round(it.kcal*g/100),protein:of(it.protein),carbs:of(it.carbs),fat:of(it.fat)};
+ }
+ // Recipe meal -> the diary meal it is added to (testronde 3: a lunch recipe went to "Tussendoor").
+ const SLOT=Object.freeze({ontbijt:'ontbijt',lunch:'lunch',avond:'avond',snack:'tussendoor',toetje:'tussendoor'});
  // ---- shopping list: store contract (member_v1/store.cjs calls check/apply for shop_add / shop_tick / shop_clear) ----
  const SHOP=Object.freeze({items:80,recipes:30,grams:20000});
  const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -262,10 +270,10 @@
   if(!list.length)box.append(h('p','leeg',t(c,'none')));
   const shown=list.slice(0,m.n);
   for(const r of shown){
-   const n=nutrition(r),open=m.open===r.id;
+   const n=perPortion(r),open=m.open===r.id;
    box.append(h('div',{class:'rc-recept'+(open?' open':'')},
     h('button',{type:'button',class:'rc-kop','aria-expanded':String(open),on:{click:()=>{m.open=open?null:r.id;m.portions=1;c.rerender();}}},
-     h('span','t',h('b',null,r.name[c.lang]),h('span','label',t(c,'min',{n:r.min})+' · '+n.kcal+' kcal · '+K(n.protein)+' g '+t(c,'protein')+' · ± € '+r.prijs.toFixed(2).replace('.',c.lang===1?'.':','))),c.icon('pijl','chev')),
+     h('span','t',h('b',null,r.name[c.lang]),h('span','label',t(c,'min',{n:r.min})+' · '+c.K.thousands(n.kcal,c.lang)+' kcal · '+K(n.protein)+' g '+t(c,'protein')+' · ± € '+r.prijs.toFixed(2).replace('.',c.lang===1?'.':','))),c.icon('pijl','chev')),
     open?detail(c,r,n,m):null));
   }
   if(list.length>m.n)box.append(h('button',{type:'button',class:'knop rand rc-meer',on:{click:()=>{m.n+=PAGE;c.rerender();}}},t(c,'more',{n:list.length-m.n})));
@@ -274,7 +282,7 @@
  const K=x=>String(Math.round(x));
  function detail(c,r,n,m){
   const {h}=c,busy=m.busy===r.id;
-  const macro=(k,v)=>h('div',null,h('b',null,(k==='kcal'?String(v):K(v)+' g')),h('span','label',k==='kcal'?'kcal':t(c,k)));
+  const macro=(k,v)=>h('div',null,h('b',null,(k==='kcal'?c.K.thousands(v,c.lang):K(v)+' g')),h('span','label',k==='kcal'?'kcal':t(c,k)));
   return h('div','rc-detail',
    h('p',{class:'label',style:'margin:8px 0 4px'},t(c,'perPortion')+' · '+n.grams+' g'),
    h('div','rc-macro',macro('kcal',n.kcal),macro('protein',n.protein),macro('carbs',n.carbs),macro('fat',n.fat)),
@@ -285,12 +293,12 @@
    h('p','notitie',c.icon('info'),t(c,'herbs')+' '+t(c,'values')),
    h('button',{type:'button',class:'knop vol',style:'margin-top:12px',disabled:busy?'':null,on:{click:async()=>{
     m.busy=r.id;c.rerender();const it=logItem(r,c.lang);
-    const ok=await c.food.add(it,it.grams);m.busy=null;if(ok)c.toast(t(c,'added',{n:it.name}));else{c.toast(c.K.W.notSaved[c.lang],true);c.rerender();}}}},c.icon('plus'),t(c,'addToday')),
+    const ok=await c.food.add(it,it.grams,it.meal);m.busy=null;if(ok)c.toast(t(c,'added',{n:it.name}));else{c.toast(c.K.W.notSaved[c.lang],true);c.rerender();}}}},c.icon('plus'),t(c,'addToday')),
    h('p',{class:'label',style:'margin:12px 0 6px'},t(c,'portions')),
    h('div',{class:'chips',role:'group','aria-label':t(c,'portions')},...[1,2,3,4].map(p=>h('button',{type:'button','aria-pressed':String((m.portions||1)===p),on:{click:()=>{m.portions=p;c.rerender();}}},String(p)))),
    h('button',{type:'button',class:'knop rand',style:'margin-top:10px',disabled:busy?'':null,on:{click:async()=>{
     m.busy=r.id;c.rerender();let ok=false;try{const res=await c.req('member_shop_add',{recipe:r.id,portions:m.portions||1});ok=!!res?.ok;if(ok)c.d.member=res;}catch{}
-    m.busy=null;if(ok){c.mem('boodschappen').open=true;c.toast(t(c,'listed'));}else c.toast(c.K.W.notSaved[c.lang],true);c.rerender();}}},c.icon('lijn'),t(c,'toList')));
+    m.busy=null;if(ok){c.mem('boodschappen').open=true;c.toast(t(c,'listed'));}else c.toast(c.K.W.notSaved[c.lang],true);c.rerender();}}},c.icon('lijst'),t(c,'toList')));
  }
  function listCard(c){
   const {h}=c,sh=c.d.member?.shop||{items:[],recipes:[]},open=sh.items.filter(i=>!i.done).length;
@@ -309,5 +317,5 @@
    h('button',{type:'button',class:'knop rand klein',on:{click:()=>{if(globalThis.confirm(t(c,'clearAsk')))send('member_shop_clear',{which:'all'});}}},t(c,'clearAll'))));
   return box;
  }
- return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,pick,SHOP,T,byId,nutrition,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
+ return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,SLOT,pick,SHOP,T,byId,nutrition,perPortion,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
 });

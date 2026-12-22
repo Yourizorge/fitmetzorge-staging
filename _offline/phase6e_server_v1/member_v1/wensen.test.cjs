@@ -55,7 +55,7 @@ test('service: the home workout counts as a training; member_read says only low 
  r=await svc.handle(A,{operation:'member_read'});assert.equal(r.lowImpact,true);assert.equal(JSON.stringify(r).includes('rechterknie'),false,'no injury text to the screen');
  r=await svc.handle(A,{operation:'member_workout_done',day:'2026-12-18',workout:W.HOME_ID});
  assert.equal(r.ok,true);assert.deepEqual(r.log['2026-12-18'].done,[W.HOME_ID]);
- assert.deepEqual(got,[{sets:W.HOME_SETS}]);assert.ok(W.HOME_SETS>=3,'counts for the training months (3 sets or more)');
+ assert.deepEqual(got,[{sets:W.HOME_SETS,finished:true}]);assert.ok(W.HOME_SETS>=3,'counts for the training months (3 sets or more)');
 });
 
 // ---- 2b. gemiste training ----
