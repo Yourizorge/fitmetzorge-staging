@@ -24,7 +24,7 @@ body.lm-open{overflow:hidden}
 .lm .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lm-col{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--sneeuw)}
 @media (min-width:600px){.lm{background:#DCE6EA}body[data-theme=dark] .lm{background:#0B1215}.lm-col{box-shadow:0 0 0 1px var(--lijn),0 20px 60px rgba(28,46,55,.18)}}
-.lm-main{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:28px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.lm-main{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:52px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .lm-main:focus{outline:none}
 /* kop met piste, zoals de website */
 .lm .kop{display:block;flex-wrap:nowrap;border:0;position:relative;background:var(--fjord);color:#F7F8F6;padding:16px 20px 46px;isolation:isolate;padding-top:max(16px,env(safe-area-inset-top))}
@@ -91,7 +91,10 @@ body[data-theme=dark] .lm .pil{color:var(--nevel)}
 .lm .pil svg{width:16px;height:16px}
 .lm .notitie{background:var(--zacht);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--inkt);display:flex;gap:8px;margin-top:10px}
 .lm .notitie svg{width:20px;height:20px;flex:none;color:var(--fjord)}
-.lm .melding{position:sticky;top:8px;z-index:3;margin:8px 16px 0;padding:12px 16px;border-radius:14px;background:var(--diep);color:#F7F8F6;font-weight:600;font-size:15px}
+/* Testklanten 2026-12-22: an empty live region (intake "Over jou") showed as an empty blue bar; it stays for screen readers. */
+.lm .notitie:empty{padding:0;margin:0;background:none;min-height:0}
+/* Testklanten 2026-12-22: the toast floats over the screen (no layout shift), so a tap never lands on a button that just moved. */
+.lm .melding{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:16px;right:16px;z-index:30;margin:0;padding:12px 16px;border-radius:14px;background:var(--diep);color:#F7F8F6;font-weight:600;font-size:15px;box-shadow:0 10px 28px rgba(28,46,55,.28);pointer-events:none}
 .lm .melding.fout{background:var(--let);color:#fff}
 .lm .leeg{color:var(--grijs);font-size:15px;padding:6px 0}
 .lm .chev{color:var(--grijs);width:20px;height:20px;flex:none}
@@ -181,8 +184,13 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 .lm .chips{display:flex;flex-wrap:wrap;gap:8px}
 .lm .chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--lijn);background:var(--wit);display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--grijs)}
 .lm .chips button[aria-pressed=true]{background:var(--fjord);border-color:var(--fjord);color:#F7F8F6}
+.lm .maaltijd-keuze{margin:-2px 0 14px}
+.lm .maaltijd-keuze > .label{display:block;margin-bottom:6px}
 .lm .veldrij{display:flex;gap:10px;align-items:center}
 .lm .veld{flex:1;min-width:0;height:50px;border:1.5px solid var(--lijn);border-radius:14px;padding:0 14px;font-size:17px;background:var(--wit)}
+/* Testklanten 2026-12-22: a field on its own line (intake, injury "Ergens anders?") is full width, not ~20 characters. */
+.lm .veld{width:100%}
+.lm .veldrij .veld,.lm .rijtje .veld{width:auto}
 .lm .veld:focus{border-color:var(--fjord);outline:none}
 .lm .velden{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lm .velden label{display:grid;gap:4px;font-size:13.5px;color:var(--grijs);font-weight:600}
@@ -191,6 +199,8 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 .lm .tabjes button{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-size:14px;font-weight:600;color:var(--grijs);background:none;border:0;min-height:44px}
 .lm .tabjes button[aria-selected=true]{background:var(--fjord);color:#F7F8F6}
 .lm .grafiek svg{width:100%;height:150px;display:block;margin-top:6px}
+.lm .grafiek .notitie svg{width:20px;height:20px;margin-top:0;display:inline-block}
+.lm .grafiek .notitie{align-items:flex-start}
 .lm .streak{display:flex;gap:6px;margin-top:10px}
 .lm .streak i{flex:1;height:30px;border-radius:8px;background:rgba(247,248,246,.16)}
 .lm .streak i.ja{background:#F7F8F6}
@@ -218,6 +228,8 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 /* chat */
 .lm-chat{display:flex;flex-direction:column;height:100%}
 .lm-chat .lm-main{padding-bottom:12px}
+/* Testklanten 2026-12-22: the "Mijn schema's" row in the Youri AI chat sat against the screen edge. */
+.lm .lm-main > .rijtje{padding-left:16px;padding-right:16px}
 .lm .gesprek{padding:8px 16px 0;display:flex;flex-direction:column;gap:10px}
 .lm .bubbel{max-width:82%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .lm .bubbel.hij{background:var(--wit);border:1px solid var(--lijn);border-bottom-left-radius:6px;align-self:flex-start}
@@ -315,6 +327,14 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 .lm .record-pop .rec-oef{font-weight:700;margin:0}
 .lm .record-pop .rec-set{font:800 30px/1.1 var(--kop);margin:4px 0;color:var(--fjord)}
 .lm .record-pop .rec-badge{display:inline-block;margin:8px 0 0;padding:6px 12px;border-radius:999px;background:#FFF3C9;color:#7A5806;font-weight:700}
+.lm .record-pop .rec-stats{list-style:none;display:flex;justify-content:center;gap:8px;padding:0;margin:10px 0 8px}
+.lm .record-pop .rec-stats li{flex:1;min-width:0;background:var(--zacht);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center}
+.lm .record-pop .rec-stats b{font:800 20px/1.2 var(--kop);color:var(--diep)}
+body[data-theme=dark] .lm .record-pop .rec-stats b{color:var(--inkt)}
+.lm .notitie.klaar-alles{background:#E3F0E9;color:#1E4D37;font-weight:600}
+.lm .notitie.klaar-alles svg{color:var(--goed)}
+body[data-theme=dark] .lm .notitie.klaar-alles{background:#1F3A2D;color:#D5EEDF}
+body[data-theme=dark] .lm .notitie.klaar-alles svg{color:#8FD0AE}
 @keyframes glim{to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.lm .record-pop .record-groot .medaille::after{animation:none}}
 /* elke mijlpaal zijn eigen kleur: van fjord via brons en zilver naar goud */
@@ -528,11 +548,11 @@ body[data-theme=dark] .lm .abo .fb-toggle .fb-on{background:#30566A;color:#fff}
 .lm .abo .fb-card small{color:var(--grijs);font-size:14px;line-height:1.4}
 .lm .abo .fb-price{font-weight:700;color:var(--fjord);font-size:16px}
 body[data-theme=dark] .lm .abo .fb-price{color:var(--nevel)}
-.lm .abo input[type=radio],.lm .abo input[type=checkbox]{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--fjord)}
+.lm .abo input[type=radio],.lm .abo input[type=checkbox]{width:26px;height:26px;min-width:26px;flex:none;margin:0;accent-color:var(--fjord)}
 .lm .abo .fb-field{display:flex;flex-direction:column;gap:6px;margin:14px 0 0;font-size:15px;font-weight:600;color:var(--inkt)}
 .lm .abo .fb-field input,.lm .abo .fb-why select{min-height:48px;border:1px solid var(--lijn);border-radius:12px;padding:0 14px;background:var(--wit);font:400 16px var(--tekst);width:100%}
 .lm .abo .fb-summary{background:var(--zacht);border-radius:12px;padding:10px 12px;font-size:15px;margin:12px 0 0}
-.lm .abo .fb-check{display:flex;flex-direction:row;gap:12px;align-items:flex-start;margin:14px 0 0;font-size:15px}
+.lm .abo .fb-check{display:flex;flex-direction:row;gap:12px;align-items:flex-start;margin:10px 0 0;padding:9px 0;min-height:44px;font-size:15px;cursor:pointer} /* testklanten 2026-12-22: 26 px box, whole line is the 44 px tap area */
 .lm .abo .fb-form>.fb-primary{margin-top:16px}
 .lm .abo .fb-why{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px;width:100%}
 /* AI-tegoed */

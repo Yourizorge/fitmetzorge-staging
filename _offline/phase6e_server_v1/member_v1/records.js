@@ -20,7 +20,11 @@
   ms:{'pr-1':['Eerste record','First record','Erster Rekord'],'pr-5':['5 records','5 records','5 Rekorde'],'pr-10':['10 records','10 records','10 Rekorde'],
    'pr-25':['25 records','25 records','25 Rekorde'],'pr-50':['50 records','50 records','50 Rekorde'],'pr-100':['100 records','100 records','100 Rekorde'],
    'kg-10':['+10 kg sterker','+10 kg stronger','+10 kg stärker'],'kg-25':['+25 kg sterker','+25 kg stronger','+25 kg stärker']},
-  open:['nog {n}','{n} to go','noch {n}'],reps:['herh.','reps','Wdh.']
+  open:['nog {n}','{n} to go','noch {n}'],reps:['herh.','reps','Wdh.'],
+  done:['Training klaar!','Workout done!','Training geschafft!'],
+  noRecord:['Geen nieuw record deze keer. Je sets staan bij Voortgang; volgende keer probeer je er één herhaling bij.','No new record this time. Your sets are in Progress; next time try one more rep.','Diesmal kein neuer Rekord. Deine Sätze stehen unter Fortschritt; versuch nächstes Mal eine Wiederholung mehr.'],
+  set1:['set','set','Satz'],setsN:['sets','sets','Sätze'],volume:['kg volume','kg volume','kg Volumen'],repsTotal:['herhalingen','reps','Wiederholungen'],
+  ex1:['oefening','exercise','Übung'],exN:['oefeningen','exercises','Übungen']
  };
  const tx=(lang,v)=>v[lang]??v[0];
  const dec=(lang,x)=>String(Math.round(x*10)/10).replace('.',lang===1?'.':',');
@@ -44,8 +48,8 @@
  }
  const latest=pg=>perDay(pg?.prs);
  // The records of one finished training (workout id = key prefix) and the progress before it (for new badges).
- function session(pg,day,workout){
-  const list=perDay((pg?.prs||[]).filter(p=>p.day===day&&String(p.key).startsWith(workout+':')));
+ function session(pg,day,workout,keys=null){
+  const list=perDay((pg?.prs||[]).filter(p=>p.day===day&&(String(p.key).startsWith(workout+':')||!!keys?.has?.(p.key))));
   const lifts={...(pg?.lifts||{})};
   for(const p of list)if(lifts[p.exercise])lifts[p.exercise]={...lifts[p.exercise],best:p.prev,top:p.prev};
   return {list,before:{...(pg||{}),count:Math.max(0,(pg?.count||0)-list.length),lifts}};
@@ -67,20 +71,38 @@
  const setText=(lang,s)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps:s.reps+' '+T.reps[lang];
 
  let pending=null;
- // ui.js: after "Training afronden" the new records of that training (session().list), with the progress before and after.
- function trigger(list,before,after){const l=(Array.isArray(list)?list:[list]).filter(Boolean);if(l.length)pending={list:l,badges:unlocked(before,after)};}
+ // ui.js: after "Training afronden" one summary of that training (testklanten 2026-12-22: only a toast came when there was
+ // no new record): sets, volume (kg × reps) and the new records of that training (session().list), with the badges.
+ function trigger(list,before,after,stats=null){const l=(Array.isArray(list)?list:[list]).filter(Boolean);
+  const st=stats&&Number.isSafeInteger(stats.sets)&&stats.sets>0?stats:null;
+  if(l.length||st)pending={list:l,badges:l.length?unlocked(before,after):[],stats:st};}
+ const open=()=>!!pending;
+ // The numbers of one workout as the screens see it (K.workouts): ticked sets, kg × reps and reps.
+ function stats(w){
+  let sets=0,volume=0,reps=0;
+  for(const e of w?.exercises||[])for(const r of e.sets||[]){const a=r.actual||{};if(a.reps===null&&a.load===null||a.reps===undefined&&a.load===undefined)continue;
+   sets++;reps+=a.reps||0;volume+=(a.load||0)*(a.reps||0);}
+  return {sets,reps,volume:Math.round(volume*10)/10,exercises:(w?.exercises||[]).filter(e=>(e.sets||[]).some(r=>r.actual&&(r.actual.reps!==null||r.actual.load!==null))).length};
+ }
+ const thousands=(lang,n)=>{const s=String(Math.round(n));return s.replace(/\B(?=(\d{3})+(?!\d))/g,lang===1?',':'.');};
+ function statLine(c,st){
+  const {h}=c,L=c.lang,cell=(v,k)=>h('li',null,h('b',null,v),h('span','label',tx(L,T[k])));
+  return h('ul',{class:'rec-stats'},cell(String(st.sets),st.sets===1?'set1':'setsN'),st.volume>0?cell(thousands(L,st.volume),'volume'):cell(String(st.reps),'repsTotal'),
+   cell(String(st.exercises),st.exercises===1?'ex1':'exN'));
+ }
  function medal(c,id,kind,top,earned=true){
   const {h}=c,K=root.FMZMemberKit;
   return h('span','rozet',(()=>{const f=h('span','medaille');if(K)f.innerHTML=K.mini(kind==='kg'||id==='pr-100'?'cheer':'lift');f.append(h('b',null,top));return f;})(),earned?h('span',{class:'vonk','aria-hidden':'true'}):null);
  }
  function layer(c){
   if(!pending)return null;
-  const {h}=c,L=c.lang,{list,badges}=pending,pr=list[0],many=list.length>1;
+  const {h}=c,L=c.lang,{list,badges,stats:st}=pending,pr=list[0],many=list.length>1;
   const close=go=>{pending=null;if(go){c.mem('voortgang').tab='strength';c.go('voortgang');}else c.rerender();};
   return h('div',{class:'rondleiding-scherm cadeau-scherm record-scherm'},h('div',{class:'rondleiding welkom record-pop',role:'dialog','aria-modal':'true','aria-labelledby':'rec-titel'},
-   h('ul',{class:'badges record-groot',role:'presentation'},h('li',{class:'badge k-pr ja'},medal(c,'pr','pr',gain(L,pr)))),
-   h('h2',{id:'rec-titel'},many?tx(L,T.titleN).replace('{n}',list.length):tx(L,T.title)),
-   ...(many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
+   h('ul',{class:'badges record-groot',role:'presentation'},h('li',{class:'badge k-pr ja'},medal(c,'pr',pr?'pr':'kg',pr?gain(L,pr):'✓'))),
+   h('h2',{id:'rec-titel'},!pr?tx(L,T.done):many?tx(L,T.titleN).replace('{n}',list.length):tx(L,T.title)),
+   st?statLine(c,st):null,
+   ...(!pr?[h('p',{class:'label'},tx(L,T.noRecord))]:many?[h('ul',{class:'rec-lijst'},...list.map(p=>h('li',null,h('b',null,exName(L,p.exercise)),' ',setText(L,p),' ',h('span','label','('+gain(L,p)+')'))))]
     :[h('p',{class:'rec-oef'},exName(L,pr.exercise)),h('p',{class:'rec-set'},setText(L,pr)),h('p',{class:'label'},tx(L,T.before)+': '+setText(L,pr.prev))]),
    ...badges.map(b=>h('p',{class:'rec-badge'},tx(L,T.badge)+': '+tx(L,T.ms[b.id]))),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},tx(L,T.ok)),
@@ -109,5 +131,5 @@
     medal(c,'pr','pr',gain(L,p)),h('b',{class:'naam'},exName(L,p.exercise)),h('span','label',setText(L,p))))):null,
    prs.length>6&&!mem.all?h('button',{type:'button',class:'link',on:{click:()=>{mem.all=true;c.rerender();}}},tx(L,T.all).replace('{n}',prs.length)):null);
  }
- return Object.freeze({gain,milestones,unlocked,rows,latest,session,trigger,layer,tab,badgeCard,exName});
+ return Object.freeze({gain,milestones,unlocked,rows,latest,session,trigger,open,stats,layer,tab,badgeCard,exName});
 });

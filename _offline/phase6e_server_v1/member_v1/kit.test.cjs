@@ -82,7 +82,9 @@ test('extra eten telt mee in het totaal en in de lijst van vandaag',()=>{
  const log={'2026-12-18':{sets:{},done:[],meals:{},extra:[{id:'f1',name:'Havermout',grams:50,kcal:370,protein:13.5,carbs:59,fat:7}]}};
  const v=K.overlay(view,log,'2026-12-18');
  assert.deepEqual(v.state.foodSummary.totals,{energy:185000,protein:6750,carb:29500,fat:3500});
- assert.deepEqual(K.eaten([],log['2026-12-18'].extra),[{id:'f1',extra:true,meal:null,label:null,name:'Havermout',grams:50,kcal:185}]);
+ assert.deepEqual(K.eaten([],log['2026-12-18'].extra),[{id:'f1',extra:true,meal:null,slot:null,label:null,name:'Havermout',grams:50,kcal:185}]);
+ assert.equal(K.eaten([],[{id:'f2',name:'Kwark',grams:100,kcal:60,protein:10,carbs:4,fat:0,meal:'ontbijt'}])[0].slot,'ontbijt');
+ assert.deepEqual([7,12,16,19,23].map(K.slotNow),['ontbijt','lunch','tussendoor','avond','tussendoor']);
  assert.equal(K.foodKcal({kcal:370},50),185);
 });
 test('productInput: nieuw product van de verpakking overnemen',()=>{
@@ -188,4 +190,8 @@ test('nepklanten 2026-12-22: no test dish ("Rijst-bonenkom", "Rijst (test)") for
  assert.equal(K.overlay(view,{},'2026-12-22').state.records.length,2,'no member document known: unchanged');
  const own={nutrition:{id:'own-1',name:'Eten',kcal:500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:100,kcal:370,protein:13,carbs:60,fat:7}]}]}};
  assert.deepEqual(K.meals(K.overlay(view,{},'2026-12-22',own).state.records).flatMap(m=>m.items.map(r=>r.label[0])),['Havermout']);
+});
+test('steps as typed: thousands separators are fine (testklanten 2026-12-22)',()=>{
+ assert.deepEqual(['4.500','4,500','4 500','12000'].map(K.stepsIn),[4500,4500,4500,12000]);
+ assert.ok(Number.isNaN(K.stepsIn(''))&&Number.isNaN(K.stepsIn('veel')));
 });

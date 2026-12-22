@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  privacyDoc:['Privacyverklaring','Privacy statement','Datenschutzerklärung'],privacyDocSub:['Wat FitMetZorge met je gegevens doet','What FitMetZorge does with your data','Was FitMetZorge mit deinen Daten macht'],
   aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My schemas','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
@@ -19,7 +20,8 @@
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
   newProduct:['Nieuw product','New product','Neues Produkt'],newProductHelp:['Barcode {code} staat nog niet in je lijst. Neem de waarden per 100 gram over van de verpakking; de volgende keer herkent de app hem meteen.','Barcode {code} is not in your list yet. Copy the values per 100 grams from the package; next time the app knows it right away.','Barcode {code} ist noch nicht in deiner Liste. Übernimm die Werte pro 100 Gramm von der Verpackung; beim nächsten Mal erkennt die App ihn sofort.'],
   productNameLabel:['Naam','Name','Name'],portionEaten:['Hoeveel gram heb je gegeten?','How many grams did you eat?','Wie viel Gramm hast du gegessen?'],saveAndAdd:['Opslaan en toevoegen','Save and add','Speichern und hinzufügen'],
-  addedByYou:['Zelf toegevoegd','Added by you','Selbst hinzugefügt'],removeFood:['{n} weghalen','Remove {n}','{n} entfernen'],
+  addedByYou:['Zelf toegevoegd','Added by you','Selbst hinzugefügt'],addTo:['Toevoegen bij','Add to','Hinzufügen zu'],
+  slot_ontbijt:['Ontbijt','Breakfast','Frühstück'],slot_lunch:['Lunch','Lunch','Mittagessen'],slot_tussendoor:['Tussendoor','Snack','Zwischendurch'],slot_avond:['Avondeten','Dinner','Abendessen'],removeFood:['{n} weghalen','Remove {n}','{n} entfernen'],
   eatenToday:['Vandaag gegeten','Eaten today','Heute gegessen'],eatenNone:['Nog niets afgevinkt. Tik op + bij een maaltijd, of open hem om per onderdeel je portie in te vullen.','Nothing ticked off yet. Tap + on a meal, or open it to enter your portion per item.','Noch nichts abgehakt. Tippe auf + bei einer Mahlzeit oder öffne sie, um deine Portion je Zutat einzutragen.'],
   eatenLine:['Gegeten: {g} g · {k} kcal','Eaten: {g} g · {k} kcal','Gegessen: {g} g · {k} kcal'],notEatenLine:['Niet gegeten','Not eaten','Nicht gegessen'],change:['Aanpassen','Change','Ändern'],total:['Totaal','Total','Gesamt'],
   viewWorkout:['Training bekijken','View workout','Training ansehen'],
@@ -27,7 +29,7 @@
   setsDone:['{a} van {b} sets gedaan','{a} of {b} sets done','{a} von {b} Sätzen erledigt'],
   restFor:['rust {s} sec','rest {s} sec','Pause {s} Sek.'],planned:['Gepland','Planned','Geplant'],
   kcal:['kcal','kcal','kcal'],gram:['g','g','g'],eatenOf:['gegeten','eaten','gegessen'],
-  sleepSave:['Slaap opslaan','Save sleep','Schlaf speichern'],stepsSave:['Stappen opslaan','Save steps','Schritte speichern'],
+  allSetsDone:['Alle sets afgevinkt. Tik op Training afronden voor je samenvatting.','All sets ticked off. Tap Finish workout for your summary.','Alle Sätze abgehakt. Tippe auf Training abschließen für deine Zusammenfassung.'],sleepSave:['Slaap opslaan','Save sleep','Schlaf speichern'],stepsSave:['Stappen opslaan','Save steps','Schritte speichern'],
   measureSave:['Meting opslaan','Save measurement','Messung speichern'],date:['Datum','Date','Datum'],remove:['Verwijderen','Remove','Entfernen'],
   goalWater:['Doel: {n} liter per dag','Goal: {n} litres a day','Ziel: {n} Liter pro Tag'],goalSteps:['Doel: {n} stappen','Goal: {n} steps','Ziel: {n} Schritte'],
   until:['tot','until','bis'],today:['Vandaag','Today','Heute'],tomorrow:['Morgen','Tomorrow','Morgen'],cancelled:['Gaat niet door','Cancelled','Abgesagt'],
@@ -52,6 +54,7 @@
   linkSoon:['Binnenkort beschikbaar','Coming soon','Bald verfügbar'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
  };
  // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
+ const PRIVACY_URL='https://www.fitmetzorge.com/privacy.html';
  const t=(c,k,vars)=>{const row=(vars?.n===1||vars?.n==='1')&&X[k+'1']||X[k]||K.W[k];let s=Array.isArray(row)?(Array.isArray(row[c.lang])?row[c.lang]:row[c.lang]):k;if(vars&&typeof s==='string')for(const [a,b] of Object.entries(vars))s=s.split('{'+a+'}').join(b);return s;};
  const label=(c,l)=>Array.isArray(l)?(l[c.lang]||l[0]):String(l??'');
  // Exercise names show in the member's language (oefening.js -> oefeningen_v1/naam.js); unknown ones keep the trainer's own text.
@@ -86,7 +89,6 @@
  const WN=()=>globalThis.FMZMemberWensen||null;
  const planToday=c=>{const l=plan(c),w=WN();return w?w.withCatchup(l,c.d.member?.catchup):l;};
  const nextToday=list=>list.find(w=>w.caught&&!w.finished)||K.nextWorkout(list);
- const latest=(c,metric)=>(c.view.state.recovery?.rows||[]).filter(r=>r.metric===metric).sort((a,b)=>a.day-b.day).at(-1)||null;
  // Named after what it trains ("Benen & billen"); "Training A" only when the exercises are unknown.
  function focusName(c,w){return K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter});}
  function workoutName(c,w){return focusName(c,w)+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
@@ -126,10 +128,11 @@
   const dash=v=>m?v:'—';
   const water=m?.water?.[today(c)]||0,steps=m?.steps?.[today(c)]||0,goals=m?.goals||{water:2000,steps:8000};
   const fs=c.view.state.foodSummary,protein=K.grams(fs?.totals?.protein||0),pGoal=K.grams(fs?.goal?.totals?.protein||0);
-  const sleepMin=m?.sleep?.[today(c)]??latest(c,'sleep')?.value??null; // own document first (browsertest 2026-12-22)
+  // Only what the member filled in today (testklanten 2026-12-22: the classic plan's sample rows showed "6u 00" on a new account).
+  const sleepMin=m?.sleep?.[today(c)]??null;
   wrap.append(h('div','duo',
-   tile(c,{href:K.href('herstel'),icon:'druppel',label:t(c,'water'),value:dash(K.litres(water)),unit:'/ '+K.litres(goals.water)+' L',pct:K.pct(water,goals.water)}),
-   tile(c,{href:K.href('herstel'),icon:'voet',label:t(c,'steps'),value:dash(K.thousands(steps)),unit:'/ '+K.thousands(goals.steps),pct:K.pct(steps,goals.steps)})));
+   tile(c,{href:K.href('herstel'),icon:'druppel',label:t(c,'water'),value:dash(K.litres(water,c.lang)),unit:'/ '+K.litres(goals.water,c.lang)+' L',pct:K.pct(water,goals.water)}),
+   tile(c,{href:K.href('herstel'),icon:'voet',label:t(c,'steps'),value:dash(K.thousands(steps,c.lang)),unit:'/ '+K.thousands(goals.steps,c.lang),pct:K.pct(steps,goals.steps)})));
   wrap.append(h('div',{class:'duo',style:'margin-top:12px'},
    tile(c,{href:K.href('voeding'),icon:'appel',label:t(c,'protein'),value:dash(String(protein)),unit:pGoal?'/ '+pGoal+' g':'g',pct:pGoal?K.pct(protein,pGoal):null}),
    tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleepMin!==null?K.sleepText(sleepMin,c.lang):'—',unit:sleepMin!==null?t(c,'lastNight'):t(c,'notYet')})));
@@ -142,7 +145,8 @@
    wrap.append(card(c,'',h('div','rijtje',h('span','ico',c.icon('cal')),h('div',{style:'flex:1'},h('p','label',t(c,'nextAppt')),h('p',{style:'font-weight:700'},when+' · '+appt.time+'–'+appt.end),h('p','label',appt.type+' · '+appt.location))),
     c.d.member?.client&&!c.isOwner?globalThis.FMZMemberVerzetten?.part(c,appt):null)); // afspraak verzetten (member_v1/verzetten.js)
   }
-  const tip=c.d.notify?.tip?.visible?c.d.notify.tip.tip:null;
+  // The free tip comes in the server's language; shown only when it matches the app's language (testklanten 2026-12-22).
+  const tip0=c.d.notify?.tip?.visible?c.d.notify.tip.tip:null,tip=tip0&&(!tip0.lang||tip0.lang===['nl','en','de'][c.lang])?tip0:null;
   // PT client (review 2026-12-22): the card is the chat with Youri (the person), not a Youri AI chat.
   if(c.d.member?.client&&!c.isOwner)wrap.append(h('a',{class:'kaart tegel',href:K.href('chat'),style:'margin-top:'+(appt?'0':'12px')},
    h('div','bericht',h('div','aifoto',h('img',{src:c.img.youri,alt:'',width:'52',height:'52'})),
@@ -217,8 +221,13 @@
  function bezig(c){
   const {h}=c,list=plan(c),w=list.find(x=>x.id===c.route.a)||K.nextWorkout(list)||list[0];
   if(!w)return training(c);
-  let i=c.route.b!==null?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
+  let i=c.route.b!==null&&c.route.b!==undefined?Number(c.route.b):w.exercises.findIndex(e=>e.sets.some(s=>!K.isDone(s)));
   if(!Number.isInteger(i)||i<0||i>=w.exercises.length)i=0;
+  // Testklanten 2026-12-22: the exercise is fixed once the screen is open. Before, a route without a number followed the
+  // first unfinished exercise, so the app jumped on by itself after the last set (and "Volgende oefening" then skipped one)
+  // and jumped back to exercise 1 after the last set of exercise 3. Now only the member moves on: never twice.
+  if(c.route.a!==w.id||c.route.b===null||c.route.b===undefined){c.route.a=w.id;c.route.b=String(i);
+   try{const loc=globalThis.location;if(loc&&/^#lid\/bezig/.test(loc.hash))globalThis.history?.replaceState(null,'',loc.pathname+loc.search+K.href('bezig',w.id,i));}catch{}}
   const e=w.exercises[i],mem=c.mem('bezig');
   const open0=mem.uitleg===e.exercise;
   const anim=O&&O.mini?O.mini(c,e,{label:t(c,open0?'howClose':'howOpen'),onClick:()=>{mem.uitleg=open0?null:e.exercise;c.rerender();}}):null;
@@ -233,7 +242,7 @@
   // RPE is chosen per set after ticking it off (no hidden default); "vorige keer" under each set; no kg field for bodyweight.
   const bw=e.sets.every(r=>r.planned.load===null||r.planned.load===undefined)&&!!O?.bodyweight?.(e);
   const prev=K.lastTime(c.d.member?.log,e.exercise,today(c),e.sets.map(r=>r.id));
-  const fmt=x=>{const v=String(Math.round(x*10)/10);return c.lang===1?v:v.replace('.',',');};
+  const fmt=x=>K.decimal(x,1,c.lang);
   const setTxt=x=>x.load!==null&&x.load!==undefined?fmt(x.load)+' kg × '+(x.reps??'—'):(x.reps??'—')+' '+t(c,'reps').toLowerCase();
   const rows=e.sets.flatMap(r=>{
    const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps',hasPlanLoad=r.planned.load!==null&&r.planned.load!==undefined;
@@ -267,11 +276,13 @@
   {const all=e.sets.every(K.isDone),last=all?e.sets.map(r=>({load:r.actual.load,reps:r.actual.reps})):prev?.sets||[];
    const sc=WN()?.strengthCard(c,e,{sets:last,max:e.sets[0]?.planned?.reps?.max,bw:bw||last.every(x=>!x.load)});if(sc)wrap.append(sc);}
   {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
-  const last=i===w.exercises.length-1;
-  if(!last)wrap.append(h('button',{type:'button',class:'knop vol',on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
-  wrap.append(h('button',{type:'button',class:'knop '+(last?'vol':'rand'),style:'margin-top:10px',on:{click:async ev=>{
+  const last=i===w.exercises.length-1,allDone=w.exercises.every(x=>x.sets.every(K.isDone));
+  // Every set ticked off: the end of the training is "Training afronden" (then one summary), never an automatic jump.
+  if(allDone)wrap.append(h('p',{class:'notitie klaar-alles',role:'status'},c.icon('vink'),t(c,'allSetsDone')));
+  if(!last)wrap.append(h('button',{type:'button',class:'knop '+(allDone?'rand':'vol'),on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
+  wrap.append(h('button',{type:'button',class:'knop '+(last||allDone?'vol':'rand'),style:'margin-top:10px',on:{click:async ev=>{
    ev.currentTarget.disabled=true;const ok=await c.finish(w.id);
-   if(ok){c.stopRest();c.toast(t(c,'finished'));c.go('training');}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}
+   if(ok){c.stopRest();if(!globalThis.FMZMemberRecords?.open?.())c.toast(t(c,'finished'));c.go('training');}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}
   }}},c.icon('vink'),t(c,'finish')));
   return out;
  }
@@ -298,6 +309,10 @@
   wrap.append(h('form',{class:'zoek',role:'search',on:{submit:ev=>{ev.preventDefault();c.food.search(q.value);}}},c.icon('zoek'),q,
    h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),on:{click:()=>c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
   {const ml=globalThis.FMZMemberMaaltijd?.card(c);if(ml)wrap.append(ml);} // eten invoeren met Youri AI (member_v1/maaltijd.js)
+  // Bij welke maaltijd (testklanten 2026-12-22): what the member adds goes with this meal; by default the meal of now.
+  {const cur=K.FOOD_SLOTS.includes(mem.slot)?mem.slot:K.slotNow(K.amsHour(Date.now()));
+   wrap.append(h('div',{class:'maaltijd-keuze',role:'group','aria-label':t(c,'addTo')},h('span','label',t(c,'addTo')),
+    h('div','chips',...K.FOOD_SLOTS.map(sl=>h('button',{type:'button','aria-pressed':String(sl===cur),on:{click:()=>{mem.slot=sl;c.rerender();}}},t(c,'slot_'+sl))))));}
   if(mem.scan)wrap.append(scanPanel(c,mem));
   if(mem.results)wrap.append(resultsPanel(c,mem));
   if(mem.unknown)wrap.append(unknownPanel(c,mem));
@@ -324,7 +339,8 @@
   for(const m of meals){const its=ate.filter(e=>!e.extra&&e.meal===m.id);if(!its.length)continue;
    rows.push(h('div','gegeten',h('span',null,h('b',null,mealName(c,m)+' · '+m.moment),h('span','label',its.map(e=>label(c,e.label)+' '+e.grams+' g').join(', '))),
     h('span','waarde',its.reduce((a,e)=>a+e.kcal,0)+' kcal')));}
-  for(const e of ate.filter(x=>x.extra))rows.push(h('div','gegeten',h('span',null,h('b',null,e.name),h('span','label',t(c,'addedByYou')+' · '+e.grams+' g')),
+  const slotRank=e=>e.slot?K.FOOD_SLOTS.indexOf(e.slot):K.FOOD_SLOTS.length; // added food per meal, in the order of the day
+  for(const e of ate.filter(x=>x.extra).sort((a,b)=>slotRank(a)-slotRank(b)))rows.push(h('div','gegeten',h('span',null,h('b',null,e.name),h('span','label',(e.slot?t(c,'slot_'+e.slot):t(c,'addedByYou'))+' · '+e.grams+' g')),
    h('span','waarde',e.kcal+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))));
   wrap.append(h('h2','sectie',t(c,'eatenToday')));
   wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',ate.reduce((a,e)=>a+e.kcal,0)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
@@ -373,7 +389,7 @@
     return h('div',{class:'vondst'},
      h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:k;c.rerender();}}},
       h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),sub?h('span',{class:'merk'},sub):null,
-       h('span',null,Math.round(it.kcal)+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+(unit==='ml'?t(c,'per100ml'):t(c,'per100')))),c.icon('plus','chev')),
+       h('span',null,Math.round(it.kcal)+' kcal · '+K.decimal(it.protein,1,c.lang)+' g '+t(c,'protein').toLowerCase()+' '+(unit==='ml'?t(c,'per100ml'):t(c,'per100')))),c.icon('plus','chev')),
      pick&&K.portionsOf(it,c.lang).length?h('div',{class:'chips',style:'margin-top:8px'},...K.portionsOf(it,c.lang).map(p=>h('button',{type:'button',
       on:{click:()=>{c.input[key]=String(p.grams);if(g)g.value=String(p.grams);}}},p.label+' · '+p.grams+' '+unit))):null,
      pick?h('div',{class:'veldrij',style:'margin-top:8px'},g,h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{
@@ -427,17 +443,17 @@
    sc===3?h('p','notitie',c.icon('info'),t(c,'injuryNote')):null));
   // water
   const water=m.water?.[day]||0,goal=m.goals?.water||2000,glasses=Math.max(8,Math.ceil(goal/250)),full=Math.round(water/250);
-  wrap.append(card(c,'',h('div',{class:'rijtje',style:'justify-content:space-between'},h('p',{class:'vraag',style:'margin:0'},t(c,'water')),h('p','waarde',K.litres(water),h('small',null,' / '+K.litres(goal)+' L'))),
+  wrap.append(card(c,'',h('div',{class:'rijtje',style:'justify-content:space-between'},h('p',{class:'vraag',style:'margin:0'},t(c,'water')),h('p','waarde',K.litres(water,c.lang),h('small',null,' / '+K.litres(goal,c.lang)+' L'))),
    h('p',{class:'label',style:'margin:4px 0 10px'},t(c,'tapGlass')),
    h('div','glazen',...Array.from({length:glasses},(_,j)=>h('button',{type:'button',class:j<full?'vol':'','aria-label':((j+1)*250)+' ml','aria-pressed':String(j<full),
     on:{click:()=>c.member('member_water',{day,ml:j+1===full?j*250:(j+1)*250})}})))));
   // stappen
   const steps=m.steps?.[day],sv=mem.steps??(steps??'');
-  const inp=h('input',{class:'veld',type:'number',inputmode:'numeric',min:'0',max:'100000',value:String(sv),placeholder:'0','aria-label':t(c,'steps'),on:{input:ev=>{mem.steps=ev.target.value;}}});
-  wrap.append(card(c,'',h('p','vraag',t(c,'stepsQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const n=Number(inp.value);
+  const inp=h('input',{class:'veld',type:'text',inputmode:'numeric',autocomplete:'off',value:String(sv),placeholder:'0','aria-label':t(c,'steps'),on:{input:ev=>{mem.steps=ev.target.value;}}});
+  wrap.append(card(c,'',h('p','vraag',t(c,'stepsQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const n=K.stepsIn(inp.value);
     if(!Number.isSafeInteger(n)||n<0||n>100000)return c.toast(t(c,'notSaved'),true);if(await c.member('member_steps',{day,steps:n}))mem.steps=undefined;}}}, // fase 12: keep the typed value when saving fails
    inp,h('button',{type:'submit',class:'knop vol klein'},t(c,'save'))),h('p',{class:'label',style:'margin-top:8px'},t(c,'stepsNote')),
-   h('p',{class:'label'},t(c,'goalSteps',{n:K.thousands(m.goals?.steps||8000)}))));
+   h('p',{class:'label'},t(c,'goalSteps',{n:K.thousands(m.goals?.steps||8000,c.lang)}))));
   return out;
  }
 
@@ -566,9 +582,11 @@
    // AI-tegoed: what is left; details and the extra pack live in Abonnement.
    b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?creditEmptyText(c,b.aiCredit):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
-    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.go('abonnement')}}),
-   // Youri AI consent (review 2026-12-22): findable in Profiel, as the intake promises; details and withdrawing on Mijn schema's.
-   c.d.coach&&(c.d.coach.consent||c.d.coach.available||m.client)?row('ster',t(c,'aiConsentRow'),t(c,c.d.coach.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}):null,
+    sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):null,
+   // Privacy and the Youri AI consent are for everyone (testklanten 2026-12-22: "Alleen bij Personal Coaching" hid them):
+   // the privacy statement, and the AI consent (details and withdrawing on Mijn schema's).
+   row('sleutel',m.client?t(c,'privacyDoc'):t(c,'privacy'),t(c,'privacyDocSub'),{href:PRIVACY_URL,target:'_blank',rel:'noopener'}),
+   row('ster',t(c,'aiConsentRow'),t(c,c.d.coach?.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}),
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,

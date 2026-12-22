@@ -35,7 +35,7 @@
   weightQ:['Gewicht (kg, mag leeg)','Weight (kg, optional)','Gewicht (kg, optional)'],waistQ:['Taille (cm, mag leeg)','Waist (cm, optional)','Taille (cm, optional)'],
   noteQ:['Nog iets kwijt?','Anything else?','Noch etwas?'],photo:['Foto toevoegen bij de fotocheck','Add a photo in the photo check','Foto beim Fotocheck hinzufügen'],
   send:['Versturen','Send','Senden'],sending:['Versturen…','Sending…','Senden…'],
-  sentAi:['Verstuurd. Het antwoord van Youri AI staat hieronder en in de chat.','Sent. Youri AI\'s answer is below and in the chat.','Gesendet. Die Antwort von Youri AI steht unten und im Chat.'],
+  sentAi:['Verstuurd. Het antwoord van Youri AI staat bij je weekupdate en in de chat.','Sent. Youri AI\'s answer is in your week update and in the chat.','Gesendet. Die Antwort von Youri AI steht bei deinem Wochen-Update und im Chat.'],
   sentPt:['Verstuurd. Youri bekijkt je check-in.','Sent. Youri will look at your check-in.','Gesendet. Youri sieht sich deinen Check-in an.'],
   sentStored:['Verstuurd en bewaard. Dank je!','Sent and saved. Thank you!','Gesendet und gespeichert. Danke!'],
   makeCheckin:['Open check-in','Open check-in','Check-in öffnen'],

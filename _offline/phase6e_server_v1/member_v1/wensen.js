@@ -31,7 +31,8 @@
   bestReps:['Meeste herhalingen per week','Most reps per week','Meiste Wiederholungen pro Woche'],
   nextTime:['Tip voor volgende keer','Tip for next time','Tipp fürs nächste Mal'],
   tip:{up:['Volgende keer +2,5 kg','Next time +2.5 kg','Nächstes Mal +2,5 kg'],bw:['Volgende keer +1-2 herhalingen','Next time +1-2 reps','Nächstes Mal +1-2 Wiederholungen'],
-   same:['Zelfde gewicht, probeer meer herhalingen','Same weight, try more reps','Gleiches Gewicht, versuch mehr Wiederholungen']},
+   same:['Zelfde gewicht, probeer meer herhalingen','Same weight, try more reps','Gleiches Gewicht, versuch mehr Wiederholungen'],
+   bwMore:['Probeer volgende keer 1 herhaling meer per set','Next time try 1 more rep per set','Versuch nächstes Mal 1 Wiederholung mehr pro Satz']},
   invite:['Vriend uitnodigen','Invite a friend','Freund einladen'],inviteSub:['Jouw code en je beloning','Your code and your reward','Dein Code und deine Belohnung']
  };
  const tx=(v,lang)=>v[lang]??v[0];
@@ -77,7 +78,7 @@
  function missed({list,today,catchup=null,since=null}){
   if(!K||!today)return null;const i=K.dayIndex(today);if(i===0)return null;
   const w=(list||[]).find(x=>x.day===K.DAYS[i-1]);if(!w||w.finished||w.recorded>0)return null;
-  if(Number.isSafeInteger(since)&&K.amsDay(since)>=today)return null;
+  if(Number.isSafeInteger(since)&&K.amsDay(since)>=K.addDays(today,-1))return null; // the schema must exist before yesterday
   if(catchup&&catchup.workout===w.id&&catchup.choice==='overslaan')return null;
   return w;
  }
@@ -111,7 +112,8 @@
  // The sets of the most recent session against the top of the rep range.
  function tip({sets,max,bw=false,pain=false}){
   if(pain||!Array.isArray(sets)||!sets.length||!Number.isFinite(max)||max<1)return null;
-  return sets.every(s=>Number.isFinite(s?.reps)&&s.reps>=max)?(bw?'bw':'up'):'same';
+  // Without weight there is no "zelfde gewicht" (testklanten 2026-12-22): then simply one more rep.
+  return sets.every(s=>Number.isFinite(s?.reps)&&s.reps>=max)?(bw?'bw':'up'):bw?'bwMore':'same';
  }
  const tipText=(k,lang)=>k&&T.tip[k]?tx(T.tip[k],lang):'';
 
@@ -143,7 +145,10 @@
  // Vandaag: "Gisteren gemist — vandaag inhalen?" (without guilt).
  function missedCard(c,list,name){
   const {h}=c,L=c.lang,m=c.d.member;if(!m)return null;
-  const w=missed({list,today:m.today,catchup:m.catchup,since:m.plans?.training?.since??null});
+  // Only for the member's own schema that already existed before yesterday (testklanten 2026-12-22: a new account got
+  // "Gisteren gemist — Training A · maandag" from the sample plan).
+  const since=m.plans?.training?.since;if(!m.plans?.training||!Number.isSafeInteger(since))return null;
+  const w=missed({list:(list||[]).filter(x=>/^own:/.test(String(x.id))),today:m.today,catchup:m.catchup,since});
   if(!w||m.catchup?.workout===w.id)return null;
   const pick=choice=>async ev=>{ev.currentTarget.disabled=true;if(!await c.member('member_catchup',{workout:w.id,choice}))ev.currentTarget.disabled=false;};
   return h('section',{class:'kaart inhalen',role:'region','aria-label':tx(T.missedTitle,L)},h('h2',{class:'inhalen-kop'},tx(T.missedTitle,L)),

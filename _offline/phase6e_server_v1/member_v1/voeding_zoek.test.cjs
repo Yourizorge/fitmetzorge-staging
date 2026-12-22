@@ -46,3 +46,12 @@ test('portions next to grams where known',()=>{
  assert.ok(chip,'portion chip');
  return chip.fire('click').then(()=>assert.equal(c.input['add:Banaan'],'120'));
 });
+// Testklanten 2026-12-22: food the member adds can go with a meal (ontbijt, lunch, avond, tussendoor).
+test('member_food_add keeps the chosen meal; an unknown meal is refused',async()=>{
+ const St=require('./store.cjs');
+ const base={id:'f1',name:'Kwark',grams:150,kcal:60,protein:10,carbs:4,fat:0};
+ const s=St.apply(St.empty(),'16000000-0000-4000-8000-000000000001',[{op:'food_add',day:'2026-12-18',record:{...base,meal:'ontbijt'}}]);
+ assert.equal(s.log['2026-12-18'].extra[0].meal,'ontbijt');
+ assert.throws(()=>St.apply(St.empty(),'16000000-0000-4000-8000-000000000001',[{op:'food_add',day:'2026-12-18',record:{...base,meal:'brunch'}}]));
+ const s2=St.apply(St.empty(),'16000000-0000-4000-8000-000000000001',[{op:'food_add',day:'2026-12-18',record:base}]);assert.equal(s2.log['2026-12-18'].extra[0].meal,undefined);
+});

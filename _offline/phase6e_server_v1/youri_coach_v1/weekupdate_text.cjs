@@ -55,7 +55,8 @@ const P={
  painFocus:['Herstel eerst: rustig bewegen zonder pijn.','Recover first: move calmly without pain.','Erst erholen: ruhig bewegen ohne Schmerzen.'],
  all:['Mooi: je hebt al je {n} trainingen gedaan.','Nice: you did all {n} of your trainings.','Schön: Du hast alle {n} Trainings gemacht.'],
  some:['Goed dat je {n} keer getraind hebt.','Good that you trained {n} times.','Gut, dass du {n}-mal trainiert hast.'],
- log:['Fijn dat je bent blijven loggen.','Good that you kept logging.','Schön, dass du weiter protokolliert hast.'],
+ // Also fits a new member (testklanten 2026-12-22: "blijven loggen" after the first days).
+ log:['Fijn dat je deze week bijhoudt hoe het gaat.','Good that you are keeping track this week.','Schön, dass du diese Woche festhältst, wie es läuft.'],
  plan:['Volgende week: zet je {n} trainingen nu al in je agenda.','Next week: put your {n} trainings in your calendar now.','Nächste Woche: Trag deine {n} Trainings jetzt schon in den Kalender ein.'],
  food:['Volgende week: log op minstens 5 dagen wat je eet.','Next week: log what you eat on at least 5 days.','Nächste Woche: Protokolliere an mindestens 5 Tagen dein Essen.'],
  more:['Volgende week: doe bij één hoofdoefening 1 herhaling of 2,5 kg extra.','Next week: add 1 rep or 2.5 kg to one main exercise.','Nächste Woche: Bei einer Hauptübung 1 Wiederholung oder 2,5 kg mehr.'],

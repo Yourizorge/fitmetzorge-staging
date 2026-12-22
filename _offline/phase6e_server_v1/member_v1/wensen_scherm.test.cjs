@@ -28,7 +28,7 @@ const TODAY='2026-12-17'; // Thursday
 const ex=(slug,load=60)=>({slug,sets:2,reps:{min:8,max:10},rest:90,load});
 function ctx({member={},log={},days=[{day:'wed',exercises:[ex('barbell-bench-press')]},{day:'fri',exercises:[ex('squat',80)]}],route={},extra={}}={}){
  const doc=fakeDoc(),{h,icon,svg}=K.dom(doc),calls=[],toasts=[];
- const plans={training:{id:'own-a',name:'Mijn schema',source:'zelf',days},nutrition:null};
+ const plans={training:{id:'own-a',name:'Mijn schema',source:'zelf',since:Date.UTC(2026,11,10,9),days},nutrition:null};
  const base={version:3,state:{records:[],active:{training:{sessions:[]},nutrition:{meals:[]}},foodSummary:{totals:null,goal:{totals:{}}},recovery:{rows:[]},preferences:{language:'nl',theme:'light',units:'metric'}}};
  const state=K.overlay(base,log,TODAY,plans).state;
  const c={h,icon,svg,K,doc,lang:0,view:{state},d:{member:{today:TODAY,goals:{water:2000,steps:8000},water:{},steps:{},sore:{},body:[],log,plans,...member},billing:null},route,input:{},
@@ -112,4 +112,37 @@ test('the app serves wensen.js and ui.js applies the text size',()=>{
  assert.ok(front.indexOf("'member_v1/wensen.js'")<front.indexOf("'member_v1/ui.js'"),'before ui.js');
  const ui=fs.readFileSync(path.join(__dirname,'ui.js'),'utf8');
  assert.match(ui,/dataset\.tekst/);
+});
+test('Vandaag (testklanten 2026-12-22): no catch-up card for a new account, a sample plan or a schema made yesterday; no made-up sleep',()=>{
+ const none=member=>!text(S.vandaag(ctx({member}).c)).includes('Gisteren gemist');
+ assert.ok(none({plans:null}),'no own schema: the sample plan never counts');
+ assert.ok(none({plans:{training:{id:'own-a',name:'Mijn schema',source:'zelf',days:[{day:'wed',exercises:[ex('squat')]}]},nutrition:null}}),'unknown start date');
+ assert.ok(none({plans:{training:{id:'own-a',name:'Mijn schema',source:'zelf',since:Date.UTC(2026,11,16,9),days:[{day:'wed',exercises:[ex('squat')]}]},nutrition:null}}),'made yesterday');
+ const {c}=ctx();c.view.state.recovery={rows:[{metric:'sleep',day:1,value:360}]};
+ const t=text(S.vandaag(c));assert.ok(!t.includes('6u 00'),t);assert.ok(t.includes('nog niet ingevuld'));
+});
+test('Numbers follow the language (testklanten 2026-12-22): one helper',()=>{
+ assert.deepEqual([K.thousands(4500,0),K.thousands(4500,1),K.litres(500,0),K.litres(500,1),K.decimal(8.5,1,0),K.decimal(8.5,1,1),K.num(1234.5,1,2)],
+  ['4.500','4,500','0,5','0.5','8,5','8.5','1.234,5']);
+ const {c}=ctx({member:{steps:{[TODAY]:4500},water:{[TODAY]:500}}});c.lang=1;
+ const t=text(S.vandaag(c));assert.ok(t.includes('4,500')&&t.includes('0.5'),t);assert.ok(!t.includes('4.500'));
+});
+test('Bezig (testklanten 2026-12-22): the exercise is fixed once open, no automatic jump; all sets done -> Training afronden',()=>{
+ const days=[{day:'thu',exercises:[ex('barbell-bench-press'),ex('dips',null),ex('squat',80)]}];
+ const set=(k,load,reps)=>({[k]:{load,reps,rpe:7,exercise:k.includes(':0:')?'barbell-bench-press':k.includes(':1:')?'dips':'squat'}});
+ const w='own:own-a:thu';
+ // opened without a number: the first unfinished exercise, and the route is pinned to it
+ let log={[TODAY]:{sets:{...set(w+':0:1',60,8)},done:[],meals:{}}};
+ let {c}=ctx({days,log,route:{screen:'bezig',a:w,b:null}});
+ S.bezig(c);assert.equal(c.route.b,'0');
+ // exercise 1 now done: the screen stays on exercise 1 (route pinned), "Volgende oefening" goes to 2, not 3
+ log={[TODAY]:{sets:{...set(w+':0:1',60,8),...set(w+':0:2',60,8)},done:[],meals:{}}};
+ ({c}=ctx({days,log,route:c.route}));let calls=[];c.go=(...a)=>calls.push(a);
+ let out=S.bezig(c);assert.equal(c.route.b,'0');
+ button(out,'Volgende oefening').fire('click');assert.deepEqual(calls,[['bezig',w,1]]);
+ // everything ticked on exercise 3: no jump back to 1; the note and "Training afronden" as main button
+ const all={};for(const i of [0,1,2])for(const s of [1,2])Object.assign(all,set(w+':'+i+':'+s,i===1?null:60,8));
+ ({c}=ctx({days,log:{[TODAY]:{sets:all,done:[],meals:{}}},route:{screen:'bezig',a:w,b:'2'}}));
+ out=S.bezig(c);assert.equal(c.route.b,'2');assert.ok(text(out).includes('Alle sets afgevinkt'));
+ const fin=find(out,n=>n.tagName==='BUTTON'&&n.textContent.includes('Training afronden'))[0];assert.match(fin.className,/vol/);
 });

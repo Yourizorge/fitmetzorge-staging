@@ -25,3 +25,11 @@ test('a failing directory keeps the last list',async()=>{
  let fail=false;const c=D.createCache({directoryStore:async()=>{if(fail)throw Error('store_unavailable');return {ok:true,members:[{user_id:A,email:'a@example.invalid',name:'A'}]};},ttl:0});
  await c.refresh();fail=true;await c.refresh().catch(()=>{});assert.equal(c.nameFor(A),'A');
 });
+test('a new account (not in the copy yet) refreshes after 3 s instead of 30 s (testklanten 2026-12-22)',async()=>{
+ let t=0;const list=[{user_id:A,email:'a@example.invalid',name:'A'}];const pipe=fakePipe(()=>list);
+ const c=D.createCache({directoryStore:pipe,ttl:30000,now:()=>t});
+ await c.refresh();list.push({user_id:B,email:'b@example.invalid',name:'Bea'});
+ t=1000;c.nameFor(B);await c.idle();assert.equal(pipe.calls.length,1,'not within 3 s');
+ t=3500;assert.equal(c.nameFor(B),'Lid bbbb');await c.idle();assert.equal(pipe.calls.length,2);
+ assert.equal(c.nameFor(B),'Bea');c.nameFor(A);await c.idle();assert.equal(pipe.calls.length,2,'known members wait for the ttl');
+});

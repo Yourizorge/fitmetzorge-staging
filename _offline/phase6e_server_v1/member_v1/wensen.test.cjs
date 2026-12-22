@@ -120,6 +120,8 @@ test('tip for next time: +2,5 kg when every set reached the top of the range, el
  assert.equal(W.tip({sets:[{load:60,reps:10},{load:60,reps:10}],max:10}),'up');
  assert.equal(W.tip({sets:[{load:60,reps:10},{load:60,reps:9}],max:10}),'same');
  assert.equal(W.tip({sets:[{load:null,reps:15},{load:null,reps:16}],max:15,bw:true}),'bw');
+ assert.equal(W.tip({sets:[{load:null,reps:12},{load:null,reps:9}],max:15,bw:true}),'bwMore','no "zelfde gewicht" without weight (testklanten 2026-12-22)');
+ assert.ok(!/gewicht/i.test(W.tipText('bwMore',0)));
  assert.equal(W.tip({sets:[{load:60,reps:10}],max:10,pain:true}),null,'no tip with pain this week');
  assert.equal(W.tip({sets:[],max:10}),null);
  assert.equal(W.tipText('up',0),'Volgende keer +2,5 kg');assert.equal(W.tipText('up',1),'Next time +2.5 kg');

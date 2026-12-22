@@ -15,7 +15,9 @@
 //   says "Je weekupdate staat klaar". Real Web Push is READY but off: fromEnv() turns it on only when the
 //   env vars FMZ_VAPID_PUBLIC and FMZ_VAPID_PRIVATE (base64url, P-256) are set. Then deliver() sends with
 //   VAPID (RFC 8292) and aes128gcm (RFC 8291) using node:crypto only (no npm package). No keys are made here.
-//   Subscriptions stay in process memory: the app sends its subscription again on every open.
+//   Subscriptions (testklanten 2026-12-22): kept in process memory AND, with `keep`, in durable storage (the member
+//   document, the owner's own document for the owner), so a server restart no longer switches push off for members and
+//   for Youri. keep={load:async()=>[{actor,list}],save:async(actor,list)=>{}}; signing out removes the device as before.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
 const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar']);
@@ -45,24 +47,47 @@ function validSubscription(s){
  return null;
 }
 
-function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init)}={}){
+function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init),keep=null}={}){
  if(mode!=='mock'&&mode!=='real')throw Error('push_mode');
  const devices=new Map(),sent=new Map(),box=[],pending=new Set();
  const real=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&subjectOk(vapid.subject)?vapid:null;
+ // Durable copy: loaded once at start and merged with what changed meanwhile (a device signed out before the load stays
+ // out; a phone that moved to another member stays with that member); saved per member, in order, after the load.
+ let loaded=!keep;const early=new Map(); // actor -> endpoints removed before the load
+ const ready=keep?Promise.resolve().then(()=>keep.load()).then(rows=>{
+  const mem=new Map([...devices].map(([a,l])=>[a,l.map(d=>d.endpoint)])),fix=[];
+  for(const r of rows||[]){if(!KEY.test(String(r?.actor))||!Array.isArray(r.list))continue;
+   const have=devices.get(r.actor)||[],gone=early.get(r.actor);
+   const more=r.list.filter(d=>!validSubscription(d)&&!have.some(x=>x.endpoint===d.endpoint)&&!gone?.has(String(d.endpoint))
+    &&![...mem].some(([a,l])=>a!==r.actor&&l.includes(String(d.endpoint)))).map(d=>({endpoint:String(d.endpoint),keys:{p256dh:d.keys.p256dh,auth:d.keys.auth}}));
+   const list=[...have,...more].slice(0,MAX_DEVICES);if(list.length)devices.set(r.actor,list);
+   if(have.length+r.list.length!==list.length)fix.push(r.actor);} // something was dropped: save the cleaned list
+  for(const a of fix)persist(a);
+ }).catch(()=>{}).finally(()=>{loaded=true;early.clear();}):Promise.resolve();
+ const chain=new Map();
+ function persist(actor){
+  if(!keep)return;
+  const job=(chain.get(actor)||ready).then(()=>keep.save(actor,(devices.get(actor)||[]).map(d=>({endpoint:d.endpoint,keys:{...d.keys}})))).catch(()=>{});
+  chain.set(actor,job);pending.add(job);job.finally(()=>{pending.delete(job);if(chain.get(actor)===job)chain.delete(actor);});
+ }
  function subscribe(actor,sub){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
   const bad=validSubscription(sub);if(bad)return {ok:false,code:bad};
   // One phone belongs to one member at a time: the same endpoint goes away at every other member (review 2026-12-22).
   for(const [other,l] of devices)if(other!==actor&&l.some(d=>d.endpoint===sub.endpoint))unsubscribe(other,sub.endpoint);
   const list=devices.get(actor)||[];
+  const same=list.find(d=>d.endpoint===String(sub.endpoint));
+  if(same&&same.keys.p256dh===sub.keys.p256dh&&same.keys.auth===sub.keys.auth)return {ok:true,devices:list.length}; // the app re-sends it on every open
   const rest=list.filter(d=>d.endpoint!==sub.endpoint);
   if(rest.length>=MAX_DEVICES)return {ok:false,code:'too_many_devices'};
   rest.push({endpoint:String(sub.endpoint),keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}});
-  devices.set(actor,rest);return {ok:true,devices:rest.length};
+  devices.set(actor,rest);persist(actor);return {ok:true,devices:rest.length};
  }
  function unsubscribe(actor,endpoint){
   const rest=(devices.get(actor)||[]).filter(d=>d.endpoint!==endpoint);
   if(rest.length)devices.set(actor,rest);else devices.delete(actor);
+  if(!loaded){if(!early.has(actor))early.set(actor,new Set());early.get(actor).add(String(endpoint));}
+  persist(actor);
   return {ok:true,devices:rest.length};
  }
  function deliver(actor,notice={}){
@@ -97,7 +122,7 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   const body=Buffer.concat([salt,rs,Buffer.from([as.length]),as,ct]);
   return send(d.endpoint,{method:'POST',headers:{Authorization:'vapid t='+jwt+', k='+real.publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
  }
- return Object.freeze({subscribe,unsubscribe,deliver,publicKey:real?real.publicKey:null,settled:()=>Promise.allSettled([...pending]),
+ return Object.freeze({subscribe,unsubscribe,deliver,publicKey:real?real.publicKey:null,ready,settled:()=>Promise.allSettled([...pending]),
   devices:actor=>(devices.get(actor)||[]).length,outbox:()=>box.map(m=>({endpoint:m.endpoint,payload:{...m.payload}}))});
 }
 // Real push only when BOTH keys are in the environment (Youri sets them on the server; nothing is generated here).
