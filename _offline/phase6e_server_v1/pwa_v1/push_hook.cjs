@@ -18,7 +18,10 @@
 //   Subscriptions stay in process memory: the app sends its subscription again on every open.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
-const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin']);
+const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak']);
+// Wens-meldingen (2026-12-22, youri_coach_v1/meldingen.cjs): eten, training and afspraak; an appointment reminder is a
+// service message: it does not count for, and is not stopped by, the daily cap.
+const SERVICE=new Set(['afspraak']);
 const crypto=require('node:crypto');
 const MAX_DEVICES=5,DAILY_CAP=3,QUIET_FROM=22,QUIET_TO=7;
 // VAPID subject (RFC 8292): a mailto: or https: contact; without one real push stays off (review 2026-12-22).
@@ -65,13 +68,14 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   const at=amsterdam(now());
   if(at.hour>=QUIET_FROM||at.hour<QUIET_TO)return {ok:false,code:'quiet_hours'};
   const key=actor+'|'+at.day,count=sent.get(key)||0;
-  if(count>=DAILY_CAP)return {ok:false,code:'daily_cap'};
+  const service=SERVICE.has(notice.topic);
+  if(!service&&count>=DAILY_CAP)return {ok:false,code:'daily_cap'};
   if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
   const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{})}; // nothing else, by design
   if(real){
    for(const d of list){const job=webPush(d,payload).then(r=>{if(r.status===404||r.status===410)unsubscribe(actor,d.endpoint);}).catch(()=>{}).finally(()=>pending.delete(job));pending.add(job);}
   }else for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
-  sent.set(key,count+1);
+  if(!service)sent.set(key,count+1);
   return {ok:true,sent:list.length,mode};
  }
  // One Web Push message: VAPID JWT (ES256) + aes128gcm body. Only {lang,topic} is ever encrypted and sent.

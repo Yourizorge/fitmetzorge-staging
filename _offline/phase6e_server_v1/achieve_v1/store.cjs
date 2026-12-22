@@ -7,10 +7,11 @@ const R=require('./rules.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY=R.DAY;
 const LIMITS=Object.freeze({notifications:500,achievements:50,weeks:400,done:2000});
-const CATEGORIES=Object.freeze(['afspraak','abonnement','weekupdate','streak','beloning','prestatie','duwtjes']); // also the priority order; 'afspraak' (9C) has no setting
+const CATEGORIES=Object.freeze(['afspraak','abonnement','weekupdate','herinnering','streak','beloning','prestatie','duwtjes']); // also the priority order; 'afspraak' (9C) has no setting
 const SETTINGS=Object.freeze(['prestatie','streak','beloning','abonnement','push']);
 // Newer switches (2026-12-22): weekupdate and duwtjes of Youri AI. Documents and apps from before may leave them out (then on).
-const EXTRA=Object.freeze(['weekupdate','duwtjes']);
+// Herinneringen (wens-meldingen 2026-12-22): eten/trainingsdag; the member switches them per kind in Meldingen (member doc), this stays on.
+const EXTRA=Object.freeze(['weekupdate','duwtjes','herinnering']);
 const SETTINGS_ALL=Object.freeze([...SETTINGS,...EXTRA]);
 const fail=code=>{throw Error(code);};
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -21,7 +22,7 @@ const week=x=>day(x)&&R.weekOf(x)===x;
 const text=(x,max)=>typeof x==='string'&&x.length>0&&x.length<=max;
 const NOTE=['key','category','day','show_at','title','body','status','push'];
 
-const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false,weekupdate:true,duwtjes:true});
+const defaults=()=>({prestatie:true,streak:true,beloning:true,abonnement:true,push:false,weekupdate:true,duwtjes:true,herinnering:true});
 // A document from before a new setting gets its default.
 const withDefaults=doc=>({...empty(),...doc,settings:{...defaults(),...(doc.settings||{})}});
 // latch: last known member health switch, used when the member view is not known (after a restart).

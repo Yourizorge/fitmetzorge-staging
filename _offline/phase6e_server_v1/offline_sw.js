@@ -39,7 +39,11 @@ self.addEventListener('fetch',event=>{
 const PUSH_BODY={nl:'Je hebt een nieuwe melding.',en:'You have a new notification.',de:'Du hast eine neue Mitteilung.'};
 // Weekupdate van Youri AI (2026-12-22): a fixed topic only, never the update itself.
 const PUSH_TOPIC={weekupdate:{nl:'Je weekupdate staat klaar.',en:'Your weekly update is ready.',de:'Dein Wochen-Update ist da.'},
- checkin:{nl:'Je check-in staat klaar.',en:'Your check-in is ready.',de:'Dein Check-in ist da.'}};
+ checkin:{nl:'Je check-in staat klaar.',en:'Your check-in is ready.',de:'Dein Check-in ist da.'},
+ // Herinneringen (wens-meldingen 2026-12-22): a fixed line, never what was eaten or with whom.
+ eten:{nl:'Even je eten van vandaag bijhouden?',en:'Want to log today\'s food?',de:'Magst du dein Essen von heute eintragen?'},
+ training:{nl:'Vandaag is een trainingsdag. Je kunt het!',en:'Today is a training day. You\'ve got this.',de:'Heute ist Trainingstag. Du schaffst das!'},
+ afspraak:{nl:'Je hebt binnenkort een afspraak met Youri.',en:'You have an appointment with Youri soon.',de:'Du hast bald einen Termin mit Youri.'}};
 const INBOX='/#lid/meldingen';
 self.addEventListener('push',event=>{
  let lang='nl',topic=null;try{const j=event.data&&event.data.json(),l=j&&j.lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;if(j&&Object.hasOwn(PUSH_TOPIC,j.topic))topic=j.topic;}catch(_){}
