@@ -200,7 +200,7 @@ class CheckoutLayoutTests(unittest.TestCase):
             env = dict(os.environ, GITHUB_WORKSPACE=str(checkout))
             result = subprocess.run([sys.executable, '-B', str(folder / 'test_ci_profile.py'),
                                      'FetchInheritanceTests'], cwd=folder, env=env,
-                                    capture_output=True, text=True, timeout=30)
+                                    capture_output=True, text=True, timeout=180)  # 30 s timed out on a busy laptop (setUpClass alone ~25 s)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('Ran 3 tests', result.stderr)
 
