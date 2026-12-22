@@ -10,7 +10,7 @@ const names={[A]:'anna@example.invalid',[B]:'bas@example.invalid',[P]:'piet@exam
 const consent={immediateStart:true,textVersion:C.CONSENT_VERSION};
 const VIEW={health:false,recovery:{reported:'good',health:'none'},workouts:[{at:1,sets:4}],intakes:1,plan_version:2,review:'ready'};
 
-function setup(){
+function setup({lang=()=>'nl'}={}){
  const billing=BF.create({nameFor:a=>names[a]||null,knownActors:()=>[A,B,P,Q]});
  const now=()=>billing.stripe.sim.now();
  const growth=GF.create({billing,ownerActor:OWNER,phaseFor:()=>null,nameFor:a=>names[a]||null});
@@ -18,7 +18,7 @@ function setup(){
  const geld=GeldF.create({ownerActor:OWNER,nameFor:a=>names[a]||null,now});geld.useBilling(billing);
  const store=S.memory(),views={},asked=[];
  const memberView=async(t,m)=>{asked.push([t,m]);return views[m]?{ok:true,view:views[m]}:{ok:false,code:'no_consent'};};
- const make=owner=>CF.create({store,billing,growth,achieve,geld,memberView,ownerActor:owner,nameFor:a=>names[a]||null,now});
+ const make=owner=>CF.create({store,billing,growth,achieve,geld,memberView,ownerActor:owner,nameFor:a=>names[a]||null,now,langFor:lang});
  const coach=make(OWNER);
  return {billing,growth,achieve,geld,coach,store,views,asked,make,now,days:d=>billing.stripe.sim.advance(d*DAY),
   call:(actor,operation,input={})=>coach.handle(actor,{operation,input}),
@@ -101,7 +101,17 @@ test('consent notice once',async()=>{
  const t=setup();await t.call(P,'coach_consent_read');await pt(t);
  await t.coach.tick();await t.coach.tick();
  const notes=(await t.achieve.store.load(P)).notifications.filter(x=>x.title==='Youri is je trainer');
- assert.equal(notes.length,1);assert.equal(notes[0].body,'Wil je je gegevens met hem delen? Dat kan bij Instellingen.');
+ assert.equal(notes.length,1);assert.equal(notes[0].body,'Wil je je gegevens met hem delen? Dat kan bij Profiel → Privacy en toestemming.');
+});
+test('review 2026-12-22: coach notices name the right place (Profiel, Training, Voortgang) and follow the member\'s language',async()=>{
+ for(const [lang,title,re] of [['en','Youri is your trainer',/Profile → Privacy and consent/],['de','Youri ist dein Trainer',/Profil → Datenschutz und Einwilligung/]]){
+  const t=setup({lang:()=>lang});await t.call(P,'coach_consent_read');await pt(t);await t.coach.tick();
+  const n=(await t.achieve.store.load(P)).notifications.find(x=>x.title===title);assert.ok(n,lang);assert.match(n.body,re);
+ }
+ const S2=require('./service.cjs');
+ assert.doesNotMatch(JSON.stringify(S2.TEXT),/Van je coach|bij Instellingen/);
+ assert.match(S2.TEXT.plan.body[0],/Training/);assert.match(S2.TEXT.photo.body[0],/Voortgang/);
+ for(const k of ['consent','plan','photo'])for(const part of ['title','body'])assert.equal(S2.TEXT[k][part].length,3,k+part);
 });
 test('snooze hides task 24h',async()=>{
  const t=setup();await oldRequest(t.billing.store,Q);

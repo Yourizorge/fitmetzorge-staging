@@ -68,6 +68,8 @@
  // ---------- Youri AI ----------
  function ai(c){
   const {h}=c,mem=c.mem('ai'),day=c.d.day,lang=['nl','en','de'][c.lang];
+  // PT client (review 2026-12-22): Youri is the coach. The Youri AI tab is the chat with Youri; his assistant prepares concepts.
+  if(c.d.member?.client&&!c.isOwner)return chat(c);
   if(!mem.log)mem.log=[{who:'ai',text:A.hello[c.lang].replace('{name}',c.firstName?' '+c.firstName:'')}];
   const head=h('header','kop klein',h('div','rij',h('a',{class:'terug',href:K.href('vandaag')},c.icon('terug'),K.W.today[c.lang])),
    h('div',{class:'rijtje',style:'margin-top:8px'},h('div','aifoto',h('img',{src:c.img.ai,alt:'',width:'52',height:'52'}),h('i',null,c.icon('ster'))),
@@ -167,6 +169,7 @@
     h('div',null,h('h1',{style:'margin:0;font-size:24px'},'Youri'),h('p','sub',w(c,'chatSub')))));
   if(!c.d.member?.client)return {head,main:[h('div','gesprek',h('div','bubbel hij',w(c,'chatNoPt')),h('a',{class:'knop vol',href:K.href('ai'),style:'align-self:stretch'},c.icon('ster'),w(c,'ai')))],nav:false};
   const log=h('div',{class:'gesprek','aria-live':'polite'});
+  const pc=globalThis.FMZMemberCoach?.ptConsentCard?.(c);if(pc)log.append(pc);
   const msgs=d?.messages||[];
   if(!d)log.append(h('p','leeg',w(c,'loading')));
   else if(!msgs.length)log.append(h('div','bubbel hij',w(c,'chatEmpty')));

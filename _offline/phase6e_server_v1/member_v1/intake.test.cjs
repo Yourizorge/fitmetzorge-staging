@@ -24,3 +24,33 @@ test('intake: the target weight goes into the nutrition form (Youri 2026-12-22)'
  const list=IN.forms(a,0,Coach);
  assert.equal(list.find(x=>x.form.kind==='nutrition').form.answers.target,70);
 });
+// ---- Review 2026-12-22 (browsertest "Marieke" + gezondheidscheck + PT-klanten) ----
+const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
+test('health check: a step after pain, all five questions must be answered; any yes is flagged',()=>{
+ assert.ok(IN.STEPS.indexOf('health')===IN.STEPS.indexOf('pain')+1);
+ assert.equal(IN.READY.health({health:{...H,bp:null}}),false);
+ assert.equal(IN.READY.health({health:H}),true);
+ assert.equal(IN.healthFlag(H),false);assert.equal(IN.healthFlag({...H,meds:true}),true);assert.equal(IN.healthFlag(null),false);
+});
+test('body step: a clear message instead of a grey button without explanation (age 4, weight, height)',()=>{
+ const a={age:'4',weight:'70',height:'',target:''};
+ assert.match(IN.bodyProblem(a,0),/18/);
+ assert.equal(IN.bodyProblem({...a,age:'30'},0),'');
+ assert.match(IN.bodyProblem({...a,age:'30',weight:'7'},0),/30 en 300/);
+ assert.match(IN.bodyProblem({...a,age:'30',height:'20'},1),/100/);
+ assert.equal(IN.bodyProblem({...a,age:''},0),'','nothing typed yet: no message');
+});
+test('PT client: the intake answers (also the health check) become one message to Youri, in the member\'s language',()=>{
+ const a={goal:'afvallen',level:'beginner',weekdays:['tue','thu'],days:2,minutes:45,place:'thuis_niets',food:'alles',meals:3,allergies:'noten',sex:'v',age:'40',height:'168',weight:'82',target:'75',
+  pain:true,injury:{area:'knie',severe:false,seen:false,advice:'',consent:true},health:{...H,bp:true},wish:'Meer energie'};
+ const nl=IN.ptMessage(a,0);
+ assert.match(nl,/intake/i);assert.match(nl,/Afvallen/);assert.match(nl,/knie/);assert.match(nl,/hoge bloeddruk/i);assert.match(nl,/Meer energie/);
+ assert.ok(nl.length<=1000);
+ assert.match(IN.ptMessage(a,1),/high blood pressure/i);assert.match(IN.ptMessage(a,2),/Bluthochdruck/i);
+ assert.match(IN.ptMessage({...a,health:H},0),/geen/i);
+});
+test('PT client sees Youri (the person) in the intake texts, an AI member sees Youri AI',()=>{
+ const pt={d:{member:{client:true},billing:{tier:'ai'}},isOwner:false,lang:0},ai={d:{member:{client:false},billing:{tier:'ai'}},isOwner:false,lang:0};
+ assert.doesNotMatch(IN.text(pt,'hiText'),/Youri AI/);assert.match(IN.text(pt,'hiText'),/Youri/);
+ assert.match(IN.text(ai,'hiText'),/Youri AI/);
+});

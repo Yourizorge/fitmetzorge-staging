@@ -329,3 +329,38 @@ test('the instructions let an adjustment move days and change one meal',async()=
  assert.match(t.find(x=>x.name==='training_aanpassen').description,/number of training days/);
  assert.match(t.find(x=>x.name==='voeding_aanpassen').description,/one meal/);
 });
+// ---- Review 2026-12-22: health check from the intake ----
+const sys=req=>req.system.map(b=>b.text).join('\n');
+test('caffeine is only suggested without a yes in the health check and not under 18; with a yes the screening rule is in the prompt',async()=>{
+ const ok=fake([text('ok')]);await coach(ok).talk(base);
+ assert.match(sys(ok.calls[0]),/optional caffeine/i);assert.doesNotMatch(sys(ok.calls[0]),/HEALTH SCREENING/);
+ assert.doesNotMatch(C.SYSTEM,/optional caffeine/i,'not in the fixed instructions any more');
+ const flagged=fake([text('ok')]);await coach(flagged).talk({...base,health:{bp:true,heart:false,diabetes:false,meds:false,pregnant:false}});
+ const s=sys(flagged.calls[0]);
+ assert.doesNotMatch(s,/optional caffeine/i);assert.match(s,/HEALTH SCREENING/);assert.match(s,/high blood pressure/);
+ assert.match(s,/never advise caffeine, pre-workout/i);assert.match(s,/GP/);
+ const young=fake([text('ok')]);await coach(young).talk({...base,person:{...base.person,age:16}});
+ assert.doesNotMatch(sys(young.calls[0]),/optional caffeine/i);assert.match(sys(young.calls[0]),/never advise caffeine/i);
+});
+test('browsertest 2026-12-22: saving preferences with days unknown keeps the chosen weekdays; a schema on other days goes back to Claude as an error',async()=>{
+ const prefs={training:{goal:null,level:'Beginner',days:2,place:null,likes:null,dislikes:null,weekdays:['tue','thu']},nutrition:{goal:null,likes:null,dislikes:null,meals:3}};
+ const wrong={...GOOD,days:[{day:'mon',exercises:[ex('push-ups')]},{day:'wed',exercises:[ex('plank')]},{day:'fri',exercises:[ex('plank')]}]};
+ const client=fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'p1',name:'voorkeuren_opslaan',input:{kind:'training'}},{type:'tool_use',id:'s1',name:'schema_voorstel',input:wrong}],usage:{input_tokens:1,output_tokens:1}},text('Sorry.')]);
+ const r=await coach(client).talk({...base,prefs});
+ assert.equal(r.proposals.length,0);
+ assert.deepEqual(r.prefs[0].prefs.weekdays,['tue','thu']);
+ const res=client.calls[1].messages.at(-1).content.find(b=>b.tool_use_id==='s1');
+ assert.equal(res.is_error,true);assert.match(res.content,/weekdays|training days/);
+});
+test('browsertest 2026-12-22: the practice (sim) coach follows the chosen weekdays and number of meals, without jumps',async()=>{
+ const catalog=require('../oefeningen_v1/catalog.json'),R=require('./rules.cjs');
+ const prefs={training:{goal:null,level:'Beginner',days:2,place:null,likes:null,dislikes:null,weekdays:['tue','thu']},nutrition:{goal:null,likes:null,dislikes:null,meals:3}};
+ const co=C.create({client:Sim.create({catalog}),model:'sim',catalog});
+ const sum=JSON.stringify({member_prefs:prefs});
+ const t=await co.talk({...base,prefs,summary:sum,form:'training',history:[{from:'lid',text:'Maak een trainingsschema'}]});
+ const p=t.proposals.find(x=>x.kind==='training');assert.ok(p,JSON.stringify(t));
+ assert.deepEqual(p.data.plan.days.map(d=>d.day),['tue','thu']);
+ assert.ok(p.data.plan.days.flatMap(d=>d.exercises).every(e=>!R.isJump(e.slug)&&!R.isAdvanced(e.slug)));
+ const n=await co.talk({...base,prefs,summary:sum,form:'nutrition',history:[{from:'lid',text:'Maak een voedingsschema'}]});
+ assert.equal(n.proposals.find(x=>x.kind==='nutrition').data.plan.meals.length,3);
+});

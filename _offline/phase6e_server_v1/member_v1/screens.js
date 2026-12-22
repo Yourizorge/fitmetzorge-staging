@@ -4,6 +4,7 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My schemas','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
@@ -130,7 +131,12 @@
    wrap.append(card(c,'',h('div','rijtje',h('span','ico',c.icon('cal')),h('div',{style:'flex:1'},h('p','label',t(c,'nextAppt')),h('p',{style:'font-weight:700'},when+' · '+appt.time+'–'+appt.end),h('p','label',appt.type+' · '+appt.location)))));
   }
   const tip=c.d.notify?.tip?.visible?c.d.notify.tip.tip:null;
-  wrap.append(h('a',{class:'kaart tegel',href:K.href('ai'),style:'margin-top:'+(appt?'0':'12px')},
+  // PT client (review 2026-12-22): the card is the chat with Youri (the person), not a Youri AI chat.
+  if(c.d.member?.client&&!c.isOwner)wrap.append(h('a',{class:'kaart tegel',href:K.href('chat'),style:'margin-top:'+(appt?'0':'12px')},
+   h('div','bericht',h('div','aifoto',h('img',{src:c.img.youri,alt:'',width:'52',height:'52'})),
+    h('div',{style:'flex:1;min-width:0'},h('p',null,h('span','naam','Youri')),h('p',null,t(c,'ptCard')),
+     h('span',{class:'pil',style:'margin-top:8px'},t(c,'askYouri'))))));
+  else wrap.append(h('a',{class:'kaart tegel',href:K.href('ai'),style:'margin-top:'+(appt?'0':'12px')},
    h('div','bericht',h('div','aifoto',h('img',{src:c.img.ai,alt:'',width:'52',height:'52'}),h('i',null,c.icon('ster'))),
     h('div',{style:'flex:1;min-width:0'},h('p',null,h('span','naam',t(c,'ai'))),h('p',null,tip?tip.body:t(c,'aiSub')),
      h('span',{class:'pil',style:'margin-top:8px'},t(c,'askAi'))))));
@@ -148,12 +154,14 @@
  // in the chat; otherwise the member's own schemas (make one yourself).
  function schemaCta(c,kind){
   const {h}=c,ai=c.d.billing?.tier==='ai'||c.isOwner;
-  const open=ev=>{ev.preventDefault();const AK=globalThis.FMZMemberAiChoice;
+  // PT client: Youri makes the schema; the first card opens the chat with him.
+  const pt=!!c.d.member?.client&&!c.isOwner;
+  const open=ev=>{if(pt)return;ev.preventDefault();const AK=globalThis.FMZMemberAiChoice;
    if(!ai){if(AK&&AK.needed(c.d.billing,c.isOwner)){c.mem('aikeuze').open=true;c.rerender();}else c.go('schemas');return;}
    c.mem('coach').form={kind};c.go('ai');};
   return h('div','cta-blok',
-   h('a',{class:'kaart fjord cta',href:ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
-    h('div',null,h('h2',null,t(c,kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,'ctaSub'))),c.icon('pijl')),
+   h('a',{class:'kaart fjord cta',href:pt?K.href('chat'):ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:pt?c.img.youri:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
+    h('div',null,h('h2',null,t(c,pt?'ctaPt':kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,pt?'ctaPtSub':'ctaSub'))),c.icon('pijl')),
    h('a',{class:'kaart fjord cta cta-zelf',href:K.href('schemas')},h('span','cta-ico',c.icon(kind==='nutrition'?'appel':'dumbbell')),
     h('div',null,h('h2',null,t(c,'ctaSelf')),h('p',null,t(c,kind==='nutrition'?'ctaSelfSubN':'ctaSelfSub'))),c.icon('pijl')));
  }
@@ -538,6 +546,8 @@
    b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?t(c,'aiCreditEmpty'):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
     sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):row('sleutel',t(c,'privacy'),t(c,'noPt'),{on:{click:()=>c.go('abonnement')}}),
+   // Youri AI consent (review 2026-12-22): findable in Profiel, as the intake promises; details and withdrawing on Mijn schema's.
+   c.d.coach&&(c.d.coach.consent||c.d.coach.available||m.client)?row('ster',t(c,'aiConsentRow'),t(c,c.d.coach.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}):null,
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,

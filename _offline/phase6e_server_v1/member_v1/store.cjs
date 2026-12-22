@@ -24,14 +24,19 @@ const FOOD=['id','name','grams','kcal','protein','carbs','fat'],PRODUCT=['barcod
 const name=x=>typeof x==='string'&&x.trim().length>0&&x.length<=LIMITS.name;
 const per100=r=>int(r.kcal,RANGE.kcal)&&['protein','carbs','fat'].every(k=>num(r[k],RANGE.macro));
 const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
-// Welkom-intake (Youri 2026-12-22): what the member wants, asked before the tour. No health data here:
-// pain and injuries only go to Youri AI's schema form, with the member's consent.
+// Welkom-intake (Youri 2026-12-22): what the member wants, asked before the tour. Pain and injuries only go to
+// Youri AI's schema form, with the member's consent. Review 2026-12-22: a short health check (yes/no: high blood
+// pressure, heart, diabetes, medication for heart rate or blood pressure, pregnant or just given birth) is kept here,
+// in the member's own document; Youri AI gets it only with AI consent, Youri (PT) only through the member's own message.
 const INTAKE=Object.freeze({goal:['afvallen','spieren','sterker','fitter','gezond'],level:['beginner','beetje','gevorderd'],place:['sportschool','thuis_spullen','thuis_niets','buiten'],
  food:['alles','vegetarisch','veganistisch'],minutes:[20,30,45,60,75,90]});
 const INTAKE_KEYS=['goal','level','days','place','minutes','food','meals','wish','at'];
 // Training days (Youri 2026-12-22): which weekdays, in week order, one per training day. Optional: older records have none.
 const weekdaysOk=(w,days)=>Array.isArray(w)&&w.length>=1&&w.length===days&&w.every((x,i)=>WEEK.includes(x)&&(i===0||WEEK.indexOf(w[i-1])<WEEK.indexOf(x)));
-const intakeOk=r=>(exact(r,INTAKE_KEYS)||exact(r,[...INTAKE_KEYS,'weekdays'])&&weekdaysOk(r.weekdays,r.days))&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
+const HEALTH_KEYS=['bp','heart','diabetes','meds','pregnant'];
+const healthOk=h=>exact(h,HEALTH_KEYS)&&HEALTH_KEYS.every(k=>typeof h[k]==='boolean');
+const intakeOk=r=>{if(!r||typeof r!=='object')return false;const {health,...rest}=r;if(Object.hasOwn(r,'health')&&!healthOk(health))return false;return intakeBase(rest);};
+const intakeBase=r=>(exact(r,INTAKE_KEYS)||exact(r,[...INTAKE_KEYS,'weekdays'])&&weekdaysOk(r.weekdays,r.days))&&INTAKE.goal.includes(r.goal)&&INTAKE.level.includes(r.level)&&int(r.days,[1,7])&&INTAKE.place.includes(r.place)
  &&INTAKE.minutes.includes(r.minutes)&&INTAKE.food.includes(r.food)&&int(r.meals,[1,8])&&typeof r.wish==='string'&&r.wish.length<=300&&ms(r.at);
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
@@ -252,7 +257,7 @@ function apply(doc,key,mutations){
     pl[m.kind]={...structuredClone(m.plan),source:m.source,...(m.at?{since:m.at}:{})};break;}
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
-   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{})};break;
+   case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{}),...(m.record.health?{health:{...m.record.health}}:{})};break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
    case 'checkin_clear':delete s.checkins;if(s.ai)delete s.ai.invite;break;

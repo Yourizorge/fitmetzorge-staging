@@ -50,3 +50,12 @@ test('intake: the days question is ready with 2 to 6 chosen weekdays; the forms 
  const t=IN.forms(a,0,C).find(x=>x.form.kind==='training');
  assert.deepEqual(t.form.answers.weekdays,['mon','tue','fri']);assert.equal(t.form.answers.days,3);
 });
+test('intake: the short health check is kept in the intake (review 2026-12-22); older apps send none; only booleans',async()=>{
+ const {call}=make();
+ const health={bp:true,heart:false,diabetes:false,meds:true,pregnant:false};
+ const r=await call(A,'member_intake_save',{...INTAKE,weekdays:['mon','wed','fri'],health});
+ assert.equal(r.ok,true);assert.deepEqual(r.intake.health,health);
+ assert.equal((await call(A,'member_intake_save',{...INTAKE,health})).ok,true,'health without weekdays');
+ for(const h of [{...health,bp:'ja'},{bp:true},null,{...health,extra:true}])
+  assert.equal((await call(A,'member_intake_save',{...INTAKE,health:h})).code,'request_invalid',JSON.stringify(h));
+});

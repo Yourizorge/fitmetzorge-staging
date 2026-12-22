@@ -4,7 +4,7 @@
 // The data lives in the member_v1 document (member_v1/store.cjs). Youri never reads the chat:
 // the owner operations only show proposals that wait for his yes (PT clients).
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
-const S=require('../member_v1/store.cjs'),R=require('./rules.cjs');
+const S=require('../member_v1/store.cjs'),R=require('./rules.cjs'),V=require('./veilig.cjs');
 const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
@@ -15,17 +15,30 @@ const W={
  placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training schema is now under Training. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
   nutrition:['Gebruikt: {name}. Je voedingsschema staat nu bij Voeding. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your nutrition schema is now under Nutrition. Your previous schema stays under My schemas. Want to change something later? Just ask me.','Verwendet: {name}. Dein Ernährungsplan steht jetzt unter Ernährung. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
   waiting:['Verstuurd naar Youri: {name}. Zodra hij het goedkeurt, staat het meteen op de juiste plek in de app.','Sent to Youri: {name}. As soon as he approves it, it goes straight to the right place in the app.','An Youri gesendet: {name}. Sobald er zustimmt, steht es direkt an der richtigen Stelle in der App.']},
+ unfit:['Dat schema paste niet bij je keuzes (dagen, maaltijden, niveau of je klacht), dus ik laat het niet zien. Vraag het gerust opnieuw; er is geen schema van je tegoed afgegaan.',
+  'That schema did not match your choices (days, meals, level or your complaint), so I am not showing it. Feel free to ask again; no schema was taken from your credit.',
+  'Dieser Plan passte nicht zu deinen Angaben (Tage, Mahlzeiten, Niveau oder Beschwerden), darum zeige ich ihn nicht. Frag gern noch einmal; es wurde kein Plan von deinem Guthaben abgezogen.'],
  ready:['Je voorstel staat hieronder klaar. Bekijk het en tik op "Ja, gebruiken" als het goed is. Je kunt het daarna altijd nog laten aanpassen.','Your proposal is ready below. Have a look and tap "Yes, use it" if it is good. You can always have it adjusted later.','Dein Vorschlag steht unten bereit. Sieh ihn dir an und tippe auf "Ja, verwenden", wenn er passt. Du kannst ihn danach jederzeit anpassen lassen.'],
  low:['Voor een nieuw schema is je AI-tegoed van deze maand niet genoeg. Kijk bij Profiel → Abonnement voor een extra pakket.','Your AI credit for this month is not enough for a new schema. See Profile → Subscription for an extra pack.','Dein KI-Guthaben reicht diesen Monat nicht für einen neuen Plan. Unter Profil → Abo gibt es ein Zusatzpaket.'],
- waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','','']
+ waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','',''],
+ // Youri changed the schema of his PT client himself (owner_coach_plan_save): a bell notice from Youri, not a Youri AI chat line.
+ saved:{title:{training:['Youri heeft je trainingsschema aangepast','Youri updated your training schema','Youri hat deinen Trainingsplan angepasst'],
+   nutrition:['Youri heeft je voedingsschema aangepast','Youri updated your nutrition schema','Youri hat deinen Ernährungsplan angepasst']},
+  body:{training:['Je ziet het nieuwe schema bij Training.','You will find the new schema under Training.','Du findest den neuen Plan unter Training.'],
+   nutrition:['Je ziet het nieuwe schema bij Voeding.','You will find the new schema under Nutrition.','Du findest den neuen Plan unter Ernährung.']}}
 };
 const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const refused=(code,extra)=>({ok:false,code,...extra});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 
-function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClient=async()=>false,personFor=async()=>({}),
- summaryExtra=async()=>({}),notifyOwner=async()=>{},onUsage=async()=>{},now=()=>Date.now()}){
+// isPt (review 2026-12-22): a PT client = coach relation OR Personal Coaching grant (also with a Youri AI subscription).
+// Youri coaches them himself: Youri AI does not answer them in the chat and every AI change of their schema waits for him.
+// shares: the client shares their data with Youri (coach relation consent); without it Youri sees no app data.
+function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClient=async()=>false,isPt=null,shares=async()=>true,personFor=async()=>({}),
+ summaryExtra=async()=>({}),notifyOwner=async()=>{},notice=async()=>{},langFor=()=>'nl',onUsage=async()=>{},now=()=>Date.now()}){
+ // true / false; throws when it cannot be checked (callers refuse then, never "not PT").
+ const ptOf=a=>(isPt||isClient)(a).then(x=>x===true);
  const queues=new Map();
  const serial=(key,fn)=>{const p=(queues.get(key)||Promise.resolve()).then(fn,fn);const tail=p.catch(()=>{});queues.set(key,tail);
   tail.then(()=>{if(queues.get(key)===tail)queues.delete(key);});return p;};
@@ -43,6 +56,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  }
  async function available(actor){
   if(mode==='off'||!coach)return {available:false,credit:{ok:false,code:'ai_off'}};
+  if(await ptOf(actor).catch(()=>true))return {available:false,pt:true,credit:{ok:false,code:'pt_client'}};
   const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
   return {available:c.ok||c.code==='ai_credit_empty',credit:c.ok?{ok:true}:{ok:false,code:c.code}};
  }
@@ -51,7 +65,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Chats are kept 30 days (spec): older messages go when the member opens Youri AI.
   const before=now()-KEEP_DAYS*864e5;
   if(d.ai.chat.some(m=>m.at<before))d=await change(actor,()=>[{op:'ai_prune',before}]);
-  return {ok:true,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},check:checkDue(d,now()),
+  return {ok:true,pt:false,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},check:checkDue(d,now()),
    left:R.left(d,now()),profile:d.profile,prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
  }
  async function summary(actor,d,p){
@@ -90,7 +104,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10).map(w=>own(w)?.workout||'een training'),
    sets:setsOf(e.sets),meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
-  return JSON.stringify({schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
+  return JSON.stringify({health_screening:d.intake?.health||null,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
@@ -167,6 +181,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(mode==='off'||!coach)return refused('ai_off');
   let d=await store.load(actor);
   if(!d.ai.consent)return refused('consent_required');
+  // PT client: Youri is the coach. The chat is the chat with Youri; his assistant prepares a concept (assistent.cjs).
+  let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}
+  if(isPtNow)return refused('pt_client');
   const c=await check(actor,'coach_chat').catch(()=>({ok:false,code:'store_unavailable'}));
   if(!c.ok)return refused(c.code);
   const at=now();
@@ -180,10 +197,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
-  const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+  // Fixed safety route (browsertest 2026-12-22): a pain or injury question always gets the pain rule first, free, also when Claude is down.
+  const pain=!form&&V.painIn(text);
+  if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
+  const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:d.intake?.health||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
+   if(pain)return view(actor,d); // the safety text is there; no "try again" on top of it
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
@@ -191,14 +212,19 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // What the member told Youri AI before a schema is kept for next time; saving it costs nothing extra.
   if(isCheck)await change(actor,()=>[{op:'ai_checked',at}]).catch(()=>{}); // only an answered evaluation counts as done
   if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
+  // Hard check (browsertest 2026-12-22): a NEW schema follows the member's choices (weekdays, meals, level, complaint).
+  const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
+  const fits=q=>!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,{prefs:prefsNow,injury:form?.injury||d.ai.injury||null}).length;
+  const unfit=(out.proposals||[]).some(q=>!fits(q));
+  if(unfit)out.proposals=out.proposals.filter(fits);
   const bill=await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);
    return view(actor,d);
   }
-  const answer=(out.text||'').trim()+(bill.short?'\n\n'+W.low[li(lang)]:'');
-  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
+  const answer=(unfit?W.unfit[li(lang)]:(out.text||'').trim())+(bill.short?'\n\n'+W.low[li(lang)]:'');
+  d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+2),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
    ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
   const v={...await view(actor,d),...(['training','nutrition'].includes(out.form)?{form:out.form}:{})};
   return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up
@@ -215,20 +241,24 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   }
   const kind=p.kind.replace('adjust_',''),fresh=!p.kind.startsWith('adjust_');
   // An adjustment keeps the number of days of the current schema, which may be self-made or from Youri (1-7 days).
-  const ok=kind==='training'?R.checkTraining(p.data.plan,slugs,{own:!fresh}):R.checkNutrition(p.data.plan,await person(actor,d));
+  // A firm cut the member accepted after the risk warning (claude_chat: low_kcal_ok -> warning 'low_kcal') keeps its lower floor.
+  const ok=kind==='training'?R.checkTraining(p.data.plan,slugs,{own:!fresh}):R.checkNutrition(p.data.plan,await person(actor,d),{low:p.data?.warning==='low_kcal'});
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
-  if(fresh&&!byOwner&&await isClient(actor).catch(()=>false))return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];
-  // An adjustment Youri accepted for his PT client (PT-assistent, data.van 'youri') is his schema: source 'trainer'.
-  return [{op:'plan_put',kind,plan:ok.plan,source:p.data?.van==='youri'?'trainer':'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  // PT client: every AI schema change (new or adjustment) waits for Youri; one he accepted himself (van 'youri') not.
+  if(!byOwner&&p.data?.van!=='youri'){let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}
+   if(isPtNow)return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];}
+  // An adjustment Youri accepted for his PT client (PT-assistent, data.van 'youri') or approved (byOwner) is his schema: source 'trainer'.
+  return [{op:'plan_put',kind,plan:ok.plan,source:p.data?.van==='youri'||byOwner?'trainer':'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
  }
  async function answer(actor,input){
   const withLang=exact(input,['id','yes','language']);
   if(!(withLang||exact(input,['id','yes']))||typeof input.id!=='string'||typeof input.yes!=='boolean')return refused('request_invalid');
   const lang=withLang&&['nl','en','de'].includes(input.language)?input.language:'nl';
-  let result=null,waited=false;
+  let result=null,waited=false,hadPrev=false;
   let d=await serial(actor,async()=>{
    const doc=await store.load(actor),p=doc.ai.proposals.find(x=>x.id===input.id);
+   if(p)hadPrev=!!doc.plans?.[p.kind.includes('training')?'training':'nutrition'];
    if(!p){result=refused('not_found');return doc;}
    if(p.status!=='open'){result=refused('already_answered');return doc;}
    const muts=input.yes?await carryOut(actor,doc,p):[{op:'ai_proposal_status',id:p.id,from:'open',to:'declined'}];
@@ -241,14 +271,16 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Say in the chat where the schema now is (or that it waits for Youri), so the member can find it.
   if(input.yes&&p&&p.kind!=='tracker'&&(p.status==='done'||p.status==='waiting')){
    placed=p.kind.includes('training')?'training':'nutrition';
-   const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80));
+   // "Your previous schema stays" only when there was one (browsertest 2026-12-22).
+   const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80))
+    .replace(hadPrev?'':/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous schema stays under My schemas|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');
    const at=now();
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:msg,at}}]).catch(()=>d);
    p=d.ai.proposals.find(x=>x.id===input.id);
   }
-  if(waited||(p?.status==='done'&&p.kind.startsWith('adjust_')&&await isClient(actor).catch(()=>false))){
-   const kind=p.kind.includes('training')?'trainingsschema':'voedingsschema';
-   notifyOwner(actor,waited?W.waiting[0].replace('{kind}',kind).replace('{name}','een PT-klant'):'Youri AI heeft het '+kind+' van een PT-klant licht aangepast (lid heeft het bevestigd).').catch(()=>{});
+  if(waited){
+   const kind=(p.kind.startsWith('adjust_')?'aanpassing van het ':'')+(p.kind.includes('training')?'trainingsschema':'voedingsschema');
+   notifyOwner(actor,W.waiting[0].replace('{kind}',kind).replace('{name}','een PT-klant')).catch(()=>{});
   }
   const v=await view(actor,d);
   return placed?{...v,placed}:v;
@@ -275,23 +307,27 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  // Youri and his PT clients: he can always read and change the schema in the client's app, also one the
  // client accepted, and spar privately with Youri AI about it. Nothing of the sparring is stored.
  async function client(member){if(!S.KEY.test(String(member)))return refused('request_invalid');return await isClient(member).catch(()=>false)?null:refused('not_client');}
+ // Review 2026-12-22: without the client's data sharing ("Youri mag je gegevens zien") Youri sees no app data, also not via Youri AI.
+ const sharing=member=>shares(member).then(x=>x===true,()=>false);
  async function ownerPlans(input){
   if(!exact(input,['member']))return refused('request_invalid');const no=await client(input.member);if(no)return no;
+  if(!await sharing(input.member))return refused('no_sharing');
   const d=await store.load(input.member);
   return {ok:true,member:input.member,plans:{training:d.plans.training,nutrition:d.plans.nutrition},profile:d.profile,consent:!!d.ai.consent};
  }
- const KIND_NL={training:'trainingsschema',nutrition:'voedingsschema'};
  async function ownerPlanSave(input){
   if(!exact(input,['member','kind','plan'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
   const no=await client(input.member);if(no)return no;
+  if(!await sharing(input.member))return refused('no_sharing');
   const plan={...(input.plan||{}),id:idOf('yo-',now())};
   const d0=await store.load(input.member);
   const ok=input.kind==='training'?R.checkTraining(plan,slugs,{own:true}):R.checkNutrition(plan,await person(input.member,d0));
   if(!ok.ok)return refused('plan_invalid',{problems:ok.problems});
   const at=now();
   const stale=(d0.ai.proposals||[]).filter(q=>['open','waiting'].includes(q.status)&&q.kind.replace('adjust_','')===input.kind).map(q=>({op:'ai_proposal_status',id:q.id,from:q.status,to:'expired'}));
-  await change(input.member,()=>[...stale,{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer',at:now()},
-   {op:'ai_msg',record:{id:idOf('m',at),from:'ai',text:'Youri heeft je '+KIND_NL[input.kind]+' aangepast. Je ziet het bij Mijn schema\'s.',at}}]);
+  await change(input.member,()=>[...stale,{op:'plan_put',kind:input.kind,plan:ok.plan,source:'trainer',at:now()}]);
+  const i=li(langFor(input.member));
+  await notice(input.member,{key:'youri-plan-'+input.kind+'-'+at.toString(36),title:W.saved.title[input.kind][i],body:W.saved.body[input.kind][i]}).catch(()=>{});
   return ownerPlans({member:input.member});
  }
  async function ownerSpar(input){
@@ -299,15 +335,17 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    ||!input.history.every(m=>m&&['youri','ai'].includes(m.from)&&typeof m.text==='string'&&m.text.length<=3000))return refused('request_invalid');
   if(mode==='off'||!coach)return refused('ai_off');
   const no=await client(input.member);if(no)return no;
-  const d=await store.load(input.member),ok=!!d.ai.consent,p=ok?await person(input.member,d):{};
+  // Client data goes to Claude only with the client's own Youri AI consent AND their data sharing with Youri.
+  const shared=await sharing(input.member);
+  const d=await store.load(input.member),ok=!!d.ai.consent&&shared,p=ok?await person(input.member,d):{};
   const history=[...input.history.map(m=>({from:m.from==='youri'?'lid':'ai',text:m.text})),{from:'lid',text:input.text.trim()}];
   // Client data goes to Claude only with the client's own Youri AI consent; otherwise only what Youri types.
-  const sum=ok?await summary(input.member,d,p):JSON.stringify({note:'The client has not given consent to share app data with Youri AI. Use only what Youri tells you.'});
+  const sum=ok?await summary(input.member,d,p):JSON.stringify({note:'The client has not given consent to share app data with Youri (AI). Use only what Youri tells you.'});
   const out=await coach.talk({history,summary:sum,language:'nl',limits:{...SPAR_LIMITS},person:p,
-   current:ok?{training:d.plans.training,nutrition:d.plans.nutrition}:null,now:now(),audience:'trainer'}).catch(()=>({ok:false}));
+   current:ok?{training:d.plans.training,nutrition:d.plans.nutrition}:null,now:now(),audience:'trainer',health:ok?d.intake?.health||null:null}).catch(()=>({ok:false}));
   if(!out.ok)return refused('claude_unavailable');
   onUsage(ownerActor,out.usage).catch(()=>{});
-  return {ok:true,text:(out.text||'').slice(0,4000),proposals:(out.proposals||[]).filter(q=>q.kind!=='tracker')};
+  return {ok:true,sharing:shared,consent:!!d.ai.consent,text:(out.text||'').slice(0,4000),proposals:(out.proposals||[]).filter(q=>q.kind!=='tracker')};
  }
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};

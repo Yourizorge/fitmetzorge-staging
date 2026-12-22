@@ -19,11 +19,18 @@ const rid=p=>p+crypto.randomBytes(8).toString('hex');
 const TODAY_TEXT='Geen afspraken vandaag';
 const WEEKDAYS=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const dayLabel=d=>`${WEEKDAYS[new Date(d+'T12:00:00Z').getUTCDay()]} ${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]}`;
-const NOTICE={title:'Youri is je trainer',body:'Wil je je gegevens met hem delen? Dat kan bij Instellingen.'};
+// Member notices in nl/en/de (review 2026-12-22): the sharing switch is in Profiel; "Van je coach" no longer exists.
+const TEXT=Object.freeze({
+ consent:{title:['Youri is je trainer','Youri is your trainer','Youri ist dein Trainer'],
+  body:['Wil je je gegevens met hem delen? Dat kan bij Profiel → Privacy en toestemming.','Want to share your data with him? You can do that in Profile → Privacy and consent.','Möchtest du deine Daten mit ihm teilen? Das geht unter Profil → Datenschutz und Einwilligung.']},
+ plan:{title:['Nieuw schema van Youri','New schema from Youri','Neuer Plan von Youri'],body:['Je vindt het bij Training.','You will find it under Training.','Du findest ihn unter Training.']},
+ photo:{title:['Youri heeft je foto bekeken','Youri looked at your photo','Youri hat dein Foto angesehen'],body:['Lees zijn reactie bij Voortgang.','Read his reply under Progress.','Lies seine Antwort unter Fortschritt.']}});
+const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;
 const planLabel=row=>row.grants?.some(g=>g.kind==='personal_coaching')?'Personal Coaching':({ai:'Youri AI',pro:'Pro'})[row.tier]||'Free';
 
-function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor=()=>null,now}){
+function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor=()=>null,langFor=()=>'nl',now}){
+ const say=(member,k)=>{const i=li(langFor(member));return {title:TEXT[k].title[i],body:TEXT[k].body[i]};};
  const name=a=>nameFor(a)||'Lid '+a.slice(-4);
  const day=ms=>A.amsDay(ms);
  async function change(build){
@@ -44,7 +51,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
    return muts;
   });
   if(notify)for(const p of pts){const r=doc.relations[p.actor];
-   if(r&&r.active&&!r.consent)try{await achieve.notice(p.actor,{key:'coach-consent-'+r.since,...NOTICE});}catch{}}
+   if(r&&r.active&&!r.consent)try{await achieve.notice(p.actor,{key:'coach-consent-'+r.since,...say(p.actor,'consent')});}catch{}}
   return {doc,pts};
  }
  const load=async()=>ownerActor===billing.OWNER_ACTOR?sync():{doc:await store.load(ownerActor),pts:[]};
@@ -213,7 +220,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   await change(()=>[{op:'plan_draft',member,plan,at:now()}]);return planRead(member);}
  async function planPublish(member){const r=await relOf(member);if(!planOf(r).draft)fail('not_found');
   const doc=await change(()=>[{op:'plan_publish',member,at:now()}]),v=doc.relations[member].plan.published.version;
-  try{await achieve.notice(member,{key:'coach-plan-'+v,title:'Nieuw schema van Youri',body:'Je vindt het bij Van je coach.'});}catch{}
+  try{await achieve.notice(member,{key:'coach-plan-'+v,...say(member,'plan')});}catch{}
   return planRead(member);}
  async function planMine(member){const {doc}=await load(),r=doc.relations[member];
   return {ok:true,active:!!r?.active,plan:r?.active&&r.plan?.published?r.plan.published:null};}
@@ -240,7 +247,7 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
  async function photoReview(member,id,comment){
   if(!S.KEY.test(member||'')||typeof id!=='string'||typeof comment!=='string'||comment.length>1000)fail('request_invalid');
   store9(await store.photoReview({trainer:ownerActor,member,id,comment,at:now()}));
-  if(comment.trim())try{await achieve.notice(member,{key:'coach-photo-'+id,title:'Youri heeft je foto bekeken',body:'Lees zijn reactie bij Van je coach.'});}catch{}
+  if(comment.trim())try{await achieve.notice(member,{key:'coach-photo-'+id,...say(member,'photo')});}catch{}
   return {ok:true};
  }
 
@@ -440,4 +447,4 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
  }
  return Object.freeze({OPS,handle,tick,agendaTick,simShift,store,isClient,useChat});
 }
-module.exports=Object.freeze({create,OPS});
+module.exports=Object.freeze({create,OPS,TEXT});

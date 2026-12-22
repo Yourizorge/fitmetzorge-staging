@@ -3,15 +3,18 @@
 // Youri AI proposes small changes like an online coach after a check-in; it never changes anything by itself.
 // Pure: voorstellen(doc, now, {catalog, pt}) -> [{soort, kind, aan, data}] from one member_v1 document.
 //  - progressie: top of the rep range in every set, last 2 sessions of an exercise -> more weight (or reps)
-//  - licht: every 5 weeks of training (or after 2 check-ins in a row with energy <= 2) one lighter week (sets -1/3)
+//  - licht: one lighter week (sets -1/3) by experience (kennis.txt, review 2026-12-22): beginner no fixed one,
+//    intermediate (or unknown) after 7 weeks, experienced after 5 weeks; or after 2 check-ins in a row with energy <= 2.
+//    Only after real training (logged workouts), never for someone who barely trained.
 //  - terug: after 7 days of the lighter week, back to the normal schema
-//  - kcal: average weight 2 weeks not moving toward profile.target -> -/+100..150 kcal, never below R.floorKcal
+//  - kcal: average weight 2 weeks not moving toward profile.target -> -/+100..150 kcal, never below R.floorKcal;
+//    a bulk faster than 0.5% of body weight a week -> -100 kcal. Protein stays the same (protein per kg, review 2026-12-22).
 // aan: 'lid' (Youri AI package: goes to the member as a proposal) or 'youri' (PT client: Youri is the coach,
 // so nothing goes to the member; a later step may show it to Youri as a suggestion).
 // Free for the member (no credit), adjust_* proposals do not count as a new schema, max 1 per soort a week,
 // none while a proposal of the same area is open. No medical advice; an injury zone gets no extra weight.
-const R=require('./rules.cjs');
-const DAY=864e5,WEEK=7*DAY,BLOCK=35*DAY,LIGHT_WEEK=7*DAY,RECENT=28*DAY,ENERGY_GAP=21*DAY;
+const R=require('./rules.cjs'),V=require('./veilig.cjs');
+const DAY=864e5,WEEK=7*DAY,BLOCK={intermediate:49*DAY,experienced:35*DAY},LIGHT_WEEK=7*DAY,RECENT=28*DAY,ENERGY_GAP=21*DAY;
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 const LANGS=['nl','en','de'];
 const num=(x,l)=>l==='en'?String(x):String(x).replace('.',',');
@@ -47,7 +50,11 @@ function sessions(d,now){
  }
  return new Map([...out].map(([s,by])=>[s,[...by].sort(([a],[b])=>a<b?1:-1).map(([day,list])=>({day,sets:list}))]));
 }
+// A complaint (pain, injury) in a check-in of the last 2 weeks: no heavier step (browsertest 2026-12-22).
+function complaint(d,now){const raw=Array.isArray(d.checkins)?d.checkins:[],w=[0,1].map(k=>isoWeek(dayOf(now-k*WEEK)));
+ return raw.some(c=>isObj(c)&&w.includes(c.week)&&V.painIn(c.note));}
 function progressie(d,now,cat){
+ if(complaint(d,now))return null;
  const tp=d.plans.training,ses=sessions(d,now),injury=d.ai?.injury?.area||null,zone=injury?zoneOf(injury):null;
  if(zone==='all')return null;
  const plan=clean(tp),lines=Object.fromEntries(LANGS.map(l=>[l,[]]));let held=false;
@@ -93,16 +100,26 @@ function lowEnergy(d,now){
  const inRow=c1.week===w[0]&&c0.week===w[1]||c1.week===w[1]&&c0.week===w[2];
  return inRow&&c0.energy<=2&&c1.energy<=2;
 }
+// Experience: the intake level, else the level from the Youri AI question form; unknown counts as intermediate.
+function levelOf(d){
+ const i=d.intake?.level;if(i==='beginner')return 'beginner';if(i==='gevorderd')return 'experienced';if(i==='beetje')return 'intermediate';
+ const p=String(d.ai?.prefs?.training?.level||'').toLowerCase();
+ if(/begin|anf/.test(p))return 'beginner';if(/gevorderd|advanced|fortgeschritten|ervaren|experienced/.test(p))return 'experienced';return 'intermediate';
+}
+// Days with a logged workout (finished, or sets logged) from day `from` up to today.
+const trainedDays=(d,from,now)=>{const a=dayOf(from),b=dayOf(now);return Object.entries(isObj(d.log)?d.log:{}).filter(([k,e])=>k>=a&&k<=b&&isObj(e)&&((Array.isArray(e.done)&&e.done.length>0)||(isObj(e.sets)&&Object.keys(e.sets).length>0))).length;};
 function licht(d,now){
  const tp=d.plans.training,last=d.ai?.bijsturen?.licht;
  if(tp.id.startsWith('bs-licht-'))return null;
- const start=blockStart(d),byTime=start>0&&now-start>=BLOCK;
- const byEnergy=!byTime&&lowEnergy(d,now)&&!(Number.isFinite(last)&&now-last<ENERGY_GAP);
+ const level=levelOf(d),block=BLOCK[level]||null,start=blockStart(d);
+ // Really trained: at least 60% of the planned workouts of the block.
+ const byTime=!!block&&start>0&&now-start>=block&&trainedDays(d,start,now)>=Math.max(4,Math.round(0.6*tp.days.length*(now-start)/WEEK));
+ const byEnergy=!byTime&&lowEnergy(d,now)&&trainedDays(d,now-2*WEEK,now)>=2&&!(Number.isFinite(last)&&now-last<ENERGY_GAP);
  if(!byTime&&!byEnergy)return null;
  const plan=clean(tp);for(const dd of plan.days)for(const e of dd.exercises)e.sets=Math.max(1,Math.round(e.sets*2/3));
  plan.id=newId('licht',now);
  const why=byEnergy?{nl:'Je gaf 2 weken op rij aan dat je energie laag is.',en:'You told me 2 weeks in a row that your energy is low.',de:'Du hast 2 Wochen hintereinander gesagt, dass deine Energie niedrig ist.'}
-  :{nl:'Je traint nu een week of 5 flink door.',en:'You have been training hard for about 5 weeks now.',de:'Du trainierst jetzt seit etwa 5 Wochen richtig durch.'};
+  :(n=>({nl:'Je traint nu '+n+' weken flink door.',en:'You have been training hard for '+n+' weeks now.',de:'Du trainierst jetzt seit '+n+' Wochen richtig durch.'}))(Math.round((now-start)/WEEK));
  const texts={nl:why.nl+' Tijd voor een lichtere week: dezelfde oefeningen en gewichten, maar ongeveer een derde minder sets. Zo herstelt je lijf en kom je daarna sterker terug. Na een week zet ik je gewone schema weer voor je klaar.',
   en:why.en+' Time for a lighter week: the same exercises and weights, but about a third fewer sets. Your body recovers and you come back stronger. After a week I will have your normal schema ready again.',
   de:why.de+' Zeit für eine leichtere Woche: dieselben Übungen und Gewichte, aber etwa ein Drittel weniger Sätze. So erholt sich dein Körper und du kommst stärker zurück. Nach einer Woche steht dein normaler Plan wieder für dich bereit.'};
@@ -127,22 +144,33 @@ function kcal(d,now){
  const now1=avg(recent),then=avg(earlier);
  if(Math.abs(now1-target)<=0.5)return null; // at the goal
  const lose=now1>target,toward=(lose?then-now1:now1-then);
- if(toward>=0.2)return null; // moving toward the goal: keep going
+ // A bulk faster than about 0.5% of body weight a week mostly adds fat: a little less (kennis.txt: gain 0.25-0.5%/week).
+ const fastBulk=!lose&&toward>0.005*then;
+ if(toward>=0.2&&!fastBulk)return null; // moving toward the goal: keep going
  const p={sex:d.profile?.sex??null,age:d.profile?.age??null,height:d.profile?.height??null,weight:body.at(-1).weight,excluded:d.profile?.excluded||[]};
- let step=toward<=-0.3?150:100;
- if(lose){const floor=R.floorKcal(p);step=Math.min(step,np.kcal-floor);if(step<50)return null;}
- const to=np.kcal+(lose?-step:step),f=to/np.kcal,r1=x=>Math.round(x*10)/10;
+ let step=fastBulk?100:toward<=-0.3?150:100;
+ const down=lose||fastBulk;
+ if(down){const floor=R.floorKcal(p);step=Math.min(step,np.kcal-floor);if(step<50)return null;}
+ const to=np.kcal+(down?-step:step),r1=x=>Math.round(x*10)/10;
  const plan=clean(np);plan.kcal=to;
- for(const m of plan.meals)for(const i of m.items){i.grams=Math.round(i.grams*f);i.kcal=Math.round(i.kcal*f);for(const k of ['protein','carbs','fat'])i[k]=r1(i[k]*f);}
+ // Protein stays (protein per kg body weight): only the carbs and fat of every item change, so the day total fits.
+ // grams follow the item's kcal. If that is not possible (almost all kcal from protein), every portion changes (old way).
+ const items=plan.meals.flatMap(m=>m.items),pk=i=>Math.min(i.kcal,i.protein*4),P=items.reduce((a,i)=>a+pk(i),0),total=items.reduce((a,i)=>a+i.kcal,0);
+ const g=total-P>0?(to-P)/(total-P):0;
+ if(g>=0.5&&g<=1.5)for(const i of items){const k=pk(i)+(i.kcal-pk(i))*g;i.grams=i.kcal>0?Math.round(i.grams*k/i.kcal):i.grams;i.kcal=Math.round(k);i.carbs=r1(i.carbs*g);i.fat=r1(i.fat*g);}
+ else for(const i of items){const f=to/np.kcal;i.grams=Math.round(i.grams*f);i.kcal=Math.round(i.kcal*f);for(const k of ['protein','carbs','fat'])i[k]=r1(i[k]*f);}
  if(R.known(p)&&!R.checkNutrition(plan,p).ok)return null;
  plan.id=newId('k',now);
  const t=num(target,'nl'),tEn=num(target,'en');
- const texts=lose?{nl:'Je gewicht beweegt de laatste 2 weken niet richting je doel van '+t+' kg. Een kleine stap is genoeg: '+step+' kcal per dag minder (nu '+np.kcal+', nieuw '+to+'). Ik heb je porties een klein beetje kleiner gemaakt, de maaltijden blijven hetzelfde.',
-   en:'Over the last 2 weeks your weight has not moved toward your goal of '+tEn+' kg. A small step is enough: '+step+' kcal a day less (now '+np.kcal+', new '+to+'). I made your portions a little smaller; the meals stay the same.',
-   de:'In den letzten 2 Wochen bewegt sich dein Gewicht nicht in Richtung deines Ziels von '+t+' kg. Ein kleiner Schritt reicht: '+step+' kcal pro Tag weniger (jetzt '+np.kcal+', neu '+to+'). Ich habe deine Portionen etwas kleiner gemacht, die Mahlzeiten bleiben gleich.'}
-  :{nl:'Je gewicht beweegt de laatste 2 weken niet richting je doel van '+t+' kg. Een kleine stap is genoeg: '+step+' kcal per dag meer (nu '+np.kcal+', nieuw '+to+'). Ik heb je porties een klein beetje groter gemaakt, de maaltijden blijven hetzelfde.',
-   en:'Over the last 2 weeks your weight has not moved toward your goal of '+tEn+' kg. A small step is enough: '+step+' kcal a day more (now '+np.kcal+', new '+to+'). I made your portions a little bigger; the meals stay the same.',
-   de:'In den letzten 2 Wochen bewegt sich dein Gewicht nicht in Richtung deines Ziels von '+t+' kg. Ein kleiner Schritt reicht: '+step+' kcal pro Tag mehr (jetzt '+np.kcal+', neu '+to+'). Ich habe deine Portionen etwas größer gemacht, die Mahlzeiten bleiben gleich.'};
+ const texts=fastBulk?{nl:'Je komt sneller aan dan goed is (meer dan een halve procent per week); dan groeit vooral vet mee. Een kleine stap terug: '+step+' kcal per dag minder (nu '+np.kcal+', nieuw '+to+'). Je eiwit blijft gelijk, de maaltijden ook.',
+   en:'You are gaining faster than is useful (more than half a percent a week); then mostly fat comes along. A small step back: '+step+' kcal a day less (now '+np.kcal+', new '+to+'). Your protein stays the same, and so do the meals.',
+   de:'Du nimmst schneller zu als sinnvoll (mehr als ein halbes Prozent pro Woche); dann wächst vor allem Fett mit. Ein kleiner Schritt zurück: '+step+' kcal pro Tag weniger (jetzt '+np.kcal+', neu '+to+'). Dein Eiweiß bleibt gleich, die Mahlzeiten auch.'}
+  :lose?{nl:'Je gewicht beweegt de laatste 2 weken niet richting je doel van '+t+' kg. Een kleine stap is genoeg: '+step+' kcal per dag minder (nu '+np.kcal+', nieuw '+to+'). Ik heb je porties een klein beetje kleiner gemaakt; je eiwit blijft gelijk en de maaltijden ook.',
+   en:'Over the last 2 weeks your weight has not moved toward your goal of '+tEn+' kg. A small step is enough: '+step+' kcal a day less (now '+np.kcal+', new '+to+'). I made your portions a little smaller; your protein and the meals stay the same.',
+   de:'In den letzten 2 Wochen bewegt sich dein Gewicht nicht in Richtung deines Ziels von '+t+' kg. Ein kleiner Schritt reicht: '+step+' kcal pro Tag weniger (jetzt '+np.kcal+', neu '+to+'). Ich habe deine Portionen etwas kleiner gemacht; dein Eiweiß und die Mahlzeiten bleiben gleich.'}
+  :{nl:'Je gewicht beweegt de laatste 2 weken niet richting je doel van '+t+' kg. Een kleine stap is genoeg: '+step+' kcal per dag meer (nu '+np.kcal+', nieuw '+to+'). Ik heb je porties een klein beetje groter gemaakt; je eiwit blijft gelijk en de maaltijden ook.',
+   en:'Over the last 2 weeks your weight has not moved toward your goal of '+tEn+' kg. A small step is enough: '+step+' kcal a day more (now '+np.kcal+', new '+to+'). I made your portions a little bigger; your protein and the meals stay the same.',
+   de:'In den letzten 2 Wochen bewegt sich dein Gewicht nicht in Richtung deines Ziels von '+t+' kg. Ein kleiner Schritt reicht: '+step+' kcal pro Tag mehr (jetzt '+np.kcal+', neu '+to+'). Ich habe deine Portionen etwas größer gemacht; dein Eiweiß und die Mahlzeiten bleiben gleich.'};
  return {soort:'kcal',plan,texts};
 }
 const openArea=(d,area)=>(d.ai?.proposals||[]).some(p=>(p.status==='open'||p.status==='waiting')&&String(p.kind).replace('adjust_','')===area);

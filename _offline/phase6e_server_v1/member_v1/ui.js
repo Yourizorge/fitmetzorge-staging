@@ -26,6 +26,8 @@
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
  function firstName(name){
   if(typeof name!=='string'||!name.trim())return '';
+  // The server's placeholder for a member without a name ("Lid 1a2b") is no first name (browsertest 2026-12-22).
+  if(/^(lid|member|mitglied)(\s+[0-9a-f]{1,8})?$/i.test(name.trim()))return '';
   const base=name.includes('@')?name.split('@')[0]:name.trim();const word=base.split(/[\s._-]+/)[0]||'';
   return word?word.charAt(0).toUpperCase()+word.slice(1):'';
  }
@@ -292,7 +294,11 @@
   }
   function navBar(c){
    const active=NAV_OF[route.screen]===undefined?route.screen:NAV_OF[route.screen];
-   return h('nav',{class:'lm-nav','aria-label':'Menu'},...NAV.map(([s,ic,w])=>s==='ai'
+   // PT client (review 2026-12-22): the middle button is the chat with Youri (his assistant prepares, he answers).
+   const pt=!!c.d.member?.client&&!c.isOwner;
+   return h('nav',{class:'lm-nav','aria-label':'Menu'},...NAV.map(([s,ic,w])=>s==='ai'&&pt
+    ?h('a',{class:'ai',href:K.href('chat'),'aria-current':active==='ai'||active==='chat'?'page':null},h('span',{class:'aiknop'},h('img',{src:IMG.youri,alt:'',width:'58',height:'58'}),h('i',null,icon('chat'))),'Youri')
+    :s==='ai'
     ?h('a',{class:'ai',href:K.href('ai'),'aria-current':active==='ai'?'page':null,on:{click:ev=>{const AK=globalThis.FMZMemberAiChoice;
       if(AK&&AK.needed(c.d.billing,c.isOwner)){ev.preventDefault();mem('aikeuze').open=true;paint();}}}},h('span',{class:'aiknop'},h('img',{src:IMG.ai,alt:'',width:'58',height:'58'}),h('i',null,icon('ster'))),K.W.ai[c.lang])
     :h('a',{href:K.href(s),'aria-current':active===s?'page':null},icon(ic),K.W[w][c.lang])));
@@ -317,7 +323,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');}
   function onRoute(){
-   const need={ai:['day','billing','coach'],schemas:['coach','member'],chat:['chat'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate']}[route.screen];
+   const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member'],profiel:['billing','consent','agenda','coach'],abonnement:['billing'],voeding:['billing','coach'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(route.screen!=='voeding')food.closeScan(true);
   }

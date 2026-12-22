@@ -3,6 +3,9 @@
 // request (same client and model as the coach, youri_coach_v1/claude_chat.cjs), no tools, no chat
 // history: only the numbers the server counted itself. sim() is the free practice text (FMZ_PROEF_AI=sim).
 const LANG={nl:'Dutch',en:'English',de:'German'};
+const V=require('./veilig.cjs');
+let NAMES=null;try{NAMES=require('../oefeningen_v1/names.js');}catch{}
+const exName=slug=>NAMES?.[slug]?.[0]||String(slug).replace(/-/g,' ');
 const MAX_TOKENS=350,MAX_CHARS=1200;
 const SYSTEM=[
  'You are Youri AI, the in-app coach of FitMetZorge, in the voice of Youri, a Dutch personal trainer: warm, direct, coaching, informal "je/jij", encouraging without hype, never guilt or shame.',
@@ -10,6 +13,7 @@ const SYSTEM=[
  'Give exactly: 1 specific compliment that names a real number (a record, trainings done, a weight step, days logged); 1 or 2 concrete steps for next week; and what can be better, said kindly.',
  'Target weight (weight.target): mention the step towards it only when weight numbers are there; never push for faster weight loss.',
  'No medical advice, no diagnosis, no medication; with pain or health worries say to ask Youri or their GP.',
+ 'When the check-in note mentions pain, an injury or another complaint: name it kindly in your point of attention, say not to train through pain and to have it checked by their GP or a physio (or ask Youri), and never propose more weight, more reps or a harder schema that week (browsertest 2026-12-22).',
  'Plain text, no markdown, no lists, no emoji, no greeting line and no sign-off.'
 ].join('\n');
 const WEEK='This is the WEEKLY update (Sunday evening): at most 4 sentences.';
@@ -42,6 +46,12 @@ function create({client,model,effort='low'}){
 const P={
  mark:['(Oefenmodus, geen echte Claude) ','(Practice mode, not real Claude) ','(Übungsmodus, kein echtes Claude) '],
  pr:['Sterk: {ex} ging naar {load} kg x {reps}.','Strong: {ex} went up to {load} kg x {reps}.','Stark: {ex} ging auf {load} kg x {reps}.'],
+ // A bodyweight record (no load): reps only (browsertest 2026-12-22: "ging naar kg x 12").
+ prReps:['Sterk: {ex} ging van {prev} naar {reps} herhalingen.','Strong: {ex} went from {prev} to {reps} reps.','Stark: {ex} ging von {prev} auf {reps} Wiederholungen.'],
+ prRepsNew:['Sterk: {ex} met {reps} herhalingen.','Strong: {ex} with {reps} reps.','Stark: {ex} mit {reps} Wiederholungen.'],
+ pain:['je meldde: "{note}". Train niet door pijn heen en laat het nakijken door je huisarts of een fysio, of overleg met Youri.','you mentioned: "{note}". Do not train through pain and have it checked by your GP or a physio, or talk to Youri.','du hast geschrieben: "{note}". Trainiere nicht durch Schmerzen und lass es von deinem Hausarzt oder einem Physio ansehen, oder sprich mit Youri.'],
+ painPlan:['houd het licht en sla oefeningen over die pijn doen; niets zwaarder deze week.','keep it light and skip exercises that hurt; nothing heavier this week.','halte es leicht und lass Übungen weg, die wehtun; diese Woche nichts schwerer.'],
+ painFocus:['Herstel eerst: rustig bewegen zonder pijn.','Recover first: move calmly without pain.','Erst erholen: ruhig bewegen ohne Schmerzen.'],
  all:['Mooi: je hebt al je {n} trainingen gedaan.','Nice: you did all {n} of your trainings.','Schön: Du hast alle {n} Trainings gemacht.'],
  some:['Goed dat je {n} keer getraind hebt.','Good that you trained {n} times.','Gut, dass du {n}-mal trainiert hast.'],
  log:['Fijn dat je bent blijven loggen.','Good that you kept logging.','Schön, dass du weiter protokolliert hast.'],
@@ -60,11 +70,14 @@ function sim(){
  async function weekText({stats:s,kind,lang,checkin=null}){
   const i=Math.max(0,['nl','en','de'].indexOf(lang)),f=(k,v={})=>Object.entries(v).reduce((t,[a,b])=>t.split('{'+a+'}').join(String(b)),P[k][i]);
   const top=s.prs?.top?.[0],parts=[];
+  const prLine=p=>p.load!=null?f('pr',{ex:exName(p.exercise),load:p.load,reps:p.reps}):p.prev?.reps!=null?f('prReps',{ex:exName(p.exercise),prev:p.prev.reps,reps:p.reps}):f('prRepsNew',{ex:exName(p.exercise),reps:p.reps});
   if(checkin){const L=LABELS[['nl','en','de'][i]],tired=checkin.energy<=2||checkin.sleep<=2||checkin.stress>=4;
-   const good=top?f('pr',{ex:String(top.exercise).replace(/-/g,' '),load:top.load??'',reps:top.reps}):s.workouts>0?f('some',{n:s.workouts}):f('log');
-   return {ok:true,text:P.mark[i]+[L[0]+': '+good,L[1]+': '+(tired?P.tired[i]:P.plan2[i]),L[2]+': '+(tired?P.lighter[i]:P.keep[i]),L[3]+': '+(checkin.adherence<=3?f('plan',{n:s.planned||3}):f('more')).replace(/^(Volgende week|Next week|Nächste Woche): (.)/,(_,x,y)=>y.toUpperCase())].join('\n'),usage:{input:0,output:0}};}
+   const good=top?prLine(top):s.workouts>0?f('some',{n:s.workouts}):f('log');
+   // A complaint in the note (pain, injury): name it, refer, and never a heavier step.
+   const pain=V.painIn(checkin.note),note=String(checkin.note||'').trim().slice(0,80);
+   return {ok:true,text:P.mark[i]+[L[0]+': '+good,L[1]+': '+(pain?f('pain',{note}):tired?P.tired[i]:P.plan2[i]),L[2]+': '+(pain?P.painPlan[i]:tired?P.lighter[i]:P.keep[i]),L[3]+': '+(pain?P.painFocus[i]:checkin.adherence<=3?f('plan',{n:s.planned||3}):f('more')).replace(/^(Volgende week|Next week|Nächste Woche): (.)/,(_,x,y)=>y.toUpperCase())].join('\n'),usage:{input:0,output:0}};}
   if(kind==='month'&&Array.isArray(s.weeks))parts.push(f('month',{w:s.weeks.join(', ')}));
-  parts.push(top?f('pr',{ex:String(top.exercise).replace(/-/g,' '),load:top.load??'',reps:top.reps}):s.planned&&s.workouts>=s.planned?f('all',{n:s.workouts}):s.workouts>0?f('some',{n:s.workouts}):f('log'));
+  parts.push(top?prLine(top):s.planned&&s.workouts>=s.planned?f('all',{n:s.workouts}):s.workouts>0?f('some',{n:s.workouts}):f('log'));
   parts.push(s.planned&&s.workouts<s.planned?f('plan',{n:s.planned}):(s.food?.days||0)<5?f('food'):f('more'));
   if(s.food?.protein&&s.food?.proteinGoal&&s.food.protein<s.food.proteinGoal*0.9)parts.push(f('protein',{p:s.food.protein,g:s.food.proteinGoal}));
   else if(s.water&&s.water.avg<s.water.goal*0.9)parts.push(f('water',{a:s.water.avg,g:s.water.goal}));
