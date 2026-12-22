@@ -180,8 +180,18 @@
    +'<g transform="translate('+P(nb)+') rotate('+r(deg(u)+90)+') scale(1.05) translate(-32 -41)">'+NECKF+'</g>'
    +torsoFront(q.hip,q.sh)+L3('mid')+armF('elbowF',false)+armF('elbow',true)+head(q,def)+L3('front');
  }
+ // Missing or empty keys (a pose still loading, a broken definition): an empty floor, never an error.
+ const ok=def=>!!def&&Array.isArray(def.keys)&&def.keys.length>0;
+ function frame(def,p){return ok(def)?draw(def,p):ground;}
+ // Animation frames, cached per exercise: p rounded to STEPS steps per cycle (one drawing costs ~1.6 ms; a cycle
+ // draws each step once). step(p) tells callers when the picture really changes, so they only then touch the DOM.
+ const STEPS=60,CACHE=new WeakMap();
+ const step=p=>Math.round(Math.max(0,Math.min(1,+p||0))*(STEPS-1));
+ function frameStep(def,p){if(!ok(def))return ground;let m=CACHE.get(def);if(!m)CACHE.set(def,m=new Map());
+  const k=step(p);let s=m.get(k);if(s===undefined)m.set(k,s=draw(def,k/(STEPS-1)));return s;}
+ const cacheSize=def=>(def&&CACHE.get(def)?.size)||0;
  // def.art = {back|mid|front: svg} adds fixed drawings to a layer (the badges: bar, calendar, flame, crown).
- function frame(def,p){
+ function draw(def,p){
   if(def.view==='front')return frameFront(def,p);
   const q=at(def,p),far=def.far||[-3,-2],poles=def.poles||{},fd=def.footDir||[1,0];
   const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('')+(def.art&&def.art[k]||'');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
@@ -217,5 +227,5 @@
   if(top>=10)return '20 10 200 172';
   const r=n=>Math.round(n*10)/10,h=182-top,w=200*h/172;return `${r(120-w/2)} ${r(top)} ${r(w)} ${r(h)}`;
  }
- return Object.freeze({frame,at,phase,check,L,ground,viewBox,look,joints});
+ return Object.freeze({frame,frameStep,step,STEPS,cacheSize,at,phase,check,L,ground,viewBox,look,joints});
 });

@@ -35,6 +35,9 @@
   return {slug,name,equipment:slug?N[slug][1]:null,pose:slug&&has(POSES,slug)?POSES[slug]:null,text};
  }
  const name=(e,lang)=>info(e,lang||0).name;
+ // Draws phase p into the svg, but only touches the DOM when the animation step changes (rig.js caches 60 per cycle).
+ function painter(pic,pose){let last=null;
+  return p=>{if(!R.frameStep){pic.innerHTML=R.frame(pose,p);return;}const k=R.step(p);if(k===last)return;last=k;pic.innerHTML=R.frameStep(pose,p);};}
  // Builds the card. opts.reduced: respect "reduce motion" (start still, play on request); opts.win: window for timing.
  function card(c,e,opts={}){
   const {h}=c,lang=c.lang||0,i=info(e,lang),win=opts.win||(typeof window!=='undefined'?window:null);
@@ -43,9 +46,9 @@
   if(i.pose){
    const T0=(i.pose.timing&&i.pose.timing.total)||3.4,frame=p=>R.frame(i.pose,p);
    const pic=c.svg(frame(reduced?1:0),{viewBox:R.viewBox(i.pose),role:'img','aria-label':tr('anim',lang,{n:i.name}),class:'oef-anim'});
-   let playing=!reduced,start=null,raf=null;
+   let playing=!reduced,start=null,raf=null;const paint=painter(pic,i.pose);
    const tick=now=>{if(!playing)return;if(pic.isConnected===false&&start!==null){playing=false;return;}
-    if(start===null)start=now;pic.innerHTML=frame(R.phase(((now-start)/1000)%T0,i.pose.timing));raf=win.requestAnimationFrame(tick);};
+    if(start===null)start=now;paint(R.phase(((now-start)/1000)%T0,i.pose.timing));raf=win.requestAnimationFrame(tick);};
    const set=on=>{playing=on;btn.setAttribute('aria-pressed',String(on));btn.textContent=tr(on?'pause':'play',lang);
     if(on&&win&&win.requestAnimationFrame){start=null;raf=win.requestAnimationFrame(tick);}else if(!on&&raf&&win)win.cancelAnimationFrame(raf);};
    btn=h('button',{type:'button',class:'oef-speel','aria-pressed':String(!reduced),on:{click:()=>set(!playing)}},tr(reduced?'play':'pause',lang));
@@ -66,9 +69,9 @@
   const reduced=opts.reduced??!!(win&&win.matchMedia&&win.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const T0=(i.pose.timing&&i.pose.timing.total)||3.4,frame=p=>R.frame(i.pose,p);
   const pic=c.svg(frame(reduced?1:0),{viewBox:R.viewBox(i.pose),'aria-hidden':'true',class:'oef-anim'});
-  let start=null;
+  let start=null;const paint=painter(pic,i.pose);
   const tick=now=>{if(pic.isConnected===false&&start!==null)return;if(start===null)start=now;
-   pic.innerHTML=frame(R.phase(((now-start)/1000)%T0,i.pose.timing));win.requestAnimationFrame(tick);};
+   paint(R.phase(((now-start)/1000)%T0,i.pose.timing));win.requestAnimationFrame(tick);};
   if(!reduced&&win&&win.requestAnimationFrame)win.requestAnimationFrame(tick);
   return h('button',{type:'button',class:'oef-mini','aria-label':tr('anim',lang,{n:i.name})+(opts.label?' · '+opts.label:''),on:{click:()=>opts.onClick?.()}},pic);
  }
