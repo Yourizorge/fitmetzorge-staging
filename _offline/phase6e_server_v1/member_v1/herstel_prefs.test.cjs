@@ -83,3 +83,11 @@ test('theme and language are kept on this device (no other data)',()=>{
  assert.deepEqual(M.loadPref(store),{language:'en',theme:'dark'});
  m.set('fmz-voorkeur','{"language":"xx"}');assert.equal(M.loadPref(store),null);assert.equal(M.loadPref(null),null);
 });
+// Technische test 2026-12-22: een PT-foto moet onder 90 KB komen (coach_v1 PHOTO_MAX), anders "foto te groot".
+test('photo shrink: steps down in size and quality until it fits 90 KB, else null',async()=>{
+ const seen=[];
+ const enc=async(side,q)=>{seen.push([side,q]);return {mime:'image/webp',data:'A'.repeat(Math.round(side*q*200))};}; // base64 length
+ const r=await M.fitPhoto(enc,90*1024);
+ assert.ok(r&&r.data.length*3/4<=90*1024);assert.deepEqual(seen[0],[1280,0.82]);assert.ok(seen.length>1);
+ assert.equal(await M.fitPhoto(async()=>({mime:'image/webp',data:'A'.repeat(200000)}),90*1024),null);
+});

@@ -12,6 +12,11 @@
   consent:['coach_consent_read'],photos:['coach_photo_mine'],fotocheck:['fotocheck_read'],day:['youri_day_read'],chat:['member_chat_read'],coach:['coach_read'],
   weekupdate:['weekupdate_read']}; // weekupdate van Youri AI
  // The owner starts on the dashboard: only a plain start (no member screen chosen) moves there.
+ const PHOTO_MAX=90*1024;
+ async function fitPhoto(encode,max){
+  for(const side of [1280,1080,900,720,560])for(const q of [0.82,0.68,0.55]){const r=await encode(side,q);if(r&&r.data&&Math.floor(r.data.length*3/4)<=max)return r;}
+  return null;
+ }
  const ownerLanding=hash=>/^(#?|#lid\/?|#lid\/vandaag)$/.test(String(hash||''));
  // The preferences that are really on: language of the app, theme on <body>, units from the plan state.
  const LANGS=['nl','en','de'],PREF_KEY='fmz-voorkeur';
@@ -120,13 +125,14 @@
   async function consent(on){
    try{const r=await R('coach_consent_set',{on});if(!r?.ok)throw Error();d.consent=r;paint();}catch{toast(K.W.notSaved[lang()],true);}
   }
+  // Step down in size and quality until the photo fits the server limit (coach_v1 PHOTO_MAX 90 KB); WebKit makes no WebP: then JPEG.
   async function shrink(file){
    const url=URL.createObjectURL(file);
    try{const img=await new Promise((ok,no)=>{const i=new win.Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});
-    const s=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight)),cv=doc.createElement('canvas');
-    cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    const data=cv.toDataURL('image/webp',0.82);const b64=data.split(',')[1]||'';
-    return b64.length>1500000?null:{mime:data.startsWith('data:image/webp')?'image/webp':'image/png',data:b64};}
+    return await fitPhoto(async(side,q)=>{const s=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),cv=doc.createElement('canvas');
+     cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+     let data=cv.toDataURL('image/webp',q);if(!data.startsWith('data:image/webp'))data=cv.toDataURL('image/jpeg',q);
+     return {mime:data.startsWith('data:image/webp')?'image/webp':'image/jpeg',data:data.split(',')[1]||''};},PHOTO_MAX);}
    finally{URL.revokeObjectURL(url);}
   }
   async function photo(file){
@@ -340,5 +346,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,prefNow,loadPref,savePref});
+ return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref});
 });
