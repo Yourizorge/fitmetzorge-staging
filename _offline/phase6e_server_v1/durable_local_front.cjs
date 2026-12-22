@@ -317,6 +317,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  })();
  const coachTimer=setInterval(()=>{coach.tick().catch(()=>{});},3600000);coachTimer.unref();
  setTimeout(()=>{coach.tick().catch(()=>{});},12000).unref();
+ // Automatisch bijsturen (youri_coach_v1/bijsturen.cjs): hourly proposals, only Youri AI package members, never PT clients.
+ const bijsturen=require('./youri_coach_v1/bijsturen.cjs').create({store:member.store,now:()=>billing.now(),catalog:require('./oefeningen_v1/catalog.json'),isClient:m=>coach.isClient(m),
+  allowed:async a=>{const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return s.tier==='ai'&&s.source!=='personal_coaching';}});
+ setInterval(()=>{bijsturen.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{bijsturen.tick().catch(()=>{});},14000).unref();
+ billing.afterAge(async()=>{await bijsturen.tick();});
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
  const agendaTimer=setInterval(()=>{coach.agendaTick().catch(()=>{});},300000);agendaTimer.unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{

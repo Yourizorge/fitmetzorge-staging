@@ -101,6 +101,8 @@ function check(m){
   case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&(exact(m.prefs,PREFS[m.kind])||m.kind==='training'&&exact(m.prefs,[...PREFS.training,'weekdays'])&&weekdaysOk(m.prefs.weekdays,m.prefs.days))
    &&Object.entries(m.prefs).every(([k,v])=>v===null||k==='weekdays'||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
   case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
+  // Automatisch bijsturen (youri_coach_v1/bijsturen.cjs): when Youri AI last proposed each kind of adjustment.
+  case 'ai_bijsturen':return exact(m,['op','soort','at'])&&['progressie','licht','terug','kcal'].includes(m.soort)&&ms(m.at);
   case 'ai_proposal':return exact(m,['op','record'])&&exact(r,['id','kind','data','at','status'])&&id(r.id)&&PROPOSAL_KINDS.includes(r.kind)
    &&r.status==='open'&&ms(r.at)&&r.data!==null&&typeof r.data==='object'&&small(r.data);
   case 'ai_proposal_status':return exact(m,['op','id','from','to'])&&id(m.id)&&PROPOSAL_STATES.includes(m.from)&&PROPOSAL_STATES.includes(m.to);
@@ -179,6 +181,7 @@ function apply(doc,key,mutations){
    case 'ai_injury':if(m.injury)coach(s).injury={...m.injury};else delete coach(s).injury;break;
    case 'ai_prefs':{const a=coach(s);a.prefs||={training:null,nutrition:null};a.prefs[m.kind]={...m.prefs,...(m.prefs.weekdays?{weekdays:[...m.prefs.weekdays]}:{})};break;}
    case 'ai_prune':{const a=coach(s);a.chat=a.chat.filter(x=>x.at>=m.before);break;}
+   case 'ai_bijsturen':{const a=coach(s);a.bijsturen={...(a.bijsturen||{}),[m.soort]:m.at};break;}
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));
     if(a.proposals.length>AI.proposals)a.proposals.splice(0,a.proposals.length-AI.proposals);break;}
    case 'ai_proposal_status':{const p=coach(s).proposals.find(x=>x.id===m.id);if(!p||p.status!==m.from)fail('store_conflict');p.status=m.to;break;}
