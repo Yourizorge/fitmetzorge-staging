@@ -221,3 +221,13 @@ test('PT client (Youri is the coach): the same check-in, answers only stored for
  const v2=WU.create({store:s2,writer:{weekText:async x=>{t2.push(x);return {ok:true,text:'x',usage:{input:1,output:1}};}},ownerActor:OWNER,env:{},now:()=>TUE,isPt:async()=>true,check:async()=>({ok:true}),notice:async()=>{},onUsage:async()=>{}});
  await v2.tick();assert.equal(t2.length,0);assert.equal((await s2.load(B)).ai.update,undefined);
 });
+test('review 2026-12-22: a day with logged sets but no "klaar" tap counts as a training (week and month)',()=>{
+ const WU2=require('./weekupdate.cjs');
+ const d={log:{'2026-12-14':{done:['own:p:mon'],sets:{}},'2026-12-16':{done:[],sets:{'own:p:wed:0:1':{load:20,reps:8,rpe:null}}},'2026-12-18':{done:[],sets:{},meals:{}}}};
+ assert.equal(WU2.statsFor(d,{kind:'week',end:'2026-12-20'}).workouts,2);
+ const m=WU2.statsFor(d,{kind:'month',end:'2026-12-20'});assert.equal(m.workouts,2);assert.equal(m.weeks.reduce((a,b)=>a+b,0),2);
+});
+test('review 2026-12-22: German texts say "Klicks", not "Tipps" (taps)',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'weekupdate.cjs'),'utf8')+require('node:fs').readFileSync(require('node:path').join(__dirname,'..','member_v1','weekupdate.js'),'utf8');
+ assert.doesNotMatch(src,/paar Tipps/);assert.match(src,/paar Klicks/);
+});

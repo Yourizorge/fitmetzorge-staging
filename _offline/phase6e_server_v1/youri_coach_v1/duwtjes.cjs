@@ -41,11 +41,13 @@ const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().sl
 const weekday=d=>WEEK[(new Date(d+'T00:00:00Z').getUTCDay()+6)%7];
 const trained=e=>!!e&&((e.done||[]).length>0||Object.keys(e.sets||{}).length>0);
 
-// Training days: the weekdays the member chose (ai.prefs.training.weekdays), else the schema's days.
+// Training days: the days of the current schema (an adjustment may have moved a day, review 2026-12-22);
+// the weekdays the member once chose (ai.prefs.training.weekdays) only when there is no schema with days.
 function trainingDays(doc){
+ const days=(doc.plans?.training?.days||[]).map(d=>d?.day).filter(d=>WEEK.includes(d));
+ if(days.length)return [...new Set(days)];
  const w=doc.ai?.prefs?.training?.weekdays;
- if(Array.isArray(w)&&w.length)return [...w];
- return (doc.plans?.training?.days||[]).map(d=>d.day).filter(d=>WEEK.includes(d));
+ return Array.isArray(w)?w.filter(d=>WEEK.includes(d)):[];
 }
 // The last two planned days before today (from the schema start) both passed without any training since.
 function missedTwo(doc,today,from){

@@ -17,6 +17,10 @@ const sets=(dayMs,pid,dayKey,i,reps,load)=>reps.map((r,s)=>({op:'set_put',day:da
 const base=(extra=[],{since=NOW-14*DAY,plan=TRAIN}={})=>doc([{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-30*DAY,photos:false}},
  {op:'plan_put',kind:'training',plan,source:'ai',at:since},...extra]);
 const of=(list,soort)=>list.filter(v=>v.soort===soort);
+// Review 2026-12-22: a lighter week only after real training. Logged workouts on the schema days from `from` to `to` (ms).
+const trained=(from,to,pid='ai-1')=>{const out=[];for(let t=from;t<to;t+=DAY){const wd=['sun','mon','tue','wed','thu','fri','sat'][new Date(t).getUTCDay()];
+ if(wd==='mon'||wd==='thu')out.push({op:'workout_done',day:day(t),workout:'own:'+pid+':'+wd});}return out;};
+const level=lv=>({op:'intake_put',record:{goal:'sterker',level:lv,days:2,place:'sportschool',minutes:60,food:'alles',meals:4,wish:'',at:NOW-60*DAY}});
 
 test('progressie: bovenkant bij alle sets, 2 trainingen op rij -> gewicht/herhalingen omhoog',()=>{
  const d=base([...sets(NOW-8*DAY,'ai-1','mon',0,[12,12,12],60),...sets(NOW-1*DAY,'ai-1','mon',0,[12,12,13],60),
@@ -60,9 +64,9 @@ test('blessure (ai.injury): geen gewicht omhoog voor die zone',()=>{
  const raar=base([...logs,{op:'ai_injury',injury:{area:'iets vaags',seen:false,advice:null}}]);
  assert.equal(of(B.voorstellen(raar,NOW,{catalog}),'progressie').length,0);
 });
-test('lichtere week: 5 weken na start -> sets -1/3, voorrang boven progressie',()=>{
- assert.equal(of(B.voorstellen(base([],{since:NOW-34*DAY}),NOW,{catalog}),'licht').length,0);
- const d=base([...sets(NOW-8*DAY,'ai-1','mon',0,[12,12,12],60),...sets(NOW-1*DAY,'ai-1','mon',0,[12,12,12],60)],{since:NOW-35*DAY});
+test('lichtere week: gevorderd 5 weken na start (en echt getraind) -> sets -1/3, voorrang boven progressie',()=>{
+ assert.equal(of(B.voorstellen(base([level('gevorderd'),...trained(NOW-34*DAY,NOW)],{since:NOW-34*DAY}),NOW,{catalog}),'licht').length,0);
+ const d=base([level('gevorderd'),...trained(NOW-35*DAY,NOW-9*DAY),...sets(NOW-8*DAY,'ai-1','mon',0,[12,12,12],60),...sets(NOW-1*DAY,'ai-1','mon',0,[12,12,12],60)],{since:NOW-35*DAY});
  const v=B.voorstellen(d,NOW,{catalog});
  assert.deepEqual(v.map(x=>x.soort),['licht'],'maar 1 trainingsvoorstel tegelijk');
  const p=v[0];assert.equal(p.kind,'adjust_training');assert.match(p.data.plan.id,/^bs-licht-/);
@@ -73,7 +77,8 @@ test('lichtere week: 5 weken na start -> sets -1/3, voorrang boven progressie',(
 });
 test('lichtere week: 2 weken op rij energie <=2 in de check-in -> eerder; zonder check-in niets',()=>{
  const ci=(week,energy)=>({week,energy,sleep:3,stress:3,hunger:3,training:3,adherence:3,note:''});
- const d=base([],{since:NOW-10*DAY});
+ const d=base(trained(NOW-10*DAY,NOW),{since:NOW-10*DAY});
+ assert.equal(of(B.voorstellen({...base([],{since:NOW-10*DAY}),checkins:[ci('2026-W51',2),ci('2026-W52',1)]},NOW,{catalog}),'licht').length,0,'niet getraind: geen lichtere week');
  assert.equal(of(B.voorstellen({...d,checkins:[ci('2026-W51',2),ci('2026-W52',1)]},NOW,{catalog}),'licht').length,1);
  assert.equal(of(B.voorstellen({...d,checkins:[ci('2026-W50',1),ci('2026-W52',1)]},NOW,{catalog}),'licht').length,0,'niet op rij');
  assert.equal(of(B.voorstellen({...d,checkins:[ci('2026-W51',2),ci('2026-W52',3)]},NOW,{catalog}),'licht').length,0);
@@ -81,7 +86,7 @@ test('lichtere week: 2 weken op rij energie <=2 in de check-in -> eerder; zonder
  assert.equal(of(B.voorstellen({...d,checkins:'raar'},NOW,{catalog}),'licht').length,0);
  assert.equal(of(B.voorstellen(d,NOW,{catalog}),'licht').length,0);
 });
-test('na de lichtere week (7 dagen): terug naar het gewone schema; volgende lichte week pas 5 weken later',()=>{
+test('na de lichtere week (7 dagen): terug naar het gewone schema; volgende lichte week (gevorderd) pas 5 weken later',()=>{
  const licht={...TRAIN,id:'bs-licht-1',days:TRAIN.days.map(x=>({...x,exercises:x.exercises.map(e=>({...e,sets:2}))}))};
  const d=t=>doc([{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-90*DAY,photos:false}},{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-80*DAY},
   {op:'ai_bijsturen',soort:'licht',at:t-DAY},{op:'plan_put',kind:'training',plan:licht,source:'ai',at:t}]);
@@ -91,8 +96,8 @@ test('na de lichtere week (7 dagen): terug naar het gewone schema; volgende lich
  assert.deepEqual(v[0].data.plan.days.flatMap(x=>x.exercises.map(e=>e.sets)),[3,3,3]);assert.match(v[0].data.plan.id,/^bs-terug-/);
  // Teruggezet: het blok telt vanaf de lichte week, niet vanaf het oude schema.
  const terug={...TRAIN,id:'bs-terug-1'},t=NOW-20*DAY;
- const na=doc([{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-90*DAY,photos:false}},{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-80*DAY},
-  {op:'ai_bijsturen',soort:'licht',at:t},{op:'plan_put',kind:'training',plan:licht,source:'ai',at:t},{op:'plan_put',kind:'training',plan:terug,source:'ai',at:t+7*DAY}]);
+ const na=doc([{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-90*DAY,photos:false}},level('gevorderd'),{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-80*DAY},
+  {op:'ai_bijsturen',soort:'licht',at:t},{op:'plan_put',kind:'training',plan:licht,source:'ai',at:t},{op:'plan_put',kind:'training',plan:terug,source:'ai',at:t+7*DAY},...trained(t+7*DAY,t+35*DAY,'bs-terug-1')]);
  assert.equal(of(B.voorstellen(na,NOW,{catalog}),'licht').length,0);
  assert.equal(of(B.voorstellen(na,t+35*DAY,{catalog}),'licht').length,1);
 });
@@ -175,7 +180,7 @@ test('tick: zonder toestemming of zonder Youri AI niets; verouderd voorstel (and
  await seed(w2.store,[{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-40*DAY}]);
  assert.equal((await w2.tick.tick()).made,0,'geen toestemming');
  const w3=world();
- await seed(w3.store,[{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-60*DAY,photos:false}},{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-40*DAY}]);
+ await seed(w3.store,[{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-60*DAY,photos:false}},{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-50*DAY},...trained(NOW-50*DAY,NOW)]);
  assert.equal((await w3.tick.tick()).made,1);
  await seed(w3.store,[{op:'plan_put',kind:'training',plan:{...TRAIN,id:'own-9'},source:'zelf',at:NOW}]);
  await w3.tick.tick();
@@ -183,11 +188,44 @@ test('tick: zonder toestemming of zonder Youri AI niets; verouderd voorstel (and
  assert.equal(d.ai.proposals.filter(x=>x.status==='open').length,0);assert.equal(d.ai.proposals[0].status,'expired');
 });
 test('PT-klant (Youri is de coach): pure functie zegt aan:youri, de tick stuurt het lid niets',async()=>{
- const d=base([],{since:NOW-40*DAY});
+ const d=base(trained(NOW-50*DAY,NOW),{since:NOW-50*DAY});
  assert.deepEqual(B.voorstellen(d,NOW,{catalog}).map(x=>x.aan),['lid']);
  assert.deepEqual(B.voorstellen(d,NOW,{catalog,pt:true}).map(x=>[x.soort,x.aan]),[['licht','youri']]);
  const store=S.memory(),tick=B.create({store,now:()=>NOW,catalog,isClient:async()=>true});
  await seed(store,[{op:'ai_consent',consent:{version:'2026-12-20',at:NOW-60*DAY,photos:false}},{op:'plan_put',kind:'training',plan:TRAIN,source:'ai',at:NOW-40*DAY}]);
  assert.equal((await tick.tick()).made,0);
  const after=await store.load(A);assert.equal(after.ai.proposals.length,0);assert.equal(after.ai.bijsturen,undefined);
+});
+
+test('review 2026-12-22: lichtere week volgens ervaring (kennis.txt) en alleen na echt trainen',()=>{
+ const v=(lv,weeks,logs=true)=>of(B.voorstellen(base([...(lv?[level(lv)]:[]),...(logs?trained(NOW-weeks*7*DAY,NOW):[])],{since:NOW-weeks*7*DAY}),NOW,{catalog}),'licht').length;
+ assert.equal(v('beginner',10),0,'beginner: geen vaste lichtere week');
+ assert.equal(v('beetje',6),0);assert.equal(v('beetje',7),1,'intermediate: na 7 weken');
+ assert.equal(v('gevorderd',5),1,'experienced: na 5 weken');
+ assert.equal(v(null,6),0);assert.equal(v(null,7),1,'onbekend niveau: zoals intermediate');
+ assert.equal(v('gevorderd',8,false),0,'zonder logs: nooit');
+ // te weinig getraind (1 van de ~16 trainingen)
+ assert.equal(of(B.voorstellen(base([level('gevorderd'),{op:'workout_done',day:day(NOW-3*DAY),workout:'own:ai-1:mon'}],{since:NOW-56*DAY}),NOW,{catalog}),'licht').length,0);
+ // niveau uit de Youri AI-vragenlijst als er geen intake is
+ const prefs=base(trained(NOW-35*DAY,NOW),{since:NOW-35*DAY});prefs.ai.prefs={training:{goal:null,level:'Gevorderd',days:2,place:null,likes:null,dislikes:null},nutrition:null};
+ assert.equal(of(B.voorstellen(prefs,NOW,{catalog}),'licht').length,1);
+ const txt=of(B.voorstellen(base([level('beetje'),...trained(NOW-49*DAY,NOW)],{since:NOW-49*DAY}),NOW,{catalog}),'licht')[0].data.texts;
+ assert.match(txt.nl,/7 weken/);assert.match(txt.en,/7 weeks/);assert.match(txt.de,/7 Wochen/);
+});
+test('review 2026-12-22: kcal omlaag of omhoog -> het eiwit blijft (eiwit per kg houden)',()=>{
+ const protein=p=>p.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.protein,0),0);
+ for(const [d,kcal] of [[weigh(80,80),1900],[weigh(70,70,{target:80,kcal:2400}),2500]]){
+  const p=of(B.voorstellen(d,NOW,{catalog}),'kcal')[0].data.plan;
+  assert.equal(p.kcal,kcal);
+  const before=protein(d.plans.nutrition);assert.ok(Math.abs(protein(p)-before)<=1,protein(p)+' vs '+before);
+  const total=p.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);assert.ok(Math.abs(total-kcal)<=30,String(total));
+  assert.ok(S.planOf('nutrition',p));
+ }
+ assert.match(of(B.voorstellen(weigh(80,80),NOW,{catalog}),'kcal')[0].data.texts.nl,/eiwit/i);
+});
+test('review 2026-12-22: een bulk die te snel gaat (> 0,5% per week) wordt iets teruggeschroefd',()=>{
+ const v=of(B.voorstellen(weigh(70,70.6,{target:80,kcal:2600}),NOW,{catalog}),'kcal');
+ assert.equal(v.length,1);assert.equal(v[0].data.plan.kcal,2500);assert.match(v[0].data.texts.nl,/te snel|sneller/);
+ for(const l of ['en','de'])assert.ok(v[0].data.texts[l].length>20);
+ assert.equal(of(B.voorstellen(weigh(70,70.3,{target:80,kcal:2600}),NOW,{catalog}),'kcal').length,0,'0,3 kg/week bij 70 kg: goed tempo');
 });

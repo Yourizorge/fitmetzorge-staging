@@ -26,10 +26,10 @@ const T={
  read:['Lees wat Youri AI ervan vindt en antwoord in de chat.','Read what Youri AI thinks and reply in the chat.','Lies, was Youri AI dazu sagt, und antworte im Chat.'],
  ask:['Vragen of hulp bij je volgende stap? Stel ze hier.','Questions or help with your next step? Ask here.','Fragen oder Hilfe beim nächsten Schritt? Frag hier.'],
  invite:{week:['Je check-in staat klaar','Your check-in is ready','Dein Check-in ist da'],month:['Je maandcheck-in staat klaar','Your monthly check-in is ready','Dein Monats-Check-in ist da']},
- inviteBody:['Hoe ging je week? Een paar tikken, dan kijkt Youri AI mee en krijg je je focus voor volgende week.','How did your week go? A few taps, then Youri AI takes a look and gives you your focus for next week.','Wie lief deine Woche? Ein paar Tipps, dann schaut Youri AI drauf und gibt dir deinen Fokus für nächste Woche.'],
- inviteBodyPt:['Hoe ging je week? Een paar tikken, dan kan Youri je check-in bekijken.','How did your week go? A few taps, then Youri can look at your check-in.','Wie lief deine Woche? Ein paar Tipps, dann kann Youri deinen Check-in ansehen.'],
+ inviteBody:['Hoe ging je week? Een paar tikken, dan kijkt Youri AI mee en krijg je je focus voor volgende week.','How did your week go? A few taps, then Youri AI takes a look and gives you your focus for next week.','Wie lief deine Woche? Ein paar Klicks, dann schaut Youri AI drauf und gibt dir deinen Fokus für nächste Woche.'],
+ inviteBodyPt:['Hoe ging je week? Een paar tikken, dan kan Youri je check-in bekijken.','How did your week go? A few taps, then Youri can look at your check-in.','Wie lief deine Woche? Ein paar Klicks, dann kann Youri deinen Check-in ansehen.'],
  // PT client who has not shared their data with Youri (review 2026-12-22): do not promise that he looks at it.
- inviteBodyPtShare:['Hoe ging je week? Een paar tikken. Youri kan je antwoorden pas zien als je je gegevens met hem wilt delen.','How did your week go? A few taps. Youri can only see your answers once you choose to share your data with him.','Wie lief deine Woche? Ein paar Tipps. Youri sieht deine Antworten erst, wenn du deine Daten mit ihm teilen möchtest.'],
+ inviteBodyPtShare:['Hoe ging je week? Een paar tikken. Youri kan je antwoorden pas zien als je je gegevens met hem wilt delen.','How did your week go? A few taps. Youri can only see your answers once you choose to share your data with him.','Wie lief deine Woche? Ein paar Klicks. Youri sieht deine Antworten erst, wenn du deine Daten mit ihm teilen möchtest.'],
  mine:['Mijn check-in','My check-in','Mein Check-in'],
  q:{energy:['energie','energy','Energie'],sleep:['slaap','sleep','Schlaf'],stress:['stress','stress','Stress'],hunger:['honger','hunger','Hunger'],training:['trainen','training','Training'],adherence:['plan','plan','Plan']},
  waist:['taille','waist','Taille'],weightW:['gewicht','weight','Gewicht'],
@@ -73,7 +73,9 @@ function slotOf(t){
 function statsFor(d,{kind,end}){
  const n=kind==='month'?28:7,from=addDays(end,-(n-1)),inR=k=>k>=from&&k<=end;
  const log=Object.entries(d.log||{}).filter(([k])=>inR(k));
- const workouts=log.reduce((a,[,e])=>a+(e.done||[]).length,0);
+ // A training = a finished workout, or a day with logged sets without the "klaar" tap (review 2026-12-22).
+ const count=e=>(e.done||[]).length||(Object.keys(e.sets||{}).length?1:0);
+ const workouts=log.reduce((a,[,e])=>a+count(e),0);
  const perWeek=d.plans?.training?.days?.length||d.intake?.days||null;
  const prs=(d.progress?.prs||[]).filter(p=>inR(p.day));
  const ws=(d.body||[]).filter(b=>b.weight!==null&&b.day<=end).sort((a,b)=>a.day<b.day?-1:1),last=ws.at(-1);
@@ -99,7 +101,7 @@ function statsFor(d,{kind,end}){
  const out={kind,from,to:end,logged,workouts,planned:perWeek?perWeek*n/7:null,
   prs:{count:prs.length,top:prs.slice(-3).reverse().map(p=>({exercise:p.exercise,load:p.load,reps:p.reps,prev:{load:p.prev?.load??null,reps:p.prev?.reps??null}}))},
   weight,food:{days:foodDays,protein:pDays?Math.round(pSum/pDays):null,proteinGoal},water,steps};
- if(kind==='month')out.weeks=[0,1,2,3].map(w=>{const a=addDays(from,7*w),b=addDays(a,6);return log.filter(([k])=>k>=a&&k<=b).reduce((s,[,e])=>s+(e.done||[]).length,0);});
+ if(kind==='month')out.weeks=[0,1,2,3].map(w=>{const a=addDays(from,7*w),b=addDays(a,6);return log.filter(([k])=>k>=a&&k<=b).reduce((s,[,e])=>s+count(e),0);});
  return out;
 }
 // The last day with anything logged, or null.

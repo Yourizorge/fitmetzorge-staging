@@ -33,14 +33,15 @@ test('2 planned trainings missed (schema days): kind, friendly small step',()=>{
  assert.deepEqual(D.plan({...d,log:{...d.log,[ago(4)]:{sets:{a:{load:10,reps:5,rpe:null}},done:[],meals:{}}}},NOW),[]);
 });
 
-test('the chosen weekdays count over the schema days',()=>{
- // Chosen: tue + sat. Last planned before today: Sat 19, Tue 15 -> trained on Wed 16 between them: not 2 missed.
+test('review 2026-12-22: the days of the current schema count (a schema may have moved days); the chosen weekdays only without a schema',()=>{
+ // Chosen once: tue + sat, but the schema now is mon/thu (moved): Mon 21 and Thu 17 missed -> a nudge.
  const prefs={training:{goal:null,level:null,days:2,place:null,likes:null,dislikes:null,weekdays:['tue','sat']},nutrition:null};
  const base=doc({log:{[ago(6)]:{sets:{},done:['x'],meals:{}}},water:{[ago(1)]:500}});
- assert.deepEqual(D.plan({...base,ai:{...base.ai,prefs}},NOW),[]);
- assert.deepEqual(kinds(D.plan(base,NOW)),['gemist'],'schema days mon/thu: Mon 21 and Thu 17 missed');
- assert.deepEqual(D.trainingDays({...base,ai:{...base.ai,prefs}}),['tue','sat']);
+ assert.deepEqual(kinds(D.plan({...base,ai:{...base.ai,prefs}},NOW)),['gemist']);
+ assert.deepEqual(D.trainingDays({...base,ai:{...base.ai,prefs}}),['mon','thu']);
  assert.deepEqual(D.trainingDays(base),['mon','thu']);
+ const noPlan={...base,plans:{...base.plans,training:null},ai:{...base.ai,prefs}};
+ assert.deepEqual(D.trainingDays(noPlan),['tue','sat']);
 });
 
 test('new personal record: a compliment with the exercise name',()=>{
