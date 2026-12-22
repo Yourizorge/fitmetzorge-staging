@@ -72,3 +72,10 @@ test('nutrition form: target weight (streefgewicht) goes along and shows in the 
  assert.equal(f.form.answers.target,72.5);
  assert.match(f.text,/Streefgewicht: 72.5 kg/);
 });
+test('the "Klinkt goed" button shows only right after advice on the form answers',()=>{
+ const form=C.formOut(0,'training',{pain:false,goal:'Fit',level:null,days:3,place:null,minutes:null,likes:'',dislikes:''}).text;
+ const chat=(...m)=>({chat:m.map(([from,text])=>({from,text})),proposals:[]});
+ assert.equal(C.adviceWaiting(chat(['lid',form],['ai','Mijn advies... Klinkt dat goed?'])),true);
+ assert.equal(C.adviceWaiting(chat(['lid','Hoe gaat het?'],['ai','Goed!'])),false);
+ assert.equal(C.adviceWaiting({...chat(['lid',form],['ai','advies']),proposals:[{status:'open'}]}),false);
+});

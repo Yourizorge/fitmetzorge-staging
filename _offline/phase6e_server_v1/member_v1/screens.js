@@ -7,7 +7,7 @@
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
-  howOpen:['Zo doe je het','How to do it','So geht es'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
+  howOpen:['Zo doe je het','How to do it','So geht es'],aboutPlan:['Waarom dit schema','Why this schema','Warum dieser Plan'],cardio:['Cardio','Cardio','Cardio'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
@@ -142,12 +142,20 @@
     h('div',null,h('h2',null,t(c,'ctaSelf')),h('p',null,t(c,kind==='nutrition'?'ctaSelfSubN':'ctaSelfSub'))),c.icon('pijl')));
  }
  // ---------- Training ----------
+ // Why the schema was made this way and the cardio (Youri 2026-12-22: "alles moet ook uitgelegd worden").
+ function planAbout(c,p,withCardio){
+  const {h}=c;if(!p||!(p.about||withCardio&&p.cardio))return null;
+  return h('details',{class:'kaart uitleg-schema'},h('summary',null,h('b',null,t(c,'aboutPlan'))),
+   p.about?h('p',null,p.about):null,
+   withCardio&&p.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' ',t(c,'cardio')),h('p',null,p.cardio)):null);
+ }
  function training(c){
   const {h}=c,list=plan(c),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
   const own=c.d.member?.plans?.training;
   const out=[kop(c,{title:t(c,'training'),sub:own?own.name:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(schemaCta(c,'training'));
+  const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
   wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i]);
    const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
@@ -227,6 +235,7 @@
   const wrap=h('div','wrap');out.push(wrap);
   const macro=(k,key)=>{const a=K.grams(tot[key]||0),b=K.grams(goal[key]||0);return h('div',null,h('div','rij',h('span',null,t(c,k)),h('b',null,a+(b?' / '+b:'')+' g')),bar(c,K.pct(a,b)));};
   wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat')))));
+  {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
    on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{mem.query=ev.target.value;}}});

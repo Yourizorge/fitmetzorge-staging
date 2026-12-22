@@ -414,3 +414,13 @@ test('question form (nutrition) with target weight: kept in the profile and Your
  assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,target:72}}})).ok,true);
  for(const t of [10,500,'70'])assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'nutrition',answers:{...NF.answers,weight:80,target:t}}})).code,'request_invalid');
 });
+test('advice first: the injury of the training form is still known when the member says it sounds good (Youri 2026-12-22)',async()=>{
+ const s=setup();await consent(s.svc);
+ const INJ={...TF.answers,pain:true,injury:{area:'Knie',severe:false,seen:true,advice:null,consent:true}};
+ await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:{kind:'training',answers:INJ}});
+ await op(s.svc,'coach_send',{text:'Klinkt goed, maak maar',language:'nl'});
+ assert.equal(s.answers[1].injury.area,'Knie');
+ await op(s.svc,'coach_send',{text:'Nieuwe antwoorden',language:'nl',form:TF});
+ await op(s.svc,'coach_send',{text:'Klinkt goed',language:'nl'});
+ assert.equal(s.answers[3].injury,null);
+});

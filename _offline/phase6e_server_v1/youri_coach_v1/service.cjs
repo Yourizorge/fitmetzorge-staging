@@ -161,13 +161,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   d=await change(actor,doc=>{const pr=doc.profile||{};
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
     ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
+    ...(form?.kind==='training'?[{op:'ai_injury',injury:form.injury||null}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
      excluded:[...new Set([...form.words,...(pr.excluded||[])])].slice(0,20),...(form.target!==null?{target:form.target}:{})}}]:[]),
     ...(form?.weight?[(()=>{const day=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'}),same=(doc.body||[]).find(b=>b.day===day)||{};
      return {op:'body_put',record:{day,weight:form.weight,waist:same.waist??null,chest:same.chest??null,hips:same.hips??null}};})()]:[])];});
   const p=await person(actor,d);
   const out=await coach.talk({history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?.injury||null}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.down[li(lang)],at:at+1}}]);

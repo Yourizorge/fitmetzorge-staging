@@ -560,13 +560,13 @@ html{touch-action:manipulation}
 .lm .intake-welkom .knoppen,.lm .intake-knoppen{display:flex;gap:10px;flex-wrap:wrap;width:100%;margin-top:8px}
 .lm .intake-knoppen .knop{flex:1}
 .lm .keuzes{display:flex;flex-direction:column;gap:10px}
-.lm .keuze{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:14px 18px;text-align:left;
+.lm .keuzes .keuze{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;padding:14px 18px;text-align:left;
  border-radius:16px;border:1.5px solid var(--lijn);background:var(--wit);color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
-.lm .keuze b{font-size:17px}
-.lm .keuze span{font-size:14px;opacity:.75}
-.lm .keuze[aria-pressed=true]{border-color:var(--fjord);background:var(--fjord);color:#F7F8F6}
-.lm .keuze[aria-pressed=true] span{opacity:.9}
-.lm .keuze:focus-visible,.lm .intake-kaart:focus-visible,.lm .cta:focus-visible{outline:3px solid var(--nevel);outline-offset:2px}
+.lm .keuzes .keuze b{font-size:17px}
+.lm .keuzes .keuze span{font-size:14px;opacity:.75}
+.lm .keuzes .keuze[aria-pressed=true]{border-color:var(--fjord);background:var(--fjord);color:#F7F8F6}
+.lm .keuzes .keuze[aria-pressed=true] span{opacity:.9}
+.lm .keuzes .keuze:focus-visible,.lm .intake-kaart:focus-visible,.lm .cta:focus-visible{outline:3px solid var(--nevel);outline-offset:2px}
 .lm .chips.groot button{min-height:52px;padding:0 20px;font-size:16px}
 .lm .toestemming{display:flex;flex-direction:row;color:var(--inkt);gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.45;margin-top:12px;cursor:pointer}
 .lm .toestemming input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--fjord)}
@@ -581,7 +581,7 @@ html{touch-action:manipulation}
 .lm .intake-laden{width:100%;max-width:220px;height:6px;border-radius:99px;background:var(--nevel);overflow:hidden}
 .lm .intake-laden i{display:block;height:100%;width:40%;border-radius:99px;background:var(--fjord);animation:intake-laden 1.4s ease-in-out infinite}
 @keyframes intake-laden{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-@media (prefers-reduced-motion:reduce){.lm .intake-laden i{animation:none;width:100%}.lm .keuze{transition:none}}
+@media (prefers-reduced-motion:reduce){.lm .intake-laden i{animation:none;width:100%}.lm .keuzes .keuze{transition:none}}
 /* The big "let Youri AI make your schema" card (Vandaag, Training). */
 .lm .intake-kaart,.lm .cta{display:flex;align-items:center;gap:14px;text-decoration:none;min-height:88px}
 .lm .intake-kaart h2,.lm .cta h2{margin:0 0 2px;font-size:19px;color:#F7F8F6}
@@ -598,3 +598,10 @@ html{touch-action:manipulation}
 .lm .kop :is(h1,h2,h3),.lm .fjord :is(h1,h2,h3){color:#F7F8F6}
 /* The page title gets focus on every page change (for screen readers): no ring for that, iOS shows it after a tap. */
 .lm [tabindex="-1"]:focus,.lm [tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* Waarom dit schema + cardio (2026-12-22) */
+.lm .uitleg-schema{padding:14px 16px}.lm .uitleg-schema summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+.lm .uitleg-schema summary::after{content:'+';margin-left:auto;font:700 20px var(--kop);color:var(--fjord)}.lm .uitleg-schema[open] summary::after{content:'−'}
+.lm .uitleg-schema p{margin:6px 0;line-height:1.5}.lm .cardio-blok{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--nevel,#C9DAE1)}
+.lm .cardio-blok .vraag-kop{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-weight:700}.lm .cardio-blok svg{width:18px;height:18px}
+.lm .snel-antwoord{display:flex;justify-content:flex-end;margin:4px 0 10px}.lm .snel-antwoord .knop{width:auto;padding:0 18px;min-height:44px}

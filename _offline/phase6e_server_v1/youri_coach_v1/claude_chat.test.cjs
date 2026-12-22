@@ -17,6 +17,7 @@ function fake(script){
 const base={form:'training',retryForm:false,history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
  prefs:{training:{goal:null,level:null,days:null,place:null,likes:null,dislikes:null},nutrition:{goal:null,likes:null,dislikes:null,meals:null}}};
 const coach=client=>C.create({client,model:'claude-sonnet-5-5',catalog:CATALOG});
+const NOPREFS={...base,prefs:{training:null,nutrition:null}};
 
 test('a plain question gives text and no proposals; request has the agreed settings',async()=>{
  const client=fake([text('Train 3 keer per week.')]);
@@ -132,7 +133,6 @@ test('a malformed proposal from Claude goes back as an error instead of breaking
 });
 
 // Ask first, remember, never serve what the member dislikes (spec 2026-12-20-youri-ai-kennis-en-vraaggesprek-design.md)
-const NOPREFS={...base,prefs:{training:null,nutrition:null}};
 const TP={goal:'sterker worden',level:null,days:2,place:'thuis',likes:null,dislikes:'burpees'};
 const DAY={name:'Dag',explanation:'x',kcal:1800,meals:[{name:'Avond',moment:'18:00',items:[{name:'Rijst met champignons',grams:400,kcal:1800,protein:60,carbs:250,fat:50}]}]};
 test('a new schema without the question form goes back as "show the form" and does not count as a mistake',async()=>{
@@ -227,7 +227,7 @@ test('with a new schema Claude adds which supplements fit the goal',()=>{
 
 test('a new schema only after the question form: without it the app is told to show the form',async()=>{
  let client=fake([tool('schema_voorstel',GOOD),text('Vul de vragen hieronder in.')]);
- let r=await coach(client).talk({...base,form:null});
+ let r=await coach(client).talk({...NOPREFS,form:null});
  assert.equal(r.proposals.length,0);assert.equal(r.form,'training');
  assert.match(client.calls[1].messages.at(-1).content[0].content,/question form/);
  client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
@@ -242,11 +242,24 @@ test('Claude can open the question form itself (free, no proposal)',async()=>{
  const r=await coach(client).talk({...base,form:null});
  assert.equal(r.form,'nutrition');assert.equal(r.proposals.length,0);assert.equal(r.text,'Vul de vragen hieronder in.');
 });
-test('after the question form, a turn that ends without the schema is nudged once to make it',async()=>{
- const client=fake([text('Ik gebruik reverse crunch.\n\nCALL'),tool('schema_voorstel',GOOD),text('Hier is je schema.')]);
+test('after the question form Youri AI first gives advice and asks if it sounds good: no nudge, no schema yet (Youri 2026-12-22)',async()=>{
+ const client=fake([text('Mijn advies: 3 dagen full body, 5 oefeningen per training. Klinkt dat goed?')]);
  const r=await coach(client).talk({...base,form:'training',retryForm:true});
- assert.equal(r.proposals.length,1);assert.equal(r.text,'Hier is je schema.');
- assert.match(client.calls[1].messages.at(-1).content,/not made the schema/i);
+ assert.equal(r.proposals.length,0);assert.match(r.text,/Klinkt dat goed/);assert.equal(client.calls.length,1);
+});
+test('when the member agrees later, the schema is made without a new form, because the answers are known',async()=>{
+ const client=fake([tool('schema_voorstel',GOOD),text('Dit schema heb ik zo gemaakt omdat... Is het goed zo, of wil je iets anders?')]);
+ const r=await coach(client).talk({...base,form:null,prefs:{training:TP,nutrition:null},history:[{from:'lid',text:'Klinkt goed, maak maar'}]});
+ assert.equal(r.proposals.length,1);assert.equal(r.form,undefined);
+});
+test('instructions: advice first, then make, then explain and ask; exercise list and target weight in the prompt',async()=>{
+ const client=fake([text('ok')]);
+ await coach(client).talk({...base,form:null});
+ const sys=client.calls[0].system.map(b=>b.text).join('\n');
+ assert.match(sys,/first give your advice/i);assert.match(sys,/sounds good/i);assert.match(sys,/why you made it this way/i);
+ assert.match(sys,/bodyweight-squat \| quadriceps \| Body Only/);
+ assert.match(sys,/target_weight_kg/);
+ assert.ok(client.calls[0].max_tokens>=8000);
 });
 test('without a form there is no nudge',async()=>{
  const client=fake([text('Gewoon een antwoord.')]);

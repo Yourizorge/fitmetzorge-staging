@@ -45,15 +45,17 @@ const WEEK=Object.freeze(['mon','tue','wed','thu','fri','sat','sun']);
 const small=x=>{try{return JSON.stringify(x).length<=AI.planBytes;}catch{return false;}};
 const text=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
 const nonneg=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
+// about (why it was made this way) and cardio (what, how often, how long): optional text (Youri 2026-12-22).
+const withText=(p,base,opt)=>!!p&&typeof p==='object'&&base.every(k=>Object.hasOwn(p,k))&&Object.keys(p).every(k=>base.includes(k)||opt.includes(k)&&typeof p[k]==='string'&&p[k].length<=900);
 function trainingPlan(p){
- return exact(p,['id','name','days'])&&id(p.id)&&name(p.name)&&Array.isArray(p.days)&&p.days.length>=1&&p.days.length<=AI.days
+ return withText(p,['id','name','days'],['about','cardio'])&&id(p.id)&&name(p.name)&&Array.isArray(p.days)&&p.days.length>=1&&p.days.length<=AI.days
   &&p.days.every(d=>exact(d,['day','exercises'])&&WEEK.includes(d.day)&&Array.isArray(d.exercises)&&d.exercises.length>=1&&d.exercises.length<=AI.exercises
    &&d.exercises.every(e=>exact(e,['slug','sets','reps','rest','load'])&&typeof e.slug==='string'&&/^[a-z0-9-]{1,80}$/.test(e.slug)
     &&Number.isSafeInteger(e.sets)&&exact(e.reps,['min','max'])&&Number.isSafeInteger(e.reps.min)&&Number.isSafeInteger(e.reps.max)
     &&Number.isSafeInteger(e.rest)&&(e.load===null||nonneg(e.load,1000))))&&new Set(p.days.map(d=>d.day)).size===p.days.length&&small(p);
 }
 function nutritionPlan(p){
- return exact(p,['id','name','kcal','meals'])&&id(p.id)&&name(p.name)&&Number.isSafeInteger(p.kcal)&&Array.isArray(p.meals)&&p.meals.length>=1&&p.meals.length<=AI.meals
+ return withText(p,['id','name','kcal','meals'],['about'])&&id(p.id)&&name(p.name)&&Number.isSafeInteger(p.kcal)&&Array.isArray(p.meals)&&p.meals.length>=1&&p.meals.length<=AI.meals
   &&p.meals.every(m=>exact(m,['name','moment','items'])&&name(m.name)&&typeof m.moment==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(m.moment)
    &&Array.isArray(m.items)&&m.items.length>=1&&m.items.length<=AI.items
    &&m.items.every(i=>exact(i,['name','grams','kcal','protein','carbs','fat'])&&name(i.name)&&nonneg(i.grams,2000)&&nonneg(i.kcal,3000)
@@ -90,6 +92,8 @@ function check(m){
    &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
   case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
   case 'ai_clear':return exact(m,['op']);
+  case 'ai_injury':return exact(m,['op','injury'])&&(m.injury===null||exact(m.injury,['area','seen','advice'])&&typeof m.injury.area==='string'&&m.injury.area.length>=1&&m.injury.area.length<=60
+   &&typeof m.injury.seen==='boolean'&&(m.injury.advice===null||typeof m.injury.advice==='string'&&m.injury.advice.length<=400));
   case 'ai_prefs':return exact(m,['op','kind','prefs'])&&Object.hasOwn(PREFS,m.kind)&&exact(m.prefs,PREFS[m.kind])
    &&Object.entries(m.prefs).every(([k,v])=>v===null||(k==='days'?int(v,[1,7]):k==='meals'?int(v,[1,8]):typeof v==='string'&&v.length<=200));
   case 'ai_prune':return exact(m,['op','before'])&&ms(m.before);
@@ -162,9 +166,11 @@ function apply(doc,key,mutations){
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
-   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
+   case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
-   case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};break;
+   case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};delete s.ai.injury;break;
+   // The injury of the last training form (health data, with consent): used when the schema is made after the advice.
+   case 'ai_injury':if(m.injury)coach(s).injury={...m.injury};else delete coach(s).injury;break;
    case 'ai_prefs':{const a=coach(s);a.prefs||={training:null,nutrition:null};a.prefs[m.kind]={...m.prefs};break;}
    case 'ai_prune':{const a=coach(s);a.chat=a.chat.filter(x=>x.at>=m.before);break;}
    case 'ai_proposal':{const a=coach(s);if(a.proposals.some(x=>x.id===m.record.id))fail('store_conflict');a.proposals.push(structuredClone(m.record));

@@ -31,6 +31,7 @@
   limit:['Je hebt deze maand al 2 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 2 of these schemas this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 2 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
+  agree:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
   thinking:['Youri AI denkt even na…','Youri AI is thinking…','Youri AI denkt nach…'],
   note:['Youri AI geeft voorstellen; jij beslist. Geen medisch advies.','Youri AI makes proposals; you decide. Not medical advice.','Youri AI macht Vorschläge; du entscheidest. Keine medizinische Beratung.'],
   water:['Water: +{v} ml op {d}','Water: +{v} ml on {d}','Wasser: +{v} ml am {d}'],steps:['Stappen: {v} op {d}','Steps: {v} on {d}','Schritte: {v} am {d}'],weight:['Gewicht: {v} kg op {d}','Weight: {v} kg on {d}','Gewicht: {v} kg am {d}'],
@@ -216,6 +217,11 @@
   return box;
  }
  // ---------- Chat ----------
+ function adviceWaiting(co){
+  const a=co.chat.at(-1),q=co.chat.at(-2);
+  if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'))return false;
+  return Object.values(F.msgHead).some(l=>l.some(x=>String(q.text).startsWith(x)));
+ }
  function chat(c,{head,typ}){
   const {h}=c,co=c.d.coach,mem=c.mem('coach');
   if(!co.consent)return {head,main:[consentCard(c)],nav:true};
@@ -226,6 +232,9 @@
    log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));}
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
+  // After the form Youri AI gives advice first; one tap says it sounds good (Youri 2026-12-22).
+  if(!mem.busy&&adviceWaiting(co))log.append(h('div',{class:'snel-antwoord'},
+   h('button',{type:'button',class:'knop vol',on:{click:()=>send(t(c,'agree'))}},c.icon('vink'),t(c,'agree'))));
   if(mem.busy)log.append(h('div','bubbel hij',t(c,'thinking')));
   if(co.credit&&!co.credit.ok&&co.credit.code==='ai_credit_empty')log.append(h('div','bubbel hij',t(c,'empty')));
   const send=async(text,form)=>{
@@ -287,6 +296,7 @@
     h('h2',{id:'sp-titel'},T.popTitle[p.kind][L]),
     p.data.plan?h('p',{class:'sp-naam'},p.data.plan.name):null,
     p.data.explanation?h('p',null,p.data.explanation):null,
+    p.data.plan?.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' Cardio'),h('p',null,p.data.plan.cardio)):null,
     h('ul',{class:'sp-lijst'},...planLines(c,p.data.plan).map(l=>h('li',null,l))),
     p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
     p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
@@ -443,5 +453,5 @@
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({T,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({T,adviceWaiting,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

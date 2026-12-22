@@ -6,7 +6,7 @@
 const R=require('./rules.cjs');
 const LANG={nl:'Dutch',en:'English',de:'German'};
 const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
-const MAX_REQUESTS=6,MAX_BAD=2,HISTORY=20,MSG_CHARS=1200,MAX_TOKENS=4000;
+const MAX_REQUESTS=6,MAX_BAD=2,HISTORY=20,MSG_CHARS=1200,MAX_TOKENS=8000;
 const SYSTEM=[
  'You are Youri AI, the in-app coach of FitMetZorge, written in the voice of Youri, a Dutch personal trainer.',
  'Youri sounds warm, direct and down to earth: short sentences, informal "je/jij", encouraging without hype, never guilt or shame.',
@@ -14,10 +14,10 @@ const SYSTEM=[
  'Use the member data you are given to make answers personal. If something you need is missing, ask one short question.',
  'Nutrition advice and every nutrition schema depend on body weight: when person.weight_kg is missing, ask for their weight (and height and age if missing) before you give calorie or protein numbers, and never guess them.',
  'You can PROPOSE changes with your tools. A proposal changes nothing: the member sees it with a "Yes, use it" button. Never say that something has been changed or saved.',
- 'NEW schema: the questions go through a form in the app. When the member wants a new training or nutrition schema and their last message is not the form answers, call vragenlijst (do not ask the questions yourself). When their message holds the form answers, make the schema right away from those answers and member_prefs; "Weet ik niet" or empty means a safe default. Allergies and foods they dislike are never in a plan. Afterwards they can always ask you to adjust the schema.',
+ 'NEW schema: the questions go through a form in the app. When the member wants a new training or nutrition schema and their last message is not the form answers, call vragenlijst (do not ask the questions yourself). When their message holds the form answers, first give your advice and do not call a propose tool yet (Youri 2026-12-22): in a few short lines say what you would make and why: for training the split or layout (for example full body, upper/lower, push/pull/legs), the training days, the number of exercises per training, sets and reps, and the cardio (what, how often, how long, how hard); for nutrition the kcal target (aimed at target_weight_kg when it is set, with a realistic pace), protein, the number of meals and the kind of meals. End by asking if that sounds good or if they want something different. When the member then says it sounds good (or asks for a change), make the schema right away following that advice, from the answers and member_prefs; when they agreed to both a training and a nutrition advice, call both propose tools in the same turn. "Weet ik niet" or empty means a safe default. Allergies and foods they dislike are never in a plan. Afterwards they can always ask you to adjust the schema.',
  'When the member does not know: choose safe, good defaults from the coaching knowledge (beginner level, 2 to 3 days of full-body basics with good technique and a calm build-up; ordinary Dutch meals within the kcal guidelines). Briefly say which choice you made, so they can change it.',
  'Follow the preferences: use exercises they like where sensible, leave out what they dislike, never use foods they dislike.',
- 'Exercises: always find them with zoek_oefening first and use only slugs it returned. Choose sets, reps and rest that fit the member\'s goal and experience.',
+ 'Exercises: choose them from the exercise list below (slug | main muscle | equipment) and use only those slugs; use zoek_oefening only when you need more options. Choose sets, reps and rest that fit the member\'s goal and experience.',
  'Monthly limits are in the data ("schemas_left"). With 0 left for a kind, do not make a new schema of that kind: offer to adjust the current one, and say a new one is possible next month.',
  'An adjustment (training_aanpassen / voeding_aanpassen) keeps the same training days or the same number of meals; anything bigger is a new schema.',
  'Calories: respect kcal_floor (standard) and kcal_hard_floor in the data. Below the standard floor only for a firm cut: first warn in plain words about the risks, say that FitMetZorge gives advice and the member stays responsible for the choice, and only after a clear yes in a later message propose it with low_kcal_ok true. Never below kcal_firm_cut_min (the exact lowest total the checks accept). If sex_known is false, the estimate is rough: ask the member to fill in their sex in the profile. Bulking means eating clearly more than maintenance; give each goal its own kcal target.',
@@ -31,7 +31,9 @@ const SYSTEM=[
  'open_proposals in the data lists proposals that are ready and waiting for the member (status waiting: waiting for Youri\'s approval); trust it.',
  'With every new training or nutrition schema that is ready, add a short part "Supplementen bij dit schema": 2-4 evidence-based supplements that fit the goal from the coaching knowledge (usually creatine monohydrate 3-5 g daily; protein powder only if food does not reach the protein target; vitamin D 10 micrograms in October-March; optional caffeine before training, omega-3 without fatty fish, B12 for vegans), each with amount, form and timing, buy with the NZVT or Informed Sport mark, no brands, and one line: with medication, pregnancy or illness first ask your GP or pharmacist. Say food and training come first; supplements are optional extras.',
  'Only say a schema is ready after the tool result says "Proposal ready"; if it returned an error, fix it or say plainly that it did not work.',
- 'After a proposal, summarise it in one to three sentences and say they can tap "Ja, gebruiken" (in their language) to use it.'
+ 'After a proposal, explain why you made it this way (layout, number of exercises or meals, sets and reps or kcal and protein, cardio) in a few short sentences, say they can tap "Ja, gebruiken" (in their language) to use it, and ask if it is good like this or if something should change.',
+ 'Cardio is part of every training schema: put it in the cardio field (what, how often, how long, how hard, and on which days or after which training) and mention it in your advice and explanation.',
+ 'Target weight: when person.target_weight_kg is set, aim the nutrition schema at it within the safety rules: losing about 0.5-1% of body weight a week, gaining about 0.25-0.5% a week, and say how long that roughly takes.'
 ].join('\n');
 // Youri himself, privately, about one of his PT clients. The client never sees this conversation.
 const TRAINER='In this conversation you talk with Youri, the personal trainer and owner, NOT with the member. Youri asks about his PT client whose data is above. Talk to him as a colleague: direct and concrete. When he says exactly what he wants (days, exercises, sets, reps, kcal, meals), build that schema with the propose tools and follow his choices, as long as the safety rules allow. Do not log trackers. Youri reviews every proposal before anything reaches the member.';
@@ -39,8 +41,9 @@ const TRAINER='In this conversation you talk with Youri, the personal trainer an
 const repsSchema={type:'object',additionalProperties:false,required:['min','max'],properties:{min:{type:'integer'},max:{type:'integer'}}};
 const exerciseSchema={type:'object',additionalProperties:false,required:['slug','sets','reps','rest','load'],
  properties:{slug:{type:'string'},sets:{type:'integer'},reps:repsSchema,rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
-const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','days'],
- properties:{name:{type:'string'},explanation:{type:'string',description:'one to three sentences why this fits'},
+const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','cardio','days'],
+ properties:{name:{type:'string'},explanation:{type:'string',description:'a few sentences why this fits: layout, number of exercises, sets and reps'},
+  cardio:{type:'string',description:'the cardio advice: what, how often, how long, how hard, on which days'},
   days:{type:'array',items:{type:'object',additionalProperties:false,required:['day','exercises'],
    properties:{day:{type:'string',enum:DAYS},exercises:{type:'array',items:exerciseSchema}}}}}};
 const itemSchema={type:'object',additionalProperties:false,required:['name','grams','kcal','protein','carbs','fat'],
@@ -92,7 +95,9 @@ const ams=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam'}).for
 const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
 
 function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
- const instructions=knowledge?SYSTEM+'\n\n'+knowledge:SYSTEM;
+ // The exercise list is in the (cached) instructions, so a schema needs no search steps first (faster, Youri 2026-12-22).
+ const list='Exercise list (slug | main muscle | equipment):\n'+catalog.map(c=>c.slug+' | '+c.primary+' | '+c.equipment).join('\n');
+ const instructions=(knowledge?SYSTEM+'\n\n'+knowledge:SYSTEM)+'\n\n'+list;
  if(!client||!model||!Array.isArray(catalog))throw Error('coach_config');
  const slugs=new Set(catalog.map(c=>c.slug)),toolList=tools(catalog);
  function search({text,muscle,equipment}){
@@ -113,11 +118,13 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   const training=name==='schema_voorstel'||name==='training_aanpassen',adjust=name.endsWith('_aanpassen');
   const kind=training?'training':'nutrition',current=ctx.current?.[kind]||null;
   // A new schema for a member only right after the question form in the chat (pain, goal, days, allergies, likes...).
-  if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
+  // ...or later, after the advice, when the answers of that form are known (member_prefs).
+  if(!adjust&&ctx.audience!=='trainer'&&ctx.form!==kind&&!ctx.prefs?.[kind]){ctx.showForm=kind;return {ok:false,ask:true,message:FORM_ASK};}
   if(adjust&&!current)return {ok:false,message:'there is no current '+kind+' schema; make a new one instead'};
   if(!adjust&&ctx.limits[kind]<1)return {ok:false,message:'monthly limit reached for new '+kind+' schemas; offer an adjustment of the current one instead'};
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
-  const plan={id:newId(),...rest};
+  const plan={id:newId(),...rest,...(explanation?{about:String(explanation).slice(0,900)}:{})};
+  if(typeof plan.cardio==='string'){plan.cardio=plan.cardio.trim().slice(0,900);if(!plan.cardio||!training)delete plan.cardio;}
   if(adjust&&training&&[...plan.days.map(d=>d.day)].sort().join()!==[...current.days.map(d=>d.day)].sort().join())
    return {ok:false,message:'an adjustment keeps the same training days; this is a new schema'};
   if(adjust&&!training&&plan.meals.length!==current.meals.length)return {ok:false,message:'an adjustment keeps the same number of meals; this is a new schema'};
@@ -157,11 +164,6 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
    const u=res?.usage||{};usage.input+=(u.input_tokens||0)+(u.cache_read_input_tokens||0)+(u.cache_creation_input_tokens||0);usage.output+=u.output_tokens||0;
    if(res?.stop_reason==='refusal')return {ok:false,reason:'claude_refusal'};
    if(res?.stop_reason==='end_turn'||res?.stop_reason==='stop_sequence'){
-    // The member filled in the question form: if the schema was not made, ask once more (the text so far is dropped).
-    if(retryForm&&ctx.form&&!ctx.nudged&&!proposals.some(p=>p.kind===ctx.form)&&step<MAX_REQUESTS-2){
-     ctx.nudged=true;messages.push({role:'assistant',content:res.content});
-     messages.push({role:'user',content:'You have not made the schema yet. The member filled in the question form, so call '+(ctx.form==='training'?'schema_voorstel':'voeding_voorstel')+' now with a complete schema based on their answers, then reply in one or two short sentences.'});
-     continue;}
     const text=[...said,(res.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim()].filter(Boolean).join('\n\n');
     if(!text&&!proposals.length)return {ok:false,reason:'claude_empty'};
     return {ok:true,text:text.slice(0,4000),proposals,usage,prefs:saved,...(ctx.showForm&&!proposals.length?{form:ctx.showForm}:{})};

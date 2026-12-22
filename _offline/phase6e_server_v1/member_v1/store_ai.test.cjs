@@ -104,3 +104,22 @@ test('profile: target weight (streefgewicht) is kept until the member changes it
  assert.equal((await s.load(A)).profile.target,undefined);
  for(const target of [10,400,'70'])await assert.rejects(s.apply(A,3,[{op:'profile_put',record:{sex:'v',age:31,height:170,excluded:[],target}}]),/mutation_invalid/);
 });
+test('injury from the last training form is kept for the advice-then-make turn, wiped with the chat and consent',async()=>{
+ const s=S.memory(),INJ={area:'knie',seen:true,advice:null};
+ await s.apply(A,0,[{op:'ai_injury',injury:INJ}]);
+ assert.deepEqual((await s.load(A)).ai.injury,INJ);
+ await s.apply(A,1,[{op:'ai_clear'}]);
+ assert.equal((await s.load(A)).ai.injury,undefined);
+ await s.apply(A,2,[{op:'ai_injury',injury:INJ},{op:'ai_consent',consent:null}]);
+ assert.equal((await s.load(A)).ai.injury,undefined);
+ await assert.rejects(s.apply(A,3,[{op:'ai_injury',injury:{area:'x'.repeat(61),seen:true,advice:null}}]),/mutation_invalid/);
+});
+test('a schema can carry its explanation and cardio advice (Youri 2026-12-22)',async()=>{
+ const s=S.memory();
+ await s.apply(A,0,[{op:'plan_put',kind:'training',plan:{...TRAIN,about:'Waarom zo.',cardio:'2x per week 25 min fietsen, rustig tempo.'},source:'ai'},
+  {op:'plan_put',kind:'nutrition',plan:{...FOOD,about:'Waarom zo.'},source:'ai'}]);
+ const d=await s.load(A);
+ assert.equal(d.plans.training.cardio,'2x per week 25 min fietsen, rustig tempo.');assert.equal(d.plans.nutrition.about,'Waarom zo.');
+ for(const plan of [{...TRAIN,cardio:'x'.repeat(901)},{...TRAIN,cardio:5},{...TRAIN,extra:'x'}])
+  await assert.rejects(s.apply(A,1,[{op:'plan_put',kind:'training',plan,source:'ai'}]),/mutation_invalid/);
+});
