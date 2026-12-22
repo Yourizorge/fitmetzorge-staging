@@ -87,3 +87,15 @@ test('eten toevoegen: extra eten per dag en eigen producten (barcode)',async()=>
  for(const bad of [prod({barcode:'123'}),prod({barcode:'12345678901234567'}),prod({barcode:'abcdefgh'}),prod({kcal:-1})])
   await assert.rejects(s.apply(A,3,[{op:'product_put',record:bad}]),/mutation_invalid/);
 });
+// ---- Browsertest nepklanten 2026-12-22: new intake answers ----
+const okM=m=>{try{S.check(m);return true;}catch{return false;}};
+test('intake: goal balans, 15 minutes, flexitarisch and the after-birth details (only with the pregnancy yes) are accepted',()=>{
+ const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:true};
+ const r={goal:'balans',level:'beginner',days:2,place:'thuis_niets',minutes:15,food:'flexitarisch',meals:4,wish:'',at:T,health:H};
+ assert.equal(okM({op:'intake_put',record:r}),true);
+ assert.equal(okM({op:'intake_put',record:{...r,postpartum:{state:'bevallen',weeks:8,diastase:true,pelvic:null}}}),true);
+ assert.equal(okM({op:'intake_put',record:{...r,health:{...H,pregnant:false},postpartum:{state:'bevallen',weeks:8,diastase:null,pelvic:null}}}),false,'no after-birth details without the yes');
+ assert.equal(okM({op:'intake_put',record:{...r,postpartum:{state:'bevallen',weeks:300,diastase:null,pelvic:null}}}),false);
+ assert.equal(okM({op:'ai_prefs',kind:'training',prefs:{goal:null,level:null,days:2,place:null,likes:null,dislikes:null,minutes:30}}),true);
+ assert.equal(okM({op:'ai_prefs',kind:'nutrition',prefs:{goal:null,likes:null,dislikes:null,meals:3,minutes:30}}),false);
+});

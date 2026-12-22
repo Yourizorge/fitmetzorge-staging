@@ -120,3 +120,57 @@ test('fitsChoices: chosen weekdays and number of days, no jumps with a knee/hip/
  assert.deepEqual(R.fitsChoices('nutrition',food(4),{prefs:{nutrition:{meals:null}}}),[]);
  assert.ok(R.isJump('alternate-leg-diagonal-bound')&&R.isJump('rope-jumping')&&!R.isJump('tuck-crunch')&&!R.isJump('plank'));
 });
+// ---- Browsertest nepklanten 2026-12-22 (Kees 67 bloeddruk + betablokkers, Sophie net bevallen) ----
+const exR=(slug,sets=3,rest=60)=>({slug,sets,reps:{min:10,max:12},rest,load:null});
+const dayR=(day,...slugs)=>({day,exercises:slugs.map(s=>exR(s))});
+test('nepklanten: high blood pressure / heart / beta-blockers: no dips, long holds, head-down or jumps',()=>{
+ const plan={days:[dayR('mon','dip','plank','decline-push-up','star-jump','goblet-squat')]};
+ const bad=R.fitsChoices('training',plan,{health:{bp:false,heart:false,diabetes:false,meds:true,pregnant:false}});
+ for(const s of ['dip','plank','decline-push-up','star-jump'])assert.ok(bad.includes('strain:'+s),s+' '+bad);
+ assert.ok(!bad.some(x=>x.endsWith('goblet-squat')));
+ assert.deepEqual(R.fitsChoices('training',plan,{}),['stretch:x'].filter(()=>false),'no health answers: no strain rule');
+});
+test('nepklanten: pregnant or recently given birth: no sit-ups, crunches, planks or lying on the belly',()=>{
+ const plan={days:[dayR('tue','3-4-sit-up','crunches','plank','superman','butt-lift-bridge','dead-bug')]};
+ const bad=R.fitsChoices('training',plan,{health:{pregnant:true}});
+ for(const s of ['3-4-sit-up','crunches','plank','superman'])assert.ok(bad.includes('postnatal:'+s),s);
+ assert.ok(!bad.some(x=>/butt-lift-bridge|dead-bug/.test(x)));
+ assert.ok(R.fitsChoices('training',plan,{postpartum:{weeks:10}}).includes('postnatal:crunches'));
+});
+test('nepklanten: 65+ or goal balance: balance work on every training day',()=>{
+ const plan={days:[dayR('mon','goblet-squat','dumbbell-step-ups'),dayR('thu','goblet-squat','push-up')]};
+ assert.deepEqual(R.fitsChoices('training',plan,{age:67}),['balance:thu']);
+ assert.deepEqual(R.fitsChoices('training',plan,{age:40}),[]);
+ assert.deepEqual(R.fitsChoices('training',plan,{prefs:{training:{goal:'Vallen voorkomen / balans'}}}),['balance:thu']);
+});
+test('nepklanten: stretches are no sets x reps in a new schema',()=>{
+ assert.deepEqual(R.fitsChoices('training',{days:[dayR('mon','all-fours-quad-stretch','push-up')]},{}),['stretch:all-fours-quad-stretch']);
+});
+test('nepklanten: the number of exercises and sets fits the chosen time',()=>{
+ const short={days:[{day:'mon',exercises:[exR('push-up',2,90),exR('squat',2,90),exR('plank',2,90)]}]};
+ assert.deepEqual(R.fitsChoices('training',short,{minutes:45}),['too_short:mon']);
+ const long={days:[{day:'mon',exercises:Array.from({length:8},(_,i)=>exR('ex'+i,4,90))}]};
+ assert.deepEqual(R.fitsChoices('training',long,{minutes:30}),['too_long:mon']);
+ assert.deepEqual(R.fitsChoices('training',{days:[{day:'mon',exercises:[1,2,3,4].map(i=>exR('ex'+i,3,60))}]},{minutes:30}),[]);
+ assert.deepEqual(R.fitsChoices('training',short,{prefs:{training:{minutes:20}}}),[]);
+});
+test('nepklanten: protein target from kennis.txt (afvallen on goal weight, 65+ at least 1.2 g/kg, vegetarian +10%)',()=>{
+ const kees={sex:'m',age:67,height:178,weight:86};
+ assert.deepEqual(R.proteinTarget(kees,{goal:'Gezond en fit blijven'}),{min:103,max:138});
+ assert.ok(R.proteinTarget(kees,{goal:'Afvallen'}).min>=1.6*80-1);
+ assert.equal(R.proteinTarget({...kees,target:78},{goal:'Afvallen'}).min,Math.round(78*1.6));
+ const sophie={sex:'v',age:34,height:168,weight:60};
+ assert.ok(R.proteinTarget(sophie,{veg:true}).min>=79);
+ assert.equal(R.proteinTarget({sex:'v'}),null);
+ assert.ok(R.proteinTarget(kees).min>60,'60 g is too low for 86 kg');
+});
+test('nepklanten: a new nutrition schema with clearly too little protein is refused when a target is given',()=>{
+ const plan={id:'p1',name:'x',kcal:2000,meals:[{name:'Dag',moment:'12:00',items:[{name:'Rijst',grams:300,kcal:1000,protein:30,carbs:200,fat:5},{name:'Pasta',grams:300,kcal:1000,protein:30,carbs:200,fat:5}]}]};
+ const p={sex:'m',age:67,height:178,weight:86,excluded:[]};
+ assert.ok(R.checkNutrition(plan,p,{protein:{min:103}}).problems.includes('protein_low'));
+ assert.equal(R.checkNutrition(plan,p).ok,true,'without a target (adjustments, own schemas) no protein rule');
+});
+test('nepklanten: blockedBy uses the same food matcher (vegetarian: kip and zalm blocked, eiwit not by ei)',()=>{
+ assert.equal(R.blockedBy('Kipfilet',['vlees','vis']),'vlees');assert.equal(R.blockedBy('Zalm',['vlees','vis']),'vis');
+ assert.equal(R.blockedBy('Eiwitshake',['ei']),null);assert.equal(R.blockedBy('Linzen',['vlees','vis']),null);
+});

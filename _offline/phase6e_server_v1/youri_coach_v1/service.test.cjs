@@ -274,14 +274,14 @@ test('Claude sees which proposals are still waiting for the member, so it does n
  assert.deepEqual(sum.open_proposals,[{kind:'training',name:'Thuis',status:'open'}]);
 });
 
-const TF={kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',minutes:45,likes:'squats',dislikes:'burpees'}};
+const TF={kind:'training',answers:{pain:false,injury:null,goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',minutes:null,likes:'squats',dislikes:'burpees'}}; // minutes null: the toy PLAN is no real 45-minute training
 const NF={kind:'nutrition',answers:{goal:'Afvallen',meals:4,allergies:'noten, kiwi',likes:'kip, rijst',dislikes:'champignons',sex:'v',age:31,height:168}};
 test('question form (training): answers saved as preferences and Claude is told the form was filled in',async()=>{
  const s=setup();await consent(s.svc);
  const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:TF});
  assert.equal(r.ok,true);assert.equal(s.answers[0].form,'training');
  const d=await s.store.load(A);
- assert.deepEqual(d.ai.prefs.training,{goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',likes:'squats',dislikes:'burpees'});
+ assert.deepEqual(d.ai.prefs.training,{goal:'Spieropbouw',level:'Beginner',days:2,place:'Thuis met dumbbells',likes:'squats',dislikes:'burpees',minutes:null});
  assert.deepEqual(r.prefs.training,d.ai.prefs.training); // the app can fill the form in next time
 });
 test('question form (nutrition): allergies become blocked foods in the profile, body details filled in',async()=>{
@@ -493,4 +493,47 @@ test('Youri AI sees the whole current schema (rest, load, kcal and macros), so a
  assert.deepEqual(sum.own_training.days[0].exercises[0],{slug:'push-ups',sets:3,reps:{min:8,max:12},rest:90,load:12.5});
  assert.equal(sum.own_training.source,'trainer');
  assert.deepEqual(sum.own_nutrition.meals[0].items[0],{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4});
+});
+// ---- Browsertest nepklanten 2026-12-22 (Kees 67 bloeddruk + betablokkers; Sophie net bevallen, vegetarisch) ----
+const putIntake=async(store,record)=>{const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:{goal:'gezond',level:'beginner',days:2,weekdays:['mon','thu'],place:'sportschool',minutes:45,food:'alles',meals:4,wish:'Ik wil fit blijven voor mijn kleinkinderen',at:T,...record}}]);};
+const H5={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
+test('nepklanten: a check code in Claude\'s text never reaches the member; a plain sentence comes instead',async()=>{
+ const s=setup({talk:()=>({ok:true,text:'(Oefenmodus) Dat voorstel paste niet binnen de regels: not valid: kcal_floor (standard floor 1700 kcal, hard floor 1500 kcal)',proposals:[],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const r=await op(s.svc,'coach_send',{text:'Maak een voedingsschema',language:'nl'});
+ assert.doesNotMatch(r.chat.at(-1).text,/not valid|kcal_floor|floor/);assert.match(r.chat.at(-1).text,/veiligheidsregels/);
+ const s2=setup({talk:()=>({ok:true,text:'excluded:vlees, excluded:vis',proposals:[],usage:{input:1,output:1}})});await consent(s2.svc);
+ assert.match((await op(s2.svc,'coach_send',{text:'x',language:'en'})).chat.at(-1).text,/safety rules/);
+});
+test('nepklanten: Youri AI gets the intake (goal, place, minutes, diet, note, after a birth) and a protein target',async()=>{
+ const s=setup();await consent(s.svc);
+ await putIntake(s.store,{goal:'balans',food:'vegetarisch',health:{...H5,pregnant:true},postpartum:{state:'bevallen',weeks:10,diastase:true,pelvic:null}});
+ await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
+ const sum=JSON.parse(s.answers[0].summary);
+ assert.deepEqual({g:sum.intake.goal,p:sum.intake.place,m:sum.intake.minutes,f:sum.intake.food,w:sum.intake.wish},{g:'balans',p:'sportschool',m:45,f:'vegetarisch',w:'Ik wil fit blijven voor mijn kleinkinderen'});
+ assert.deepEqual(sum.intake.postpartum,{state:'bevallen',weeks:10,diastase:true,pelvic:null});
+ assert.deepEqual(s.answers[0].intake.postpartum,sum.intake.postpartum);
+ assert.equal(sum.protein_target_g.min,Math.round(50*1.2*1.1),'50 kg, vegetarian: 1.2 g/kg + 10%');
+});
+test('nepklanten: the server refuses a schema that does not fit the health answers, age or time (whatever the AI says)',async()=>{
+ const dips={id:'ai-9',name:'Borst',days:[{day:'mon',exercises:[ex('push-ups'),ex('plank')]},{day:'thu',exercises:[ex('push-ups'),ex('plank')]}]};
+ const s=setup({talk:()=>({ok:true,text:'Hier is je schema.',proposals:[{kind:'training',data:{plan:dips,explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);await putIntake(s.store,{health:{...H5,bp:true,meds:true}});
+ const r=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ assert.equal(r.proposals.length,0,'plank with high blood pressure and beta-blockers: refused');
+ assert.match(r.chat.at(-1).text,/paste niet/);assert.ok(!s.spent.includes('coach_training'));
+});
+test('nepklanten: the chosen time per training is kept with the preferences',async()=>{
+ const s=setup();await consent(s.svc);
+ await op(s.svc,'coach_send',{text:'Mijn antwoorden...',language:'nl',form:{kind:'training',answers:{...TF.answers,minutes:30}}});
+ assert.equal((await s.store.load(A)).ai.prefs.training.minutes,30);
+ assert.equal((await op(s.svc,'coach_send',{text:'x',language:'nl',form:{kind:'training',answers:{...TF.answers,minutes:15}}})).ok,true);
+});
+test('nepklanten: a second new training schema replaces the open one instead of standing next to it',async()=>{
+ let n=0;const s=setup({talk:()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:{...PLAN,id:'ai-'+(++n)},explanation:'x'}}],usage:{input:1,output:1}})});
+ await consent(s.svc);
+ const a=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ const b=await op(s.svc,'coach_send',{text:'Mijn antwoorden',language:'nl',form:TF});
+ assert.equal(a.proposals.length,1);assert.equal(b.proposals.length,1);assert.notEqual(a.proposals[0].id,b.proposals[0].id);
+ const d=await s.store.load(A);assert.equal(d.ai.proposals.find(p=>p.id===a.proposals[0].id).status,'expired');
 });
