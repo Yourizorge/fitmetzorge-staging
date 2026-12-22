@@ -590,3 +590,6 @@ html{touch-action:manipulation}
 .lm .cta-blok{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
 .lm .cta-zelf{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;font-weight:600}
 .lm .fjord .toestemming{color:#F7F8F6}
+.lm .intake-kaart>div,.lm .cta>div{flex:1;min-width:0}
+.lm .intake-kaart>svg,.lm .cta>svg{width:24px;height:24px}
+.lm .cta-zelf svg{width:20px;height:20px;flex:none}
