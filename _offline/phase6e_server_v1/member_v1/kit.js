@@ -195,16 +195,44 @@
   ...(extra||[]).map(x=>({id:x.id,extra:true,meal:null,label:null,name:x.name,grams:x.grams,kcal:foodKcal(x,x.grams)}))];
  // Food search over the basic list and the member's own (scanned) products; accents and case ignored.
  const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ // Several words (browsertest 2026-12-22: "boterham met kaas"): every word is looked up on its own (small words skipped,
+ // everyday words mapped to the basic food); foods that match more words come first.
+ const STOP=new Set(['met','en','of','de','het','een','with','and','or','the','a','mit','und','oder','der','die','das','ein','eine','van','op']);
+ const ALIAS={boterham:'brood',boterhammen:'brood',snee:'brood',sneetje:'brood',sandwich:'brood',bread:'brood',brot:'brood',eieren:'ei',eitje:'ei',eitjes:'ei',egg:'ei',eggs:'ei',
+  cheese:'kaas',kase:'kaas',banana:'banaan',banane:'banaan',bananen:'banaan',apple:'appel',apfel:'appel',appels:'appel',chicken:'kip',hahnchen:'kip',rice:'rijst',reis:'rijst',
+  potato:'aardappel',kartoffel:'aardappel',aardappels:'aardappel',milk:'melk',milch:'melk',oats:'havermout',haferflocken:'havermout',quark:'kwark'};
+ const words=q=>[...new Set(fold(q).split(/[\s,;+&]+/).filter(w=>w.length>=2&&!STOP.has(w)).map(w=>ALIAS[w]||w))];
  function searchFoods(q,products){
   const n=fold(q);if(n.length<2)return [];
+  const ws=words(q);if(!ws.length)return [];
   const all=[...(products||[]).map(p=>({...p,own:true})),...FOODS];
-  const rank=f=>{const w=fold(f.name);return w.startsWith(n)?0:w.split(/[\s,()]+/).some(x=>x.startsWith(n))?1:2;};
-  return all.filter(f=>fold(f.name).includes(n)).sort((a,b)=>rank(a)-rank(b)||(b.own?1:0)-(a.own?1:0)||a.name.localeCompare(b.name)).slice(0,8);
+  const hits=f=>{const w=fold(f.name);return fold(f.name).includes(n)?ws.length+1:ws.filter(x=>w.includes(x)).length;};
+  const rank=f=>{const w=fold(f.name),parts=w.split(/[\s,()]+/);return w.startsWith(n)||ws.some(x=>w.startsWith(x))?0:parts.some(p=>ws.some(x=>p.startsWith(x)))?1:2;};
+  return all.map(f=>({f,n:hits(f)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n||rank(a.f)-rank(b.f)||(b.f.own?1:0)-(a.f.own?1:0)||a.f.name.localeCompare(b.f.name)).map(x=>x.f).slice(0,ws.length>1?10:8);
  }
+ // Catalog order: the plain product first (name starts with the word), then other matches; baby food and
+ // drinks/snacks that only mention the word go last.
+ const BABY=/\b(baby|babies|knijpzak|knijpzakje|fruithapje|hapje|groentehapje|kinder|peuter|maanden|\d+\s*m\+?|\d+\+)\b/;
+ function remoteRank(f,ws){const w=fold(f.name);if(BABY.test(w))return 4;if(ws.some(x=>w===x))return 0;if(ws.some(x=>w.startsWith(x)))return 1;
+  return w.split(/[\s,()-]+/).some(p=>ws.includes(p))?2:3;}
+ // Usual portions next to grams (browsertest 2026-12-22), for the basic foods.
+ const P=(nl,en,de,g)=>({label:[nl,en,de],grams:g});
+ const PORTIONS={Banaan:[P('1 stuk','1 piece','1 Stück',120)],Appel:[P('1 stuk','1 piece','1 Stück',150)],Sinaasappel:[P('1 stuk','1 piece','1 Stück',150)],Kiwi:[P('1 stuk','1 piece','1 Stück',75)],
+  Tomaat:[P('1 stuk','1 piece','1 Stück',100)],Wortel:[P('1 stuk','1 piece','1 Stück',70)],Avocado:[P('een halve','half','eine halbe',70)],
+  Volkorenbrood:[P('1 snee','1 slice','1 Scheibe',35)],Witbrood:[P('1 snee','1 slice','1 Scheibe',35)],Rijstwafel:[P('1 wafel','1 cake','1 Waffel',8)],
+  'Ei, gekookt':[P('1 ei','1 egg','1 Ei',55)],'Kaas 30+':[P('1 plak','1 slice','1 Scheibe',20)],'Kaas 48+':[P('1 plak','1 slice','1 Scheibe',20)],
+  'Kipfilet beleg':[P('1 plakje','1 slice','1 Scheibe',15)],Pindakaas:[P('voor 1 boterham','for 1 slice','für 1 Scheibe',15)],Jam:[P('voor 1 boterham','for 1 slice','für 1 Scheibe',15)],
+  Roomboter:[P('voor 1 boterham','for 1 slice','für 1 Scheibe',5)],Honing:[P('1 theelepel','1 teaspoon','1 Teelöffel',7)],Olijfolie:[P('1 eetlepel','1 tablespoon','1 Esslöffel',10)],
+  Havermout:[P('1 portie','1 serving','1 Portion',40)],Muesli:[P('1 portie','1 serving','1 Portion',45)],'Halfvolle melk':[P('1 glas','1 glass','1 Glas',200)],
+  'Magere kwark':[P('1 schaaltje','1 bowl','1 Schälchen',150)],'Magere yoghurt':[P('1 schaaltje','1 bowl','1 Schälchen',150)],'Griekse yoghurt 0%':[P('1 schaaltje','1 bowl','1 Schälchen',150)],
+  'Griekse yoghurt vol':[P('1 schaaltje','1 bowl','1 Schälchen',150)],Skyr:[P('1 schaaltje','1 bowl','1 Schälchen',150)],Amandelen:[P('1 handje','1 handful','1 Handvoll',25)],
+  Walnoten:[P('1 handje','1 handful','1 Handvoll',25)],'Wheyshake (poeder)':[P('1 schep','1 scoop','1 Messlöffel',30)],'Pure chocolade':[P('1 blokje','1 square','1 Stück',10)]};
+ const portionsOf=(f,lang=0)=>f&&!f.brand&&Object.hasOwn(PORTIONS,f.name)?PORTIONS[f.name].map(p=>({label:p.label[lang]||p.label[0],grams:p.grams})):[];
  // Product catalog (Open Food Facts, server side): basics and own products first, then catalog products,
  // without products that only differ in barcode (same name, brand and kcal). Youri 2026-12-22.
  const foodKey=f=>f.barcode||f.name;
- function mergeFoods(local,remote,max=30){
+ function mergeFoods(local,remote,max=30,q=''){
+  const ws=words(q);if(ws.length)remote=(remote||[]).map((f,i)=>({f,i,r:remoteRank(f,ws)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.f);
   const seen=new Set(),out=[...(local||[])],own=new Set(out.map(f=>f.barcode).filter(Boolean).map(b=>String(b).padStart(14,'0')));
   for(const f of remote||[]){if(f.barcode&&own.has(String(f.barcode).padStart(14,'0')))continue;const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
   return out.slice(0,max);
@@ -457,5 +485,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

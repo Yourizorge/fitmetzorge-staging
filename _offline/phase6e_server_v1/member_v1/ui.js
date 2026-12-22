@@ -174,7 +174,7 @@
     const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
     if(String(m.query||'').trim()!==q)return; // a newer search is running
-    const items=K.mergeFoods(local,remote,30);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
+    const items=K.mergeFoods(local,remote,30,q);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
    typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
    async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}

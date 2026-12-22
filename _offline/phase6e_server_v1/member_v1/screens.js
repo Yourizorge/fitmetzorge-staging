@@ -348,6 +348,8 @@
      h('button',{type:'button',class:'maal',style:'width:100%;background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(pick),on:{click:()=>{mem.pick=pick?null:k;c.rerender();}}},
       h('span','t',h('b',null,it.name+(it.own?' · '+t(c,'ownProduct'):'')),sub?h('span',{class:'merk'},sub):null,
        h('span',null,Math.round(it.kcal)+' kcal · '+it.protein+' g '+t(c,'protein').toLowerCase()+' '+(unit==='ml'?t(c,'per100ml'):t(c,'per100')))),c.icon('plus','chev')),
+     pick&&K.portionsOf(it,c.lang).length?h('div',{class:'chips',style:'margin-top:8px'},...K.portionsOf(it,c.lang).map(p=>h('button',{type:'button',
+      on:{click:()=>{c.input[key]=String(p.grams);if(g)g.value=String(p.grams);}}},p.label+' · '+p.grams+' '+unit))):null,
      pick?h('div',{class:'veldrij',style:'margin-top:8px'},g,h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{
       const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
       const ok=await c.food.add(it,p.grams);if(ok){delete c.input[key];c.toast(t(c,'foodAdded',{n:it.name}));}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'add'))):null);
