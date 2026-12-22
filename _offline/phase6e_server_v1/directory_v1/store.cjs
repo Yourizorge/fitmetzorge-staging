@@ -16,11 +16,14 @@ function createCache({directoryStore,ttl=30000,now=Date.now}){
   return running;
  }
  const touch=()=>{if(now()-loadedAt>=ttl&&!running)refresh().catch(()=>{});};
+ // Testklanten 2026-12-22: a new account is not in the copy yet ("Goedenavond" without a name for up to 30 s): an unknown
+ // member refreshes the copy sooner (at most every 3 s), so the next read has the name.
+ const miss=actor=>{if(!byId.has(actor)&&now()-loadedAt>=Math.min(ttl,3000)&&!running)refresh().catch(()=>{});else touch();};
  return {
   refresh,
   idle:()=>running?running.catch(()=>{}):Promise.resolve(),
-  nameFor(actor){touch();return byId.get(actor)?.name||'Lid '+String(actor).slice(-4);},
-  emailFor(actor){touch();return byId.get(actor)?.email||null;},
+  nameFor(actor){miss(actor);return byId.get(actor)?.name||'Lid '+String(actor).slice(-4);},
+  emailFor(actor){miss(actor);return byId.get(actor)?.email||null;},
   actors(){touch();return [...byId.keys()];},
  };
 }

@@ -85,11 +85,14 @@
   // Records (PR's) show once, after "Training afronden": one summary of that training (testklanten 2026-12-22).
   const shownPr=new Set();
   async function finish(workout){
+   // The workout as the member sees it now (sets of this week, also those logged under an older schema id).
+   const w=K.workouts(viewNow()?.state?.records,viewNow()?.state?.active?.training?.sessions).find(x=>x.id===workout)||null;
+   const keys=new Set(w?w.exercises.flatMap(e=>e.sets.flatMap(r=>[r.id,r.from].filter(Boolean))):[]);
    const ok=await quiet('member_workout_done',{day:day(),workout});
    const R=globalThis.FMZMemberRecords;
-   if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
+   if(ok&&R?.session){const pg=d.member?.progress,s=R.session(pg,day(),workout,keys),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
     for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
-    if(fresh.length){R.trigger(fresh,s.before,pg);paint();}}
+    R.trigger(fresh,s.before,pg,R.stats?R.stats(w):null);paint();}
    if(ok)load(['achieve']).catch?.(()=>{}); // streak and "Eerste training" on Voortgang (browsertest 2026-12-22)
    return ok;
   }
@@ -194,10 +197,15 @@
     m.results={items:[],busy:true};m.unknown=null;paint();
     let item=null;try{const r=await R('member_food_barcode',{code});if(r?.ok)item=r.item;}catch{}
     if(item){m.results={items:[item]};m.pick=K.foodKey(item);}else{m.results=null;m.unknown={barcode:code};}paint();},
-   async add(item,grams){
+   // Testklanten 2026-12-22: after adding, the search field is empty and has the focus again (no "banaankwark"),
+   // and the food goes with the meal the member picked (K.FOOD_SLOTS; by default the meal of this time of day).
+   async add(item,grams,meal){
     const id='x'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
-    const ok=await quiet('member_food_add',{day:day(),id,grams,...K.logItem(item)});
-    if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;}return ok;},
+    const slot=K.FOOD_SLOTS.includes(meal)?meal:K.FOOD_SLOTS.includes(mem('voeding').slot)?mem('voeding').slot:K.slotNow(K.amsHour(Date.now()));
+    const ok=await quiet('member_food_add',{day:day(),id,grams,...K.logItem(item),meal:slot});
+    if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;clearTimeout(m.typing);paint();
+     if(route.screen==='voeding')try{const q=root.querySelector('form.zoek input[type="search"]');if(q){q.value='';q.focus({preventScroll:true});}}catch{}}
+    return ok;},
    remove:id=>quiet('member_food_remove',{day:day(),id}),
    async saveProduct(p,grams){
     const ok=await quiet('member_product_save',p);if(!ok)return false;return food.add(p,grams);},

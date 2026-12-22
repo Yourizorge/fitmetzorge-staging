@@ -43,3 +43,18 @@ test('session: the records of one finished training, once per exercise, with the
  assert.equal(s.before.count,4);assert.deepEqual(s.before.lifts.squat.best,{load:60,reps:8,day:'2026-12-01'});
  assert.deepEqual(R.session(p,'2026-12-18','nothing').list,[]);
 });
+// Testklanten 2026-12-22: after "Training afronden" there is always one summary, also without a new record (first training).
+test('summary after a training: sets, volume and records; also without a record',()=>{
+ const set=(load,reps)=>({actual:{load,reps}}),w={exercises:[{sets:[set(60,8),set(60,8),{actual:{load:null,reps:null}}]},{sets:[set(null,12)]},{sets:[{actual:{load:null,reps:null}}]}]};
+ assert.deepEqual(R.stats(w),{sets:3,reps:28,volume:960,exercises:2});
+ const node=t=>({t,nodeType:1,kids:[],attrs:{},append(...k){this.kids.push(...k);},setAttribute(k,v){this.attrs[k]=v;},addEventListener(){},set className(v){},set innerHTML(v){},
+  get text(){return this.kids.map(k=>typeof k==='string'?k:k.text??k.textContent??'').join('');}});
+ const doc={createElement:node,createTextNode:s=>s,createElementNS:(_,t)=>node(t)};
+ const K=require('./kit.js'),{h}=K.dom(doc),c={h,lang:0,mem:()=>({}),go(){},rerender(){}};
+ assert.equal(R.open(),false);
+ R.trigger([],{count:0},{count:0},R.stats(w));assert.equal(R.open(),true);
+ let t=R.layer(c).text;assert.match(t,/Training klaar!/);assert.match(t,/3sets/);assert.match(t,/960 kg/);assert.match(t,/Geen nieuw record/);
+ R.trigger([pr(62.5,6,{load:60,reps:8})],{count:0,lifts:{}},{count:1,lifts:{}},R.stats(w));
+ t=R.layer(c).text;assert.match(t,/Nieuw record!/);assert.match(t,/62,5 kg × 6/);assert.match(t,/Eerste record/);
+ R.trigger([],{count:0},{count:0},{sets:0,reps:0,volume:0,exercises:0});assert.match(R.layer(c).text,/Nieuw record!/,'an empty training changes nothing pending');
+});

@@ -82,7 +82,9 @@ test('extra eten telt mee in het totaal en in de lijst van vandaag',()=>{
  const log={'2026-12-18':{sets:{},done:[],meals:{},extra:[{id:'f1',name:'Havermout',grams:50,kcal:370,protein:13.5,carbs:59,fat:7}]}};
  const v=K.overlay(view,log,'2026-12-18');
  assert.deepEqual(v.state.foodSummary.totals,{energy:185000,protein:6750,carb:29500,fat:3500});
- assert.deepEqual(K.eaten([],log['2026-12-18'].extra),[{id:'f1',extra:true,meal:null,label:null,name:'Havermout',grams:50,kcal:185}]);
+ assert.deepEqual(K.eaten([],log['2026-12-18'].extra),[{id:'f1',extra:true,meal:null,slot:null,label:null,name:'Havermout',grams:50,kcal:185}]);
+ assert.equal(K.eaten([],[{id:'f2',name:'Kwark',grams:100,kcal:60,protein:10,carbs:4,fat:0,meal:'ontbijt'}])[0].slot,'ontbijt');
+ assert.deepEqual([7,12,16,19,23].map(K.slotNow),['ontbijt','lunch','tussendoor','avond','tussendoor']);
  assert.equal(K.foodKcal({kcal:370},50),185);
 });
 test('productInput: nieuw product van de verpakking overnemen',()=>{

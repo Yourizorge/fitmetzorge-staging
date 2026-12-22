@@ -181,6 +181,8 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 .lm .chips{display:flex;flex-wrap:wrap;gap:8px}
 .lm .chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--lijn);background:var(--wit);display:inline-flex;align-items:center;font-weight:600;font-size:15px;color:var(--grijs)}
 .lm .chips button[aria-pressed=true]{background:var(--fjord);border-color:var(--fjord);color:#F7F8F6}
+.lm .maaltijd-keuze{margin:-2px 0 14px}
+.lm .maaltijd-keuze > .label{display:block;margin-bottom:6px}
 .lm .veldrij{display:flex;gap:10px;align-items:center}
 .lm .veld{flex:1;min-width:0;height:50px;border:1.5px solid var(--lijn);border-radius:14px;padding:0 14px;font-size:17px;background:var(--wit)}
 .lm .veld:focus{border-color:var(--fjord);outline:none}
@@ -191,6 +193,8 @@ body[data-theme=dark] .lm-nav a.ai{color:var(--inkt)}
 .lm .tabjes button{flex:1;text-align:center;padding:8px 0;border-radius:999px;font-size:14px;font-weight:600;color:var(--grijs);background:none;border:0;min-height:44px}
 .lm .tabjes button[aria-selected=true]{background:var(--fjord);color:#F7F8F6}
 .lm .grafiek svg{width:100%;height:150px;display:block;margin-top:6px}
+.lm .grafiek .notitie svg{width:20px;height:20px;margin-top:0;display:inline-block}
+.lm .grafiek .notitie{align-items:flex-start}
 .lm .streak{display:flex;gap:6px;margin-top:10px}
 .lm .streak i{flex:1;height:30px;border-radius:8px;background:rgba(247,248,246,.16)}
 .lm .streak i.ja{background:#F7F8F6}
@@ -315,6 +319,14 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 .lm .record-pop .rec-oef{font-weight:700;margin:0}
 .lm .record-pop .rec-set{font:800 30px/1.1 var(--kop);margin:4px 0;color:var(--fjord)}
 .lm .record-pop .rec-badge{display:inline-block;margin:8px 0 0;padding:6px 12px;border-radius:999px;background:#FFF3C9;color:#7A5806;font-weight:700}
+.lm .record-pop .rec-stats{list-style:none;display:flex;justify-content:center;gap:8px;padding:0;margin:10px 0 8px}
+.lm .record-pop .rec-stats li{flex:1;min-width:0;background:var(--zacht);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center}
+.lm .record-pop .rec-stats b{font:800 20px/1.2 var(--kop);color:var(--diep)}
+body[data-theme=dark] .lm .record-pop .rec-stats b{color:var(--inkt)}
+.lm .notitie.klaar-alles{background:#E3F0E9;color:#1E4D37;font-weight:600}
+.lm .notitie.klaar-alles svg{color:var(--goed)}
+body[data-theme=dark] .lm .notitie.klaar-alles{background:#1F3A2D;color:#D5EEDF}
+body[data-theme=dark] .lm .notitie.klaar-alles svg{color:#8FD0AE}
 @keyframes glim{to{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.lm .record-pop .record-groot .medaille::after{animation:none}}
 /* elke mijlpaal zijn eigen kleur: van fjord via brons en zilver naar goud */

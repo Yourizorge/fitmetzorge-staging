@@ -75,7 +75,7 @@
  function missed({list,today,catchup=null,since=null}){
   if(!K||!today)return null;const i=K.dayIndex(today);if(i===0)return null;
   const w=(list||[]).find(x=>x.day===K.DAYS[i-1]);if(!w||w.finished||w.recorded>0)return null;
-  if(Number.isSafeInteger(since)&&K.amsDay(since)>=today)return null;
+  if(Number.isSafeInteger(since)&&K.amsDay(since)>=K.addDays(today,-1))return null; // the schema must exist before yesterday
   if(catchup&&catchup.workout===w.id&&catchup.choice==='overslaan')return null;
   return w;
  }
@@ -141,7 +141,10 @@
  // Vandaag: "Gisteren gemist — vandaag inhalen?" (without guilt).
  function missedCard(c,list,name){
   const {h}=c,L=c.lang,m=c.d.member;if(!m)return null;
-  const w=missed({list,today:m.today,catchup:m.catchup,since:m.plans?.training?.since??null});
+  // Only for the member's own schema that already existed before yesterday (testklanten 2026-12-22: a new account got
+  // "Gisteren gemist — Training A · maandag" from the sample plan).
+  const since=m.plans?.training?.since;if(!m.plans?.training||!Number.isSafeInteger(since))return null;
+  const w=missed({list:(list||[]).filter(x=>/^own:/.test(String(x.id))),today:m.today,catchup:m.catchup,since});
   if(!w||m.catchup?.workout===w.id)return null;
   const pick=choice=>async ev=>{ev.currentTarget.disabled=true;if(!await c.member('member_catchup',{workout:w.id,choice}))ev.currentTarget.disabled=false;};
   return h('section',{class:'kaart inhalen',role:'region','aria-label':tx(T.missedTitle,L)},h('h2',{class:'inhalen-kop'},tx(T.missedTitle,L)),

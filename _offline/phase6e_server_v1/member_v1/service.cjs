@@ -90,8 +90,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     return read(actor);}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();
     await change(actor,()=>[{op:'meal_put',day:input.day,key:input.key,state:input.state,grams:input.grams}]);return read(actor);
-   case 'member_food_add':need(['day','id','name','grams','kcal','protein','carbs','fat']);if(!logDay(input.day))bad();
-    await change(actor,()=>[{op:'food_add',day:input.day,record:{id:input.id,name:input.name,grams:input.grams,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
+   case 'member_food_add':{const F=['day','id','name','grams','kcal','protein','carbs','fat'];if(!exact(input,F)&&!exact(input,[...F,'meal']))bad();if(!logDay(input.day))bad();
+    await change(actor,()=>[{op:'food_add',day:input.day,record:{id:input.id,name:input.name,grams:input.grams,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat,...(input.meal!==undefined?{meal:input.meal}:{})}}]);return read(actor);}
    case 'member_food_remove':need(['day','id']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'food_remove',day:input.day,id:input.id}]);return read(actor);
    case 'member_product_save':need(['barcode','name','kcal','protein','carbs','fat']);
     if(!(await canScan(actor)))return refused('scan_locked');

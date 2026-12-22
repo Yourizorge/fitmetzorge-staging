@@ -143,10 +143,16 @@
  }
  const href=(screen,a,b)=>'#lid/'+screen+(a?'/'+encodeURIComponent(a)+(b!==undefined&&b!==null?'/'+encodeURIComponent(b):''):'');
  const greetingKey=hour=>hour<12?'morning':hour<18?'afternoon':'evening';
- const thousands=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
- // Comma in Dutch and German, point in English (lang 1).
- const decimal=(n,digits=1,lang=0)=>{const s=(Math.round(n*10**digits)/10**digits).toFixed(digits).replace(/\.0+$/,'');return lang===1?s:s.replace('.',',');};
- const litres=ml=>decimal(ml/1000,1);
+ // One number helper for every screen (testklanten 2026-12-22): Dutch and German "4.500" and "0,5",
+ // English (lang 1) "4,500" and "0.5". A fraction of only zeros is left out ("2", not "2,0").
+ function num(n,digits=0,lang=0){
+  const v=Math.round(Number(n)*10**digits)/10**digits,s=(Number.isFinite(v)?Math.abs(v):0).toFixed(digits).replace(/\.0+$/,'');
+  const [i,f]=s.split('.'),en=lang===1;
+  return (v<0&&Number(s)!==0?'-':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.')+(f?(en?'.':',')+f:'');
+ }
+ const thousands=(n,lang=0)=>num(n,0,lang);
+ const decimal=(n,digits=1,lang=0)=>num(n,digits,lang);
+ const litres=(ml,lang=0)=>num(ml/1000,1,lang);
  const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
  const kcal=milli=>Math.round((milli||0)/1000);
  const grams=mg=>Math.round((mg||0)/1000);
@@ -195,7 +201,10 @@
  const foodKcal=(f,g)=>Math.round((f.kcal||0)*g/100);
  const eaten=(records,extra)=>[...(records||[]).filter(r=>r.kind==='nutrition'&&r.actual?.state==='eaten')
   .map(r=>({id:r.id,meal:r.meal,label:r.label,grams:r.actual.grams,kcal:Math.round((r.planned?.per100?.energy||0)*r.actual.grams/100/1000)})),
-  ...(extra||[]).map(x=>({id:x.id,extra:true,meal:null,label:null,name:x.name,grams:x.grams,kcal:foodKcal(x,x.grams)}))];
+  ...(extra||[]).map(x=>({id:x.id,extra:true,meal:null,slot:x.meal||null,label:null,name:x.name,grams:x.grams,kcal:foodKcal(x,x.grams)}))];
+ // Which meal added food goes with (testklanten 2026-12-22): the member picks; by default the meal of this time of day.
+ const FOOD_SLOTS=Object.freeze(['ontbijt','lunch','tussendoor','avond']);
+ const slotNow=hour=>hour>=5&&hour<11?'ontbijt':hour>=11&&hour<14?'lunch':hour>=17&&hour<21?'avond':'tussendoor';
  // Food search over the basic list and the member's own (scanned) products; accents and case ignored.
  const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  // Several words (browsertest 2026-12-22: "boterham met kaas"): every word is looked up on its own (small words skipped,
@@ -487,6 +496,6 @@
   if(n.p&&n.t)return n.p/up>=0.75?pick('push'):n.t/up>=0.75?pick('pull'):pick('upper');
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
- return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,thousands,decimal,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
+ return Object.freeze({workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
   workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,head,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

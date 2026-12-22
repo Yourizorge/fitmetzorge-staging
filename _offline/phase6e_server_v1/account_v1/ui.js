@@ -116,9 +116,15 @@
   if(h==='#link-verlopen'){show('recover');say(t('expired'),true);}
   else if(typeof dialog.showModal==='function')dialog.showModal();
  }
- // Words follow the language menu.
+ // Words follow the language menu. The login heading, button and password label too (testklanten 2026-12-22: the app in
+ // English, after signing out the login screen still said "Inloggen"): the language can change outside the menu.
+ const LOGIN={nl:['Inloggen','Wachtwoord'],en:['Sign in','Password'],de:['Anmelden','Passwort']};
+ const paintLogin=()=>{const w=LOGIN[document.documentElement.lang]||LOGIN.nl;
+  for(const n of login.querySelectorAll(':scope > h1,:scope > button[type="submit"]'))if(!n.dataset.accountWord)n.textContent=w[0];
+  const pw=login.querySelector('[data-login-password]');if(pw)pw.textContent=w[1];};
  new MutationObserver(()=>{for(const n of document.querySelectorAll('[data-account-word]'))n.textContent=t(n.dataset.accountWord);
-  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');if(sentTo)paintSent();})
+  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');if(sentTo)paintSent();paintLogin();})
   .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ paintLogin();
  window.addEventListener('hashchange',fromHash);fromHash();
 })();

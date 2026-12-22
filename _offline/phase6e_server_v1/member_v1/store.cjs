@@ -21,6 +21,8 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const BODY=['day','weight','waist','chest','hips'],MSG=['id','from','text','at','seen'];
 const FOOD=['id','name','grams','kcal','protein','carbs','fat'],PRODUCT=['barcode','name','kcal','protein','carbs','fat'];
+// Testklanten 2026-12-22: food the member adds can go with a meal of the day (optional, older entries have none).
+const FOOD_MEALS=Object.freeze(['ontbijt','lunch','avond','tussendoor']);
 const name=x=>typeof x==='string'&&x.trim().length>0&&x.length<=LIMITS.name;
 const per100=r=>int(r.kcal,RANGE.kcal)&&['protein','carbs','fat'].every(k=>num(r[k],RANGE.macro));
 const barcode=x=>typeof x==='string'&&/^\d{8,14}$/.test(x);
@@ -147,7 +149,7 @@ function check(m){
   case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
   case 'meal_put':return exact(m,['op','day','key','state','grams'])&&day(m.day)&&id(m.key)&&MEAL_STATES.includes(m.state)
    &&(m.state==='eaten'?int(m.grams,RANGE.grams)&&m.grams>0:m.state==='not_eaten'?m.grams===0:m.grams===null);
-  case 'food_add':return exact(m,['op','day','record'])&&day(m.day)&&exact(r,FOOD)&&id(r.id)&&name(r.name)&&int(r.grams,RANGE.grams)&&r.grams>0&&per100(r);
+  case 'food_add':return exact(m,['op','day','record'])&&day(m.day)&&(exact(r,FOOD)||exact(r,[...FOOD,'meal'])&&FOOD_MEALS.includes(r.meal))&&id(r.id)&&name(r.name)&&int(r.grams,RANGE.grams)&&r.grams>0&&per100(r);
   case 'food_remove':return exact(m,['op','day','id'])&&day(m.day)&&id(m.id);
   case 'product_put':return exact(m,['op','record'])&&exact(r,PRODUCT)&&barcode(r.barcode)&&name(r.name)&&per100(r);
   case 'ai_consent':return exact(m,['op','consent'])&&(m.consent===null||exact(m.consent,['version','at','photos'])&&typeof m.consent.version==='string'
@@ -347,4 +349,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({FOOD_MEALS,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
