@@ -123,7 +123,7 @@ test('pt accept adds personal_coaching grant (ai), request closed',async()=>{
  assert.equal((await s.call(OWNER,'owner_pt_decide',{actor:M,requestId:r.requestId,accept:true,end:null})).ok,true);
  const me=await s.call(M,'billing_read');assert.equal(me.tier,'ai');assert.equal(me.source,'personal_coaching');
  assert.equal(me.requests[0].status,'accepted');
- assert.equal((await s.call(OWNER,'owner_pt_add',{actor:M2,end:null})).ok,true);
+ assert.equal((await s.call(OWNER,'owner_pt_add',{actor:M2,end:null,migration:true})).ok,true);
  assert.equal((await s.call(M2,'billing_read')).source,'personal_coaching');
 });
 test('coupon create maps to repeating coupon + promotion code; pause blocks use',async()=>{

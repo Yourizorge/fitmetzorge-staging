@@ -54,6 +54,7 @@ test('run: apply once, a second apply with the receipt does nothing, undo revers
  const api=fakeApi(),receipt={};
  await R.apply(p,api.call,receipt);
  assert.deepEqual(api.calls.map(c=>c[0]),['owner_grant','owner_pt_add','coach_consent_import','geld_client_save','coach_note_add']);
+ assert.equal(api.calls[1][1].migration,true,'PT zonder ja van het lid alleen als expliciete migratie');
  assert.deepEqual(api.calls[0][1],{actor:p.clients[0].actor,tier:'ai',end:null,reason:'Gratis van Youri'});
  assert.deepEqual(api.calls[3][1].record,{actor:p.clients[1].actor,name:'Test Klant',address:'',email:'klant@example.invalid',package:{text:'Personal training Progressie',price:38000,cycle:'month',next:'2027-01-01'}});
  const before=api.calls.length;

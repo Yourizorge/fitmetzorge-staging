@@ -21,7 +21,7 @@ test('an app payment shows up as an app row; PT members are offered as clients',
  const {geld,billing}=setup();
  const s=await billing.handle(M,{operation:'billing_checkout_start',plan:'ai',interval:'month',consent:{immediateStart:true,textVersion:C.CONSENT_VERSION}});
  await billing.route({method:'POST',url:'/billing/sim/complete',headers:{}},JSON.stringify({session:s.url.split('/').pop(),method:'card',outcome:'paid'}));
- await billing.handle(OWNER,{operation:'owner_pt_add',actor:M,end:null});
+ await billing.handle(OWNER,{operation:'owner_pt_add',actor:M,end:null,migration:true});
  const r=await geld.handle(OWNER,{operation:'geld_read',input:{period:Q(),side:'app'}});
  assert.ok(r.rows.some(x=>x.category==='app_abonnement'&&x.amount===1999));
  assert.deepEqual(r.ptMembers,[{actor:M,name:'member@example.invalid',email:'member@example.invalid'}]);

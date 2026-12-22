@@ -8,11 +8,11 @@ const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_M
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
  'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty',
- 'pt_code_invalid','pt_code_locked','already_pt']);
+ 'pt_code_invalid','pt_code_locked','already_pt','pt_needs_member']);
 const GRANTING=new Set(['active','trialing','past_due']);
-const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_code_redeem','billing_ai_pack_checkout'];
+const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_code_redeem','billing_ai_pack_checkout','billing_pt_invite_answer'];
 const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit',
- 'owner_pt_code_create','owner_pt_code_revoke','owner_pt_codes'];
+ 'owner_pt_code_create','owner_pt_code_revoke','owner_pt_codes','owner_pt_invite','owner_pt_invite_withdraw'];
 const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
 const fail=code=>{throw Error(code);};
 const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
@@ -28,9 +28,32 @@ function ptNormal(raw){
 }
 const ptHash=c=>crypto.createHash('sha256').update(c).digest('hex');
 const ptNew=()=>Array.from({length:8},()=>PT_ALPHABET[crypto.randomInt(32)]).join('');
+// Month limit of the real Claude cost for all members together (Youri's bill), in millionths of a euro.
+// FMZ_AI_MAX_EUR_TOTAL: euros (default 150); 0 or 'off' switches it off.
+const TOTAL_CAP_DEFAULT=150000000;
+function totalCapFrom(env){
+ const v=String(env?.FMZ_AI_MAX_EUR_TOTAL??'').trim().toLowerCase();
+ if(v==='off'||v==='0')return null;
+ const n=Number(v);return v&&Number.isFinite(n)&&n>0?Math.round(n*1000000):TOTAL_CAP_DEFAULT;
+}
 
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{}}){
+// paymentMode: 'sim' (nagebootste Stripe, test buttons allowed), 'sandbox' (Stripe test mode) or 'live' (real money).
+// modelFor(): the Claude model the app uses (for the cost per token). aiTotalCapMicro: see totalCapFrom (null = off).
+function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{},
+ paymentMode='sim',modelFor=()=>'claude-sonnet-5-5',aiTotalCapMicro=TOTAL_CAP_DEFAULT}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
+ const capMicro=Number.isSafeInteger(aiTotalCapMicro)&&aiTotalCapMicro>0?aiTotalCapMicro:null;
+ // This month's real Claude cost of everyone (members + Youri's own), cached for a minute; every tracked cost adds to it.
+ let totalCache=null;
+ async function monthTotal(){
+  const month=T.monthKey(now());
+  if(totalCache&&totalCache.month===month&&Date.now()-totalCache.at<60000)return totalCache.micro;
+  let micro=0;for(const {state} of await store.list())for(const u of state.ai_usage||[])if(u.month===month)micro+=(u.real||0)+(u.youri||0);
+  totalCache={month,micro,at:Date.now()};return micro;
+ }
+ const totalCapped=async()=>capMicro!==null&&await monthTotal().catch(()=>0)>=capMicro;
+ async function aiTotal(){const micro=await monthTotal().catch(()=>0);
+  return {month:T.monthKey(now()),micro,capMicro:capMicro,pct:capMicro?Math.min(1,micro/capMicro):0,warn:capMicro!==null&&micro>=capMicro*0.8,reached:capMicro!==null&&micro>=capMicro};}
  // load -> mutations -> apply, retried on a revision race.
  async function change(actor,build){
   for(let i=0;i<3;i++){
@@ -65,20 +88,21 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  const HEAL_OPS=['billing_ai_pack_checkout','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal'];
  // Youri's gift stays a surprise: a member sees nothing of it until the 300 are used up.
  const shown=b=>{if(b.giftActive)return b;const {gift:_g,giftLeft,giftActive:_a,...rest}=b;return {...rest,total:b.total-giftLeft};};
- const aiCredit=(s,sum,t,l)=>({...shown(T.balance(s,sum,t)),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
+ const aiCredit=(s,sum,t,l,o)=>({...shown(T.balance(s,sum,t,o)),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
   consent:{version:C.PACK_CONSENT_VERSION,text:C.pick(C.PACK_CONSENT,l)}}});
  const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
 
  const member={
   async billing_read(actor,b){
-   const s=await store.load(actor),t=now(),sum=R.summary(s,t),sub=current(s);
+   const s=await store.load(actor),t=now(),sum=R.summary(s,t),sub=current(s),invite=(s.pt_invites||[]).find(x=>x.status==='open')||null;
    const open=s.sessions.find(x=>x.status==='open'&&t-x.at<SESSION_REUSE_MS)||null;
    return {ok:true,isOwner:actor===ownerActor,hasRecord:s.revision>0,...sum,prices:R.PRICES,vatPercent:R.VAT_PERCENT,
     trialAvailable:!s.trial&&sum.tier!=='ai',canWithdraw:withdrawable(sub,t),withdrawUntil:sub&&sub.first_paid_at?sub.first_paid_at+WITHDRAW_MS:null,
     consent:{version:C.CONSENT_VERSION,text:C.pick(C.CONSENT,lang(b))},
     offers:PLANS.flatMap(plan=>INTERVALS.map(interval=>({plan,interval,amount:R.PRICES[plan][interval],lines:C.summaryLines({plan,interval,amount:R.PRICES[plan][interval],lang:lang(b)})}))),
     pendingSession:open?{id:open.id,plan:open.plan,interval:open.interval}:null,
-    requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at})),aiCredit:aiCredit(s,sum,t,lang(b))};
+    requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at})),aiCredit:aiCredit(s,sum,t,lang(b),{totalCapped:await totalCapped()}),
+    ptInvite:invite?{id:invite.id,at:invite.at}:null};
   },
   async billing_trial_start(actor){
    return change(actor,s=>{const r=R.startTrial(s,now());if(!r.ok)fail(r.code);return {mutations:r.mutations,result:{ok:true,trialEnd:now()+R.TRIAL_MS}};});
@@ -161,6 +185,21 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    await change(actor,st=>st.consents.some(c=>c.session===cs.id)?null:{mutations:[{op:'consent_put',record:{id:rid('c'),kind:'immediate_start',text_version:C.PACK_CONSENT_VERSION,at:t,session:cs.id}}]});
    return {ok:true,url:cs.url,amount:cs.amount_total};
   },
+  // PT-uitnodiging: only the member's own answer. Yes = the same Personal Coaching access as a PT-code (no package).
+  async billing_pt_invite_answer(actor,b){
+   const t=now(),accept=b.accept===true;
+   const live=s=>s.grants.some(g=>g.kind==='personal_coaching'&&!g.revoked&&(g.end===null||g.end>t));
+   let added=false;
+   await change(actor,s=>{const x=(s.pt_invites||[]).find(y=>y.id===b.id&&y.status==='open');if(!x)fail('not_found');
+    const muts=[{op:'pt_invite_status',id:x.id,status:accept?'accepted':'declined',at:t}];
+    if(accept&&!live(s)){added=true;muts.push({op:'grant_put',record:{id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:null,revoked:false,reason:'Uitnodiging van Youri'}});}
+    return {mutations:muts};});
+   if(added)try{await onPtCode({actor,package:null});}catch{} // Geld client + coach (front)
+   const who=nameFor(actor)||'Een lid';
+   const m={subject:accept?'PT-uitnodiging geaccepteerd':'PT-uitnodiging afgeslagen',body:accept?who+' heeft je uitnodiging voor Personal Coaching geaccepteerd. Personal Coaching staat nu aan.':who+' heeft je uitnodiging voor Personal Coaching afgeslagen. Er is niets veranderd.'};
+   await change(S.OWNER_DOC,()=>({mutations:[mailRec('pt_invite_answered','owner',m)]})).catch(()=>{});
+   return {ok:true,accepted:accept};
+  },
   // PT only through a code from Youri: the code is marked used first (atomic on the owner
   // document), then the same access as owner_pt_add, then his package, then a note to him.
   async billing_pt_code_redeem(actor,b){
@@ -192,6 +231,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    grants:state.grants.filter(g=>!g.revoked&&(g.end===null||g.end>t)).map(g=>({id:g.id,kind:g.kind,tier:g.tier,end:g.end,reason:g.reason})),
    openRequests:state.requests.filter(r=>r.status==='open').length,
    pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor),
+   ptInvite:(i=>i?{id:i.id,at:i.at}:null)((state.pt_invites||[]).find(x=>x.status==='open')),
    aiCredit:(({monthly,usedMonth,leftMonth,packLeft,limit})=>({monthly,usedMonth,leftMonth,packLeft,limit}))(T.balance(state,sum,t))};
  };
  const target=b=>{if(typeof b.actor!=='string'||!b.actor||b.actor===S.OWNER_DOC)fail('request_invalid');return b.actor;};
@@ -201,7 +241,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const members=[];for(const {actor,state} of list)if(actor!==ownerActor)members.push(await row(actor,state,t));
    // Known accounts without a billing record yet (so Youri can give them access too).
    for(const actor of knownActors())if(actor!==ownerActor&&!list.some(x=>x.actor===actor))members.push(await row(actor,S.empty(),t));
-   return {ok:true,members,
+   return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},aiTotal:await aiTotal(),
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
     coupons:own.coupons,
     // Local outbox: mails to Youri and to members, newest first (later in a list = newer).
@@ -231,11 +271,29 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
     return {mutations:muts};});
    return {ok:true};
   },
+  // Only for an explicit migration (moving existing PT clients over, plan 9D): {migration:true}. Normally Youri
+  // sends an invitation (owner_pt_invite) or a PT-code, and only the member's own yes makes him a PT client.
   async owner_pt_add(_,b){
+   if(b.migration!==true)fail('pt_needs_member');
    const actor=target(b),t=now();
    const record={id:rid('pc'),kind:'personal_coaching',tier:'ai',start:t,end:endOrNull(b.end),revoked:false,reason:'Personal Coaching'};
    try{S.check({op:'grant_put',record});}catch{fail('request_invalid');}
    await change(actor,()=>({mutations:[{op:'grant_put',record}]}));return {ok:true,grantId:record.id};
+  },
+  async owner_pt_invite(_,b){
+   const actor=target(b),t=now();let out=null;
+   await change(actor,s=>{
+    if(s.grants.some(g=>g.kind==='personal_coaching'&&!g.revoked&&(g.end===null||g.end>t)))fail('already_pt');
+    const open=(s.pt_invites||[]).find(x=>x.status==='open');if(open){out={id:open.id,fresh:false};return null;}
+    const record={id:rid('pi'),at:t,status:'open',answered_at:null};out={id:record.id,fresh:true};
+    return {mutations:[{op:'pt_invite_put',record}]};});
+   if(out.fresh)try{await onPtInvite({actor,id:out.id});}catch{} // a notice in the member's app (front)
+   return {ok:true,inviteId:out.id};
+  },
+  async owner_pt_invite_withdraw(_,b){
+   const actor=target(b);
+   await change(actor,s=>{const x=(s.pt_invites||[]).find(y=>y.id===b.id&&y.status==='open');if(!x)fail('not_found');return {mutations:[{op:'pt_invite_status',id:x.id,status:'withdrawn',at:now()}]};});
+   return {ok:true};
   },
   async owner_pt_code_create(_,b){
    const label=typeof b.label==='string'?b.label.trim():'',p=b.package;
@@ -303,28 +361,35 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  // {ok:true,cost:0} for free operations; {ok:false,code} when empty or without Youri AI.
  async function spendAi(actor,op){
   const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
-  try{return await change(actor,s=>{const t=now(),sum=R.summary(s,t),r=T.plan(s,sum,t,cost);
+  if(actor===ownerActor)return {ok:true,cost:0}; // Youri himself: always, his own cost (tracked, never a credit)
+  const o={totalCapped:await totalCapped()};
+  try{return await change(actor,s=>{const t=now(),sum=R.summary(s,t),r=T.plan(s,sum,t,cost,o);
    if(!r.ok)return {result:{ok:false,code:r.code}};
    const muts=[...r.mutations];
    if(r.notice){const m=C.mail('ai_credit_low',{renewsAt:T.nextMonthStart(t)});muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t)));}
    return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice,gift:r.gift}};});}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
- // The real Claude cost of one answer (tokens; Sonnet 5.5: 2 per million in, 10 per million out),
+ // The real Claude cost of one answer (tokens x the price of the model in use, ai_tegoed_v1/rules.cjs PRICES),
  // stored in millionths of a euro next to the month's actions. Cijfers shows it to Youri.
- async function trackAiCost(actor,usage){
-  const ok=n=>Number.isSafeInteger(n)&&n>=0&&n<=50000000;
-  if(!usage||!ok(usage.input)||!ok(usage.output))return {ok:false,code:'request_invalid'};
-  const micro=Math.min(100000000,usage.input*2+usage.output*10);if(!micro)return {ok:true,micro:0};
-  try{return await change(actor,()=>({mutations:[{op:'ai_cost',month:T.monthKey(now()),micro}],result:{ok:true,micro}}));}
+ // ai_cost counts for the member's € 4 stop; ai_cost_youri (weekupdate, PT-assistent) is Youri's and never does.
+ async function track(op,actor,usage,model){
+  const ok=n=>n===undefined||Number.isSafeInteger(n)&&n>=0&&n<=50000000;
+  if(!usage||!Number.isSafeInteger(usage.input)||!Number.isSafeInteger(usage.output)||![usage.input,usage.output,usage.cacheRead,usage.cacheWrite].every(ok))return {ok:false,code:'request_invalid'};
+  const micro=T.costMicro(usage,model||modelFor());if(!micro)return {ok:true,micro:0};
+  try{const r=await change(actor,()=>({mutations:[{op,month:T.monthKey(now()),micro}],result:{ok:true,micro}}));
+   if(totalCache&&totalCache.month===T.monthKey(now()))totalCache.micro+=micro;return r;}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }
+ const trackAiCost=(actor,usage,model)=>track('ai_cost',actor,usage,model);
+ const trackYouriCost=(actor,usage,model)=>track('ai_cost_youri',actor,usage,model);
  // Enough credit for this operation? Read only (the AI part runs only when ok).
  async function aiCheck(actor,op){
   const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
-  const s=await store.load(actor),t=now(),r=T.plan(s,R.summary(s,t),t,cost);
+  if(actor===ownerActor)return {ok:true,cost:0};
+  const s=await store.load(actor),t=now(),r=T.plan(s,R.summary(s,t),t,cost,{totalCapped:await totalCapped()});
   return r.ok?{ok:true,cost}:{ok:false,code:r.code};
  }
- return Object.freeze({OPS,handle,tick,spendAi,aiCheck,trackAiCost});
+ return Object.freeze({OPS,handle,tick,spendAi,aiCheck,trackAiCost,trackYouriCost,aiTotal});
 }
-module.exports=Object.freeze({create,OPS});
+module.exports=Object.freeze({create,OPS,totalCapFrom,TOTAL_CAP_DEFAULT});

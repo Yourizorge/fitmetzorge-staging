@@ -192,6 +192,9 @@ function create({store,billing,growth,achieve,geld,memberView,ownerActor,nameFor
   await change(()=>[{op:'consent',member,on,at:now()}]);return consentRead(member);
  }
 
+ // MIGRATIE ONLY (2026-12-22): not in any screen; only migratie_v1/run.cjs calls it, once, while moving existing
+ // PT clients from the old app. Normal route: the member switches sharing on himself (coach_consent_set) and
+ // becomes a PT client only through his own yes (PT-code or owner_pt_invite in billing_v1).
  // 9D migration: Youri's decision that clients he moves over as PT share at once. Only for an
  // active relation where the member never chose (no consent event at all); they can switch it off.
  async function consentImport(member){

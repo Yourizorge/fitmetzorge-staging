@@ -121,7 +121,7 @@ test('review I1: a trial member who paid gets no trial-ending date',async()=>{
 test('coach hook: ptActors lists active personal coaching',async()=>{
  const {b}=make();
  assert.deepEqual(await b.ptActors(),[]);
- await b.handle(F.OWNER_ACTOR,{operation:'owner_pt_add',actor:M,end:null});
+ await b.handle(F.OWNER_ACTOR,{operation:'owner_pt_add',actor:M,end:null,migration:true});
  const list=await b.ptActors();
  assert.deepEqual(list.map(x=>[x.actor,x.end]),[[M,null]]);assert.equal(typeof list[0].since,'number');
  const g=(await b.store.load(M)).grants[0];
