@@ -70,3 +70,36 @@ test('hard stop: once a member\'s real Claude cost this month reaches € 4, the
  assert.equal(T.plan(withPack,ai(),DEC,1).ok,true);
  assert.equal(T.balance(st({ai_usage:[{month:'2026-12',used:120,cents:120,notified:false,real:3999999}]}),ai(),DEC).capped,false);
 });
+// Youri 2026-12-22: a trial member gets 30 AI actions for the WHOLE trial (30 days), not 30 per calendar month.
+const TRIAL_START=Date.UTC(2026,11,21,12),TRIAL_END=TRIAL_START+30*86400000,JAN1=Date.UTC(2027,0,1,12);
+const trial=()=>({tier:'ai',source:'trial',trial:{end:TRIAL_END,daysLeft:30}});
+test('proef: 30 AI-acties voor de hele proef, op 1 januari komt er niets bij',()=>{
+ const s=st({ai_usage:[{month:'2026-12',used:30,cents:30,notified:true}]});
+ const b=T.balance(s,trial(),JAN1);
+ assert.deepEqual({monthly:b.monthly,used:b.usedMonth,left:b.leftMonth,total:b.total,period:b.period},{monthly:30,used:30,left:0,total:0,period:'trial'});
+ assert.equal(b.renewsAt,TRIAL_END,'geen nieuwe 30 op 1 januari: het tegoed loopt tot het einde van de proef');
+ assert.equal(b.gift,0);
+ assert.deepEqual(T.plan(s,trial(),JAN1,1),{ok:false,code:'ai_credit_empty'});
+});
+test('proef: gebruik in december en januari telt samen',()=>{
+ const s=st({ai_usage:[{month:'2026-12',used:20,cents:20,notified:false},{month:'2027-01',used:5,cents:5,notified:false}]});
+ const b=T.balance(s,trial(),Date.UTC(2027,0,10,12));
+ assert.equal(b.usedMonth,25);assert.equal(b.leftMonth,5);assert.equal(b.warn,true);
+ const r=T.plan(s,trial(),Date.UTC(2027,0,10,12),1);
+ assert.deepEqual(r.mutations[0],{op:'ai_use',month:'2027-01',from_month:1,packs:[],cents:1},'de actie zelf blijft in de echte maand staan (Cijfers)');
+});
+test('proef: de 80%-melding telt over de hele proef en komt één keer',()=>{
+ const r=T.plan(st({ai_usage:[{month:'2026-12',used:23,cents:23,notified:false}]}),trial(),JAN1,1);
+ assert.equal(r.notice,true);assert.deepEqual(r.mutations[1],{op:'ai_notice',month:'2027-01'});
+ const s=st({ai_usage:[{month:'2026-12',used:25,cents:25,notified:true}]});
+ assert.equal(T.plan(s,trial(),JAN1,1).notice,false,'al gemeld in december');
+});
+test('proef: een maandgrens die eerder valt telt niet als nieuw tegoed; capped zegt de echte maand',()=>{
+ const b=T.balance(st(),trial(),Date.UTC(2026,11,22,12));
+ assert.equal(b.renewsAt,TRIAL_END);assert.equal(b.capUntil,T.nextMonthStart(Date.UTC(2026,11,22,12)));
+});
+test('betaald lid: na de proef gewoon elke maand nieuw tegoed',()=>{
+ const s=st({ai_usage:[{month:'2026-12',used:300,cents:300,notified:true}]});
+ const b=T.balance(s,ai(),JAN1);
+ assert.equal(b.leftMonth,300);assert.equal(b.period,'month');assert.equal(b.renewsAt,T.nextMonthStart(JAN1));
+});

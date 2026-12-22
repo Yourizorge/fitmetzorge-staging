@@ -28,3 +28,16 @@ test('AI-kosten vooraf eerlijk en gelijk aan wat de server rekent (browsertest M
   const n=C.T.agreeCost[i];assert.ok(n.includes(String(COST.coach_training))&&n.includes(String(COST.coach_training+COST.coach_nutrition)),'kosten bij de knop');
  }
 });
+// Youri 2026-12-22: 30 AI actions for the whole trial, not per calendar month. Honest texts (nl/en/de).
+test('proef: teksten zeggen 30 AI-acties voor je hele proef, niet per kalendermaand',()=>{
+ for(const [i,re] of [[0,/hele proef/],[1,/whole trial/],[2,/ganze Testphase/]]){assert.match(A.T.trialText[i],re);assert.doesNotMatch(A.T.trialText[i],/kalendermaand|calendar month|Kalendermonat/);}
+ const S=require('./screens.js'),END=Date.UTC(2027,0,20,12);
+ const tr={access:true,period:'trial',monthly:30,leftMonth:18,total:18,packLeft:0,renewsAt:END};
+ assert.equal(S.creditLeftText({lang:0},tr,18,30),'Nog 18 van 30 AI-acties voor je hele proef (tot 20 januari)');
+ assert.match(S.creditLeftText({lang:1},tr,18,30),/whole trial \(until/);assert.match(S.creditLeftText({lang:2},tr,18,30),/ganze Testphase \(bis/);
+ assert.equal(S.creditLeftText({lang:0},{...tr,period:'month',monthly:300},180,300),'Nog 180 van 300 AI-acties over deze maand');
+ assert.equal(S.creditSubText({lang:0},tr),'18 van 30 voor je hele proef (tot 20 januari)');
+ assert.equal(S.creditSubText({lang:0},{...tr,period:'month',monthly:300,leftMonth:180}),'180 van 300 over deze maand');
+ // capped during the trial: the € 4 stop ends at the start of the next month, not at the end of the trial
+ assert.match(S.creditEmptyText({lang:0},{...tr,capped:true,cappedBy:'member',leftMonth:0,total:0,capUntil:Date.UTC(2026,11,31,23)}),/1 januari/);
+});

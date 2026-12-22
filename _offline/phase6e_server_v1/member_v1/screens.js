@@ -7,7 +7,10 @@
   privacyDoc:['Privacyverklaring','Privacy statement','Datenschutzerklärung'],privacyDocSub:['Wat FitMetZorge met je gegevens doet','What FitMetZorge does with your data','Was FitMetZorge mit deinen Daten macht'],
   aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My schemas','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
-  aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
+  aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],
+  // Trial (Youri 2026-12-22): 30 AI actions for the whole trial, not per calendar month.
+  aiLeftTrialDash:['Nog {left} van {all} AI-acties voor je hele proef (tot {end})','{left} of {all} AI actions left for your whole trial (until {end})','Noch {left} von {all} KI-Aktionen für deine ganze Testphase (bis {end})'],
+  aiCreditTrialSub:['{left} van {monthly} voor je hele proef (tot {end})','{left} of {monthly} for your whole trial (until {end})','{left} von {monthly} für deine ganze Testphase (bis {end})'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   aiCreditCapped:['Maandlimiet bereikt, weer vanaf {date}. Coaching werkt gewoon door.','Monthly limit reached, back from {date}. Coaching keeps working.','Monatslimit erreicht, wieder ab {date}. Coaching läuft weiter.'],
   aiCreditPaused:['Youri AI heeft even pauze, weer vanaf {date}. Coaching werkt gewoon door.','Youri AI is pausing, back from {date}. Coaching keeps working.','Youri AI pausiert, wieder ab {date}. Coaching läuft weiter.'],
   mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
@@ -163,7 +166,7 @@
   if(ac?.access){const pk=ac.packLeft||0,gift=!!(ac.giftActive&&ac.giftLeft>0);
    const left=Math.max(0,gift?ac.giftLeft+pk:(ac.capped?0:ac.leftMonth)+pk),all=Math.max(1,gift?(ac.gift||100)+pk:(ac.monthly||0)+pk),low=left<=Math.round(all*0.1);
    wrap.lastChild.append(h('div',{class:'aitegoed'+(gift?' cadeau':''),'data-ai-left':String(left)},
-    h('p',{class:'label'+(low?' laag':'')},left<=0?creditEmptyText(c,ac):t(c,gift?'aiGiftDash':'aiLeftDash',{left,all})),bar(c,K.pct(left,all))));}
+    h('p',{class:'label'+(low?' laag':'')},left<=0?creditEmptyText(c,ac):gift?t(c,'aiGiftDash',{left,all}):creditLeftText(c,ac,left,all)),bar(c,K.pct(left,all))));}
   return out;
  }
 
@@ -583,7 +586,7 @@
   wrap.append(h('div','lijst',
    row('lint',t(c,'subscription'),tierText,{on:{click:()=>c.go('abonnement')}}),
    // AI-tegoed: what is left; details and the extra pack live in Abonnement.
-   b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?creditEmptyText(c,b.aiCredit):b.aiCredit.monthly>0?t(c,'aiCreditSub',{left:b.aiCredit.leftMonth,monthly:b.aiCredit.monthly})+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
+   b?.aiCredit?.access?row('ster',t(c,'aiCredit'),b.aiCredit.total<=0?creditEmptyText(c,b.aiCredit):b.aiCredit.monthly>0?creditSubText(c,b.aiCredit)+(b.aiCredit.packLeft?t(c,'aiCreditPack',{n:b.aiCredit.packLeft}):''):t(c,'aiCreditPack',{n:b.aiCredit.packLeft}).replace(/^ \+ /,''),{on:{click:()=>c.go('abonnement')},'data-ai-credit':''}):null,
    m.client?h('div','r',h('span','ico',c.icon('sleutel')),h('span','t',h('b',null,t(c,'privacy')),h('span',null,t(c,c.d.consent?.consent?'shareOn':'shareOff'))),
     sw(!!c.d.consent?.consent,()=>c.consent(!c.d.consent?.consent),t(c,'shareOn'))):null,
    // Privacy and the Youri AI consent are for everyone (testklanten 2026-12-22: "Alleen bij Personal Coaching" hid them):
@@ -642,8 +645,16 @@
  // Empty credit: the € 4 stop (or the app's limit) can come before the counter, so say so with the date (honest).
  function creditEmptyText(c,ac){
   if(!ac?.capped)return t(c,'aiCreditEmpty');
-  const date=K.dateText(K.amsDay(ac.renewsAt),c.lang,{weekday:false});
+  const date=K.dateText(K.amsDay(ac.capUntil??ac.renewsAt),c.lang,{weekday:false});
   return t(c,ac.cappedBy==='total'?'aiCreditPaused':'aiCreditCapped',{date});
  }
- return Object.freeze({X,t,label,creditEmptyText,EFFORT,SORE,FEEL,kop,schemaCta,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
+ // What is left: per month, or (trial) for the whole trial until its end date.
+ const endText=(c,ac)=>K.dateText(K.amsDay(ac.renewsAt),c.lang,{weekday:false});
+ function creditLeftText(c,ac,left,all){
+  return ac?.period==='trial'?t(c,'aiLeftTrialDash',{left,all,end:endText(c,ac)}):t(c,'aiLeftDash',{left,all});
+ }
+ function creditSubText(c,ac){
+  return ac?.period==='trial'?t(c,'aiCreditTrialSub',{left:ac.leftMonth,monthly:ac.monthly,end:endText(c,ac)}):t(c,'aiCreditSub',{left:ac.leftMonth,monthly:ac.monthly});
+ }
+ return Object.freeze({X,t,label,creditEmptyText,creditLeftText,creditSubText,EFFORT,SORE,FEEL,kop,schemaCta,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
 });
