@@ -41,3 +41,12 @@ test('proef loopt deze week af: only trials ending within 7 days',async()=>{
 test('owner only',async()=>{
  assert.equal((await (await rig()).handle(P,{operation:'owner_afhakers'})).code,'owner_only');
 });
+test('week page: "Wie haakt af" and "Proef loopt deze week af" with plain owner texts',()=>{
+ const L=require('./ledenweek.js');
+ assert.equal(L.lastText({lastActive:'2026-12-10',days:12}),'Laatst actief: 10 dec (12 dagen geleden)');
+ assert.equal(L.lastText({lastActive:null,days:9}),'Nog niets gelogd (9 dagen lid)');
+ assert.equal(L.actieText({actie:'concept_klaar',soort:'pt'}),'Concept-bericht staat klaar bij je klant hieronder');
+ assert.equal(L.actieText({actie:'geen_toestemming',soort:'ai'}),'Geen AI-toestemming: Youri AI stuurt geen duwtje');
+ assert.equal(L.actieText({actie:'duwtje_verstuurd',duwtje:'2026-12-20',soort:'ai'}),'Youri AI stuurde op 20 dec een duwtje');
+ assert.equal(L.proefText({daysLeft:1,end:'2026-12-23'}),'Proef eindigt morgen (23 dec)');
+});

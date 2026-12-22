@@ -680,3 +680,11 @@ body[data-theme=dark] .lm .sp-scherm{background:var(--sneeuw)}
 .lm .uitleg-lijst details{border-top:1px solid var(--lijn);padding:4px 0}
 .lm .uitleg-lijst summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .lm .uitleg-lijst details p{padding:0 0 10px;color:var(--inkt)}
+/* Herinneringen + afspraak verzetten (wens-meldingen 2026-12-22): built from the existing pieces, 44px targets. */
+.lm .herinneringen .lijst{margin:12px 0 8px}
+.lm .herinneringen .pil,.lm .verzet .pil{min-height:44px;padding:0 16px;font-size:15px}
+.lm .verzet{margin-top:12px;padding-top:12px;border-top:1px solid var(--lijn);display:grid;gap:8px}
+.lm .verzet-optie{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}
+.lm .verzet-optie legend{font-weight:700;font-size:14.5px;padding:0;margin-bottom:6px}
+.lm .verzet-optie .link{grid-column:1/-1;text-align:left;padding:4px 0}
+.lm .verzet textarea.veld{height:auto;min-height:88px;padding:12px 14px;font:inherit}

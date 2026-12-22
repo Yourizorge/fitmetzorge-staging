@@ -31,6 +31,21 @@
   planChanged:'Het schema is intussen veranderd; deze aanpassing past niet meer.',proposalOpen:'Er staat al een voorstel open voor dit schema.'};
  const MONTHS=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const dayText=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]}`;
+ // Wie haakt af + Proef loopt deze week af (owner_v1/afhakers.cjs, wens-meldingen 2026-12-22).
+ const A={stil:'Wie haakt af',stilLead:'Leden en PT-klanten die 7 dagen of langer niets hebben gelogd of getraind.',stilNone:'Niemand is 7 dagen of langer stil. Mooi.',
+  proef:'Proef loopt deze week af',proefNone:'Deze week loopt geen proefperiode af.',
+  soort:{pt:'PT-klant',ai:'Youri AI',lid:'App-lid'},
+  actie:{concept_klaar:'Concept-bericht staat klaar bij je klant hieronder',concept_volgt:'De assistent zet binnen een uur een concept-bericht voor je klaar',
+   concept_verstuurd:'Je stuurde deze week al een bericht',geen_inzage:'Deelt geen gegevens met je: stuur zelf een bericht',
+   geen_toestemming_pt:'Geen AI-toestemming: stuur zelf een bericht',geen_toestemming_ai:'Geen AI-toestemming: Youri AI stuurt geen duwtje',
+   duwtje_volgt:'Youri AI stuurt zelf één vriendelijk duwtje',geen:'Geen PT-klant: geen automatische actie'}};
+ const lastText=x=>x.lastActive?`Laatst actief: ${dayText(x.lastActive)} (${x.days} dagen geleden)`:`Nog niets gelogd (${x.days} dagen lid)`;
+ function actieText(x){
+  if(x.actie==='duwtje_verstuurd')return 'Youri AI stuurde op '+dayText(x.duwtje)+' een duwtje';
+  if(x.actie==='geen_toestemming')return A.actie['geen_toestemming_'+(x.soort==='ai'?'ai':'pt')];
+  return A.actie[x.actie]||A.actie.geen;
+ }
+ const proefText=x=>(x.daysLeft===1?'Proef eindigt morgen':`Proef eindigt over ${x.daysLeft} dagen`)+` (${dayText(x.end)})`;
  // Monday task on the dashboard: how many clients need attention.
  function task(r){
   if(!r?.monday)return null;const n=(r.attention||[]).length;
@@ -142,6 +157,21 @@
    if(am.state==='geen_toestemming'){el('p',T.noConsent,'ow-sub lw-uit',card);return;}
    for(const x of am.drafts||[])draftBox(host,card,am,x);
   }
+  function afhakers(host,r,cards){
+   const sec=el('section',null,'ow-card lw-afhakers',host);sec.setAttribute('aria-label',A.stil);
+   el('h2',A.stil,null,sec);el('p',A.stilLead,'ow-sub',sec);
+   if(!r.stil.length)el('p',A.stilNone,'ow-empty',sec);
+   else{const ul=el('ul',null,'ow-list',sec);
+    for(const x of r.stil){const li=el('li',null,'ow-row lw-rij lw-stil',ul);
+     const top=el('p',null,null,li);el('strong',x.name,null,top);el('span',' · '+(A.soort[x.soort]||x.plan||''),'ow-sub',top);
+     el('p',lastText(x),'ow-sub',li);
+     if(x.actie==='concept_klaar'&&cards.has(x.member)){const l=el('a',actieText(x),'ow-rowlink',li);l.href='#lw-'+x.member+'-kaart';}else el('p',actieText(x),'lw-actie',li);}}
+   const pr=el('section',null,'ow-card lw-proef',host);pr.setAttribute('aria-label',A.proef);
+   el('h2',A.proef,null,pr);
+   if(!r.proef.length){el('p',A.proefNone,'ow-empty',pr);return;}
+   const ul=el('ul',null,'ow-list',pr);
+   for(const x of r.proef){const li=el('li',null,'ow-row lw-rij',ul);el('strong',x.name,null,li);el('span',' — '+proefText(x),null,li);}
+  }
   async function rerender(host){host.replaceChildren();await page(host);}
   async function page(host){
    const r=await call('owner_week_overview');if(!alive)return;
@@ -149,6 +179,9 @@
    if(!alive)return;
    head(host,T.title,T.lead(r.week));
    if(a)assistentTop(host,a);
+   let ah=null;try{ah=await call('owner_afhakers');}catch{ah=null;} // an older server without the list: the page still works
+   if(!alive)return;
+   if(Array.isArray(ah?.stil)&&Array.isArray(ah?.proef))afhakers(host,ah,new Set((a?.members||[]).map(x=>x.member)));
    const byMember=new Map((a?.members||[]).map(x=>[x.member,x]));
    if(r.monday)el('p',T.monday,'ow-sub lw-maandag',host);
    const att=el('section',null,'ow-card lw-aandacht',host);att.setAttribute('aria-label',T.attention);
@@ -174,5 +207,5 @@
   }
   return {page,destroy(){alive=false;}};
  }
- return Object.freeze({T,task,check,create});
+ return Object.freeze({T,A,task,check,create,actieText,lastText,proefText});
 });
