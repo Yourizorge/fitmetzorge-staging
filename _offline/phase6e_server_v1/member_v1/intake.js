@@ -90,7 +90,9 @@
  // Done when the member's own document has intake answers.
  const done=c=>!!c.d.member?.intake;
  // The intake blocks the tour and opens itself only for a member (not the owner) who has not answered and did not say "later".
- const blocking=c=>!!c.d.member&&!!c.d.billing&&!c.isOwner&&!done(c)&&!laterSet()&&!c.mem('intake').later;
+ // Only for Youri AI members (Youri 2026-12-22): free and Pro members make their own schema.
+ const forAi=c=>c.d.billing?.tier==='ai'&&!c.isOwner;
+ const blocking=c=>!!c.d.member&&forAi(c)&&!done(c)&&!laterSet()&&!c.mem('intake').later;
  const num=(v,lo,hi,dec=false)=>{const s=String(v??'').trim().replace(',','.');if(!s)return null;const n=Number(s);if(!Number.isFinite(n)||n<lo||n>hi)return null;return dec?Math.round(n*10)/10:Number.isInteger(n)?n:null;};
 
  function state(c){
@@ -258,5 +260,5 @@
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({screen,card,blocking,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
+ return Object.freeze({screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
 });

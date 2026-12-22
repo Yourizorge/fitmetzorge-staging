@@ -80,7 +80,7 @@
   const wrap=h('div','wrap');out.push(wrap);
   // Welcome intake not done yet: the card to start it comes first (Youri 2026-12-22).
   const IN=globalThis.FMZMemberIntake;
-  if(m&&IN&&!IN.done(c)&&!c.isOwner)wrap.append(IN.card(c));
+  if(m&&IN&&IN.forAi(c)&&!IN.done(c))wrap.append(IN.card(c));
   else if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training'));
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
@@ -462,7 +462,7 @@
   const row=(icon,title,sub,attrs,right)=>h(attrs?.href?'a':'button',{class:'r',type:attrs?.href?null:'button',...attrs},h('span','ico',c.icon(icon)),h('span','t',h('b',null,title),sub?h('span',null,sub):null),right===undefined?c.icon('pijl','chev'):right);
   const appts=(c.d.agenda?.rows||[]).filter(r=>r.status==='planned'&&r.date>=(c.d.agenda?.today||'')).length;
   wrap.append(h('div','lijst',
-   row('lijn',t(c,'planChange'),t(c,'planChangeSub'),{on:{click:()=>globalThis.FMZMemberIntake?globalThis.FMZMemberIntake.restart(c):c.classic('intake')}}),
+   row('lijn',t(c,'planChange'),t(c,'planChangeSub'),{on:{click:()=>{const IN=globalThis.FMZMemberIntake;if(IN&&(IN.forAi(c)||c.isOwner))IN.restart(c);else c.go('schemas');}}}),
    m.client?row('cal',t(c,'appts'),appts?t(c,'apptCount',{n:appts}):t(c,'apptNone'),{on:{click:()=>c.classic('today')}}):null,
    row('dumbbell',t(c,'history'),t(c,'historySub'),{on:{click:()=>c.classic('history')}}),
    row('bel',t(c,'notifications'),t(c,'notifSub'),{href:K.href('meldingen')})));
