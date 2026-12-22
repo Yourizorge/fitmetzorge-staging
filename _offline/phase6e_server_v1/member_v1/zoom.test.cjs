@@ -27,3 +27,16 @@ test('guard cancels the second quick tap, not the first or a slow one',()=>{
  assert.equal(ev(2200,'TEXTAREA'),false);
  assert.equal(ev(5000,'DIV',1),false,'still a finger down = pinch, leave alone');
 });
+
+test('guard never swallows taps on buttons, links, labels or a different spot',()=>{
+ const g=M.doubleTapGuard();
+ const ev=(t,x,tag='DIV',extra={})=>{const target={tagName:tag,closest:sel=>extra.inBtn&&/button/.test(sel)?{}:null};const e={target,touches:{length:0},changedTouches:[{clientX:x,clientY:100}],timeStamp:t,prevented:false,preventDefault(){this.prevented=true;}};g(e);return e.prevented;};
+ assert.equal(ev(1000,50,'BUTTON'),false);
+ assert.equal(ev(1150,50,'BUTTON'),false,'second quick tap on a button (+15 min twice) must count');
+ assert.equal(ev(2000,50,'SPAN',{inBtn:true}),false);
+ assert.equal(ev(2150,50,'SPAN',{inBtn:true}),false,'icon inside a button counts too');
+ assert.equal(ev(3000,50,'LABEL'),false);assert.equal(ev(3100,50,'LABEL'),false);
+ assert.equal(ev(4000,50),false);
+ assert.equal(ev(4150,200),false,'quick tap on a different spot is a new tap');
+ assert.equal(ev(4250,202),true,'same spot again within 300 ms on plain text = zoom tap, cancelled');
+});

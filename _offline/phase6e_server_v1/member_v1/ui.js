@@ -36,11 +36,15 @@
  if(typeof document==='object'&&document&&typeof document.addEventListener==='function')
   document.addEventListener('change',ev=>{try{headerChoice(document,globalThis.localStorage,ev.target);}catch{}},true);
  // No double-tap zoom (Youri 2026-12-22): iPhone ignores touch-action on <html>, so cancel the
- // second tap of a quick double tap. Text fields and pinch (more fingers) are left alone.
- function doubleTapGuard(){let last=0;return ev=>{
-  const tag=String(ev?.target?.tagName||'').toUpperCase(),t=Number(ev?.timeStamp)||Date.now();
-  if(ev?.touches?.length>0||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'){return;}
-  if(t-last<300){ev.preventDefault?.();last=0;return;}last=t;};}
+ // second tap of a quick double tap on the SAME spot of plain content. Buttons, links, labels,
+ // fields and a tap on another spot always go through; pinch (more fingers) is left alone.
+ const TAPPABLE='button,a,label,input,select,textarea,summary,[role="button"],[contenteditable="true"]';
+ function doubleTapGuard(){let last=null;return ev=>{
+  const el=ev?.target,tag=String(el?.tagName||'').toUpperCase(),t=Number(ev?.timeStamp)||Date.now();
+  const p=ev?.changedTouches?.[0],x=Number(p?.clientX)||0,y=Number(p?.clientY)||0;
+  if(ev?.touches?.length>0||/^(INPUT|TEXTAREA|SELECT|BUTTON|A|LABEL)$/.test(tag)||el?.closest?.(TAPPABLE)){last=null;return;}
+  if(last&&t-last.t<300&&Math.abs(x-last.x)<12&&Math.abs(y-last.y)<12){ev.preventDefault?.();last=null;return;}
+  last={t,x,y};};}
  if(typeof document==='object'&&document&&typeof document.addEventListener==='function')
   document.addEventListener('touchend',doubleTapGuard(),{passive:false});
  const eligible=v=>!!v&&v.role==='member'&&v.capabilities?.registration12!==true&&v.state?.consent===true&&Array.isArray(v.state.records)&&!!v.state.active;
