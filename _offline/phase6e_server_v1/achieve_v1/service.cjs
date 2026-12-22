@@ -61,7 +61,7 @@ function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,your
    if(e.cancelAt!==null&&e.cancelAt>t&&e.cancelAt-t<=WARN_DAYS*DAY)once('cancel-'+e.cancelAt,{category:'abonnement',title:'Je abonnement stopt over 3 dagen',body:'Toch doorgaan? Bij Instellingen zet je je opzegging terug.'});
    const p=R.amsParts(t);
    if(p.weekday===7&&p.hhmm>='18:00'&&p.hhmm<'22:00'&&!st.trainedThisWeek&&!st.pausedThisWeek&&st.current>=2)
-    once('streak-'+week,{category:'streak',title:'Je streak loopt gevaar',body:`Je traint al ${st.current} weken op rij. Eén training deze week houdt hem in stand. Geen tijd of geblesseerd? Zet Pauze aan bij Instellingen.`});
+    once('streak-'+week,{category:'streak',title:'Je reeks loopt gevaar',body:`Je traint al ${st.current} weken op rij. Eén training deze week houdt hem in stand. Geen tijd of geblesseerd? Zet Pauze aan bij Instellingen.`});
    // Placement: priority order, category on, one per category per day, shared cap of 3.
    const show=R.showAt(t),day=R.amsDay(show),placed=[...doc.notifications];
    cand.sort((a,b)=>S.CATEGORIES.indexOf(a.category)-S.CATEGORIES.indexOf(b.category));

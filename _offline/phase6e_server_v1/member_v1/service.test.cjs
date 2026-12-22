@@ -104,7 +104,7 @@ test('training afgerond vandaag telt mee voor reeks en badges (trainingslogboek)
  const call=(op,input)=>svc.handle(A,{operation:op,...input}),day=new Date(T).toISOString().slice(0,10);
  for(const k of ['workout-1:row:1','workout-1:row:2','workout-1:press:1','workout-2:row:1'])await call('member_set',{day,key:k,load:20,reps:10,rpe:null});
  assert.equal((await call('member_workout_done',{day,workout:'workout-1'})).ok,true);
- assert.deepEqual(done,[[A,{sets:3}]]);
+ assert.deepEqual(done,[[A,{sets:3,finished:true}]]);
  const earlier=new Date(T-2*86400000).toISOString().slice(0,10);
  await call('member_workout_done',{day:earlier,workout:'workout-2'});
  assert.equal(done.length,1); // only today's finish goes into the log

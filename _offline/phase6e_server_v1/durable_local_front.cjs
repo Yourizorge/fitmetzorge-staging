@@ -24,6 +24,9 @@ const CijfersFront=require('./cijfers_v1/front.cjs'); // fase 11: owner page Cij
 const FotocheckFront=require('./fotocheck_v1/front.cjs'),FotoCrypto=require('./fotocheck_v1/crypto.cjs'); // Youri AI photo check (member-only, sealed)
 const CoachFront=require('./coach_v1/front.cjs');
 const MemberFront=require('./member_v1/front.cjs'); // member_v1: nieuwe ledenapp (trackers + chat met Youri) // coach_v1: owner console (PT clients, consent, notes, dashboard) // achieve_v1: week streak, achievements, notifications
+// Testronde 3: a training the member finished in the app ("Training afronden") counts for the week streak and "Eerste
+// training" from 1 set (Fleur: 1 of 15). growth_v1 counts a day from 3 sets (its other sources); sets is only that check.
+const countedSets=(sets,finished)=>finished===true&&Number.isSafeInteger(sets)&&sets>=1?Math.max(sets,3):sets;
 const KNOWN=['version_conflict','duplicate_conflict','schedule','consent','approvals','actor','login_required','csrf'];
 
 function assets(){
@@ -341,7 +344,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   canScan:async actor=>{if(actor===BillingFront.OWNER_ACTOR)return true;const BR=require('./billing_v1/rules.cjs');
    return require('./member_v1/kit.js').canScan(BR.summary(await billing.store.load(actor),billing.now()));},
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
-  onWorkoutDone:async(actor,{sets})=>{const r=await growth.record(actor,{sets});if(r?.ok)await achieve.touch(actor);},
+  onWorkoutDone:async(actor,{sets,finished})=>{const r=await growth.record(actor,{sets:countedSets(sets,finished)});if(r?.ok)await achieve.touch(actor);},
   onHabitFull:actor=>achieve.award(actor,'habit-7'), // gewoonte van de week 7/7 (member_v1/gewoonte.js)
   // Stappen en slaap van Apple Gezondheid / Health Connect: prepared, OFF unless FMZ_GEZONDHEID_KOPPELING=aan (spec 2026-12-22-gezondheid-koppeling.md).
   koppeling:['aan','on','1','true'].includes(String(process.env.FMZ_GEZONDHEID_KOPPELING||'').toLowerCase())});
@@ -404,7 +407,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
   const setting=async a=>({...require('./achieve_v1/store.cjs').defaults(),...(await achieve.store.load(a)).settings});
+  // Testronde 3: practice buttons only for Youri himself (and the synthetic proef client), never for regular members.
   return require('./youri_coach_v1/weekupdate.cjs').create({store:member.store,writer,ownerActor:BillingFront.OWNER_ACTOR,practice:aiMeter.mode==='sim',
+   practiceFor:async a=>a===BillingFront.OWNER_ACTOR||isProef(a),
    check:(a,op)=>billing.svc.aiCheck(a,op),notice:(a,n)=>achieve.notice(a,n),push:pushHook,
    settingOn:async a=>(await setting(a)).weekupdate!==false,pushOn:async a=>(await setting(a)).push===true,
    isPt:ptOf,shares:sharesOf,onPtCheckin:(a,x)=>assistent?assistent.onCheckin(a,x):null, // review 2026-12-22 + PT-assistent
@@ -730,7 +735,7 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
 const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
-module.exports={readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
+module.exports={countedSets,readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
  // Online stand (FMZ_MODE=hosted): settings from the environment only (hosted_config.cjs); local needs --port.
  const hosted=require('./hosted_config.cjs').load(process.env);

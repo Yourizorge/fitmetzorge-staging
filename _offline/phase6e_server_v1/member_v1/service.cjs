@@ -42,7 +42,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
-   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()})};
+   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()}),
+   // Testronde 3: the safe effort limit (RPE, out of 10) for this member, null = no limit: heart 6; blood pressure,
+   // medication, 65+ or after a birth 7. Same rule as Youri AI (youri_coach_v1/rules.cjs maxRpe).
+   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:d.intake?.health||null,age:d.profile?.age??null,postpartum:d.intake?.postpartum||null})};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
  async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}
@@ -87,7 +90,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
      const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);
      for(const [k,e] of Object.entries(d.log||{}))if(k>=dayOf(now()-6*DAY))for(const key of Object.keys(e.sets||{}))if(ours(key))keys.add(key);
      // The home workout (15 minuten thuis, member_v1/wensen.js) has no set rows: it counts with its fixed number of sets.
-     try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size});}catch{}
+     try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size,finished:true});}catch{}
     }
     return read(actor);}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();

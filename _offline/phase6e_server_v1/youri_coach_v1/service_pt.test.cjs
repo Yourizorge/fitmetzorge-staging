@@ -3,7 +3,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../member_v1/store.cjs'),Svc=require('./service.cjs');
 const A='16000000-0000-4000-8000-000000000003',OWNER='16000000-0000-4000-8000-0000000000ff',T=Date.UTC(2026,11,19,12);
-const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+// A plank is held: its numbers are seconds (testronde 3).
+const ex=slug=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null});
 const PLAN={id:'ai-1',name:'Thuis',days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('plank')]}]};
 function setup({client=false,pt=client,shares=true,talk,lang='nl'}={}){
  const store=S.memory(),notes=[],notices=[],answers=[],spent=[];
@@ -71,7 +72,7 @@ test('owner schema view and sparring need the client\'s data sharing with Youri 
  assert.doesNotMatch(s.answers[0].summary,/kcal_floor|person/);assert.equal(s.answers[0].current,null);
 });
 test('Youri saving a schema: a bell notice from Youri in the member\'s language, nothing in the Youri AI chat',async()=>{
- for(const [lang,re] of [['nl',/Youri heeft je trainingsschema aangepast/],['en',/Youri updated your training schema/],['de',/Youri hat deinen Trainingsplan angepasst/]]){
+ for(const [lang,re] of [['nl',/Youri heeft je trainingsschema aangepast/],['en',/Youri updated your training plan/],['de',/Youri hat deinen Trainingsplan angepasst/]]){
   const s=setup({client:true,lang});await consent(s.svc);
   const w=await op(s.svc,'owner_coach_plan_save',{member:A,kind:'training',plan:{name:'Van Youri',days:[{day:'tue',exercises:[ex('plank')]}]}},OWNER);
   assert.equal(w.ok,true);
@@ -113,5 +114,5 @@ test('browsertest 2026-12-22: "your previous schema stays" only when there was a
  assert.match(a.chat.at(-1).text,/Training/);assert.doesNotMatch(a.chat.at(-1).text,/vorige schema/);
  await s.store.apply(A,(await s.store.load(A)).revision,[{op:'ai_proposal',record:{id:'n2',kind:'training',data:{plan:{...PLAN,id:'ai-2'},explanation:''},at:T,status:'open'}}]);
  const b=await op(s.svc,'coach_answer',{id:'n2',yes:true,language:'en'});
- assert.match(b.chat.at(-1).text,/previous schema stays/);
+ assert.match(b.chat.at(-1).text,/previous plan stays/);
 });

@@ -72,9 +72,12 @@ test('a recipe: macros per portion, add to today logs one portion, shopping list
  const {c,store,calls,added}=ctx({reply:(op)=>({ok:true,shop:{items:[{key:'kipfilet',grams:260,done:false}],recipes:[{id:'kip-rijst-broccoli',n:1}]}})});
  const r=RC.byId('kip-rijst-broccoli');store.recepten={open:r.id,on:['eiwit'],q:'kip met rijst'};
  const sec=RC.section(c),n=RC.nutrition(r);
- assert.match(text(sec),new RegExp(n.kcal+' kcal'));assert.match(text(sec),/Zo maak je het/);
+ // Testronde 3: the recipe shows what the diary will show (no 437 vs 436), and goes to the recipe's own meal.
+ const shown=RC.perPortion(r),it=RC.logItem(r,0);assert.equal(shown.kcal,Math.round(it.kcal*it.grams/100));
+ assert.match(text(sec),new RegExp(shown.kcal+' kcal'));assert.match(text(sec),/Zo maak je het/);
+ let meal=null;const add0=c.food.add;c.food.add=async(x,g,ml)=>{meal=ml;return add0(x,g);};
  await button(sec,/Toevoegen aan vandaag/).fire('click');
- assert.deepEqual(added,[[r.name[0],n.grams,RC.logItem(r,0).kcal]]);
+ assert.deepEqual(added,[[r.name[0],n.grams,RC.logItem(r,0).kcal]]);assert.equal(meal,RC.SLOT[r.meal]);
  await button(sec,/^2$/).fire('click');
  await button(RC.section(c),/Op boodschappenlijst/).fire('click');
  assert.deepEqual(calls.find(x=>x[0]==='member_shop_add'),['member_shop_add',{recipe:r.id,portions:2}]);

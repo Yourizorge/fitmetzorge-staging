@@ -12,7 +12,8 @@
   size:['Tekstgrootte','Text size','Textgröße'],sizes:[['Normaal','Groot','Extra groot'],['Normal','Large','Extra large'],['Normal','Groß','Extra groß']],
   sizeSub:['Maakt tekst en knoppen groter','Makes text and buttons bigger','Macht Text und Tasten größer'],
   homeBtn:['15 minuten thuis, nu','15 minutes at home, now','15 Minuten zu Hause, jetzt'],
-  homeBtnSub:['Geen tijd voor de sportschool? Korte training zonder spullen.','No time for the gym? A short workout without equipment.','Keine Zeit fürs Studio? Kurzes Training ohne Geräte.'],
+  // Testronde 3: neutral, also for someone who trains at home (was "Geen tijd voor de sportschool?").
+  homeBtnSub:['Korte training zonder spullen, waar je ook bent.','A short workout without equipment, wherever you are.','Kurzes Training ohne Geräte, wo immer du bist.'],
   homeTitle:['15 minuten thuis','15 minutes at home','15 Minuten zu Hause'],
   homeLead:['Zonder spullen, in je eigen tempo. Rust tussendoor als je dat nodig hebt.','No equipment, at your own pace. Rest in between when you need to.','Ohne Geräte, in deinem Tempo. Mach Pausen, wenn du sie brauchst.'],
   gentle:['Zonder sprongen: rustig voor je gewrichten.','No jumps: easy on your joints.','Ohne Sprünge: schonend für deine Gelenke.'],
@@ -48,10 +49,12 @@
  const HOME_ID='thuis-15',ROUNDS=2;
  const WARM=[{slug:'arm-circles',sec:30},{slug:'star-jump',sec:30,jump:true,soft:'shoulder-circles'},{slug:'standing-hip-circles',sec:30}];
  const CIRCUIT=[{slug:'bodyweight-squat',reps:10},{slug:'incline-push-up',reps:10},{slug:'butt-lift-bridge',reps:10},
-  {slug:'mountain-climbers',sec:30,jump:true,soft:'dead-bug',softReps:10},{slug:'plank',sec:30},{slug:'superman',reps:10}];
+  {slug:'mountain-climbers',sec:30,jump:true,soft:'standing-pelvic-tilt',softReps:10},{slug:'plank',sec:30,hold:true,soft:'dead-bug',softReps:10},{slug:'superman',reps:10}];
  const COOL=[{slug:'hamstring-stretch',sec:30},{slug:'child-s-pose',sec:30}];
- const soften=x=>x.jump?{slug:x.soft,...(x.softReps?{reps:x.softReps}:{sec:x.sec})}:{...x};
- const plain=x=>{const {soft:_s,softReps:_r,...y}=x;return {...y,jump:!!x.jump};};
+ // The gentle version also has no holds (testronde 3): a plank is holding your breath for someone with high blood pressure,
+ // so it becomes a slow dead bug.
+ const soften=x=>x.jump||x.hold?{slug:x.soft,...(x.softReps?{reps:x.softReps}:{sec:x.sec})}:{...x};
+ const plain=x=>{const {soft:_s,softReps:_r,hold:_h,...y}=x;return {...y,jump:!!x.jump};};
  function homeWorkout({gentle=false}={}){
   const f=gentle?x=>({...soften(x),jump:false}):plain;
   return {id:HOME_ID,rounds:ROUNDS,warmup:WARM.map(f),circuit:CIRCUIT.map(f),cooldown:COOL.map(f)};
@@ -156,19 +159,31 @@
    h('div','knoppen-rij',h('button',{type:'button',class:'knop vol',on:{click:pick('inhalen')}},tx(T.catchUp,L)),
     h('button',{type:'button',class:'knop rand',on:{click:pick('overslaan')}},tx(T.skip,L))));
  }
+ // Week names under the x-axis, never on top of each other (at least 64 units apart).
+ const xml=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ function weekLabels(dots,weeks,L){
+  let last=-1e9;const out=[];
+  dots.forEach((d,i)=>{const x=Math.min(306,Math.max(34,d.x));if(x-last<64&&i!==dots.length-1)return;if(x-last<64)out.pop();last=x;
+   out.push(`<text x="${x}" y="152" text-anchor="middle" font-size="12" fill="var(--grijs)">${xml(K.shortDate(weeks[i].week,L))}</text>`);});
+  return out.join('');
+ }
  // Voortgang → Gewicht: weekly average line over faint daily dots.
  function weightCard(c,pts,{card}){
   const {h}=c,L=c.lang,weeks=weekAverages(pts.map(p=>({day:p.day,weight:p.value})));
   if(weeks.length<1)return null;
-  const all=[...pts.map(p=>({day:p.day,value:p.value})),...weeks.map(w=>({day:K.addDays(w.week,3),value:w.value}))],ch=K.chart(all,340,130,14);
+  // Testronde 3: a week point sits at the middle of that week's own weighings (not on a Thursday still to come), and the
+  // weeks are named under the x-axis.
+  const mid=w=>{const d=pts.map(p=>p.day).filter(x=>x>=w.week&&x<=K.addDays(w.week,6)).sort();return d[Math.floor((d.length-1)/2)]||w.week;};
+  const all=[...pts.map(p=>({day:p.day,value:p.value})),...weeks.map(w=>({day:mid(w),value:w.value}))],ch=K.chart(all,340,130,14);
   const dayDots=ch.dots.slice(0,pts.length),weekDots=ch.dots.slice(pts.length),line=weekDots.map((d,i)=>(i?'L':'M')+d.x+' '+d.y).join(' ');
   const last=weeks.at(-1);
   return card(c,'grafiek weekgrafiek',h('div',{class:'rijtje',style:'justify-content:space-between'},h('div',null,h('p','label',tx(T.weekAvg,L)),
     h('p','waarde',K.decimal(last.value,1,L),h('small',null,' kg'))),weeks.length>1?h('span','pil',(last.value-weeks[0].value>0?'+':'')+K.decimal(last.value-weeks[0].value,1,L)+' kg'):null),
    c.svg(dayDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="3" fill="var(--nevel)"/>`).join('')
     +(weekDots.length>1?`<path d="${line}" fill="none" stroke="var(--fjord)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`:'')
-    +weekDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="3"/>`).join(''),
-    {viewBox:'0 0 340 130',role:'img','aria-label':weekText(weeks,L)}),
+    +weekDots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="5" fill="var(--wit)" stroke="var(--fjord)" stroke-width="3"/>`).join('')
+    +`<path d="M4 136H336" stroke="var(--lijn)" stroke-width="1"/>`+weekLabels(weekDots,weeks,L),
+    {viewBox:'0 0 340 156',role:'img','aria-label':weekText(weeks,L)}),
    h('p',{class:'legenda label'},h('span',{class:'stip-dag','aria-hidden':'true'}),tx(T.days,L),' ',h('span',{class:'stip-week','aria-hidden':'true'}),tx(T.avgLine,L)),
    h('p',{class:'notitie'},c.icon('info'),tx(T.weekNote,L)));
  }

@@ -8,10 +8,10 @@
  const T={
   achievements:'Mijn prestaties',toEarn:'Nog te behalen',none:'Nog geen prestaties. Je eerste training telt meteen.',
   pause:'Pauze (vakantie of blessure)',pauseThis:'Pauze deze week',pauseNext:'Pauze volgende week',cancel:'Intrekken',
-  pauseNote:'Ben je geblesseerd of ziek en staat dat in de app, dan staat je streak vanzelf stil.',
-  pausedNow:'Pauze deze week: je streak staat stil.',healthNow:'Deze week telt als rustweek: je streak staat stil.',
+  pauseNote:'Ben je geblesseerd of ziek en staat dat in de app, dan staat je reeks vanzelf stil.',
+  pausedNow:'Pauze deze week: je reeks staat stil.',healthNow:'Deze week telt als rustweek: je reeks staat stil.',
   notes:'Meldingen',seen:'Gelezen',
-  kinds:{prestatie:'Prestaties',streak:'Streak',beloning:'Beloningen',abonnement:'Abonnement',weekupdate:'Weekupdate van Youri AI',duwtjes:'Duwtjes van Youri AI'},push:'Ook als pushbericht op je telefoon',
+  kinds:{prestatie:'Prestaties',streak:'Reeks',beloning:'Beloningen',abonnement:'Abonnement',weekupdate:'Weekupdate van Youri AI',duwtjes:'Duwtjes van Youri AI'},push:'Ook als pushbericht op je telefoon',
   rule:'Nooit tussen 22:00 en 07:00, en hooguit 3 per dag.',saved:'Opgeslagen.',
   ownerTitle:'Streaks en prestaties',cols:['Lid','Streak','Langste','Laatste training','Prestaties'],noMembers:'Nog geen leden met trainingen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',
@@ -21,7 +21,7 @@
  const MONTHS=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
  const weeks=n=>n===1?'1 week':n+' weken';
  // Pure text builders (tested in node).
- const streakLine=s=>s.current>0?weeks(s.current)+' op rij getraind':'Train deze week om je streak te starten.';
+ const streakLine=s=>s.current>0?weeks(s.current)+' op rij getraind':'Train deze week om je reeks te starten.';
  const bestLine=s=>'Langste: '+weeks(s.best);
  const pausesLeftLine=n=>`Nog ${n} van 4 pauzeweken dit jaar`;
  const errorText=code=>T.errors[code]||T.failed;

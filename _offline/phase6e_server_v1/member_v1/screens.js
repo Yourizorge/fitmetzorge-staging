@@ -5,7 +5,7 @@
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
   privacyDoc:['Privacyverklaring','Privacy statement','Datenschutzerklärung'],privacyDocSub:['Wat FitMetZorge met je gegevens doet','What FitMetZorge does with your data','Was FitMetZorge mit deinen Daten macht'],
-  aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My schemas','Aus · unter Meine Pläne einschalten'],
+  aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My plans','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
   aiLeftDash:['Nog {left} van {all} AI-acties over deze maand','{left} of {all} AI actions left this month','Noch {left} von {all} KI-Aktionen diesen Monat'],aiCredit:['AI-tegoed','AI credit','KI-Guthaben'],aiCreditSub:['{left} van {monthly} over deze maand','{left} of {monthly} left this month','{left} von {monthly} übrig diesen Monat'],
   // Trial (Youri 2026-12-22): 30 AI actions for the whole trial, not per calendar month.
@@ -13,8 +13,8 @@
   aiCreditTrialSub:['{left} van {monthly} voor je hele proef (tot {end})','{left} of {monthly} for your whole trial (until {end})','{left} von {monthly} für deine ganze Testphase (bis {end})'],aiCreditPack:[' + {n} uit pakket',' + {n} from pack',' + {n} aus Paket'],aiCreditEmpty:['Op. Coaching werkt gewoon door; extra pakket kan.','Used up. Coaching keeps working; an extra pack is possible.','Aufgebraucht. Coaching läuft weiter; Zusatzpaket möglich.'],
   aiCreditCapped:['Maandlimiet bereikt, weer vanaf {date}. Coaching werkt gewoon door.','Monthly limit reached, back from {date}. Coaching keeps working.','Monatslimit erreicht, wieder ab {date}. Coaching läuft weiter.'],
   aiCreditPaused:['Youri AI heeft even pauze, weer vanaf {date}. Coaching werkt gewoon door.','Youri AI is pausing, back from {date}. Coaching keeps working.','Youri AI pausiert, wieder ab {date}. Coaching läuft weiter.'],
-  mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My schemas · make or adjust','Meine Pläne · erstellen oder anpassen'],
-  howOpen:['Zo doe je het','How to do it','So geht es'],aboutPlan:['Waarom dit schema','Why this schema','Warum dieser Plan'],cardio:['Cardio','Cardio','Cardio'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
+  mySchemas:['Mijn schema\'s · zelf maken of aanpassen','My plans · make or adjust','Meine Pläne · erstellen oder anpassen'],
+  howOpen:['Zo doe je het','How to do it','So geht es'],aboutPlan:['Waarom dit schema','Why this plan','Warum dieser Plan'],cardio:['Cardio','Cardio','Cardio'],howClose:['Uitleg sluiten','Close explanation','Erklärung schließen'],
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],recentTitle:['Recent toegevoegd','Recently added','Kürzlich hinzugefügt'],addAgain:['{g} g opnieuw toevoegen','Add {g} g again','{g} g erneut hinzufügen'],
   searchingMore:['Meer producten zoeken…','Searching more products…','Weitere Produkte suchen…'],
@@ -27,7 +27,7 @@
   slot_ontbijt:['Ontbijt','Breakfast','Frühstück'],slot_lunch:['Lunch','Lunch','Mittagessen'],slot_tussendoor:['Tussendoor','Snack','Zwischendurch'],slot_avond:['Avondeten','Dinner','Abendessen'],removeFood:['{n} weghalen','Remove {n}','{n} entfernen'],
   mealShow:['Tik om te zien wat je eet','Tap to see what to eat','Tippen, um zu sehen, was du isst'],mealHide:['Verbergen','Hide','Ausblenden'],
   eatenToday:['Vandaag gegeten','Eaten today','Heute gegessen'],eatenNone:['Nog niets afgevinkt. Tik op + bij een maaltijd, of open hem om per onderdeel je portie in te vullen.','Nothing ticked off yet. Tap + on a meal, or open it to enter your portion per item.','Noch nichts abgehakt. Tippe auf + bei einer Mahlzeit oder öffne sie, um deine Portion je Zutat einzutragen.'],
-  eatenLine:['Gegeten: {g} g · {k} kcal','Eaten: {g} g · {k} kcal','Gegessen: {g} g · {k} kcal'],notEatenLine:['Niet gegeten','Not eaten','Nicht gegessen'],change:['Aanpassen','Change','Ändern'],total:['Totaal','Total','Gesamt'],
+  eatenLine:['Gegeten: {g} g · {k} kcal','Eaten: {g} g · {k} kcal','Gegessen: {g} g · {k} kcal'],notEatenLine:['Niet gegeten','Not eaten','Nicht gegessen'],changeEaten:['Aanpassen','Change','Ändern'],total:['Totaal','Total','Gesamt'],
   viewWorkout:['Training bekijken','View workout','Training ansehen'],
   exOf:['Oefening {i} van {n}','Exercise {i} of {n}','Übung {i} von {n}'],trainingX:['Training {x}','Workout {x}','Training {x}'],
   setsDone:['{a} van {b} sets gedaan','{a} of {b} sets done','{a} von {b} Sätzen erledigt'],
@@ -46,7 +46,8 @@
   fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
   fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
   prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
-  rpeOf:['RPE {r} · {e}','RPE {r} · {e}','RPE {r} · {e}'],rpeChange:['Zwaarte van set {n} aanpassen','Change effort of set {n}','Anstrengung von Satz {n} ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
+  rpeOf:['Zwaarte {r} van 10 · {e}','Effort {r}/10 · {e}','Anstrengung {r}/10 · {e}'],effortBtn:['Zwaarte {r} van 10','Effort {r}/10','Anstrengung {r}/10'],
+  effortMax:['Blijf op of onder {n} van 10: zo train je veilig.','Stay at or below {n} out of 10: that keeps your training safe.','Bleib bei oder unter {n} von 10: so trainierst du sicher.'],rpeChange:['Zwaarte van set {n} aanpassen','Change effort of set {n}','Anstrengung von Satz {n} ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
   results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
@@ -55,7 +56,15 @@
   tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],
   linkTitle:['Koppelen met Apple Gezondheid / Google Health Connect','Connect with Apple Health / Google Health Connect','Mit Apple Health / Google Health Connect verbinden'],
   linkText:['Straks komen je stappen en slaap vanzelf in de app. Daarvoor is de FitMetZorge-app uit de App Store of Play Store nodig; die komt eraan. Wat je zelf invult, blijft altijd staan.','Soon your steps and sleep will come into the app by themselves. That needs the FitMetZorge app from the App Store or Play Store, which is on its way. What you fill in yourself always stays.','Bald kommen deine Schritte und dein Schlaf von selbst in die App. Dafür braucht es die FitMetZorge-App aus dem App Store oder Play Store; sie ist unterwegs. Was du selbst einträgst, bleibt immer stehen.'],
-  linkSoon:['Binnenkort beschikbaar','Coming soon','Bald verfügbar'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.']
+  linkSoon:['Binnenkort beschikbaar','Coming soon','Bald verfügbar'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.'],
+  // Testronde 3 (2026-12-22): Meldingen opens the new reminders screen, never the old workspace settings.
+  reminders:['Herinneringen','Reminders','Erinnerungen'],remindersLoading:['Je herinneringen worden geladen…','Loading your reminders…','Deine Erinnerungen werden geladen…'],
+  // Finishing with very few sets: a friendly check first (testronde 3, Fleur 1 van 15).
+  fewSets:['Je hebt {d} van {n} sets gedaan. Toch afronden?','You did {d} of {n} sets. Finish anyway?','Du hast {d} von {n} Sätzen gemacht. Trotzdem abschließen?'],
+  fewSetsYes:['Ja, afronden','Yes, finish','Ja, abschließen'],fewSetsNo:['Verder trainen','Keep training','Weiter trainieren'],
+  // Server notices are Dutch; the member reads them in the app language (achieve_v1 keys ach-<id>, award-<id>).
+  achNew:['Nieuwe prestatie: {t}','New achievement: {t}','Neuer Erfolg: {t}'],achBody:['Mooi werk. Dit heb je zelf neergezet.','Nice work. You did this yourself.','Starke Leistung. Das hast du selbst geschafft.'],
+  habitBody:['Zeven dagen op rij volgehouden. Zo bouw je het op.','Seven days in a row. That is how you build it.','Sieben Tage am Stück. So baust du es auf.']
  };
  // {n}===1 uses the singular row k+'1' when there is one ("1 dag", not "1 dagen").
  const PRIVACY_URL='https://www.fitmetzorge.com/privacy.html';
@@ -65,6 +74,20 @@
  const O=globalThis.FMZMemberOefening||(typeof require==='function'?require('./oefening.js'):null);
  const exName=(c,e)=>O?O.name(e,c.lang):label(c,e.label);
  const EFFORT=[6,7,8,9,10];
+ // The highest effort (0-10) for this member (testronde 3, Fleur after a birth: "max 7"). The coach's number (maxRpe) when the
+ // view has it; else from the intake's health answers like youri_coach_v1 (heart 6; blood pressure, diabetes, medication,
+ // pregnant/after a birth or 65+: 7). null = no limit.
+ function maxEffort(c){
+  const m=c.d?.member||{},ok=x=>Number.isInteger(x)&&x>=1&&x<=10;
+  // member_read gives maxRpe (youri_coach_v1 rules; null = no limit): that answer counts, also when it is null.
+  if(Object.hasOwn(m,'maxRpe'))return ok(m.maxRpe)?m.maxRpe:null;
+  const own=[m.plans?.training?.maxRpe,c.d?.coach?.maxRpe,c.d?.coach?.profile?.maxRpe,c.view?.state?.maxRpe].find(ok);
+  if(own)return own;
+  const i=m.intake||{},hl=i.health&&typeof i.health==='object'?i.health:{};
+  if(hl.heart===true)return 6;
+  return Object.values(hl).some(v=>v===true)||!!i.postpartum||Number(i.age)>=65?7:null;
+ }
+ const effortsFor=c=>{const max=maxEffort(c);return max?EFFORT.filter(x=>x<=max).concat(max<EFFORT[0]?[max]:[]):EFFORT;};
  const SORE=[0,3,6,9];
  const FEEL=[3,6,9];
 
@@ -87,7 +110,9 @@
   return h('a',{class:'kaart tegel',href},h('div','rijtje',h('span','ico',c.icon(icon)),h('div',null,h('p','label',l),h('p','waarde',value,unit?h('small',null,' '+unit):null))),pct===null||pct===undefined?null:bar(c,pct));
  }
  const today=c=>c.d.member?.today||K.amsDay(Date.now());
- const plan=c=>{const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
+ // Testronde 3: a Youri AI member before the intake has no plan yet; the server's start plan ("Training A · maandag") is not shown.
+ const beforeIntake=c=>{const IN=globalThis.FMZMemberIntake,m=c.d?.member;return !!m&&!!IN&&!!IN.forAi?.(c)&&!IN.done?.(c)&&!m.plans?.training;};
+ const plan=c=>{if(beforeIntake(c))return [];const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
   for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;return list;};
  // Wensen 2026-12-22 (member_v1/wensen.js): a missed workout that is caught up today shows first, marked; the schema stays the same.
  const WN=()=>globalThis.FMZMemberWensen||null;
@@ -268,7 +293,7 @@
    if(last)out.push(h('p','set-extra',t(c,'prevSet',{v:setTxt(last)})));
    if(done){const rpe=r.actual.rpe,pick=rpe===null||rpe===undefined||mem.rpeEdit===r.id;
     if(pick)out.push(h('div',{class:'set-rpe',role:'group','aria-label':t(c,'setHowHard',{n:r.index})},h('span','label',t(c,'setHowHard',{n:r.index})),
-     h('div','keuze klein',...EFFORT.map((x,j)=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':'RPE '+x+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
+     h('div','keuze klein',...effortsFor(c).map(x=>[x,Math.max(0,EFFORT.indexOf(x))]).map(([x,j])=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':t(c,'effortBtn',{r:x})+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
       ev.currentTarget.disabled=true;const ok=await c.record(r.id,{load:r.actual.load,reps:r.actual.reps,rir:null,rpe:x});
       if(ok){if(mem.rpeEdit===r.id)mem.rpeEdit=null;c.rerender();}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},h('b',null,String(x)),K.W.efforts[c.lang][j])))));
     else out.push(h('button',{type:'button',class:'link set-extra','aria-label':t(c,'rpeChange',{n:r.index}),on:{click:()=>{mem.rpeEdit=r.id;c.rerender();}}},t(c,'rpeOf',{r:rpe,e:K.W.efforts[c.lang][EFFORT.indexOf(rpe)]??''})));}
@@ -279,25 +304,34 @@
   // Sterker worden (wensen 2026-12-22): estimated max per week + tip from the latest session (today when all sets are ticked, else last time).
   {const all=e.sets.every(K.isDone),last=all?e.sets.map(r=>({load:r.actual.load,reps:r.actual.reps})):prev?.sets||[];
    const sc=WN()?.strengthCard(c,e,{sets:last,max:e.sets[0]?.planned?.reps?.max,bw:bw||last.every(x=>!x.load)});if(sc)wrap.append(sc);}
-  {const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true});if(u)wrap.append(u);} // what RPE means: open by itself the first time
+  {const max=maxEffort(c);if(max)wrap.append(h('p',{class:'notitie'},c.icon('info'),t(c,'effortMax',{n:max})));
+   const u=globalThis.FMZMemberUitleg?.link(c,'rpe',{auto:true,max});if(u)wrap.append(u);} // what the effort scale means: open by itself the first time
   const last=i===w.exercises.length-1,allDone=w.exercises.every(x=>x.sets.every(K.isDone));
   // Every set ticked off: the end of the training is "Training afronden" (then one summary), never an automatic jump.
   if(allDone)wrap.append(h('p',{class:'notitie klaar-alles',role:'status'},c.icon('vink'),t(c,'allSetsDone')));
   if(!last)wrap.append(h('button',{type:'button',class:'knop '+(allDone?'rand':'vol'),on:{click:()=>c.go('bezig',w.id,i+1)}},t(c,'nextEx'),c.icon('pijl')));
-  wrap.append(h('button',{type:'button',class:'knop '+(last||allDone?'vol':'rand'),style:'margin-top:10px',on:{click:async ev=>{
-   ev.currentTarget.disabled=true;const ok=await c.finish(w.id);
-   if(ok){c.stopRest();if(!globalThis.FMZMemberRecords?.open?.())c.toast(t(c,'finished'));c.go('training');}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}
-  }}},c.icon('vink'),t(c,'finish')));
+  const finishNow=async ev=>{
+   const b=ev?.currentTarget;if(b)b.disabled=true;mem.fewSets=false;const ok=await c.finish(w.id);
+   if(ok){c.stopRest();if(!globalThis.FMZMemberRecords?.open?.())c.toast(t(c,'finished'));c.go('training');}else{if(b)b.disabled=false;c.toast(t(c,'notSaved'),true);c.rerender();}};
+  // Testronde 3: finishing with less than a third of the sets asks once, kindly (it still counts as a training).
+  const setsAll=w.exercises.reduce((a,x)=>a+x.sets.length,0),setsDone=w.exercises.reduce((a,x)=>a+x.sets.filter(K.isDone).length,0);
+  const few=setsAll>=3&&setsDone<Math.ceil(setsAll/3);
+  if(mem.fewSets&&few)wrap.append(h('div',{class:'kaart weinig-sets',role:'alertdialog','aria-labelledby':'weinig-sets'},
+   h('p',{id:'weinig-sets',style:'font-weight:700;margin:0 0 10px'},t(c,'fewSets',{d:setsDone,n:setsAll})),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:finishNow}},t(c,'fewSetsYes')),
+    h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.fewSets=false;c.rerender();}}},t(c,'fewSetsNo')))));
+  else wrap.append(h('button',{type:'button',class:'knop '+(last||allDone?'vol':'rand'),style:'margin-top:10px',on:{click:ev=>{
+   if(few&&!mem.fewSets){mem.fewSets=true;c.rerender();return;}return finishNow(ev);}}},c.icon('vink'),t(c,'finish')));
   return out;
  }
 
  // ---------- Voeding ----------
  // No day goal (no nutrition schema): only what was eaten, never "van 0 kcal" (testklanten 2026-12-22).
  function ring(c,eaten,goal){
-  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0,sub=goal>0?t(c,'kcalOf')+' '+goal+' kcal':'kcal '+t(c,'today').toLowerCase();
-  return c.h('div',{class:'ring',role:'img','aria-label':eaten+' '+sub},
+  const r=50,len=2*Math.PI*r,p=goal>0?Math.min(1,eaten/goal):0,sub=goal>0?t(c,'kcalOf')+' '+K.thousands(goal,c.lang)+' kcal':'kcal '+t(c,'today').toLowerCase();
+  return c.h('div',{class:'ring',role:'img','aria-label':K.thousands(eaten,c.lang)+' '+sub},
    c.svg(`<circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--zacht)" stroke-width="12"/><circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--fjord)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/>`,{viewBox:'0 0 118 118'}),
-   c.h('div','mid',c.h('div',null,c.h('b',null,String(eaten)),c.h('span',null,sub))));
+   c.h('div','mid',c.h('div',null,c.h('b',null,K.thousands(eaten,c.lang)),c.h('span',null,sub))));
  }
  function voeding(c){
   const {h}=c,s=c.view.state,fs=s.foodSummary||{},tot=fs.totals||{},goal=fs.goal?.totals||{},mem=c.mem('voeding');
@@ -323,7 +357,7 @@
   // Recently added: one tap adds the last portion again (Youri 2026-12-22).
   const recent=!mem.results&&!mem.unknown&&!mem.scan?K.recentFoods(c.d.member?.log,5):[];
   if(recent.length)wrap.append(card(c,'',h('p','vraag',t(c,'recentTitle')),...recent.map(it=>h('div','gegeten',
-   h('span',null,h('b',null,it.name),h('span','label',Math.round(it.kcal*it.grams/100)+' kcal · '+it.grams+' g')),
+   h('span',null,h('b',null,it.name),h('span','label',K.thousands(Math.round(it.kcal*it.grams/100),c.lang)+' kcal · '+it.grams+' g')),
    h('button',{type:'button',class:'knop rand klein','aria-label':t(c,'addAgain',{g:it.grams})+' · '+it.name,on:{click:async ev=>{ev.currentTarget.disabled=true;
     const ok=await c.food.add(it,it.grams);if(ok)c.toast(t(c,'foodAdded',{n:it.name}));else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},c.icon('plus'),it.grams+' g')))));
   // maaltijden
@@ -333,7 +367,7 @@
     disabled:c.mealBusy(m.id)||null,on:{click:async ev=>{ev.currentTarget.disabled=true;const ok=await c.mealAll(m.id,st!=='eaten');if(!ok)c.toast(t(c,'notSaved'),true);}}},c.icon(st==='eaten'?'vink':'plus'));
    // Wens Youri 2026-12-22: make it obvious that a meal opens to show what to eat (hint text + arrow).
    const head=h('div','maal',h('button',{type:'button',class:'t maal-open'+(open?' open':''),style:'background:none;border:0;padding:0;text-align:left;color:inherit','aria-expanded':String(open),on:{click:()=>{mem.open=open?null:m.id;c.rerender();}}},
-    h('b',null,mealName(c,m)),h('span',null,m.moment+' · '+kc+' kcal · '+m.items.map(r=>label(c,r.label)).join(', ')),
+    h('b',null,mealName(c,m)),h('span',null,m.moment+' · '+K.thousands(kc,c.lang)+' kcal · '+m.items.map(r=>label(c,r.label)).join(', ')),
     h('span','maal-hint',t(c,open?'mealHide':'mealShow'),c.icon('pijl','chev'))),toggle);
    const body=open?h('div',{style:'margin-top:10px'},...m.items.map(r=>itemRow(c,r))):null;
    wrap.append(card(c,'',head,body));
@@ -344,12 +378,20 @@
   const rows=[];
   for(const m of meals){const its=ate.filter(e=>!e.extra&&e.meal===m.id);if(!its.length)continue;
    rows.push(h('div','gegeten',h('span',null,h('b',null,mealName(c,m)+' · '+m.moment),h('span','label',its.map(e=>label(c,e.label)+' '+e.grams+' g').join(', '))),
-    h('span','waarde',its.reduce((a,e)=>a+e.kcal,0)+' kcal')));}
-  const slotRank=e=>e.slot?K.FOOD_SLOTS.indexOf(e.slot):K.FOOD_SLOTS.length; // added food per meal, in the order of the day
-  for(const e of ate.filter(x=>x.extra).sort((a,b)=>slotRank(a)-slotRank(b)))rows.push(h('div','gegeten',h('span',null,h('b',null,e.name),h('span','label',(e.slot?t(c,'slot_'+e.slot):t(c,'addedByYou'))+' · '+e.grams+' g')),
-   h('span','waarde',e.kcal+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))));
+    h('span','waarde',K.thousands(its.reduce((a,e)=>a+e.kcal,0),c.lang)+' kcal')));}
+  // Testronde 3: food the member added (also what Youri AI read from words or a photo) is bundled per meal like the plan
+  // items: one heading per meal with its total, each item below it with its own remove button.
+  const extra=ate.filter(x=>x.extra);
+  for(const sl of [...K.FOOD_SLOTS,null]){
+   const its=extra.filter(e=>(K.FOOD_SLOTS.includes(e.slot)?e.slot:null)===sl);if(!its.length)continue;
+   rows.push(h('div',{class:'gegeten-groep',role:'group','aria-label':sl?t(c,'slot_'+sl):t(c,'addedByYou')},
+    h('div','gegeten',h('span',null,h('b',null,sl?t(c,'slot_'+sl):t(c,'addedByYou')),h('span','label',its.map(e=>e.name+' '+e.grams+' g').join(', '))),
+     h('span','waarde',K.thousands(its.reduce((a,e)=>a+e.kcal,0),c.lang)+' kcal')),
+    ...its.map(e=>h('div','gegeten sub',h('span',null,h('span',null,e.name),h('span','label','· '+e.grams+' g')),
+     h('span','waarde',K.thousands(e.kcal,c.lang)+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))))));
+  }
   wrap.append(h('h2','sectie',t(c,'eatenToday')));
-  wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',ate.reduce((a,e)=>a+e.kcal,0)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
+  wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',K.thousands(ate.reduce((a,e)=>a+e.kcal,0),c.lang)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
   {const RC=globalThis.FMZMemberRecepten;if(RC){wrap.append(RC.section(c),RC.listCard(c));}} // recepten + boodschappenlijst (member_v1/recepten.js)
   return out;
  }
@@ -364,7 +406,7 @@
     :state==='not_eaten'?h('p',{class:'status'},t(c,'notEatenLine')):null,
    h('div',{class:'veldrij',style:'margin-top:8px'},g,
     h('button',{type:'button',class:'knop vol klein',on:{click:async ev=>{const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);const n=p.grams;ev.currentTarget.disabled=true;
-     const ok=await c.record(r.id,{state:'eaten',grams:n});if(ok)delete c.input[key];else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,state==='eaten'?'change':'eaten'))),
+     const ok=await c.record(r.id,{state:'eaten',grams:n});if(ok)delete c.input[key];else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,state==='eaten'?'changeEaten':'eaten'))),
    h('div',{class:'chips',style:'margin-top:8px'},
     h('button',{type:'button','aria-pressed':String(state==='not_eaten'),on:{click:async()=>{const ok=await c.record(r.id,state==='not_eaten'?{state:'missing',grams:null}:{state:'not_eaten',grams:0});if(!ok)c.toast(t(c,'notSaved'),true);}}},t(c,'notEaten'))));
  }
@@ -519,14 +561,14 @@
   // prestaties
   // record badges: one per record plus milestones (member_v1/records.js)
   if(globalThis.FMZMemberRecords)wrap.append(globalThis.FMZMemberRecords.badgeCard(c,m.progress,{card}));
-  const bs=K.badges(a);
+  const bs=K.badges(a,c.lang);
   if(bs.length){
    const got=bs.filter(b=>b.earned).length,ico={train:'dumbbell',streak:'vuur',month:'cal'};
    wrap.append(card(c,'',h('div',{class:'rij',style:'align-items:baseline'},h('p',{class:'vraag',style:'margin:0'},t(c,'achievements')),h('span','label',t(c,'badgeCount',{n:got,m:bs.length}))),
     h('ul',{class:'badges',role:'list'},...bs.map((b,i)=>h('li',{class:'badge k-'+b.kind+' n-'+b.id+(b.earned?' ja':''),style:'--p:'+(b.now?Math.round(b.now/b.goal*100):0)+';--i:'+i,'aria-label':b.title+' · '+(b.earned?t(c,'badgeGot'):t(c,'badgeOpen')),
       on:{click:ev=>{const el=ev.currentTarget;el.classList.remove('wiebel');void el.offsetWidth;el.classList.add('wiebel');}}},
      h('span','rozet',(()=>{const f=h('span','medaille');f.innerHTML=K.mini(K.badgePose(b.id));return f;})(),
-      h('span','nr',b.kind==='month'?'1e':String(b.goal)),b.earned?h('span',{class:'vonk','aria-hidden':'true'}):null),
+      h('span','nr',b.kind==='month'?b.first:String(b.goal)),b.earned?h('span',{class:'vonk','aria-hidden':'true'}):null),
      h('b','naam',b.title),
      h('span','label',b.earned?(b.day?K.shortDate(b.day,c.lang):t(c,'badgeGot')):b.now!==null?t(c,'badgeNow',{n:b.now,m:b.goal}):t(c,'badgeOpen')))))));
   }
@@ -580,7 +622,7 @@
   wrap.append(h('div','lijst',
    h('div','r',h('span','ico',c.icon('maan')),h('span','t',h('b',null,t(c,'dark'))),sw(pref.theme==='dark',()=>c.prefs({...pref,theme:pref.theme==='dark'?'light':'dark'}),t(c,'dark'))),
    h('div','r',h('span','ico',c.icon('chat')),h('span','t',h('b',null,t(c,'language'))),sel(pref.language,[['nl','Nederlands'],['en','English'],['de','Deutsch']],v=>c.prefs({...pref,language:v}),t(c,'language'))),
-   h('div','r',h('span','ico',c.icon('lijn')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units'))),
+   h('div','r',h('span','ico',c.icon('liniaal')),h('span','t',h('b',null,t(c,'units'))),sel(pref.units,[['metric',t(c,'metric')],['imperial',t(c,'imperial')]],v=>c.prefs({...pref,units:v}),t(c,'units'))),
    WN()&&c.setTextSize?WN().sizeRow(c,c.textSize||'normaal',c.setTextSize):null)); // tekstgrootte
   {const inv=WN()?.inviteBlock(c);if(inv)wrap.append(inv);} // vriend uitnodigen (growth_v1)
   wrap.append(h('div','lijst',
@@ -622,6 +664,9 @@
     onChanged:()=>c.load(['billing']),
     onPaid:()=>{try{globalThis.FMZInstall?.offer({document:c.doc,language:()=>c.lang,reason:'paid'});}catch{}}});
   }
+  // New billing data (trial started on Vandaag or in Youri AI, or this panel's own change): the panel reads it again.
+  else if(m.seen!==c.d.billing&&m.seen!==undefined)m.ctrl.refresh?.();
+  m.seen=c.d.billing;
   out.push(h('div','wrap',m.host));
   return out;
  }
@@ -629,7 +674,7 @@
  // ---------- Meldingen ----------
  function meldingen(c){
   const {h}=c,items=[];
-  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,title:n.title,body:n.body,icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':n.category==='weekupdate'?'ster':'lint',href:n.category==='weekupdate'?K.href('ai'):null});
+  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,...noticeText(c,n),icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':n.category==='weekupdate'?'ster':'lint',href:n.category==='weekupdate'?K.href('ai'):null});
   for(const n of c.d.notify?.messages||[])items.push({key:'ai:'+(n.id||n.key),day:n.date||n.day||'',title:n.title||t(c,'ai'),body:n.body||n.text||'',icon:'ster'});
   if(c.d.member?.unread)items.unshift({key:'chat',day:today(c),title:t(c,'from'),body:'',icon:'chat',href:K.href('chat')});
   const out=[kop(c,{title:t(c,'notifications'),back:K.href('vandaag')})];
@@ -637,9 +682,23 @@
   if(!items.length)wrap.append(card(c,'',h('p','leeg',t(c,'meldEmpty'))));
   for(const n of items.sort((a,b)=>String(b.day).localeCompare(String(a.day))))
    wrap.append(h(n.href?'a':'section',{class:'kaart'+(n.href?' tegel':''),href:n.href||null},h('div','rijtje',h('span','ico',c.icon(n.icon)),h('div',{style:'flex:1;min-width:0'},h('p',{style:'font-weight:700'},n.title),n.body?h('p',{style:'font-size:15px'},n.body):null,n.day?h('p','label',K.dateText(n.day,c.lang,{weekday:false})):null))));
-  {const hr=globalThis.FMZMemberHerinneringen?.card(c);if(hr)wrap.append(hr);} // herinneringen (member_v1/herinneringen.js)
-  wrap.append(h('button',{type:'button',class:'link',on:{click:()=>c.classic('settings')}},t(c,'notifSettings')));
+  // Testronde 3: the reminders screen (member_v1/herinneringen.js), never the old workspace settings (technical texts,
+  // other quiet hours).
+  wrap.append(h('a',{class:'knop rand',href:K.href('herinneringen'),style:'margin-bottom:12px'},c.icon('bel'),t(c,'notifSettings')));
   return out;
+ }
+ function herinneringen(c){
+  const {h}=c,out=[kop(c,{title:t(c,'reminders'),back:K.href('meldingen')})];
+  const card0=globalThis.FMZMemberHerinneringen?.card(c);
+  out.push(h('div','wrap',card0||card(c,'',h('p','leeg',c.d.meldingen===null?K.W.failed[c.lang]:t(c,'remindersLoading')))));
+  return out;
+ }
+ // achieve_v1 writes its notices in Dutch; an achievement notice is shown in the member's language.
+ function noticeText(c,n){
+  const id=/(?:^|-)(?:ach|award)-([a-z]+-\d+)$/.exec(String(n.key||''))?.[1];
+  const title=id?K.badgeTitle(id,c.lang):null;
+  if(!title||!['prestatie','beloning'].includes(n.category))return {title:n.title,body:n.body};
+  return {title:t(c,'achNew',{t:title}),body:t(c,id==='habit-7'?'habitBody':'achBody')};
  }
 
  // Empty credit: the € 4 stop (or the app's limit) can come before the counter, so say so with the date (honest).
@@ -656,5 +715,5 @@
  function creditSubText(c,ac){
   return ac?.period==='trial'?t(c,'aiCreditTrialSub',{left:ac.leftMonth,monthly:ac.monthly,end:endText(c,ac)}):t(c,'aiCreditSub',{left:ac.leftMonth,monthly:ac.monthly});
  }
- return Object.freeze({X,t,label,creditEmptyText,creditLeftText,creditSubText,EFFORT,SORE,FEEL,kop,schemaCta,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
+ return Object.freeze({X,t,label,maxEffort,noticeText,herinneringen,creditEmptyText,creditLeftText,creditSubText,EFFORT,SORE,FEEL,kop,schemaCta,vandaag,training,bezig,voeding,herstel,voortgang,metingen,metingenSave,profiel,meldingen,abonnement});
 });

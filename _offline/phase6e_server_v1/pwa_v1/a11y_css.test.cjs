@@ -22,11 +22,10 @@ test('member touch targets are at least 44 px',()=>{
  for(const sel of ['.lm .glazen button','.lm .tabjes button','.lm .suggesties button','.lm button.pil'])
   assert.ok(tall(decl(MEMBER,sel))>=44,sel+' '+JSON.stringify(decl(MEMBER,sel)));
  const scan=decl(MEMBER,'.lm .zoek .scan');assert.ok(px(scan.width)>=44&&px(scan.height)>=44,'scan');
- // Switch: drawn 52x32, with an invisible hit area that grows it to >= 44 px high.
- const sw=decl(MEMBER,'.lm .toggle'),hit=decl(MEMBER,'.lm .toggle::before');
- assert.ok(px(sw.width)>=44);
- const grow=/^-(\d+)px/.exec(hit.inset||'');assert.ok(grow&&px(sw.height)+2*Number(grow[1])>=44,'toggle hit area');
- assert.equal(hit.position,'absolute');
+ // Switch: drawn 52x32; testronde 3: the button itself is >= 44 px (a transparent border, not a pseudo element).
+ const sw=decl(MEMBER,'.lm .toggle'),edge=/^(\d+)px solid transparent/.exec(sw.border||'');
+ assert.ok(px(sw.width)>=44);assert.equal(sw['box-sizing'],'content-box');assert.equal(sw['background-clip'],'padding-box');
+ assert.ok(edge&&px(sw.height)+2*Number(edge[1])>=44,'toggle tap area');
 });
 
 test('water glasses wrap into rows instead of shrinking below a finger',()=>{

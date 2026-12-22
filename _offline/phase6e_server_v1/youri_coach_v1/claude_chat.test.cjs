@@ -5,7 +5,8 @@ const C=require('./claude_chat.cjs'),Sim=require('./sim.cjs');
 const CATALOG=[{slug:'push-ups',name_en:'Push-Ups',primary:'chest',secondary:[],equipment:'Body Only'},
  {slug:'bodyweight-squat',name_en:'Bodyweight Squat',primary:'quadriceps',secondary:[],equipment:'Body Only'},
  {slug:'plank',name_en:'Plank',primary:'core',secondary:[],equipment:'Body Only'}];
-const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+// A plank is held: its numbers are seconds (testronde 3).
+const ex=slug=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null});
 const GOOD={name:'Thuis 2 dagen',explanation:'Rustig opbouwen.',pain_checked:true,days:[{day:'mon',exercises:[ex('push-ups')]},{day:'thu',exercises:[ex('bodyweight-squat')]}]};
 const BAD={...GOOD,days:[{day:'mon',exercises:[ex('magic')]},GOOD.days[1]]};
 const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:100,output_tokens:20}});
@@ -14,7 +15,8 @@ function fake(script){
  const calls=[];
  return {calls,beta:{messages:{create:async req=>{calls.push(structuredClone(req));const next=script.shift();if(next instanceof Error)throw next;if(!next)throw Error('script_empty');return next;}}}};
 }
-const base={form:'training',retryForm:false,history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
+// Testronde 3: a new schema comes in the turn after the advice (advised), never in the form turn itself.
+const base={form:null,advised:{training:true,nutrition:true},retryForm:false,history:[{from:'lid',text:'Maak een schema voor thuis'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{sex:'v',age:40,height:160,weight:50,excluded:[]},now:Date.UTC(2026,11,19,12),
  prefs:{training:{goal:null,level:null,days:null,place:null,likes:null,dislikes:null},nutrition:{goal:null,likes:null,dislikes:null,meals:null}}};
 const coach=client=>C.create({client,model:'claude-sonnet-5-5',catalog:CATALOG});
 const NOPREFS={...base,prefs:{training:null,nutrition:null}};
@@ -64,7 +66,7 @@ test('the search tool only returns catalogue exercises',async()=>{
 test('tracker and nutrition proposals',async()=>{
  const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:65,carbs:36,fat:4}]}]};
  const r=await coach(fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'x',name:'tracker_voorstel',input:{kind:'water',day:'2026-12-19',value:500}},
-  {type:'tool_use',id:'y',name:'voeding_voorstel',input:food}],usage:{input_tokens:1,output_tokens:1}},text('Klaar.')])).talk({...base,form:'nutrition'});
+  {type:'tool_use',id:'y',name:'voeding_voorstel',input:food}],usage:{input_tokens:1,output_tokens:1}},text('Klaar.')])).talk({...base});
  assert.deepEqual(r.proposals.map(p=>p.kind),['tracker','nutrition']);
  assert.deepEqual(r.proposals[0].data,{kind:'water',day:'2026-12-19',value:500});
 });
@@ -91,7 +93,7 @@ test('history goes as alternating turns, long texts cut, last 20 only',async()=>
 });
 test('sim client: schema, nutrition, water and plain answers work offline',async()=>{
  const sim=C.create({client:Sim.create({catalog:CATALOG}),model:'sim',catalog:CATALOG});
- const ask=(t,form='training')=>sim.talk({...base,form,history:[{from:'lid',text:t}]});
+ const ask=t=>sim.talk({...base,history:[{from:'lid',text:t}]}); // after the advice (testronde 3)
  assert.equal((await ask('Maak een trainingsschema')).proposals[0]?.kind,'training');
  assert.equal((await ask('Ik wil een voedingsschema','nutrition')).proposals[0]?.kind,'nutrition');
  assert.equal((await ask('Ik heb 500 ml water gedronken')).proposals[0]?.kind,'tracker');
@@ -137,7 +139,7 @@ const TP={goal:'sterker worden',level:null,days:2,place:'thuis',likes:null,disli
 const DAY={name:'Dag',explanation:'x',kcal:1800,meals:[{name:'Avond',moment:'18:00',items:[{name:'Rijst met champignons',grams:400,kcal:1800,protein:60,carbs:250,fat:50}]}]};
 test('a new schema without the question form goes back as "show the form" and does not count as a mistake',async()=>{
  const client=fake([tool('schema_voorstel',GOOD,'a'),tool('schema_voorstel',GOOD,'b'),tool('schema_voorstel',GOOD,'c'),text('Vul de vragen hieronder in.')]);
- const r=await coach(client).talk({...NOPREFS,form:null});
+ const r=await coach(client).talk({...NOPREFS,form:null,advised:null});
  assert.equal(r.proposals.length,0);assert.equal(r.form,'training');
  const res=client.calls[1].messages.at(-1).content[0];assert.equal(res.is_error,true);assert.match(res.content,/question form/i);
  const third=client.calls[3].messages.at(-1).content[0];assert.match(third.content,/question form/i);
@@ -155,7 +157,7 @@ test('a malformed preferences call goes back as an error and saves nothing',asyn
 });
 test('food the member does not like is refused like an allergen',async()=>{
  const client=fake([tool('voeding_voorstel',DAY),text('Ik pas het aan.')]);
- const r=await coach(client).talk({...base,form:'nutrition',prefs:{training:null,nutrition:{goal:null,likes:null,dislikes:'Champignons, vis',meals:null}}});
+ const r=await coach(client).talk({...base,prefs:{training:null,nutrition:{goal:null,likes:null,dislikes:'Champignons, vis',meals:null}}});
  assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/excluded:champignons/);
 });
 test('adjustments and Youri\'s own trainer conversation do not need preferences',async()=>{
@@ -202,16 +204,16 @@ test('a firm cut: refused without the accepted warning, allowed with it and mark
  const woman={sex:'v',age:40,height:160,weight:50,excluded:[]};
  const day=kcal=>({name:'Cut',explanation:'x',kcal,meals:[{name:'Avond',moment:'18:00',items:[{name:'Kip met rijst',grams:400,kcal,protein:60,carbs:100,fat:20}]}]});
  let client=fake([tool('voeding_voorstel',day(1250)),text('Eerst de waarschuwing.')]);
- let r=await coach(client).talk({...base,form:'nutrition',person:woman});
+ let r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/low_kcal_ok/);
  client=fake([tool('voeding_voorstel',{...day(1250),low_kcal_ok:true}),text('Klaar.')]);
- r=await coach(client).talk({...base,form:'nutrition',person:woman});
+ r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals.length,1);assert.equal(r.proposals[0].data.warning,'low_kcal');assert.equal('low_kcal_ok' in r.proposals[0].data.plan,false);
  client=fake([tool('voeding_voorstel',{...day(1150),low_kcal_ok:true}),text('Nee.')]);
- r=await coach(client).talk({...base,form:'nutrition',person:woman});
+ r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/kcal_hard_floor/);
  client=fake([tool('voeding_voorstel',{...day(1600),low_kcal_ok:true}),text('Ok.')]);
- r=await coach(client).talk({...base,form:'nutrition',person:woman});
+ r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals[0].data.warning,undefined);
 });
 
@@ -227,11 +229,15 @@ test('with a new schema Claude adds which supplements fit the goal',()=>{
 
 test('a new schema only after the question form: without it the app is told to show the form',async()=>{
  let client=fake([tool('schema_voorstel',GOOD),text('Vul de vragen hieronder in.')]);
- let r=await coach(client).talk({...NOPREFS,form:null});
+ let r=await coach(client).talk({...NOPREFS,form:null,advised:null});
  assert.equal(r.proposals.length,0);assert.equal(r.form,'training');
  assert.match(client.calls[1].messages.at(-1).content[0].content,/question form/);
  client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
  r=await coach(client).talk({...base,form:'training'});
+ // testronde 3: in the turn with the form answers only advice; the schema comes after the yes
+ assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/advice first/i);
+ client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
+ r=await coach(client).talk(base);
  assert.equal(r.proposals.length,1);assert.equal(r.form,undefined);
  client=fake([tool('schema_voorstel',GOOD),text('Klaar.')]);
  r=await coach(client).talk({...base,form:null,audience:'trainer'});
@@ -357,11 +363,11 @@ test('browsertest 2026-12-22: the practice (sim) coach follows the chosen weekda
  const prefs={training:{goal:null,level:'Beginner',days:2,place:null,likes:null,dislikes:null,weekdays:['tue','thu']},nutrition:{goal:null,likes:null,dislikes:null,meals:3}};
  const co=C.create({client:Sim.create({catalog}),model:'sim',catalog});
  const sum=JSON.stringify({member_prefs:prefs});
- const t=await co.talk({...base,prefs,summary:sum,form:'training',history:[{from:'lid',text:'Maak een trainingsschema'}]});
+ const t=await co.talk({...base,prefs,summary:sum,history:[{from:'lid',text:'Maak een trainingsschema'}]});
  const p=t.proposals.find(x=>x.kind==='training');assert.ok(p,JSON.stringify(t));
  assert.deepEqual(p.data.plan.days.map(d=>d.day),['tue','thu']);
  assert.ok(p.data.plan.days.flatMap(d=>d.exercises).every(e=>!R.isJump(e.slug)&&!R.isAdvanced(e.slug)));
- const n=await co.talk({...base,prefs,summary:sum,form:'nutrition',history:[{from:'lid',text:'Maak een voedingsschema'}]});
+ const n=await co.talk({...base,prefs,summary:sum,history:[{from:'lid',text:'Maak een voedingsschema'}]});
  assert.equal(n.proposals.find(x=>x.kind==='nutrition').data.plan.meals.length,3);
 });
 // ---- Youri 2026-12-22: a yes in the health check is no stop; Youri AI builds a schema adapted to it ----
@@ -387,7 +393,7 @@ test('health check yes: the practice (sim) coach also makes a schema, a calmer o
  const catalog=require('../oefeningen_v1/catalog.json');
  const prefs={training:{goal:null,level:'Beginner',days:2,place:null,likes:null,dislikes:null,weekdays:['tue','thu']},nutrition:{goal:null,likes:null,dislikes:null,meals:3}};
  const co=C.create({client:Sim.create({catalog}),model:'sim',catalog});
- const ask=health=>co.talk({...base,prefs,health,summary:JSON.stringify({member_prefs:prefs,health_screening:health}),form:'training',history:[{from:'lid',text:'Maak een trainingsschema'}]});
+ const ask=health=>co.talk({...base,prefs,health,summary:JSON.stringify({member_prefs:prefs,health_screening:health}),history:[{from:'lid',text:'Maak een trainingsschema'}]});
  const calm=(await ask({...H0,bp:true})).proposals.find(x=>x.kind==='training');
  const usual=(await ask(H0)).proposals.find(x=>x.kind==='training');
  assert.ok(calm&&usual);
@@ -413,8 +419,10 @@ const NEP=(()=>{const catalog=require('../oefeningen_v1/catalog.json'),R=require
   prefs:{training:{goal:'Fitter worden',level:'Beginner',days:3,place:'Thuis zonder materiaal',likes:null,dislikes:null,weekdays:['tue','thu','sat'],minutes:30},nutrition:{goal:'Op gewicht blijven',likes:null,dislikes:null,meals:5}}};
  const sum=m=>JSON.stringify({person:{sex:m.person.sex,age:m.person.age,height_cm:m.person.height,weight_kg:m.person.weight,target_weight_kg:null},excluded_foods:m.person.excluded,
   member_prefs:m.prefs,kcal_floor:R.floorKcal(m.person),health_screening:m.health,intake:m.intake,body_known:true});
+ // Testronde 3: the form answers get advice first; the schema comes after "Klinkt goed, maak het maar".
  const ask=async(m,form)=>C.create({client:Sim.create({catalog}),model:'sim',catalog}).talk({...base,person:m.person,prefs:m.prefs,health:m.health,intake:m.intake,injury:m.injury||null,
-  summary:sum(m),form,history:[{from:'lid',text:form==='training'?'Mijn antwoorden voor een nieuw trainingsschema:\n- Voor Youri: ik wil beter eten':'Mijn antwoorden voor een nieuw voedingsschema:'}]});
+  summary:sum(m),form:null,advised:{[form]:true},history:[{from:'lid',text:form==='training'?'Mijn antwoorden voor een nieuw trainingsschema:\n- Voor Youri: ik wil beter eten':'Mijn antwoorden voor een nieuw voedingsschema:'},
+   {from:'ai',text:'Mijn advies: ... Klinkt dat goed?'},{from:'lid',text:'Klinkt goed, maak het maar'}]});
  return {catalog,R,kees,sophie,ask};})();
 test('nepklanten: Kees gets a nutrition schema (not the English check text) with enough protein and kcal above the floor',async()=>{
  const r=await NEP.ask(NEP.kees,'nutrition'),p=r.proposals.find(x=>x.kind==='nutrition');
@@ -459,7 +467,7 @@ test('nepklanten: Claude is told the protein target, the intake, the person rule
 test('nepklanten: real Claude path: a protein-poor or unfitting new schema goes back to Claude as an error with the reason',async()=>{
  const food={name:'Eten',explanation:'x',kcal:2300,meals:[{name:'Dag',moment:'12:00',items:[{name:'Rijst',grams:500,kcal:1150,protein:15,carbs:250,fat:5},{name:'Pasta',grams:500,kcal:1150,protein:30,carbs:230,fat:5}]}]};
  const client=fake([tool('voeding_voorstel',food,'v1'),text('Sorry.')]);
- const r=await coach(client).talk({...base,form:'nutrition',person:NEP.kees.person});
+ const r=await coach(client).talk({...base,person:NEP.kees.person});
  assert.equal(r.proposals.length,0);
  const res=client.calls[1].messages.at(-1).content.find(b=>b.tool_use_id==='v1');
  assert.equal(res.is_error,true);assert.match(res.content,/protein_low/);assert.match(res.content,/protein at least \d+ g/);

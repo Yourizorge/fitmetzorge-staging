@@ -231,3 +231,18 @@ test('review 2026-12-22: German texts say "Klicks", not "Tipps" (taps)',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'weekupdate.cjs'),'utf8')+require('node:fs').readFileSync(require('node:path').join(__dirname,'..','member_v1','weekupdate.js'),'utf8');
  assert.doesNotMatch(src,/paar Tipps/);assert.match(src,/paar Klicks/);
 });
+test('testronde 3: on the proef server the practice buttons are only for whom the server allows (Youri testing), never for a regular member',async()=>{
+ const store=S.memory();await seed(store,A);await seed(store,B);
+ const svc=WU.create({store,writer:WU_TEXT.sim(),ownerActor:OWNER,env:{},practice:true,practiceFor:async a=>a===B,now:()=>ams('2026-12-23T15:00:00'),check:async()=>({ok:true}),notice:async()=>{},onUsage:async()=>{}});
+ const member=await svc.handle(A,{operation:'weekupdate_read',input:{}});
+ assert.equal(member.practice,false,'a regular member sees no Oefenmodus text or buttons');
+ assert.equal((await svc.handle(A,{operation:'weekupdate_now',input:{kind:'week'}})).code,'practice_only');
+ assert.equal((await svc.handle(A,{operation:'checkin_now',input:{kind:'month'}})).code,'practice_only');
+ assert.equal((await svc.handle(B,{operation:'weekupdate_read',input:{}})).practice,true);
+ assert.equal((await svc.handle(B,{operation:'checkin_now',input:{kind:'week'}})).ok,true);
+});
+test('testronde 3: the practice text never says "Claude" to a member',async()=>{
+ const text=require('node:fs').readFileSync(require('node:path').join(__dirname,'sim.cjs'),'utf8')+require('node:fs').readFileSync(require('node:path').join(__dirname,'weekupdate_text.cjs'),'utf8');
+ const shown=[...text.matchAll(/'\((?:Oefenmodus|Practice mode|Übungsmodus)[^']*'/g)].map(m=>m[0]);
+ assert.ok(shown.length>0);for(const s of shown)assert.doesNotMatch(s,/Claude/,s);
+});

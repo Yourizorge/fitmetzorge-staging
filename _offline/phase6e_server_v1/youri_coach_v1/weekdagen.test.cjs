@@ -29,13 +29,15 @@ test('question form with weekdays: checked, saved in the preferences and given t
 
 const CATALOG=[{slug:'push-ups',name_en:'Push-Ups',primary:'chest',secondary:[],equipment:'Body Only'},
  {slug:'bodyweight-squat',name_en:'Bodyweight Squat',primary:'quadriceps',secondary:[],equipment:'Body Only'}];
-const ex=slug=>({slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
+// A plank is held: its numbers are seconds (testronde 3).
+const ex=slug=>({slug,sets:3,reps:slug==='plank'?{min:20,max:30}:{min:8,max:12},rest:60,load:null});
 const plan=days=>({name:'Schema',explanation:'Boven, onder, heel.',cardio:'',days:days.map((d,i)=>({day:d,exercises:[ex(i%2?'bodyweight-squat':'push-ups')]}))});
 const tool=(name,input)=>({stop_reason:'tool_use',content:[{type:'tool_use',id:'t'+Math.random(),name,input}],usage:{input_tokens:1,output_tokens:1}});
 const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:1,output_tokens:1}});
 const fake=script=>{const calls=[];return {calls,beta:{messages:{create:async req=>{calls.push(structuredClone(req));return script.shift();}}}};};
 const TP={goal:null,level:null,days:3,place:null,likes:null,dislikes:null,weekdays:['mon','tue','fri']};
-const base={form:'training',history:[{from:'lid',text:'Klinkt goed'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{},now:T,prefs:{training:TP,nutrition:null}};
+// Testronde 3: the schema comes in the turn after the advice ("Klinkt goed"), not in the form turn itself.
+const base={form:null,advised:{training:true,nutrition:true},history:[{from:'lid',text:'Klinkt goed'}],summary:'{}',language:'nl',limits:{training:2,nutrition:2},person:{},now:T,prefs:{training:TP,nutrition:null}};
 const coach=client=>C.create({client,model:'m',catalog:CATALOG,knowledge:''});
 
 test('a new schema on other days than the member chose goes back to Youri AI; on the chosen days it is a proposal',async()=>{
