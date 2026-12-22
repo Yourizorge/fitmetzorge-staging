@@ -66,8 +66,13 @@
    // Once per app start: the owner who opened the app plainly lands on the dashboard.
    if(ownerStart&&d.billing){ownerStart=false;if(isOwner&&ownerLanding(win.location.hash)){openOwner();return;}}
    d.badge=(d.achieve?.notifications?.length||0)+(d.member?.unread||0)>0;
-   win.clearTimeout(settleTimer);settleTimer=win.setTimeout(()=>{if(alive&&shown)paint();},40);
+   win.clearTimeout(settleTimer);settleTimer=win.setTimeout(()=>{if(!alive||!shown)return;if(pressing){late=true;return;}paint();},40);
   }
+  // Testklanten 2026-12-22: data that arrives while a finger is on the screen does not rebuild it under that finger
+  // (the tap landed on another button). The repaint waits until the tap is done; the member's own taps paint at once.
+  let pressing=false,late=false;
+  const press=()=>{pressing=true;},release=()=>{win.setTimeout(()=>{pressing=false;if(late&&alive&&shown){late=false;paint();}},0);};
+  root.addEventListener('pointerdown',press,true);root.addEventListener('pointerup',release,true);root.addEventListener('pointercancel',release,true);
 
   // ---- write helpers ----
   // Plan rows stay read-only on this server (full_day21 off): what the member did today goes into
