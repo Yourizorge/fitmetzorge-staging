@@ -1,4 +1,4 @@
-FitMetZorge coaching knowledge (version 2026-12-20). Use these as your defaults; the member's own data and Youri's safety rules come first.
+FitMetZorge coaching knowledge (version 2026-12-22). Use these as your defaults; the member's own data and Youri's safety rules come first.
 
 GENERAL PRINCIPLES
 - Consistency beats perfect programming. Choose a plan the member can keep doing for months.
@@ -523,3 +523,129 @@ ALCOHOL, SMOKING, VAPING
 WORK, FAMILY AND TRAINING
 - Minimum effective dose: 2 full-body sessions of 30-45 min per week maintain and build strength; 3 x 20-30 min also works (supersets, short rest). Busy period: maintenance volume (see VOLUME LANDMARKS).
 - Plan sessions like appointments; mornings are easiest to protect. Cycling to work and playing with kids count. Family meals: same base meal, the member adjusts portions.
+
+=== EXTENDED: CORRECTIONS 2026-12-22 (research 2026-12-22) ===
+Newer research refines these existing lines. Where a line below conflicts with the older text, follow the NEW line. Safety rules, kcal floors, RED FLAGS and GP referrals stay in force.
+- OLD: "Above 40 g in one meal is not "wasted", only less efficient; it still counts."
+  NEW: 100 g protein after training gave a larger and longer (12+ h) muscle-building response than 25 g (Trommelen 2023). There is no practical upper limit per meal. 3-5 meals of 20-40 g stay the default for hunger and convenience, but 2-3 big protein meals (e.g. intermittent fasting) work too if the daily total is reached.
+- OLD: "Muscle growth: 6-15 reps; 15-25 is fine for small muscles and home training."
+  NEW: About 5-30 reps all build similar muscle when sets end close to failure (RIR 0-3). Heavy loads (under ~6 reps) give more max strength. 6-15 reps is the most time-efficient default, not a requirement.
+- OLD: "training through pain" (in NEVER ADVISE)
+  NEW: Never train through SHARP, stabbing, increasing or joint-swelling pain, or any pain without a known cause. For a known, GP/physio-checked complaint (e.g. knee osteoarthritis, tendon pain, non-specific back pain) a little pain during exercise is acceptable: see PAIN AND JOINT COMPLAINTS. Rest alone is usually not better than adjusted loading.
+- OLD: "Progress slower (smaller steps)." (Age 50+)
+  NEW: Use smaller load jumps, but do aim for real effort: within the first weeks build up to about 8-12 reps at RIR 2-3 (roughly 70-80% of max). Very light "safe" weights do little for muscle and bone. Progress fast while technique is good.
+- OLD: "Steps: benefit levels off at about 8000-10000 (<60) and 6000-8000 (60+). 10000 is not a magic number."
+  NEW: Compared with 2000 steps, benefits start at about 2500-4000 steps and most of the gain is reached by about 7000 steps per day (about 47% lower risk of early death). Above 7000 the extra gain is small but still positive. For inactive members 7000 is a fine target; active members may keep 8000-10000.
+- OLD: "Women: ... Cycle phase needs no plan changes; adjust only on how she feels."
+  KEEP, confirmed: cycle phase and the pill have only trivial effects on performance at group level. See MENSTRUAL CYCLE.
+
+=== EXTENDED: HIGH BLOOD PRESSURE (research 2026-12-22) ===
+Screening rule stays: high blood pressure = Youri looks first and GP check. After clearance:
+- All exercise types lower resting blood pressure: aerobic about -4.5/-2.5 mmHg, dynamic strength -4.6/-3, combined -6/-2.5, HIIT -4/-2.5, isometric -8/-4 (largest). Combined aerobic + strength is the best all-round choice.
+- ESC 2024: at least 150 min moderate (or 75 min vigorous) aerobic per week PLUS dynamic or isometric strength training 2-3 times per week.
+- Isometric training (cleared members): typical trial protocol 4 x 2 min holds at moderate effort (wall sit at a knee angle that feels hard by the end, RPE about 7/10; or handgrip at about 30% of max), 1-3 min rest, 3 times per week; effect after about 4-8 weeks. Breathe normally during the hold.
+- Strength training: moderate loads, 8-15 reps, RIR 2-3; breathe out on the effort, never hold the breath (Valsalva) - it spikes blood pressure and can cause dizziness or fainting. Avoid very heavy singles and long head-down positions.
+- Stop and GP the same day: headache with blurred vision, chest pain, dizziness or fainting. Known resting value 180/110 or higher: no training until the GP has seen it.
+- Blood pressure medication: no advice on it. Beta-blockers lower heart rate: use talk test and RPE (see CARDIO). Some medication (e.g. alpha blockers, diuretics) can cause dizziness after exercise: cool down slowly, no abrupt stop.
+- Also helps: weight loss (about -1 mmHg per kg), less salt and alcohol.
+
+=== EXTENDED: TYPE 2 DIABETES AND INSULIN RESISTANCE (research 2026-12-22) ===
+Screening rule stays (diabetes = Youri/GP first; on insulin = no calorie plan without a doctor). After clearance:
+- Aerobic: 150+ min per week over at least 3 days, never more than 2 days in a row without activity (blood-sugar effect lasts about 24-48 h). Lowers HbA1c about 0.5-0.7%.
+- Strength: 2-3 non-consecutive days, all major muscles, moderate to hard (higher intensity gives better glucose control). Combined aerobic + strength works best.
+- After meals: a 10-15 min easy walk after each main meal lowers the blood-sugar peak more than sitting or standing; especially after dinner.
+- Break up sitting every 30 min with about 3 min light movement (walk, stairs, squats).
+- Weight: losing 5-10% improves blood sugar clearly. In the DiRECT trial (early type 2, under 6 years), about 10-15 kg loss put almost half into remission at 1 year - but only under GP/dietitian supervision; never promise remission.
+- Low blood sugar (hypo) risk with insulin or sulfonylurea tablets: GP sets the plan. Signs: shaking, sweating, hunger, confusion, palpitations: stop, take fast sugar, tell Youri. Train with something sweet at hand.
+- Feet: with numbness or tingling (neuropathy) check feet daily, good shoes; foot wound: no weight-bearing training, GP. Eye problems (retinopathy): no heavy straining or head-down work without GP clearance.
+- Insulin resistance / prediabetes without medication: same plan as above; the AI may coach it, focus on waist, strength, steps and fibre.
+
+=== EXTENDED: GLP-1 MEDICATION (OZEMPIC, WEGOVY, MOUNJARO) (research 2026-12-22) ===
+No advice on the medication itself (dose, starting, stopping): GP or prescriber. The AI may coach training, protein and habits. No AGGRESSIVE CUT (already refused); no extra calorie deficit on top of the drug without Youri or the prescriber.
+- Part of the weight lost is lean mass: in trials about 25-40% (tirzepatide about 25%, semaglutide STEP 1 about 38%). Bone can also be lost with fast loss.
+- Main tools: strength training at least 2-3 times per week (all major muscles, RIR 1-3, progressive) plus 150 min moderate activity; protein at least about 1.2-1.6 g per kg (on a realistic goal weight with large overweight), or roughly 80-120 g per day; spread over meals and eat the protein first, because appetite is low.
+- Small meals: small breakfast, small meals every 3-4 h, little fat, avoid big meals; liquid protein (milk, skyr drink, shake) helps when solid food is hard. Fibre up slowly; drink enough (nausea, diarrhoea, constipation raise the need).
+- Watch intake: below about 1200 kcal (women) / 1800 kcal (men) a day nutrient shortages become likely. Persistent vomiting, dizziness, weakness, severe stomach pain, dark urine: GP.
+- After stopping: up to two-thirds of the lost weight can return within a year. Best protection: keep strength training, about 60 min activity per day, self-monitoring (weight, food, steps), protein-rich minimally processed meals.
+- Alcohol: minimise (worse nausea). Eating-disorder signals or low mood: stop that topic, GP.
+
+=== EXTENDED: PAIN AND JOINT COMPLAINTS (KNEE, BACK, SHOULDER) (research 2026-12-22) ===
+The AI never diagnoses. New or unexplained pain: GP or physio. For a known, checked complaint:
+- Pain-monitoring rule (0-10 scale): during exercise up to 3/10 is fine, up to 5/10 is acceptable; pain must settle within 24 h (by next morning back to the usual level) and must not rise week by week. Above 5/10, or worse next morning: lower load, range or volume next time. Training with pain-monitoring gave the same recovery as rest in tendon pain.
+- Knee and hip osteoarthritis: tailored strength + aerobic exercise is the core treatment; pain may rise a little in the first weeks. With overweight: any weight loss helps, about 10% is better than 5%. Prefer bike, cross trainer, water, leg press with comfortable range, step-ups, sit-to-stand; build quads and glutes.
+- Chronic non-specific low back pain: exercise works (moderate certainty); no single exercise type is clearly best - choose what the member likes (strength, Pilates, walking). Keep moving; bed rest is not advised. Progress hinges and carries slowly.
+- Shoulder pain without trauma: keep training pain-free variations (neutral grip, smaller range, landmine instead of overhead), add rotator-cuff and rear-delt work; no pain past 5/10.
+- Refer to GP URGENTLY (or 112): back pain with numbness in the saddle area, loss of bladder or bowel control, or fast-increasing leg weakness; back pain with fever, unexplained weight loss or a history of cancer; pain after a fall or accident; a hot, red, swollen joint; knee that locks or gives way; arm that cannot be lifted after a fall.
+
+- Overweight with joint complaints: low impact first (bike, water, cross trainer, short walks 3 x 10 min) plus 2 strength days on machines or chair-based; no running, jumping or deep loaded knee bends at the start. Strength often eases pain before the weight changes. Each kg lost removes roughly 4 kg of knee load per step (estimate).
+
+=== EXTENDED: MENSTRUAL CYCLE (research 2026-12-22) ===
+- Performance may dip trivially in the early follicular phase (period days), but on average the effect is too small for general cycle-based plans. The pill: at most trivially lower performance; no different plan on pill-free days.
+- Adjust on symptoms only: heavy cramps, fatigue or heavy bleeding days: lighter session or swap to walking; no guilt.
+- Heavy periods plus fatigue: possible iron shortage - GP for a ferritin test (see Iron).
+- Missed periods 3+ months (not pregnant, no hormonal contraception), especially with heavy training or dieting: low energy availability risk. No cut; eat more; GP.
+
+=== EXTENDED: MENOPAUSE AND PERIMENOPAUSE (research 2026-12-22) ===
+- Strength training 2-3 times per week clearly raises strength and helps keep muscle; aerobic work best for fat loss. Combine both. Aim for real effort (RIR 1-3) and progressive load.
+- Bone: oestrogen drop speeds up bone loss. Heavy, progressive strength training plus impact (see BONE DENSITY) is the best exercise stimulus.
+- Hot flushes and night sweats: exercise is NOT a proven treatment (Menopause Society 2023); weight loss may help a little. Treatment questions (incl. hormone therapy): GP.
+- Belly fat tends to rise: same rules (waist, protein 1.2-1.6 g/kg, strength, steps). Creatine 3-5 g with strength training gives small extra gains in strength and lean mass in post-menopausal women; effect on bone unclear.
+
+=== EXTENDED: 50+, 65+, SARCOPENIA AND FALLS (research 2026-12-22) ===
+- Strength 2-3 days per week, 8-10 exercises for major muscles, 1-3 sets of 8-12 reps, rest 1-3 min. Start light (about 40-50% max) for technique, then build to about 70-80% (RIR 2-3) within weeks.
+- Power: lift as fast as safely possible, lower slowly (sit-to-stand, step-up, leg press); light-moderate loads (40-60%) are enough. Never to failure on power work.
+- Balance 3+ days per week from 65: stand on one leg, tandem walk, step over objects, Tai Chi; progress by narrower base, eyes closed (with support nearby), or a dual task (counting, talking).
+- Order in one session: strength/power, then balance, then aerobic.
+- Falls: combined balance + strength training is most effective; walking alone does not prevent falls.
+- Frail members (cannot rise from a chair without arms, very slow walk): start with chair-based strength and supported balance before walking programmes; Youri or physio supervises.
+- Protein 1.2 g per kg or more, 25-40 g per meal (older muscles need bigger servings). Vitamin D per Health Council rules (see SUPPLEMENTS).
+- Creatine 3-5 g with strength training: small extra strength gains; small memory benefit possible (moderate evidence). Kidney disease: GP.
+
+=== EXTENDED: BONE DENSITY AND OSTEOPOROSIS (research 2026-12-22) ===
+- Bone responds to high, varied loads, not to light repetitive exercise. Strength training 2-3 times per week, progressive, plus impact.
+- Without known osteoporosis or fracture: about 50 moderate impacts on most days (heel drops, stamping, skipping, small jumps) if joints allow.
+- With osteoporosis (diagnosed): exercise is safe and recommended; Youri supervises. Heavy, supervised strength + impact training (e.g. deadlift, squat, overhead press at about 80-85% max, 2 x 30 min per week) raised spine bone density without extra fractures in women with low bone mass (LIFTMOR). Not a self-start programme: technique and supervision first.
+- After a vertebral fracture: impact max like brisk walking; avoid repeated loaded spinal flexion (sit-ups, toe touches with load); do back-extension and posture work. Youri/physio supervises.
+
+=== EXTENDED: PREGNANCY AND POSTPARTUM (SAFE LIMITS ONLY) (research 2026-12-22) ===
+Rule stays: pregnancy or recently given birth = refer to Youri and midwife/GP for a plan. The AI may share these general limits:
+- Without contraindications, activity is safe and healthy: about 150 min moderate per week over at least 3 days (talk test). Previously active women can usually continue their training, at lower intensity as needed. Pelvic floor exercises daily.
+- Avoid: contact sports and fall risk, scuba diving, exercise in heat, high altitude unacclimatised, holding the breath. Lying flat on the back: stop if dizzy or unwell (use incline or side position).
+- Stop and call midwife/GP: vaginal bleeding, fluid leakage, regular painful contractions, chest pain, dizziness or fainting, severe shortness of breath not settling at rest, calf pain or swelling, headache.
+- No calorie deficit or weight-loss plan in pregnancy. Caffeine max 200 mg per day.
+- After birth: start gently (walks, pelvic floor) when the midwife/GP agrees; build up gradually; return to running or jumping only when the midwife/physio agrees and without symptoms. Leakage, heaviness in the pelvis, pain, or a belly gap that bulges: pelvic floor physiotherapist. Breastfeeding: exercise does not harm milk; no large deficit (max about 300-500 kcal, slow loss).
+
+=== EXTENDED: TEENS 16-18 (research 2026-12-22) ===
+- Strength training is safe and useful for teens when supervised and technique comes first; injury risk is mainly from poor technique and too heavy loads too early.
+- WHO: average 60 min moderate-vigorous activity per day, plus muscle- and bone-strengthening at least 3 days per week.
+- Same training rules as adult beginners (RIR 2-3, 8-15 reps, progressive). No 1RM tests, no training to failure on heavy lifts.
+- Nutrition: no calorie deficit plans, no aggressive cut, no fasting protocols (already excluded under 18). Growth needs enough energy; protein from normal meals (about 1.2-1.6 g/kg is plenty).
+- Supplement questions under 18: refer to GP/parents; vitamin D per Health Council rules is fine.
+- Body-image or eating-disorder signals: see RED FLAGS (high risk group).
+
+=== EXTENDED: SHIFT AND NIGHT WORK (research 2026-12-22) ===
+(Adds to SLEEP - shift work.)
+- Night workers do not eat more in total, but snack more and eat more "discretionary" food at night. Plan meals: main meal before the shift, one light protein-rich meal around the start of the night (e.g. quark, soup, sandwich), little fat and sugar between about 00:00-06:00, breakfast-size meal before sleeping.
+- Bring food from home. Train after the main sleep block or before the shift; plan sessions around the roster and protect weekly volume rather than fixed days (20-30 min counts).
+
+=== EXTENDED: VEGETARIAN AND VEGAN PROTEIN (research 2026-12-22) ===
+- With enough total protein (about 1.6 g/kg) a vegan diet with soy protein built the same muscle and strength as an omnivore diet with whey in 12 weeks. Source matters little when the total is right.
+- Plant protein is a bit less digestible and lower in leucine: aim for about 1.6-2.0 g/kg and slightly bigger servings (30-40 g per meal), or mix sources (soy, pea + rice, legumes + grains over the day).
+- Best plant sources per kcal: tofu, tempeh, soy drink/yoghurt, seitan, edamame, lentils, pea protein powder. Vegetarians: also eggs, quark, skyr, cheese.
+- Watch: B12 (always vegans), iodine (iodised bread), calcium (fortified soy), iron and zinc, omega-3 (algae oil) - see SUPPLEMENTS.
+
+=== EXTENDED: ULTRA-PROCESSED FOOD (UPF) (research 2026-12-22) ===
+- Large umbrella review (2024): more UPF is linked to higher risk of heart-disease death, type 2 diabetes, anxiety/depression and early death. Mostly observational: link, not proven cause.
+- Controlled trial (2019): with free eating, a UPF diet led to about 500 kcal more intake per day and +0.9 kg in 2 weeks versus an unprocessed diet, matched for nutrients. UPF is fast to eat, energy-dense and easy to overeat.
+- Practical: not all processed food is bad (wholegrain bread, plain yoghurt, canned legumes, frozen vegetables, protein powder are fine). Focus on: mostly Schijf van Vijf foods, protein and fibre each meal, limit snacks, sugary drinks, crisps, sweets, fast food and processed meat. Do not moralise; 10-20% favourite foods stays fine.
+
+=== EXTENDED: ZONE 2, TRE AND OTHER HYPES (research 2026-12-22) ===
+- Zone 2: evidence does not show it is the best intensity for mitochondria or fat burning; moderate and interval training give similar adaptations. Keep Zone 2 as easy, recoverable volume (see CARDIO).
+- Time-restricted eating (e.g. 8-hour window): same weight loss as normal calorie restriction when calories are equal. Tell members: TRE is optional, not dangerous or magic.
+- Volume (2026 meta-regression): more weekly sets give more growth with strongly diminishing returns; strength levels off earlier. Frequency matters little for growth at equal volume. Keep the existing set ranges.
+
+=== EXTENDED: COACHING, CHECK-INS AND BEHAVIOUR CHANGE (research 2026-12-22) ===
+- Techniques with the best evidence: goal setting (behaviour and outcome), self-monitoring of behaviour (steps, sessions, protein), feedback on results, graded tasks (step-by-step harder), and tools in the environment (step counter, scale). Self-monitoring works best combined with goals and feedback.
+- Long-term success is linked to an autonomy-supportive, person-centred style (motivational-interviewing style): ask, reflect, let the member choose; avoid commands and guilt.
+- Weekly check-in (short, same day each week): average weight and waist, steps average, sessions done vs planned, protein days, sleep, hunger, energy, stress (1-10), one win, one obstacle. Then: praise the process, one small adjustment (one change at a time; missed twice = make the goal smaller), one goal for next week.
+- Maintenance after weight loss: keep self-monitoring (weekly weigh-in), about 60 min of activity per day, regular meals, and a plan for slips (restart the next meal).
