@@ -19,6 +19,8 @@ function setup({credit=300,client=false,access=true,talk}={}){
 }
 const op=(svc,operation,input={},actor=A)=>svc.handle(actor,{operation,input});
 const consent=svc=>op(svc,'coach_consent',{consent:true,photos:false});
+// A proposal from before (PT clients no longer get Youri AI chat answers since 2026-12-22): put in the store directly.
+async function seedProposal(store,id,kind='training',plan=PLAN){const d=await store.load(A);await store.apply(A,d.revision,[{op:'ai_proposal',record:{id,kind,data:{plan,explanation:''},at:T,status:'open'}}]);return id;}
 
 test('reading without consent shows that consent is needed; sending refuses',async()=>{
  const {svc}=setup();
@@ -79,7 +81,7 @@ test('the monthly limit is checked again when the member says yes',async()=>{
 test('PT client: a new schema waits for Youri, who can approve it',async()=>{
  const s=setup({client:true,talk:()=>({ok:true,text:'x',proposals:[{kind:'training',data:{plan:PLAN,explanation:''}}],usage:{input:1,output:1}})});
  await consent(s.svc);
- const id=(await op(s.svc,'coach_send',{text:'schema',language:'nl'})).proposals[0].id;
+ const id=await seedProposal(s.store,'p-pt');
  const a=await op(s.svc,'coach_answer',{id,yes:true});
  assert.equal(a.ok,true);assert.equal(a.plans.training,null);assert.equal(a.proposals[0].status,'waiting');assert.equal(s.notes.length,1);
  const list=await op(s.svc,'owner_coach_waiting',{},OWNER);
@@ -150,8 +152,7 @@ test('review fix: consent withdrawn while Claude answers → no proposal appears
 test('review fix: a proposal waiting for Youri expires when consent is withdrawn, and Youri cannot apply it',async()=>{
  const s=setup({client:true,talk:async()=>({ok:true,text:'Hier.',proposals:[{kind:'training',data:{plan:PLAN,explanation:'x'}}],usage:{input:1,output:1}})});
  await consent(s.svc);
- const r=await op(s.svc,'coach_send',{text:'Schema',language:'nl'});
- const id=r.proposals[0].id;
+ const id=await seedProposal(s.store,'p-pt2');
  assert.equal((await op(s.svc,'coach_answer',{id,yes:true})).ok,true);
  await op(s.svc,'coach_consent',{consent:false,photos:false});
  assert.deepEqual((await op(s.svc,'owner_coach_waiting',{},OWNER)).items,[]);
@@ -194,7 +195,7 @@ test('owner can read and change the app schema of a PT client, not of an app mem
  assert.equal(w.ok,true);assert.equal(w.plans.training.source,'trainer');
  const doc=await s.store.load(A);
  assert.equal(doc.plans.training.name,'Van Youri');
- assert.match(doc.ai.chat.at(-1).text,/Youri heeft je trainingsschema aangepast/);
+ assert.equal(doc.ai.chat.length,0,'a notice from Youri, not a Youri AI chat line (service_pt.test.cjs)');
  assert.equal((await op(s.svc,'owner_coach_plan_save',{member:A,kind:'training',plan:{name:'x',days:[{day:'tue',exercises:[ex('magic')]}]}},OWNER)).code,'plan_invalid');
  const n=setup({client:false});
  assert.equal((await op(n.svc,'owner_coach_plans',{member:A},OWNER)).code,'not_client');

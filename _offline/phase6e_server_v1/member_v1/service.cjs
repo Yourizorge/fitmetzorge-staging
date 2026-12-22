@@ -86,7 +86,9 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     if(!(await canScan(actor)))return refused('scan_locked');
     await change(actor,()=>[{op:'product_put',record:{barcode:input.barcode,name:input.name,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
    // weekdays (Youri 2026-12-22): which days they train; older apps send none.
-   case 'member_intake_save':if(!exact(input,['goal','level','days','place','minutes','food','meals','wish','weekdays']))need(['goal','level','days','place','minutes','food','meals','wish']);
+   // health (review 2026-12-22): the short health check, optional (older apps send none).
+   case 'member_intake_save':{const K=['goal','level','days','place','minutes','food','meals','wish'];
+    if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health']].some(k=>exact(input,k)))need(K);}
     if(typeof input.wish!=='string')bad();
     await change(actor,()=>[{op:'intake_put',record:{...input,at:now()}}]);return read(actor);
    // Product catalog (Open Food Facts): search for everyone, barcode with the scanner rights (Youri 2026-12-22).

@@ -329,3 +329,16 @@ test('the instructions let an adjustment move days and change one meal',async()=
  assert.match(t.find(x=>x.name==='training_aanpassen').description,/number of training days/);
  assert.match(t.find(x=>x.name==='voeding_aanpassen').description,/one meal/);
 });
+// ---- Review 2026-12-22: health check from the intake ----
+const sys=req=>req.system.map(b=>b.text).join('\n');
+test('caffeine is only suggested without a yes in the health check and not under 18; with a yes the screening rule is in the prompt',async()=>{
+ const ok=fake([text('ok')]);await coach(ok).talk(base);
+ assert.match(sys(ok.calls[0]),/optional caffeine/i);assert.doesNotMatch(sys(ok.calls[0]),/HEALTH SCREENING/);
+ assert.doesNotMatch(C.SYSTEM,/optional caffeine/i,'not in the fixed instructions any more');
+ const flagged=fake([text('ok')]);await coach(flagged).talk({...base,health:{bp:true,heart:false,diabetes:false,meds:false,pregnant:false}});
+ const s=sys(flagged.calls[0]);
+ assert.doesNotMatch(s,/optional caffeine/i);assert.match(s,/HEALTH SCREENING/);assert.match(s,/high blood pressure/);
+ assert.match(s,/never advise caffeine, pre-workout/i);assert.match(s,/GP/);
+ const young=fake([text('ok')]);await coach(young).talk({...base,person:{...base.person,age:16}});
+ assert.doesNotMatch(sys(young.calls[0]),/optional caffeine/i);assert.match(sys(young.calls[0]),/never advise caffeine/i);
+});

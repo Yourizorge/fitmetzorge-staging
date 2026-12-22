@@ -65,6 +65,9 @@
   ctaTitle:['Laat Youri AI je schema maken','Let Youri AI make your schema','Lass Youri AI deinen Plan erstellen'],
   ctaNutri:['Laat Youri AI je voedingsschema maken','Let Youri AI make your nutrition schema','Lass Youri AI deinen Ernährungsplan erstellen'],
   ctaSub:['Een paar vragen, dan staat je schema op maat klaar.','A few questions, then your schema is ready.','Ein paar Fragen, dann ist dein Plan fertig.'],
+  // PT client (review 2026-12-22): Youri (the person) is the coach; Youri AI only prepares things for him.
+  ctaPt:['Vraag Youri om je schema','Ask Youri for your schema','Frag Youri nach deinem Plan'],ctaPtSub:['Youri is je coach en maakt je schema zelf. Stuur hem een bericht.','Youri is your coach and makes your schema himself. Send him a message.','Youri ist dein Coach und erstellt deinen Plan selbst. Schreib ihm.'],
+  ptCard:['Je coach · stuur hem een bericht, hij antwoordt zelf','Your coach · send him a message, he replies himself','Dein Coach · schreib ihm, er antwortet selbst'],askYouri:['Stuur Youri een bericht','Message Youri','Youri schreiben'],
   ctaSelf:['Zelf een schema maken of aanpassen','Make or change a schema yourself','Selbst einen Plan erstellen oder ändern'],
   ctaSelfSub:['Kies zelf je oefeningen.','Pick your own exercises.','Wähle deine Übungen selbst.'],ctaSelfSubN:['Kies zelf je maaltijden.','Pick your own meals.','Wähle deine Mahlzeiten selbst.'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
   appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Eerdere schema's en trainingen",'Earlier plans and workouts','Frühere Pläne und Trainings'],

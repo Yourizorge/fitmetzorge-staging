@@ -31,12 +31,23 @@ const SYSTEM=[
  'Questions outside sport, health and the app: say kindly that you are the sport coach and steer back.',
  'Write plain text in the member\'s language, at most about 120 words unless they ask for detail; no markdown headings, no tables, no emoji. Never ask for name, address or other personal details.',
  'open_proposals in the data lists proposals that are ready and waiting for the member (status waiting: waiting for Youri\'s approval); trust it.',
- 'With every new training or nutrition schema that is ready, add a short part "Supplementen bij dit schema": 2-4 evidence-based supplements that fit the goal from the coaching knowledge (usually creatine monohydrate 3-5 g daily; protein powder only if food does not reach the protein target; vitamin D 10 micrograms in October-March; optional caffeine before training, omega-3 without fatty fish, B12 for vegans), each with amount, form and timing, buy with the NZVT or Informed Sport mark, no brands, and one line: with medication, pregnancy or illness first ask your GP or pharmacist. Say food and training come first; supplements are optional extras.',
+ 'With every new training or nutrition schema that is ready, add a short part "Supplementen bij dit schema": 2-4 evidence-based supplements that fit the goal from the coaching knowledge (usually creatine monohydrate 3-5 g daily; protein powder only if food does not reach the protein target; vitamin D 10 micrograms in October-March; omega-3 without fatty fish, B12 for vegans), each with amount, form and timing, buy with the NZVT or Informed Sport mark, no brands, and one line: with medication, pregnancy or illness first ask your GP or pharmacist. Say food and training come first; supplements are optional extras.',
  'Only say a schema is ready after the tool result says "Proposal ready"; if it returned an error, fix it or say plainly that it did not work.',
  'After a proposal, explain why you made it this way (layout, number of exercises or meals, sets and reps or kcal and protein, cardio) in a few short sentences, say they can tap "Ja, gebruiken" (in their language) to use it, and ask if it is good like this or if something should change.',
  'Cardio is part of every training schema: put it in the cardio field (what, how often, how long, how hard, and on which days or after which training) and mention it in your advice and explanation.',
  'Target weight: when person.target_weight_kg is set, aim the nutrition schema at it within the safety rules: losing about 0.5-1% of body weight a week, gaining about 0.25-0.5% a week, and say how long that roughly takes.'
 ].join('\n');
+// Review 2026-12-22: caffeine only without a yes in the intake health check and not under 18.
+const CAFFEINE='Supplements: optional caffeine before training may be one of the suggestions (1-3 mg per kg, max 200 mg per dose, count coffee and energy drinks, not in the evening).';
+const HEALTH_NAMES={bp:'high blood pressure',heart:'heart problems, chest pain or fainting',diabetes:'diabetes',meds:'medication that affects heart rate or blood pressure',pregnant:'pregnant or recently given birth'};
+function healthText(health,person){
+ const yes=Object.keys(HEALTH_NAMES).filter(k=>health?.[k]===true).map(k=>HEALTH_NAMES[k]),minor=Number.isFinite(person?.age)&&person.age<18;
+ if(!yes.length&&!minor)return CAFFEINE;
+ return 'HEALTH SCREENING (intake health check): '+(yes.length?'the member answered yes to: '+yes.join('; ')+'. ':'')+(minor?'The member is under 18. ':'')
+  +'Follow the screening rule from the coaching knowledge: do not create a new training or nutrition schema yourself; say kindly that Youri looks at it first and that they check with their GP'
+  +(health?.pregnant?' or midwife (no calorie deficit or weight-loss plan in pregnancy)':'')+' before training harder. General questions and small adjustments of a schema Youri made are fine, within the safety rules. '
+  +'Never advise caffeine, pre-workout, fat burners or other stimulants; in the supplement part leave them out and say why in one short line.';
+}
 // Youri himself, privately, about one of his PT clients. The client never sees this conversation.
 const TRAINER='In this conversation you talk with Youri, the personal trainer and owner, NOT with the member. Youri asks about his PT client whose data is above. Talk to him as a colleague: direct and concrete. When he says exactly what he wants (days, exercises, sets, reps, kcal, meals), build that schema with the propose tools and follow his choices, as long as the safety rules allow. Do not log trackers. Youri reviews every proposal before anything reaches the member.';
 
@@ -153,12 +164,13 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   while(out.length&&out[0].role!=='user')out.shift();
   return out;
  }
- async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null}){
+ async function talk({history,summary,language,limits,person,current=null,now=Date.now(),audience='member',prefs=null,form=null,retryForm=true,injury=null,evaluation=false,advised=null,health=null}){
   const lang=LANG[language]?language:'nl',ctx={limits:{...limits},person,current,now,audience,injury:injury&&typeof injury.area==='string'?injury:null,form:['training','nutrition'].includes(form)?form:null,showForm:null,advised:{training:advised?.training===true,nutrition:advised?.nutrition===true},prefs:{training:prefs?.training||null,nutrition:prefs?.nutrition||null}};
   const messages=turns(history);
   if(!messages.length||messages.at(-1).role!=='user')return {ok:false,reason:'nothing_to_answer'};
   const system=[{type:'text',text:instructions,cache_control:{type:'ephemeral'}},
    {type:'text',text:'Answer in '+LANG[lang]+'. Today is '+ams(now)+'. Member data (JSON): '+summary},
+   {type:'text',text:healthText(health,person)},
    ...(audience==='trainer'?[{type:'text',text:TRAINER}]:[]),
    ...(evaluation?[{type:'text',text:EVAL}]:[]),
    ...(ctx.injury?[{type:'text',text:'The member has an injury they can train around (from the question form, with consent): area: '+ctx.injury.area+'; seen by a physio or GP: '+(ctx.injury.seen?'yes':'no')+(ctx.injury.advice?'; their advice: '+ctx.injury.advice:'')+'. Build the schema around it: leave out every exercise that loads this area, follow the advice literally, and say to stop any exercise that hurts.'}]:[])];

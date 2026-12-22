@@ -285,7 +285,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  setTimeout(()=>{achieve.tick().catch(()=>{});},10000).unref();
  // coach_v1: relations follow billing's Personal Coaching; member data only through the
  // consent-checked Python member_view (pipe). Without the pipe: memory store, no member data.
- const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor});coachRef=coach;
+ const coach=CoachFront.create({coachStore,billing,growth,achieve,geld,ownerActor:BillingFront.OWNER_ACTOR,nameFor,langFor:a=>memberView(a)?.state?.preferences?.language||'nl'});coachRef=coach;
  billing.afterAge(async ms=>{await coach.simShift(ms);await coach.tick();});
  // PT-assistent practice (FMZ_PROEF_AI=sim, never with real Claude, never on a hosted non-proef server): the synthetic
  // PT client "Sanne Proef" exists only after Youri presses "Oefen" (youri_coach_v1/assistent.cjs proefSeed).
@@ -344,7 +344,10 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    photosAllowed:async a=>{try{return (await member.store.load(a))?.ai?.consent?.photos===true;}catch{return false;}}});
   return require('./youri_coach_v1/service.cjs').create({store:member.store,mode:client?aiMeter.mode:'off',
    coach:client?ChatC.create({client,model,catalog}):null,slugs:new Set(catalog.map(c=>c.slug)),ownerActor:BillingFront.OWNER_ACTOR,
-   check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,isClient:m=>coach.isClient(m),now:()=>billing.now(),
+   check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,isClient:m=>isProef(m)?Promise.resolve(true):coach.isClient(m),now:()=>billing.now(),
+   // Review 2026-12-22: PT clients (relation or grant) get no Youri AI chat answers and every AI schema change waits for Youri;
+   // Youri sees their app data (and spars about it) only when they share it with him. Youri's schema change: a bell notice.
+   isPt:ptOf,shares:sharesOf,notice:(a,n)=>achieve.notice(a,{...n,category:'afspraak'}),langFor:a=>memberView(a)?.state?.preferences?.language||'nl',
    onUsage:aiMeter.mode==='claude'?cost:async()=>{},
    personFor:async actor=>{const {n}=intake(actor);return {age:known(n?.age),height:known(n?.height)?.value??null,weight:known(n?.weight)?.value??null,
     excluded:require('./youri_coach_v1/rules.cjs').allergyWords(known(n?.allergies))};},

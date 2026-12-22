@@ -49,11 +49,11 @@
     if(!alive)return;const names=new Map((pts?.clients||[]).map(c=>[c.member,c.name]));
     ai.replaceChildren();ai.hidden=!w?.items?.length;if(ai.hidden)return;
     el('h2','Nieuwe schema\'s van Youri AI voor je klanten',null,ai);
-    el('p','Je klant vroeg Youri AI om een nieuw schema. Het gaat pas in als jij het goedkeurt.','ow-sub',ai);
+    el('p','Youri AI stelde een nieuw of aangepast schema voor. Het gaat pas in als jij het goedkeurt.','ow-sub',ai);
     for(const it of w.items){
      const name=names.get(it.member)||'PT-klant';
      const c=el('article',null,'ow-card yi-card',ai);
-     const top=el('div',null,'yi-top',c);el('span',it.kind==='training'?'Trainingsschema':'Voedingsschema','yi-kind',top);
+     const top=el('div',null,'yi-top',c);el('span',(it.kind.startsWith('adjust_')?'Aanpassing ':'')+(it.kind.includes('training')?'trainingsschema':'voedingsschema'),'yi-kind',top);
      const who=el('a',name,'yi-who',top);who.href=href('pt',it.member,'overzicht');
      el('h3',it.plan?.name||'',null,c);if(it.explanation)el('p',it.explanation,'ow-sub',c);
      const ul=el('ul',null,'yi-plan',c);

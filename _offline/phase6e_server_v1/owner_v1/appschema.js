@@ -11,7 +11,7 @@
   appLead:n=>`Wat ${n} nu in de app ziet. Je kunt het altijd aanpassen, ook als ${n} het zelf heeft gemaakt of van Youri AI heeft geaccepteerd.`,
   training:'Training',nutrition:'Voeding',none:'Nog geen schema in de app.',make:'Zelf maken',edit:'Aanpassen',save:n=>`Opslaan in de app van ${n}`,cancel:'Annuleren',
   src:{zelf:'Door je klant zelf gemaakt',ai:'Van Youri AI, door je klant geaccepteerd',trainer:'Door jou aangepast',standaard:'Standaard'},
-  saved:n=>`Opgeslagen. ${n} ziet het nu in de app en krijgt een berichtje van Youri AI.`,
+  saved:n=>`Opgeslagen. ${n} ziet het nu in de app en krijgt een melding van jou.`,
   name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',rest:'Rust (s)',remove:'Weg',
   search:'Oefening zoeken (bijv. squat)',kcal:'kcal per dag',meal:'Maaltijd',time:'Tijd',addMeal:'Maaltijd toevoegen',
   item:'Onderdeel',grams:'Gram',protein:'Eiwit (g)',addItem:'Onderdeel toevoegen',needOne:'Voeg minstens één oefening of onderdeel toe.',
@@ -20,13 +20,16 @@
   sparLead:n=>`Privé: alleen jij ziet dit gesprek en het wordt niet bewaard. Zeg precies wat je wilt, dan maakt Youri AI het schema. ${n} ziet pas iets als jij het in de app zet.`,
   ask:'Vraag of opdracht aan Youri AI',askEx:'Bijv. maak 3 dagen: ma squat 4x6-8, bankdrukken 4x8, roeien 3x10; wo ...',send:'Versturen',busy:'Youri AI denkt na…',
   you:'Jij',yai:'Youri AI',put:n=>`Zet in de app van ${n}`,editFirst:'Eerst aanpassen',off:'Youri AI staat uit in deze omgeving.',
-  fail:'Dat lukte niet. Probeer het opnieuw.',noConsent:n=>`${n} heeft Youri AI nog geen toestemming gegeven. Youri AI ziet daarom alleen wat jij typt, niet de gegevens uit de app.`,clear:'Gesprek wissen',
+  fail:'Dat lukte niet. Probeer het opnieuw.',noConsent:n=>`${n} heeft Youri AI nog geen toestemming gegeven. Youri AI ziet daarom alleen wat jij typt, niet de gegevens uit de app.`,
+  noSharing:n=>`${n} deelt zijn of haar gegevens nu niet met je. Youri AI ziet daarom alleen wat jij typt.`,clear:'Gesprek wissen',
   quick:['Wat vind je van het huidige schema?','Maak een trainingsschema van 3 dagen voor spieropbouw','Maak een voedingsschema op basis van zijn of haar doel'],
   kinds:{training:'Trainingsschema',nutrition:'Voedingsschema',adjust_training:'Aangepast trainingsschema',adjust_nutrition:'Aangepast voedingsschema'}
  };
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'],DAY_NL=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
  const names=()=>root.FMZOefNames||null;
  const exName=slug=>names()?.[slug]?.[0]||slug;
+ // The client does not share data with Youri (review 2026-12-22): no app schema, sparring only with what Youri types.
+ const NO_SHARING='Deze klant deelt zijn of haar gegevens nu niet met je. Pas als de klant in Profiel "Youri mag je gegevens zien" aanzet, zie je het schema hier.';
  const talks=new Map(); // per member, in memory only (page session)
  function lines(p){
   if(p.days)return p.days.map(d=>DAY_NL[DAYS.indexOf(d.day)]+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
@@ -41,7 +44,7 @@
   panel.append(app,spar);
   let data=null,edit=null,msg='';
   // ---------- 1. App schema ----------
-  async function load(){try{data=await call('owner_coach_plans',{member});}catch(e){data={error:errText(e)};}drawApp();drawSpar();}
+  async function load(){try{data=await call('owner_coach_plans',{member});}catch(e){data={error:e?.code==='no_sharing'?NO_SHARING:errText(e)};}drawApp();drawSpar();}
   const num=(v,min,max)=>{const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):min;};
   function drawApp(){
    app.replaceChildren(mk('h2',null,T.appTitle),mk('p',{cls:'ow-sub'},T.appLead(name)));
@@ -112,7 +115,8 @@
   const talk=talks.get(member)||[];talks.set(member,talk);
   function drawSpar(){
    spar.replaceChildren(mk('h2',null,T.sparTitle),mk('p',{cls:'ow-sub'},T.sparLead(name)));
-   if(data&&!data.error&&!data.consent)spar.append(mk('p',{cls:'ow-consent'},T.noConsent(name)));
+   if(data?.error===NO_SHARING)spar.append(mk('p',{cls:'ow-consent'},T.noSharing(name)));
+   else if(data&&!data.error&&!data.consent)spar.append(mk('p',{cls:'ow-consent'},T.noConsent(name)));
    const log=mk('ol',{cls:'ow-chat','aria-live':'polite'});spar.append(log);
    for(const m of talk){
     const li=mk('li',{cls:'ow-msg-'+(m.from==='youri'?'trainer':'youri')},mk('span',{cls:'ow-who'},m.from==='youri'?T.you:T.yai),...m.text.split('\n').map(l=>mk('p',null,l)));

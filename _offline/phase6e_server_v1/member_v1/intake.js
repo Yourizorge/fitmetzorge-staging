@@ -52,6 +52,33 @@
   advice:['Wat is het advies? (mag leeg)','What is the advice? (optional)','Was ist der Rat? (optional)'],
   severeStop:['Train hier nu niet mee door. Neem contact op met je huisarts of met Youri; bij nood bel 112. Youri AI maakt dan geen trainingsschema, wel voedingsadvies.','Do not keep training with this. Contact your GP or Youri; in an emergency call 112. Youri AI then makes no training schema, only nutrition advice.','Trainiere damit jetzt nicht weiter. Wende dich an deinen Hausarzt oder an Youri; im Notfall 112. Youri AI erstellt dann keinen Trainingsplan, nur Ernährungstipps.'],
   injConsent:['Ik geef toestemming dat Youri AI deze informatie over mijn blessure gebruikt om mijn schema eromheen te bouwen. Youri AI is geen arts; het advies van mijn huisarts of fysio gaat altijd voor.','I allow Youri AI to use this information about my injury to build my schema around it. Youri AI is not a doctor; my GP or physio\'s advice always comes first.','Ich erlaube Youri AI, diese Information über meine Verletzung zu nutzen, um meinen Plan darum herum zu bauen. Youri AI ist kein Arzt; der Rat meines Hausarztes oder Physios geht immer vor.'],
+  // Short health check (review 2026-12-22, kennis.txt screening rule). Yes = Youri (and the GP) first.
+  health:['Een paar korte gezondheidsvragen','A few short health questions','Ein paar kurze Gesundheitsfragen'],
+  healthWhy:['Zo weet je coach wat veilig is voor jou. Dit is geen medische keuring; twijfel je, vraag het je huisarts.','So your coach knows what is safe for you. This is not a medical check; if in doubt, ask your GP.','So weiß dein Coach, was für dich sicher ist. Das ist keine ärztliche Untersuchung; im Zweifel frag deinen Hausarzt.'],
+  hq:{bp:['Heb je een hoge bloeddruk?','Do you have high blood pressure?','Hast du hohen Blutdruck?'],
+   heart:['Heb je hartklachten, pijn op de borst of ben je het afgelopen jaar flauwgevallen?','Do you have heart problems, chest pain, or did you faint in the past year?','Hast du Herzbeschwerden, Brustschmerzen oder bist du im letzten Jahr ohnmächtig geworden?'],
+   diabetes:['Heb je diabetes?','Do you have diabetes?','Hast du Diabetes?'],
+   meds:['Gebruik je medicijnen die je hartslag of bloeddruk beïnvloeden (bijv. bètablokkers)?','Do you take medication that affects your heart rate or blood pressure (e.g. beta blockers)?','Nimmst du Medikamente, die Herzfrequenz oder Blutdruck beeinflussen (z. B. Betablocker)?'],
+   pregnant:['Ben je zwanger of net bevallen?','Are you pregnant or did you recently give birth?','Bist du schwanger oder hast du vor Kurzem entbunden?']},
+  healthYes:['Dank je voor je eerlijkheid. Bespreek eerst met Youri en je huisarts (of verloskundige) wat veilig is. Youri AI maakt dan nog geen schema zelf en geeft geen adviezen over cafeïne, pre-workout of vetverbranders.','Thanks for being open. First discuss with Youri and your GP (or midwife) what is safe. Youri AI then makes no schema by itself and gives no advice on caffeine, pre-workout or fat burners.','Danke für deine Offenheit. Besprich zuerst mit Youri und deinem Hausarzt (oder deiner Hebamme), was sicher ist. Youri AI erstellt dann noch keinen Plan selbst und gibt keine Tipps zu Koffein, Pre-Workout oder Fatburnern.'],
+  healthYesPt:['Dank je voor je eerlijkheid. Youri ziet je antwoorden en bespreekt met je wat veilig is; overleg ook met je huisarts (of verloskundige).','Thanks for being open. Youri sees your answers and discusses with you what is safe; also check with your GP (or midwife).','Danke für deine Offenheit. Youri sieht deine Antworten und bespricht mit dir, was sicher ist; sprich auch mit deinem Hausarzt (oder deiner Hebamme).'],
+  healthStop:['Je antwoorden zijn bewaard. Door je gezondheidsantwoorden maakt Youri AI nu nog geen schema: neem eerst contact op met Youri en je huisarts.','Your answers are saved. Because of your health answers Youri AI makes no schema yet: first contact Youri and your GP.','Deine Antworten sind gespeichert. Wegen deiner Gesundheitsantworten erstellt Youri AI noch keinen Plan: wende dich zuerst an Youri und deinen Hausarzt.'],
+  bodyAge:['Vul een leeftijd tussen 18 en 120 in. De app is voor volwassenen.','Fill in an age between 18 and 120. The app is for adults.','Gib ein Alter zwischen 18 und 120 ein. Die App ist für Erwachsene.'],
+  bodyWeight:['Vul een gewicht tussen 30 en 300 kg in.','Fill in a weight between 30 and 300 kg.','Gib ein Gewicht zwischen 30 und 300 kg ein.'],
+  bodyHeight:['Vul een lengte tussen 100 en 250 cm in, of laat het leeg.','Fill in a height between 100 and 250 cm, or leave it empty.','Gib eine Größe zwischen 100 und 250 cm ein oder lass sie leer.'],
+  bodyTarget:['Vul een streefgewicht tussen 30 en 300 kg in, of laat het leeg.','Fill in a target weight between 30 and 300 kg, or leave it empty.','Gib ein Zielgewicht zwischen 30 und 300 kg ein oder lass es leer.'],
+  // PT client: Youri (the person) is the coach. Same keys with "Pt" (see text()).
+  hiTextPt:['Een paar korte vragen, ongeveer twee minuten. Daarna stuur je je antwoorden naar Youri; hij zet je schema en voedingsadvies voor je klaar.','A few short questions, about two minutes. Then you send your answers to Youri; he prepares your schema and nutrition advice.','Ein paar kurze Fragen, etwa zwei Minuten. Danach schickst du deine Antworten an Youri; er erstellt deinen Plan und deine Ernährungstipps.'],
+  cardTextPt:['Beantwoord een paar korte vragen en stuur ze naar Youri. Hij maakt je schema.','Answer a few short questions and send them to Youri. He makes your schema.','Beantworte ein paar kurze Fragen und schick sie an Youri. Er erstellt deinen Plan.'],
+  daysWhyPt:['Tik 2 tot 6 dagen aan. Youri houdt rekening met de rust ertussen.','Tap 2 to 6 days. Youri plans the rest in between.','Tippe 2 bis 6 Tage an. Youri plant die Pausen dazwischen.'],
+  bodyWhyPt:['Hiermee rekent Youri uit hoeveel calorieën en eiwit jij nodig hebt om je doel te halen.','Youri uses this to work out how many calories and how much protein you need for your goal.','Damit berechnet Youri, wie viele Kalorien und wie viel Eiweiß du für dein Ziel brauchst.'],
+  targetWhyPt:['Streefgewicht mag je leeg laten. Vul je het in, dan stemt Youri je voeding erop af.','You may leave the target weight empty. If you fill it in, Youri aims your nutrition at it.','Das Zielgewicht darfst du leer lassen. Wenn du es einträgst, stimmt Youri deine Ernährung darauf ab.'],
+  sendYouri:['Stuur naar Youri','Send to Youri','An Youri senden'],
+  sentYouri:['Verstuurd naar Youri. Hij laat je weten wanneer je schema klaarstaat.','Sent to Youri. He will let you know when your schema is ready.','An Youri gesendet. Er sagt dir Bescheid, wenn dein Plan fertig ist.'],
+  ptHead:['Mijn antwoorden uit de intake:','My answers from the intake:','Meine Antworten aus dem Intake:'],
+  ptHealth:['Gezondheid','Health','Gesundheit'],ptHealthNone:['geen van de gezondheidsvragen met ja beantwoord','answered no to all health questions','alle Gesundheitsfragen mit Nein beantwortet'],
+  hshort:{bp:['hoge bloeddruk','high blood pressure','Bluthochdruck'],heart:['hartklachten/pijn op de borst/flauwvallen','heart problems/chest pain/fainting','Herzbeschwerden/Brustschmerzen/Ohnmacht'],
+   diabetes:['diabetes','diabetes','Diabetes'],meds:['medicijnen voor hartslag of bloeddruk','medication for heart rate or blood pressure','Medikamente für Herzfrequenz oder Blutdruck'],pregnant:['zwanger of net bevallen','pregnant or recently given birth','schwanger oder vor Kurzem entbunden']},
   wish:['Wil je Youri nog iets vertellen?','Anything else you want to tell Youri?','Möchtest du Youri noch etwas sagen?'],
   wishHint:['Bijv. waarom je dit wilt, wat je lastig vindt, wat je leuk vindt','E.g. why you want this, what you find hard, what you enjoy','Z. B. warum du das willst, was dir schwerfällt, was dir Spaß macht'],
   done:['Klaar! Zo ziet het eruit','Done! This is it','Fertig! So sieht es aus'],
@@ -72,11 +99,13 @@
   ready:['Youri AI heeft advies voor je klaarstaan. Lees het en tik op "Klinkt goed, maak het maar" om je schema\'s te laten maken.','Youri AI has advice ready for you. Read it and tap "Sounds good, make it" to get your schemas.','Youri AI hat Ratschläge für dich bereit. Lies sie und tippe auf "Klingt gut, mach es", um deine Pläne zu bekommen.'],
   card:['Vertel wat je wilt','Tell us what you want','Sag, was du willst'],
   cardText:['Beantwoord een paar korte vragen. Dan maakt Youri AI een schema en voedingsadvies dat bij jou past.','Answer a few short questions. Then Youri AI makes a schema and nutrition advice that fit you.','Beantworte ein paar kurze Fragen. Dann erstellt Youri AI einen Plan und Ernährungstipps, die zu dir passen.'],
-  lbl:{goal:['Doel','Goal','Ziel'],level:['Ervaring','Experience','Erfahrung'],days:['Per week','Per week','Pro Woche'],minutes:['Per training','Per workout','Pro Training'],
+  lbl:{health:['Gezondheid','Health','Gesundheit'],goal:['Doel','Goal','Ziel'],level:['Ervaring','Experience','Erfahrung'],days:['Per week','Per week','Pro Woche'],minutes:['Per training','Per workout','Pro Training'],
    place:['Waar','Where','Wo'],food:['Eten','Food','Essen'],meals:['Eetmomenten','Meals','Mahlzeiten'],allergies:['Eet ik niet','I do not eat','Esse ich nicht'],
    body:['Over jou','About you','Über dich'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],wish:['Voor Youri','For Youri','Für Youri']}
  };
- const STEPS=['welcome','goal','level','days','minutes','place','food','allergies','body','pain','wish','summary'];
+ const STEPS=['welcome','goal','level','days','minutes','place','food','allergies','body','pain','health','wish','summary'];
+ const HEALTH=['bp','heart','diabetes','meds','pregnant'];
+ const healthFlag=h=>!!h&&HEALTH.some(k=>h[k]===true);
  const QUESTIONS=STEPS.filter(s=>s!=='welcome'&&s!=='summary');
  const GOALS=['afvallen','spieren','sterker','fitter','gezond'],LEVELS=['beginner','beetje','gevorderd'],PLACES=['sportschool','thuis_spullen','thuis_niets','buiten'];
  const FOODS=['alles','vegetarisch','veganistisch'],MINUTES=[30,45,60,75,90],MEALS=[3,4,5,6];
@@ -87,6 +116,9 @@
   place:{sportschool:'Sportschool',thuis_spullen:'Thuis met dumbbells',thuis_niets:'Thuis zonder materiaal',buiten:'Buiten, zonder materiaal'},
   food:{afvallen:'Afvallen',spieren:'Aankomen (bulk)',sterker:'Op gewicht blijven',fitter:'Op gewicht blijven',gezond:'Op gewicht blijven'},
   diet:{alles:null,vegetarisch:'vegetarisch (geen vlees en vis)',veganistisch:'veganistisch (niets van dieren)'}};
+ // PT client (review 2026-12-22): Youri (the person) is the coach, so some texts have a "Pt" version.
+ const isPt=c=>!!c.d?.member?.client&&!c.isOwner;
+ const text=(c,k,vars)=>tx(c,isPt(c)&&T[k+'Pt']?T[k+'Pt']:T[k],vars);
  const tx=(c,v,vars)=>{let s=Array.isArray(v)?(v[c.lang]??v[0]):String(v);for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
  const store=()=>{try{return root.localStorage||null;}catch{return null;}};
  const laterSet=()=>{try{return !!store()?.getItem(LATER);}catch{return false;}};
@@ -103,13 +135,32 @@
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
    m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
     allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
-    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},wish:i?.wish||'',aiConsent:false};
+    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false};
    m.step=i?'goal':'welcome';}
   return m;
  }
  const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>Array.isArray(a.weekdays)&&a.weekdays.length>=2&&a.weekdays.length<=6,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
   body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
-  pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),wish:()=>true};
+  pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),health:a=>!!a.health&&HEALTH.every(k=>typeof a.health[k]==='boolean'),wish:()=>true};
+ // Why "Volgende" stays grey on the body step (browsertest 2026-12-22: age 4 gave a grey button without a word).
+ function bodyProblem(a,lang){const L=T.bodyAge[lang]!==undefined?lang:0,filled=v=>String(v??'').trim()!=='';
+  if(filled(a.age)&&num(a.age,18,120)===null)return T.bodyAge[L];
+  if(filled(a.weight)&&num(a.weight,30,300,true)===null)return T.bodyWeight[L];
+  if(filled(a.height)&&num(a.height,100,250)===null)return T.bodyHeight[L];
+  if(filled(a.target)&&num(a.target,30,300,true)===null)return T.bodyTarget[L];
+  return '';}
+ // PT client: all answers as one chat message to Youri (his assistant then prepares a concept for him).
+ function ptMessage(a,lang){
+  const L=[0,1,2].includes(lang)?lang:0,pick=(map,v)=>v&&map[v]?map[v][L][0]:'—',lab=k=>T.lbl[k][L];
+  const days=(a.weekdays?.length||a.days||'—')+(a.weekdays?.length?' ('+a.weekdays.map(d=>K.W.weekdays[L][WEEK.indexOf(d)]).join(', ')+')':'');
+  const h=HEALTH.filter(k=>a.health?.[k]===true).map(k=>T.hshort[k][L]);
+  const lines=[T.ptHead[L],lab('goal')+': '+pick(T.goals,a.goal),lab('level')+': '+pick(T.levels,a.level),lab('days')+': '+days+(a.minutes?' · '+a.minutes+' min':''),
+   lab('place')+': '+pick(T.places,a.place),lab('food')+': '+pick(T.foods,a.food)+(a.meals?' · '+a.meals+'x':''),lab('allergies')+': '+(String(a.allergies||'').trim()||'—'),
+   lab('body')+': '+[a.sex==='m'||a.sex==='v'?T.sexes[L][a.sex==='m'?0:1]:null,String(a.age||'').trim()?a.age+' jr':null,String(a.height||'').trim()?a.height+' cm':null,String(a.weight||'').trim()?a.weight+' kg':null,String(a.target||'').trim()?'→ '+a.target+' kg':null].filter(Boolean).join(' · '),
+   lab('pain')+': '+(a.pain?(a.injury?.area||'').trim()+(a.injury?.severe?' (!)':''):T.no[L]),
+   T.ptHealth[L]+': '+(h.length?h.join(', '):T.ptHealthNone[L]),lab('wish')+': '+(String(a.wish||'').trim()||'—')];
+  return lines.join('\n').slice(0,1000);
+ }
 
  // The answers as Youri AI's two schema forms (training is left out with severe pain).
  function forms(a,lang,Coach){
@@ -133,7 +184,8 @@
  async function save(c,{ai}){
   const m=state(c),a=m.a,L=c.lang;m.busy=tx(c,T.saving);m.error=null;c.rerender();
   try{
-   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300)});
+   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300),
+    ...(READY.health(a)?{health:Object.fromEntries(HEALTH.map(k=>[k,a.health[k]]))}:{})});
    if(!r?.ok)throw Error('intake');c.d.member=r;
    const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
    const w=num(a.weight,30,300,true);
@@ -141,7 +193,12 @@
    const p=await c.req('coach_profile',{sex:a.sex||null,age:num(a.age,18,120),height:num(a.height,100,250),excluded:excluded(a)});
    if(p?.ok)c.d.coach=p;
   }catch{m.busy=null;m.error=tx(c,T.failed);c.rerender();return;}
+  // PT client: the answers go to Youri as a chat message (his assistant prepares a concept for him).
+  if(isPt(c)){try{const r=await c.req('member_chat_send',{text:ptMessage(a,L)});if(!r?.ok)throw Error('chat');c.d.chat=r;}catch{m.busy=null;m.error=tx(c,T.failed);c.rerender();return;}
+   m.busy=null;m.finished=true;c.toast(tx(c,T.sentYouri));c.go('chat');return;}
   if(!ai){m.busy=null;m.finished=true;c.toast(tx(c,T.saved));c.go('vandaag');return;}
+  // A yes in the health check: Youri AI makes no schema by itself (kennis.txt screening rule): Youri and the GP first.
+  if(healthFlag(a.health)){m.busy=null;m.finished=true;c.toast(tx(c,T.healthStop),true);c.go('vandaag');return;}
   const Coach=root.FMZMemberCoach;
   try{
    if(!c.d.coach?.consent){const r=await c.req('coach_consent',{consent:true,photos:false});if(!r?.ok)throw Error('consent');c.d.coach=r;}
@@ -170,7 +227,7 @@
   }
   if(m.step==='welcome'){
    body.append(h('section','kaart intake-welkom',h('img',{src:c.img.ai,alt:'',width:'88',height:'88',class:'intake-foto'}),
-    h('h1',null,tx(c,T.hi,{name:c.firstName?' '+c.firstName:''})),h('p',null,tx(c,T.hiText)),
+    h('h1',null,tx(c,T.hi,{name:c.firstName?' '+c.firstName:''})),h('p',null,text(c,'hiText')),
     h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>go('goal')}},tx(c,T.start)),
      h('button',{type:'button',class:'knop rand',on:{click:later}},tx(c,T.later)))));
    return {head,main:[body],nav:false};
@@ -182,14 +239,17 @@
    on:{click:()=>{a[key]=value;c.rerender();}}},h('b',null,title),sub?h('span',null,sub):null);
   const chip=(key,value,text)=>h('button',{type:'button','aria-pressed':String(a[key]===value),on:{click:()=>{a[key]=value;c.rerender();}}},text);
   const field=(key,label,{mode='text',max=60,hint=''}={})=>h('label',{class:'veldlabel'},label,
-   h('input',{class:'veld',type:'text',inputmode:mode,maxlength:String(max),placeholder:hint,value:String(a[key]??''),on:{input:ev=>{a[key]=ev.target.value;nextBtn&&(nextBtn.disabled=!READY[m.step](a));}}}));
+   h('input',{class:'veld',type:'text',inputmode:mode,maxlength:String(max),placeholder:hint,value:String(a[key]??''),on:{input:ev=>{a[key]=ev.target.value;nextBtn&&(nextBtn.disabled=!READY[m.step](a));
+    if(hint2){const p=bodyProblem(a,L);hint2.textContent=p;hint2.hidden=!p;}}}}));
+  let hint2=null;
   let nextBtn=null;
-  const q=(title,...kids)=>body.append(h('h1',{class:'intake-vraag'},title),...kids);
+  // null kids are left out: DOM append(null) writes the text "null" (browsertest 2026-12-22, questions 3 and 8).
+  const q=(title,...kids)=>body.append(h('h1',{class:'intake-vraag'},title),...kids.filter(x=>x!=null&&x!==false));
   switch(m.step){
    case 'goal':q(tx(c,T.goal),h('div','keuzes',...GOALS.map(g=>choice('goal',g,T.goals[g][L]))));break;
    case 'level':q(tx(c,T.level),h('div','keuzes',...LEVELS.map(g=>choice('level',g,T.levels[g][L]))));break;
    // Which weekdays (Youri 2026-12-22): Mon+Tue+Fri asks another split than Mon+Wed+Fri.
-   case 'days':q(tx(c,T.days),h('p','label',tx(c,T.daysWhy)),root.FMZMemberCoach.weekdayChips(c,a),
+   case 'days':q(tx(c,T.days),h('p','label',text(c,'daysWhy')),root.FMZMemberCoach.weekdayChips(c,a),
     a.weekdays.length?h('p',{class:'vraag-kop intake-sub','aria-live':'polite'},tx(c,T.daysN,{n:a.weekdays.length})+' · '+shortDays(c,a.weekdays)):null);break;
    case 'minutes':q(tx(c,T.minutes),h('div','chips groot',...MINUTES.map(n=>chip('minutes',n,n+' min'))));break;
    case 'place':q(tx(c,T.place),h('div','keuzes',...PLACES.map(g=>choice('place',g,T.places[g][L]))));break;
@@ -201,12 +261,12 @@
     const on=w=>a.allergies.split(',').some(x=>x.trim().toLowerCase()===w.toLowerCase());
     q(tx(c,T.allergies),h('p','label',tx(c,T.optional)),h('div','chips',...T.common[L].map(w=>h('button',{type:'button','aria-pressed':String(on(w)),on:{click:()=>toggle(w)}},w))),
      field('allergies',tx(c,T.allergies),{max:300,hint:tx(c,T.allergiesHint)}));break;}
-   case 'body':q(tx(c,T.body),h('p','label',tx(c,T.bodyWhy)),
+   case 'body':hint2=h('p',{class:'notitie',role:'alert','aria-live':'polite'},bodyProblem(a,L));hint2.hidden=!bodyProblem(a,L);
+    q(tx(c,T.body),h('p','label',text(c,'bodyWhy')),
     h('p','vraag-kop',tx(c,T.sex)),h('div','chips groot',chip('sex','m',T.sexes[L][0]),chip('sex','v',T.sexes[L][1])),
     h('div',{class:'rijtje',style:'gap:10px'},field('age',tx(c,T.age),{mode:'numeric',max:3}),field('height',tx(c,T.height),{mode:'numeric',max:3})),
     h('div',{class:'rijtje',style:'gap:10px'},field('weight',tx(c,T.weight),{mode:'decimal',max:5}),field('target',tx(c,T.target),{mode:'decimal',max:5})),
-    h('p','label',tx(c,T.targetWhy)),
-    String(a.age).trim()&&num(a.age,1,120)!==null&&num(a.age,18,120)===null?h('p',{class:'notitie',role:'alert'},tx(c,T.adult)):null);break;
+    h('p','label',text(c,'targetWhy')),hint2);break;
    case 'pain':{
     const j=a.injury;
     q(tx(c,T.pain),h('div','chips groot',h('button',{type:'button','aria-pressed':String(a.pain===false),on:{click:()=>{a.pain=false;c.rerender();}}},tx(c,T.no)),
@@ -224,6 +284,11 @@
      }
     }
     break;}
+   case 'health':{
+    const yn=k=>h('div','chips groot',h('button',{type:'button','aria-pressed':String(a.health[k]===false),on:{click:()=>{a.health[k]=false;c.rerender();}}},tx(c,T.no)),
+     h('button',{type:'button','aria-pressed':String(a.health[k]===true),on:{click:()=>{a.health[k]=true;c.rerender();}}},tx(c,T.yes)));
+    q(tx(c,T.health),h('p','label',tx(c,T.healthWhy)),...HEALTH.flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k)]),
+     healthFlag(a.health)?h('p',{class:'notitie',role:'alert'},tx(c,isPt(c)?T.healthYesPt:T.healthYes)):null);break;}
    case 'wish':q(tx(c,T.wish),h('p','label',tx(c,T.optional)),h('textarea',{class:'veld',rows:'4',maxlength:'300',placeholder:tx(c,T.wishHint),'aria-label':tx(c,T.wish),style:'height:auto;padding:12px 14px',on:{input:ev=>{a.wish=ev.target.value;}}},a.wish));break;
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
@@ -231,10 +296,18 @@
     const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',tx(c,T.daysN,{n:a.weekdays.length||a.days})+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
      ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' jr':null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,num(a.weight,30,300,true)+' kg'+(num(a.target,30,300,true)?' → '+num(a.target,30,300,true)+' kg':'')].filter(Boolean).join(' · ')],
-     ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],['wish',a.wish.trim()||'—']];
+     ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],
+     ['health',healthFlag(a.health)?HEALTH.filter(k=>a.health[k]===true).map(k=>T.hshort[k][L]).join(', '):tx(c,T.no)],['wish',a.wish.trim()||'—']];
     body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
      h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));
-    const tier=c.d.billing?.tier,ai=c.d.coach?.available===true&&(tier==='ai'||c.isOwner);
+    const tier=c.d.billing?.tier,pt=isPt(c),ai=!pt&&c.d.coach?.available===true&&(tier==='ai'||c.isOwner);
+    if(pt){
+     body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.youri||c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
+      h('button',{type:'button',class:'knop licht',on:{click:()=>save(c,{ai:false})}},c.icon('chat'),tx(c,T.sendYouri))));
+     if(m.error)body.append(h('p',{class:'notitie',role:'alert'},m.error));
+     body.append(h('button',{type:'button',class:'link',style:'margin-top:8px;min-height:44px',on:{click:()=>go(QUESTIONS.at(-1))}},tx(c,T.back)));
+     return {head,main:[body],nav:false};
+    }
     if(ai){
      const needConsent=!c.d.coach?.consent;
      body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
@@ -262,9 +335,9 @@
  function card(c){
   const {h}=c;
   return h('a',{class:'kaart fjord intake-kaart',href:K.href('start')},h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
-   h('div',null,h('h2',null,tx(c,T.card)),h('p',null,tx(c,T.cardText))),c.icon('pijl'));
+   h('div',null,h('h2',null,tx(c,T.card)),h('p',null,text(c,'cardText'))),c.icon('pijl'));
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH});
+ return Object.freeze({screen,card,blocking,forAi,done,restart,forms,excluded,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
 });
