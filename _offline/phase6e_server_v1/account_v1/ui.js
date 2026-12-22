@@ -6,19 +6,19 @@
 (function(){
  if(document.documentElement.dataset.fmzHosted!=='1')return;
  const WORDS={
-  nl:{username:'Gebruikersnaam',loginId:'E-mail of gebruikersnaam',taken:'Deze gebruikersnaam is al in gebruik. Kies een andere.',usernameInvalid:'Kies een gebruikersnaam van 3 tot 20 tekens: letters, cijfers, punt of liggend streepje.',signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
+  nl:{sentTitle:'Kijk in je mail',sentBody:'We hebben een mail gestuurd naar {email}. Tik op de knop in die mail om je account te bevestigen. Daarna kun je hier inloggen met je gebruikersnaam of e-mail.',sentSpam:'Geen mail binnen 5 minuten? Kijk ook bij Ongewenst of Overig, en zet hem dan op Geen ongewenste mail.',toLogin:'Naar inloggen',username:'Gebruikersnaam',loginId:'E-mail of gebruikersnaam',taken:'Deze gebruikersnaam is al in gebruik. Kies een andere.',usernameInvalid:'Kies een gebruikersnaam van 3 tot 20 tekens: letters, cijfers, punt of liggend streepje.',signup:'Account maken',forgot:'Wachtwoord vergeten',name:'Naam',email:'E-mail',password:'Wachtwoord',newPassword:'Nieuw wachtwoord',
    save:'Opslaan',send:'Link sturen',back:'Terug naar inloggen',hint:'Minstens 8 tekens.',
    checkMail:'Kijk in je mail om je e-mailadres te bevestigen (ook bij ongewenst). Daarna kun je inloggen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
    expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
    invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
    limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
-  en:{username:'Username',loginId:'E-mail or username',taken:'This username is already taken. Choose another one.',usernameInvalid:'Choose a username of 3 to 20 characters: letters, digits, dot or underscore.',signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
+  en:{sentTitle:'Check your e-mail',sentBody:'We sent an e-mail to {email}. Tap the button in that e-mail to confirm your account. Then sign in here with your username or e-mail.',sentSpam:'No e-mail within 5 minutes? Check your spam or other folders too, and mark it as not spam.',toLogin:'Go to sign in',username:'Username',loginId:'E-mail or username',taken:'This username is already taken. Choose another one.',usernameInvalid:'Choose a username of 3 to 20 characters: letters, digits, dot or underscore.',signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
    save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
    checkMail:'Check your e-mail to confirm your address (also your spam folder). Then you can sign in.',recoverSent:'If we know this address, you will get an e-mail with a link.',
    expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
    invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
    limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
-  de:{username:'Benutzername',loginId:'E-Mail oder Benutzername',taken:'Dieser Benutzername ist schon vergeben. Wähle einen anderen.',usernameInvalid:'Wähle einen Benutzernamen mit 3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt oder Unterstrich.',signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
+  de:{sentTitle:'Schau in dein Postfach',sentBody:'Wir haben eine E-Mail an {email} geschickt. Tippe auf den Button in der E-Mail, um dein Konto zu bestätigen. Danach meldest du dich hier mit Benutzername oder E-Mail an.',sentSpam:'Keine E-Mail nach 5 Minuten? Schau auch im Spam-Ordner nach und markiere sie als kein Spam.',toLogin:'Zur Anmeldung',username:'Benutzername',loginId:'E-Mail oder Benutzername',taken:'Dieser Benutzername ist schon vergeben. Wähle einen anderen.',usernameInvalid:'Wähle einen Benutzernamen mit 3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt oder Unterstrich.',signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
    save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
    checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach (auch im Spam-Ordner). Danach kannst du dich anmelden.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
    expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
@@ -60,8 +60,17 @@
   el('p',{className:'small',textContent:t('hint')})],'signup',async(data,f)=>{
   const r=await post('/api/signup',{name:String(data.get('name')),username:String(data.get('username')).trim(),email:String(data.get('email')),password:String(data.get('password'))});
   if(!r.ok)return say(errorFor(r.code),true);
-  f.reset();show('login');say(t('checkMail'));
+  const email=String(data.get('email'));f.reset();showSent(email);
  });
+ // Na Account maken: een eigen scherm dat duidelijk zegt dat er een mail onderweg is (niet alleen een regeltje).
+ const sentText=el('p');const sentNote=el('p',{className:'account-note'});
+ const sentTitle=el('h1',{textContent:t('sentTitle')});sentTitle.dataset.accountWord='sentTitle';
+ const sent=el('section',{id:'fmz-sent',hidden:true,className:'account-form account-sent'},sentTitle,sentText,sentNote,
+  el('button',{type:'button',textContent:t('toLogin'),onclick:()=>{show('login');}}));
+ sent.setAttribute('role','status');sent.setAttribute('aria-live','polite');
+ login.after(sent);forms.sent=sent;let sentTo='';
+ const paintSent=()=>{sentText.textContent=t('sentBody').replace('{email}',sentTo);sentNote.textContent=t('sentSpam');sent.querySelector('button').textContent=t('toLogin');};
+ function showSent(email){sentTo=email;paintSent();show('sent');sent.querySelector('button').focus();scrollTo({top:0});}
  // Gebruikersnaam: telefoons zetten er vaak een spatie achter; die halen we weg. Een fout krijgt onze eigen uitleg.
  {const u=$('#fmz-signup input[name="username"]');
   if(u)u.addEventListener('input',()=>{const v=u.value.replace(/\s+/g,'');if(v!==u.value)u.value=v;
@@ -100,7 +109,7 @@
  }
  // Words follow the language menu.
  new MutationObserver(()=>{for(const n of document.querySelectorAll('[data-account-word]'))n.textContent=t(n.dataset.accountWord);
-  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');})
+  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');if(sentTo)paintSent();})
   .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  window.addEventListener('hashchange',fromHash);fromHash();
 })();

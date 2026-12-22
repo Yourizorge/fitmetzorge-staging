@@ -8,3 +8,5 @@
 .account-dialog::backdrop{background:rgb(0 0 0 / .55)}
 .account-dialog form{display:grid;gap:14px}
 .account-dialog h2{margin-top:0}
+.account-sent p{margin:0;line-height:1.55}
+.account-sent .account-note{font-size:.92rem;opacity:.85;border-left:3px solid var(--green);padding-left:12px}
