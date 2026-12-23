@@ -224,3 +224,16 @@ test('stil: practice text (no Claude) and the greeting with the first name',asyn
  const out=await AT.sim().draft({kind:'stil',lang:'nl',stats:{days_quiet:10}});
  assert.match(out.summary,/10 dagen/);assert.match(out.message,/^\(Oefenmodus, geen echte Claude\) Hoi, ik zag dat het even stil is/);
 });
+test('review r7: without the client\'s health consent the health lines of the intake message never go to Claude',async()=>{
+ const G=require('../member_v1/gezondheid_toestemming.cjs');
+ for(const consent of [false,true]){
+  const {store,svc,calls}=rig();await seed(store,A);
+  if(consent){const d0=await store.load(A);await store.apply(A,d0.revision,[{op:'health_consent',consent:true,version:G.VERSION,at:MON-1000}]);}
+  const member=Svc.create({store,isClient:async()=>true,ownerActor:OWNER,now:()=>MON});
+  await member.handle(A,{operation:'member_chat_send',text:'Mijn intake voor Youri\nDoel: Fitter worden\nGezondheid: hoge bloeddruk, diabetes\nWens: sterker'});
+  const d=await store.load(A);assert.equal((await svc.onChat(A,d.messages.at(-1).id)).ok,true);
+  const sent=JSON.stringify([calls.drafts[0].questions,calls.drafts[0].chat]);
+  if(consent)assert.match(sent,/hoge bloeddruk/);
+  else{assert.doesNotMatch(sent,/hoge bloeddruk|diabetes/);assert.match(sent,/Wens: sterker/);}
+ }
+});

@@ -58,3 +58,42 @@ test('claude_chat: "unknown" gives careful rules in the prompt, no caffeine, and
  assert.match(sys,/did not share/i);assert.match(sys,/careful/i);assert.match(sys,/Valsalva/);
  assert.doesNotMatch(sys,/answered yes to/);assert.doesNotMatch(sys,/optional caffeine/i);assert.match(sys,/never advise caffeine/i);
 });
+
+// Review r7: the intake chat message once held a "Gezondheid: …" line (and the after-birth line). Without a current health
+// consent those lines never go to Claude, and withdrawing the consent removes them from the stored chat too.
+const INTAKE_MSG=['Maak een trainingsschema voor mij:','- Doel: Fitter worden','- Gezondheid: hartklachten/pijn op de borst/flauwvallen, diabetes','- Net bevallen, 10 weken geleden; buikspieren (diastase): ja; bekkenbodemklachten: nee','- Voor Youri: rug sparen','','Dank je!'].join('\n');
+async function seedChat(store,{consent}){
+ const d=await store.load(A);
+ await store.apply(A,d.revision,[{op:'intake_put',record:INTAKE},{op:'ai_msg',record:{id:'m-intake',from:'lid',text:INTAKE_MSG,at:T-1000}},
+  {op:'ai_msg',record:{id:'m-pp',from:'lid',text:'Health: high blood pressure',at:T-900}},{op:'ai_msg',record:{id:'m-ai',from:'ai',text:'Gezondheid: ik let op je hart.',at:T-800}},
+  ...(consent?[{op:'health_consent',consent:true,version:G.VERSION,at:T-2000}]:[])]);
+}
+test('without the health consent the health lines of old intake messages are not sent to Claude',async()=>{
+ const s=setup();await s.op('coach_consent',{consent:true,photos:false});await seedChat(s.store,{consent:false});
+ await s.op('coach_send',{text:'Hoe train ik veilig?',language:'nl'});
+ const hist=s.answers[0].history.map(m=>m.text).join('\n');
+ assert.doesNotMatch(hist,/hartklachten|diabetes|bevallen|diastase|blood pressure/);
+ assert.match(hist,/Doel: Fitter worden/);assert.match(hist,/Voor Youri: rug sparen/);assert.match(hist,/Hoe train ik veilig/);
+ assert.ok(!s.answers[0].history.some(m=>m.text===''),'a message with only a health line is left out, not sent empty');
+});
+test('with the health consent the intake message goes along whole',async()=>{
+ const s=setup();await s.op('coach_consent',{consent:true,photos:false});await seedChat(s.store,{consent:true});
+ await s.op('coach_send',{text:'Hoe train ik veilig?',language:'nl'});
+ assert.match(s.answers[0].history.map(m=>m.text).join('\n'),/hartklachten.*\n.*Net bevallen/);
+});
+test('withdrawing the health consent also removes the health lines from the stored chat (Youri AI and PT chat)',async()=>{
+ const s=setup();await s.op('coach_consent',{consent:true,photos:false});await seedChat(s.store,{consent:true});
+ let d=await s.store.load(A);
+ await s.store.apply(A,d.revision,[{op:'msg_put',record:{id:'pt1',from:'lid',text:'Mijn intake\nGezondheid: hoge bloeddruk\nWens: sterker',at:T-500,seen:false}}]);
+ d=await s.store.load(A);await s.store.apply(A,d.revision,[{op:'health_consent',consent:false,version:G.VERSION,at:T}]);
+ d=await s.store.load(A);
+ const all=JSON.stringify([d.ai.chat,d.messages]);
+ assert.doesNotMatch(all,/hartklachten|diabetes|bevallen|blood pressure|hoge bloeddruk/);
+ assert.match(all,/Doel: Fitter worden/);assert.match(all,/Wens: sterker/);
+ assert.ok(d.ai.chat.some(m=>m.from==='ai'&&/ik let op je hart/.test(m.text)),'Youri AI\'s own answers are not member answers: kept');
+ assert.ok(!d.ai.chat.some(m=>m.id==='m-pp'),'a message that was only a health line is gone');
+});
+test('withoutHealth only drops the health lines',()=>{
+ assert.equal(G.withoutHealth('a\n- Gezondheid: x\nb\nGesundheit: y\n- Schwanger; Beckenboden: ja\nRecently gave birth, 3 weeks ago; x'),'a\nb');
+ assert.equal(G.withoutHealth('Gezondheid is belangrijk voor me'),'Gezondheid is belangrijk voor me','a free sentence stays');
+});

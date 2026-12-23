@@ -221,7 +221,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Fixed safety route (browsertest 2026-12-22): a pain or injury question always gets the pain rule first, free, also when Claude is down.
   const pain=!form&&V.painIn(text);
   if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
-  const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
+  // Review r7: without a current health consent the health lines of old intake messages stay out of the history.
+  const out=await coach.talk({pain,history:G.chatFor(d,d.ai.chat).map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
    limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:G.health(d),form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at),intake:intakeFor(d)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
