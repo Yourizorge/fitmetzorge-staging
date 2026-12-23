@@ -67,6 +67,10 @@
   if(o.stand){const h=[(o.landX??150)+4,top-50],s=T(h,82);k.push({hip:h,sh:s,hand:add(s,[14,30]),foot:[(o.landX??150)+12,top]});}
   return {gear:o.gear||[{id:'box',...bx}],keys:k,poles:{knee:[200,90],elbow:[130,110]},gaze:[1,.3],timing:o.timing||{total:2.4,down:.5,hold:.05,up:.3}};}
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'half-kneeling-hamstring-stretch':{gear:[{id:'mat'}],keys:[{hip:[110,128],sh:[111.5,86],hand:[134,124],foot:[170,164],footF:[74,166]},{hip:[106,128],sh:[141.6,105.7],hand:[160,142],foot:[170,164],footF:[74,166]}],poles:{knee:[150,100],kneeF:[120,190],elbow:[120,150]},footDir:[0.2,-1],gaze:[1,0.5],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'downward-dog-stretch':{gear:[{id:'mat'}],keys:[{hip:[112,110],sh:[142.2,139.2],hand:[168,164],foot:[72,166]},{hip:[104,100],sh:[133.7,129.7],hand:[168,164],foot:[72,166]}],poles:{knee:[140,120],elbow:[150,180]},gaze:[-0.4,1],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'leg-swings':{keys:[{hip:[120,96],sh:[120,54],hand:[126,100],foot:[86,160],footF:[122,168]},{hip:[120,96],sh:[118.5,54],hand:[126,100],foot:[174,140],footF:[122,168]}],poles:{knee:[180,110],kneeF:[180,120],elbow:[100,80]},gaze:[1,0],timing:{total:2.6,down:0.45,hold:0,up:0.45}},
   // Lying and seated stretches
   '90-90-hamstring':{gear:[{id:'mat'}],keys:[{hip:[124,158],sh:[82,158],hand:[118,124],foot:[160,120],footF:[192,163]},{hip:[124,158],sh:[82,158],hand:[118,126],foot:[130,86],footF:[192,163]}],poles:{knee:[128,96],elbow:[110,170]},footDir:[0,-1],gaze:[0,-1],timing:SLOW},
   'hamstring-stretch':{gear:[{id:'mat'}],keys:[{hip:[124,158],sh:[82,158],hand:[100,140],foot:[190,128],footF:[186,152]},{hip:[124,158],sh:[84,156],hand:[116,120],foot:[140,88],footF:[186,152]}],poles:{knee:[190,110],kneeF:[160,120],elbow:[110,170]},footDir:[0,-1],gaze:[0,-1],timing:SLOW},

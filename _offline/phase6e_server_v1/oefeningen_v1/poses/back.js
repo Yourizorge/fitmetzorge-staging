@@ -46,6 +46,9 @@
  function lean(o){const k=o.keys.map(([sh,hand,x])=>({sh,hip:line(sh,o.foot),foot:o.foot,hand,...(x||{})}));
   return {gear:o.gear,keys:o.bar?withBar(k):k,poles:{knee:o.knee||[160,200],elbow:o.elbow||[60,140]},gaze:o.gaze||[.3,-1]};}
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'thread-the-needle-stretch':{gear:[{id:'mat'}],keys:[{hip:[96,126],sh:[137.9,128.2],hand:[140,78],handF:[142,166],foot:[60,166],gaze:[0.3,-1]},{hip:[96,126],sh:[134.9,141.7],hand:[116,166],handF:[146,166],foot:[60,166],gaze:[-0.3,1]}],poles:{knee:[96,190],elbow:[160,100],elbowF:[160,150]},footDir:[-1,0],gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'kneeling-lat-stretch':{gear:[{id:'mat',x0:40,x1:150},{id:'bench_flat',x0:150,x1:226,y:124}],keys:[{hip:[100,126],sh:[142,124.5],hand:[172,122],foot:[64,166]},{hip:[86,140],sh:[127.4,133],hand:[174,122],foot:[64,166]}],poles:{knee:[100,190],elbow:[150,170]},footDir:[-1,0],gaze:[0.2,1],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   // Testronde 4: at home without equipment, a towel around a door handle, leaning back and pulling in.
   'towel-door-row':{gear:[{id:'wall',x:196,handle:96},{id:'band',from:[194,96],at:'hand'}],keys:[{hip:[137.1,101.9],sh:[119.3,63.8],hand:[159.7,81.2],foot:[168,168]},{hip:[149.1,97.5],sh:[138.2,56.9],hand:[156,76],foot:[168,168]}],
    poles:{knee:[200,130],elbow:[130,100]},gaze:[1,.2],timing:{total:3,down:.4,hold:.1,up:.4}},

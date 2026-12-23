@@ -41,6 +41,9 @@
   return {gear:[{id:'dip_bars',at:bars},...(o.gear||[])],keys:[{hip:h0,sh:up(h0),hand:bars,foot:[h0[0]-26,119]},{hip:h1,sh:up(h1),hand:bars,foot:[h1[0]-26,148]}],
    poles:{knee:[140,130],elbow:[70,100]},gaze:[1,o.lean?.4:0],armBeforeHead:true};}
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'hands-behind-back-chest-stretch':{keys:[{hip:[120,96],sh:[120,54],hand:[108,100],foot:[124,168]},{hip:[120,96],sh:[117.1,54.1],hand:[84,92],foot:[124,168]}],poles:{knee:[180,110],elbow:[80,60]},gaze:[1,-0.15],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'arm-swings':{view:'front',keys:[{hip:[120,98],sh:[120,56],hand:[62,62],handF:[178,62],foot:[112,170],footF:[128,170]},{hip:[120,98],sh:[120,56],hand:[134,78],handF:[106,74],foot:[112,170],footF:[128,170]}],poles:{elbow:[90,110],elbowF:[150,110]},gaze:[0,0],timing:{total:2.6,down:0.45,hold:0,up:0.45}},
   // Barbell bench presses
   'barbell-bench-press':lying('flat',{bar:true,gear:[{id:'rack'},{id:'barbell',at:'bar'}]}),
   'barbell-bench-press-medium-grip':lying('flat',{bar:true,bot:[-2,1],gear:[{id:'rack'},{id:'barbell',at:'bar'}],elbow:[108,140]}),

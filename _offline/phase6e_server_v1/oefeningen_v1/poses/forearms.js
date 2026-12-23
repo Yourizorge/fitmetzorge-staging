@@ -31,6 +31,8 @@
   return pose(STAND,steps.map(([a,b])=>({foot:a,footF:b,hand:h})),{...o,armBeforeHead:true,timing:{total:2.4,down:.45,hold:0,up:.45},gaze:[1,0]});}
  const DB2=[{id:'dumbbell',at:'handF',layer:'back'},{id:'dumbbell',at:'bar'}];
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'wrist-flexor-stretch':{keys:[{hip:[120,96],sh:[120,54],hand:[146,74],handF:[140,76],foot:[124,168]},{hip:[120,96],sh:[120,54],hand:[168,58],handF:[164,58],foot:[124,168]}],poles:{knee:[180,110],elbow:[120,110],elbowF:[120,110]},gaze:[1,0.1],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   // Over a bench, kneeling
   'palms-up-barbell-wrist-curl-over-a-bench':wrist(KNEEL,60,0,[80,-10,-75],{gear:[BENCH,{id:'barbell',at:'bar',r:13}],footDir:[-.2,1]}),
   'palms-up-dumbbell-wrist-curl-over-a-bench':wrist(KNEEL,62,2,[75,-5,-70],{farHand:true,gear:[BENCH,...DB2],footDir:[-.2,1]}),

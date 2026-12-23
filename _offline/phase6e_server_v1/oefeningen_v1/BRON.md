@@ -15,3 +15,7 @@ Uitleg-teksten en animaties zijn zelf gemaakt voor FitMetZorge en niet uit die b
 Naam aangepast (testronde 5, dubbele namen): `squat-with-bands` heet "Barbell Squat with Bands" (was "Squat with Bands",
 te veel gelijk aan `squats-with-bands` "Squats - With Bands"). De oude naam blijft werken via aliases.js.
 Oefeningen die twee keer in de bron staan worden er één keer getoond: zie `dubbel.js`.
+
+Stretches en mobiliteit (2026-12-23): 23 eigen oefeningen toegevoegd (o.a. pigeon-stretch, cobra-stretch, downward-dog-stretch,
+leg-swings), met eigen animatie, uitleg en namen; niet uit de bron. Bibliotheek nu 924. Zoeken op "rekken"/"stretch"/"mobiliteit"
+vindt alle stretches (oefeningen_v1/zoek.js rek()). Review-plaatjes: docs/stretch-shots/.
