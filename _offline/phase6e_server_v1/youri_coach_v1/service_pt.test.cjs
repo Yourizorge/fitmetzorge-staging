@@ -83,7 +83,7 @@ test('Youri saving a schema: a bell notice from Youri in the member\'s language,
 test('the intake health check goes to Claude (with AI consent): as health and in the member data',async()=>{
  const s=setup();await consent(s.svc);
  const health={bp:false,heart:false,diabetes:true,meds:false,pregnant:false};
- await s.store.apply(A,(await s.store.load(A)).revision,[{op:'intake_put',record:{goal:'fitter',level:'beginner',days:2,place:'sportschool',minutes:45,food:'alles',meals:3,wish:'',at:T,health}}]);
+ await s.store.apply(A,(await s.store.load(A)).revision,[{op:'intake_put',record:{goal:'fitter',level:'beginner',days:2,place:'sportschool',minutes:45,food:'alles',meals:3,wish:'',at:T,health}},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]); // R7: with the health consent
  await op(s.svc,'coach_send',{text:'Hoi',language:'nl'});
  assert.deepEqual(s.answers[0].health,health);assert.deepEqual(JSON.parse(s.answers[0].summary).health_screening,health);
 });

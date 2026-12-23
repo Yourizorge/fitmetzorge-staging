@@ -25,7 +25,7 @@ async function run(a,lang){
   spend:async(x,op)=>{if(left<COST[op])return {ok:false};left-=COST[op];spent.push(op);return {ok:true,cost:COST[op],left};},
   personFor:async()=>({})});
  const op=(operation,input={})=>svc.handle(A,{operation,input});
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(a)},{op:'body_put',record:{day:'2026-12-22',weight:Number(a.weight),waist:null,chest:null,hips:null}}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(a)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000},{op:'body_put',record:{day:'2026-12-22',weight:Number(a.weight),waist:null,chest:null,hips:null}}]);
  assert.equal((await op('coach_consent',{consent:true,photos:false})).ok,true);
  const L=['nl','en','de'].indexOf(lang);
  assert.equal((await op('coach_profile',{sex:a.sex,age:Number(a.age),height:Number(a.height),excluded:IN.excluded(a)})).ok,true);
@@ -153,12 +153,12 @@ test('2: rules: gentle start, holds in seconds, standing balance only, no full b
 test('6+7: coach view carries maxRpe for the training screen; nothing for a member without limits',async()=>{
  const store=S.memory(),svc=Svc.create({store,coach:{talk:async()=>({ok:true,text:'x',proposals:[]})},mode:'sim',slugs:new Set(),ownerActor:OWNER,now:()=>NOW,check:async()=>({ok:true}),spend:async()=>({ok:true})});
  assert.equal((await svc.handle(A,{operation:'coach_read',input:{}})).maxRpe,null);
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(INGRID)}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(INGRID)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]);
  assert.equal((await svc.handle(A,{operation:'coach_read',input:{}})).maxRpe,7);
 });
 test('7: member_read (Vandaag/Training) also carries maxRpe: Fleur after the birth 7, a healthy member null',async()=>{
  const MS=require('../member_v1/service.cjs'),store=S.memory(),svc=MS.create({store,ownerActor:OWNER,now:()=>NOW});
  assert.equal((await svc.handle(A,{operation:'member_read'})).maxRpe,null);
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(FLEUR)}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(FLEUR)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]);
  assert.equal((await svc.handle(A,{operation:'member_read'})).maxRpe,7);
 });

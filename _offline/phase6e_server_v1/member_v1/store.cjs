@@ -191,10 +191,12 @@ function check(m){
   case 'plan_count':return exact(m,['op','kind','month'])&&['training','nutrition'].includes(m.kind)&&month(m.month);
   case 'profile_sex':return exact(m,['op','sex'])&&['m','v','x'].includes(m.sex);
   case 'profile_put':return exact(m,['op','record'])&&(exact(r,['sex','age','height','excluded'])||exact(r,['sex','age','height','excluded','target'])&&(r.target===null||typeof r.target==='number'&&Number.isFinite(r.target)&&r.target>=30&&r.target<=300))&&(r.sex===null||['m','v','x'].includes(r.sex))
-   &&(r.age===null||int(r.age,[12,120]))&&(r.height===null||int(r.height,[100,250]))&&Array.isArray(r.excluded)&&r.excluded.length<=20
+   &&(r.age===null||int(r.age,[18,120]))&&(r.height===null||int(r.height,[100,250]))&&Array.isArray(r.excluded)&&r.excluded.length<=20
    &&r.excluded.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=40);
   case 'plan_clear':return exact(m,['op','kind'])&&['training','nutrition'].includes(m.kind);
   case 'intake_put':return exact(m,['op','record'])&&intakeOk(m.record);
+  // R7 (AVG art. 9): the member's own consent for the health answers, with text version and time; false = said no / withdrawn.
+  case 'health_consent':return exact(m,['op','consent','version','at'])&&typeof m.consent==='boolean'&&typeof m.version==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(m.version)&&ms(m.at);
   case 'ai_update':return exact(m,['op','record'])&&updateOk(m.record); // weekupdate van Youri AI (youri_coach_v1/weekupdate.cjs)
   case 'checkin_invite':return exact(m,['op','record'])&&exact(r,['week','kind','end'])&&ISO_WEEK.test(r.week)&&['week','month'].includes(r.kind)&&day(r.end)&&new Date(r.end+'T00:00:00Z').getUTCDay()===0;
   case 'checkin_put':return exact(m,['op','record'])&&checkinOk(r);
@@ -338,6 +340,8 @@ function apply(doc,key,mutations){
    case 'plan_count':{const a=coach(s);if(a.used.month!==m.month)a.used={month:m.month,training:0,nutrition:0};a.used[m.kind]+=1;break;}
    case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{}),...(m.record.health?{health:{...m.record.health}}:{}),...(m.record.postpartum?{postpartum:{...m.record.postpartum}}:{})};break;
+   // Withdrawn or said no: the stored health answers (and the after-birth details) are wiped at once.
+   case 'health_consent':s.gezondheid={consent:m.consent,version:m.version,at:m.at};if(!m.consent&&s.intake){delete s.intake.health;delete s.intake.postpartum;}break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
    case 'checkin_clear':delete s.checkins;if(s.ai)delete s.ai.invite;break;

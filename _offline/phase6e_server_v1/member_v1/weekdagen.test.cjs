@@ -53,6 +53,7 @@ test('intake: the days question is ready with 2 to 6 chosen weekdays; the forms 
 test('intake: the short health check is kept in the intake (review 2026-12-22); older apps send none; only booleans',async()=>{
  const {call}=make();
  const health={bp:true,heart:false,diabetes:false,meds:true,pregnant:false};
+ await call(A,'member_health_consent',{consent:true}); // R7: only with the member's own consent for the health answers
  const r=await call(A,'member_intake_save',{...INTAKE,weekdays:['mon','wed','fri'],health});
  assert.equal(r.ok,true);assert.deepEqual(r.intake.health,health);
  assert.equal((await call(A,'member_intake_save',{...INTAKE,health})).ok,true,'health without weekdays');

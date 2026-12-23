@@ -189,7 +189,9 @@ const sessionMinutes=exercises=>5+(exercises||[]).reduce((a,e)=>a+(e.sets||0)*(4
 // What the member's health answers and age ask of a NEW training schema (also used by the practice coach).
 function healthOf({health=null,age=null,goal=null,postpartum=null}={}){
  const h=health&&typeof health==='object'?health:{};
- return {strain:h.bp===true||h.heart===true||h.meds===true,mother:h.pregnant===true||!!postpartum,
+ // R7: UNKNOWN health (no consent for the health answers, member_v1/gezondheid_toestemming.cjs) gets the careful standard:
+ // no heavy straining and at most 7 of 10 (calm), as with high blood pressure; not the pregnancy rules.
+ return {strain:h.bp===true||h.heart===true||h.meds===true||h.unknown===true,mother:h.pregnant===true||!!postpartum,
   balance:(Number.isFinite(age)&&age>=65)||balanceGoal(goal),calm:Object.values(h).some(v=>v===true)||(Number.isFinite(age)&&age>=65)||!!postpartum};
 }
 // The problems of one exercise for this member (also used by the practice coach to pick exercises).

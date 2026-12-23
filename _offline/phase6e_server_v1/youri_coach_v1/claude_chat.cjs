@@ -58,7 +58,13 @@ const HEALTH_RULES={
  diabetes:'Diabetes: regular meals spread over the day (no skipped meals, no fasting window); with insulin or sulfonylurea tablets no large calorie deficit without their doctor, so keep the nutrition schema close to maintenance or a small deficit, and say to watch for hypo signs (shaking, sweating, hunger, confusion): stop, take fast sugar, train with something sweet at hand; with GLP-1 medication no extra deficit on top of the drug and enough protein; an easy 10-15 min walk after main meals; never more than 2 days in a row without activity.',
  pregnant:'Pregnant or recently given birth: no calorie deficit or weight-loss plan; no exercises lying on the belly, no heavy straining or holding the breath, no jumping, contact or fall risk; after the first trimester not long flat on the back (use an incline or side position); moderate intensity (talk test); daily pelvic floor exercises. Recently given birth: build up gently from walks and pelvic floor work, no running or jumping yet, and the midwife or GP agrees to the start.',
  heart:'Heart problems, chest pain or fainting: only low to moderate intensity (talk test, RPE 4-6), no HIIT, no maximal efforts, long warm-up and cool-down, no heart-rate zones; add one short, kind sentence that chest pain or fainting should first be checked by their GP (huisarts).'};
+// R7 (AVG art. 9): without the member's own consent for the health answers Claude gets no answers, only that they are
+// unknown (health {unknown:true}); then the careful standard, like the server rules (rules.cjs healthOf: strain and calm).
+const UNKNOWN_TEXT=['HEALTH CHECK (intake): the member did not share health answers (no consent for health data), so their health is unknown. Do not ask for them in the chat.',
+ 'Build every schema in the careful standard: '+STRAIN+'; no jumping or explosive work; moderate intensity (talk test). Advise once, kindly, to check with their GP (huisarts) if they have complaints or a condition, and that they can share their health answers in Profiel for a schema that fits them better.',
+ 'Never advise caffeine, pre-workout, fat burners or other stimulants; in the supplement part leave them out and say why in one short line.'].join('\n');
 function healthText(health,person){
+ if(health?.unknown===true)return UNKNOWN_TEXT;
  const keys=Object.keys(HEALTH_NAMES).filter(k=>health?.[k]===true),minor=Number.isFinite(person?.age)&&person.age<18;
  if(!keys.length&&!minor)return CAFFEINE;
  const parts=['HEALTH CHECK (intake): '+(keys.length?'the member answered yes to: '+keys.map(k=>HEALTH_NAMES[k]).join('; ')+'. ':'')+(minor?'The member is under 18. ':'')];

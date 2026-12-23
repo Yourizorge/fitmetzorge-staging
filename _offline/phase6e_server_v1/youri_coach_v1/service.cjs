@@ -4,7 +4,7 @@
 // The data lives in the member_v1 document (member_v1/store.cjs). Youri never reads the chat:
 // the owner operations only show proposals that wait for his yes (PT clients).
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
-const S=require('../member_v1/store.cjs'),R=require('./rules.cjs'),V=require('./veilig.cjs');
+const S=require('../member_v1/store.cjs'),G=require('../member_v1/gezondheid_toestemming.cjs'),R=require('./rules.cjs'),V=require('./veilig.cjs');
 const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
@@ -39,8 +39,11 @@ const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterda
 const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|fat_low|does not follow the member|unsafe adjustment|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|jump|full_body_in_a_row|gear):[a-z]|barbell_basics|changes nothing/i;
 const memberText=(t,lang)=>TECH.test(String(t||''))?W.failed[li(lang)]:t;
 // The member's own intake answers for Youri AI (browsertest nepklanten 2026-12-22: goal, place, minutes, diet, note, after a birth).
-const intakeFor=i=>i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
- wish:String(i.wish||'').trim()||null,postpartum:i.postpartum||null}).filter(([,v])=>v!==undefined)):null;
+// R7 (AVG art. 9): the after-birth details only with the member's own consent for the health answers.
+const intakeFor=d=>{const i=d?.intake;return i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
+ wish:String(i.wish||'').trim()||null,postpartum:G.postpartum(d)||undefined}).filter(([,v])=>v!==undefined)):null;};
+// The health answers for Claude: only with that consent; without it 'not shared' (the rules then use the careful standard).
+const screeningFor=d=>{const h=G.health(d);return h===G.UNKNOWN?'not shared':h;};
 // The intake diet as blocked foods, also for members whose intake was saved before the diet went into the profile (testronde 3).
 const DIET=Object.freeze({flexitarisch:['vlees','vis'],vegetarisch:['vlees','vis'],veganistisch:['vlees','vis','zuivel','ei','honing']});
 const VEG=/vegetari|vegan|flexitar/i; // testronde 3: "meestal vegetarisch" = no meat or fish in the schema
@@ -81,7 +84,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   return {ok:true,pt:false,...a,consent:d.ai.consent,chat:d.ai.chat.slice(-SHOW_CHAT),proposals:visible(d),plans:{training:d.plans.training,nutrition:d.plans.nutrition},check:checkDue(d,now()),
    left:R.left(d,now()),profile:d.profile,
    // The highest effort for this member (0-10), for the RPE text and choice in Training (testronde 3, Fleur after a birth): null = no limit.
-   maxRpe:R.maxRpe({health:d.intake?.health||null,age:d.profile?.age??null,postpartum:d.intake?.postpartum||null}),prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
+   maxRpe:R.maxRpe({health:G.health(d),age:d.profile?.age??null,postpartum:G.postpartum(d)}),prefs:d.ai.prefs||{training:null,nutrition:null},month:R.monthKey(now())};
  }
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
@@ -121,7 +124,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   const veg=VEG.test(String(d.intake?.food||''))||['vlees','vis'].every(w=>(p.excluded||[]).includes(w));
   const protein=R.proteinTarget(p,{goal:d.ai.prefs?.nutrition?.goal??d.intake?.goal??null,veg});
-  return JSON.stringify({health_screening:d.intake?.health||null,max_rpe:R.maxRpe({health:d.intake?.health||null,age:p.age??null,postpartum:d.intake?.postpartum||null}),intake:intakeFor(d.intake),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
+  return JSON.stringify({health_screening:screeningFor(d),max_rpe:R.maxRpe({health:G.health(d),age:p.age??null,postpartum:G.postpartum(d)}),intake:intakeFor(d),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
@@ -219,7 +222,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const pain=!form&&V.painIn(text);
   if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
   const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
-   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:d.intake?.health||null,form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at),intake:intakeFor(d.intake)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
+   limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:G.health(d),form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at),intake:intakeFor(d)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
    if(pain)return view(actor,d); // the safety text is there; no "try again" on top of it
@@ -232,8 +235,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(Array.isArray(out.prefs)&&out.prefs.length)await change(actor,()=>out.prefs.map(x=>({op:'ai_prefs',kind:x.kind,prefs:x.prefs}))).catch(()=>{});
   // Hard check (browsertest 2026-12-22): a NEW schema follows the member's choices (weekdays, meals, level, complaint).
   const known=(await store.load(actor)).ai,prefsNow={training:known.prefs?.training||d.ai.prefs?.training||null,nutrition:known.prefs?.nutrition||d.ai.prefs?.nutrition||null};
-  const ik=d.intake||{},choices={prefs:prefsNow,injury:form?.injury||d.ai.injury||null,health:ik.health||null,age:p.age??null,goal:prefsNow.training?.goal??ik.goal??null,
-   minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:ik.postpartum||null,level:ik.level??null,place:ik.place??null};
+  const ik=d.intake||{},choices={prefs:prefsNow,injury:form?.injury||d.ai.injury||null,health:G.health(d),age:p.age??null,goal:prefsNow.training?.goal??ik.goal??null,
+   minutes:Number.isSafeInteger(prefsNow.training?.minutes)?prefsNow.training.minutes:Number.isSafeInteger(ik.minutes)?ik.minutes:null,postpartum:G.postpartum(d),level:ik.level??null,place:ik.place??null};
   // Review r4 (2026-12-22): an adjustment of the training schema is checked against the health rules too (only the weekday/minutes checks are left out).
   const fits=q=>q.kind==='adjust_training'?!R.adjustProblems(q.data?.plan,d.plans.training,choices).length
    :!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
@@ -273,7 +276,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Not for Youri's own decision (byOwner) or an adjustment he accepted himself (van 'youri'): he is the trainer.
   if(kind==='training'&&!fresh&&!byOwner&&p.data?.van!=='youri'){
    const prefs=d.ai?.prefs||{},ik=d.intake||{},age=(await person(actor,d)).age??null;
-   const bad=R.adjustProblems(p.data.plan,d.plans.training,{prefs,injury:d.ai?.injury||null,health:ik.health||null,age,goal:prefs.training?.goal??ik.goal??null,postpartum:ik.postpartum||null,level:ik.level??null});
+   const bad=R.adjustProblems(p.data.plan,d.plans.training,{prefs,injury:d.ai?.injury||null,health:G.health(d),age,goal:prefs.training?.goal??ik.goal??null,postpartum:G.postpartum(d),level:ik.level??null});
    if(bad.length)return refused('plan_invalid',{problems:bad});}
   if(fresh&&R.left(d,now())[kind]<1)return refused('limit_reached');
   // PT client: every AI schema change (new or adjustment) waits for Youri; one he accepted himself (van 'youri') not.
@@ -373,7 +376,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Client data goes to Claude only with the client's own Youri AI consent; otherwise only what Youri types.
   const sum=ok?await summary(input.member,d,p):JSON.stringify({note:'The client has not given consent to share app data with Youri (AI). Use only what Youri tells you.'});
   const out=await coach.talk({history,summary:sum,language:'nl',limits:{...SPAR_LIMITS},person:p,
-   current:ok?{training:d.plans.training,nutrition:d.plans.nutrition}:null,now:now(),audience:'trainer',health:ok?d.intake?.health||null:null}).catch(()=>({ok:false}));
+   current:ok?{training:d.plans.training,nutrition:d.plans.nutrition}:null,now:now(),audience:'trainer',health:ok?G.health(d):null}).catch(()=>({ok:false}));
   if(!out.ok)return refused('claude_unavailable');
   onUsage(ownerActor,out.usage).catch(()=>{});
   return {ok:true,sharing:shared,consent:!!d.ai.consent,text:(out.text||'').slice(0,4000),proposals:(out.proposals||[]).filter(q=>q.kind!=='tracker')};

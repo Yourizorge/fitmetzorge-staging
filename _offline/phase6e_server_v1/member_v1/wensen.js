@@ -71,7 +71,8 @@
   const a=String(injury?.area||'').trim();
   if(a&&(JOINT.test(a)||!UPPER.test(a)))return true;
   // High blood pressure, heart problems or that medication: no jumps or explosive work either (browsertest nepklanten 2026-12-22: Kees got Star Jumps).
-  if(health?.pregnant===true||health?.bp===true||health?.heart===true||health?.meds===true)return true;
+  // R7: health unknown (no consent for the health answers): the careful standard, no jumps either.
+  if(health?.pregnant===true||health?.bp===true||health?.heart===true||health?.meds===true||health?.unknown===true)return true;
   return painWeek(sore,today);
  }
 
