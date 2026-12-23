@@ -106,3 +106,40 @@ test('switching push off: removes this phone on the server and in the browser',a
  assert.deepEqual(s.calls,[['weekupdate_push_off',{endpoint:sub.endpoint}]]);assert.equal(unsub,1);
  assert.ok(s.toasts.some(t=>!t.bad&&/uit/.test(t.t)));
 });
+
+// R8 klein (2026-12-23): push on several phones. The switch is about THIS phone; "Uit op al mijn apparaten" is separate.
+const settle=()=>new Promise(r=>setTimeout(r,0));
+const phoneWin=sub=>androidWin({navigator:{userAgent:'Android',serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}}});
+test('push on at another phone, not at this one: the switch shows off here and turns it on for this phone',async()=>{
+ const s=ctx({on:true,win:phoneWin(null),enable:()=>new Promise(()=>{})});s.c.d.meldingen.push.devices=1;
+ H.card(s.c);await settle();
+ const card=H.card(s.c),sw=pushSwitch(card);
+ assert.equal(sw.attrs['aria-checked'],'false','not on for THIS phone');
+ assert.match(text(card),/ander apparaat/);
+ let enabled=false;s.c.pushClient={...P,enable:()=>{enabled=true;return new Promise(()=>{});}};
+ pushSwitch(H.card(s.c)).attrs.on.click();
+ assert.equal(enabled,true,'tapping turns push on for this phone (not off)');
+ assert.ok(!s.calls.some(([op])=>op==='weekupdate_push_off'));
+});
+test('push on at this phone: the switch is on and says so',async()=>{
+ const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>true};
+ const s=ctx({on:true,win:phoneWin(sub)});s.c.d.meldingen.push.devices=2;
+ H.card(s.c);await settle();
+ const card=H.card(s.c);assert.equal(pushSwitch(card).attrs['aria-checked'],'true');assert.match(text(card),/Staan aan op deze telefoon/);
+});
+test('"Uit op al mijn apparaten": removes every phone on the server and this one in the browser',async()=>{
+ let unsub=0;const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{unsub++;return true;}};
+ const s=ctx({on:true,win:phoneWin(sub),answers:{weekupdate_push_off_all:{ok:true,devices:0}}});s.c.d.meldingen.push.devices=3;
+ const b=button(H.card(s.c),/Uit op al mijn apparaten/);assert.ok(b,'visible while a phone has push on');
+ await b.attrs.on.click();
+ assert.deepEqual(s.calls,[['weekupdate_push_off_all',{}]]);assert.equal(unsub,1);
+ assert.ok(s.toasts.some(t=>!t.bad&&/al je apparaten/.test(t.t)));
+ const f=ctx({on:true,win:phoneWin(null),answers:{weekupdate_push_off_all:{ok:false,code:'store_unavailable'}}});f.c.d.meldingen.push.devices=1;
+ await button(H.card(f.c),/Uit op al mijn apparaten/).attrs.on.click();assert.ok(f.toasts.some(t=>t.bad));
+ const en=ctx({on:true,win:phoneWin(null)});en.c.lang=1;en.c.d.meldingen.push.devices=1;assert.ok(button(H.card(en.c),/Off on all my devices/));
+ const de=ctx({on:true,win:phoneWin(null)});de.c.lang=2;de.c.d.meldingen.push.devices=1;assert.ok(button(H.card(de.c),/Auf allen meinen Geräten aus/));
+});
+test('no phone with push: no "Uit op al mijn apparaten"',()=>{
+ const s=ctx({win:androidWin()});s.c.d.meldingen.push.devices=0;
+ assert.equal(button(H.card(s.c),/Uit op al mijn apparaten/),undefined);
+});

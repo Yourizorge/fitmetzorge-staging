@@ -18,6 +18,9 @@
   push:['Pushberichten','Push messages','Push-Mitteilungen'],pushSub:['Ook als melding op deze telefoon','Also as a notification on this phone','Auch als Mitteilung auf diesem Handy'],
   pushSubOn:['Staan aan op deze telefoon','On for this phone','Auf diesem Handy an'],
   pushOffDone:['Pushberichten staan uit op deze telefoon.','Push messages are off on this phone.','Push-Mitteilungen sind auf diesem Handy aus.'],
+  pushElsewhere:['Uit op deze telefoon, aan op een ander apparaat','Off on this phone, on for another device','Auf diesem Handy aus, auf einem anderen Gerät an'],
+  pushAllOff:['Uit op al mijn apparaten','Off on all my devices','Auf allen meinen Geräten aus'],
+  pushAllOffDone:['Pushberichten staan uit op al je apparaten.','Push messages are off on all your devices.','Push-Mitteilungen sind auf allen deinen Geräten aus.'],
   inApp:['Je ziet ze in je meldingen in de app.','You see them in your notifications in the app.','Du siehst sie in deinen Mitteilungen in der App.'],
   saved:['Opgeslagen.','Saved.','Gespeichert.'],failed:['Opslaan lukte niet. Probeer het opnieuw.','Saving didn\'t work. Try again.','Speichern hat nicht geklappt. Versuch es noch einmal.'],
   denied:['Je telefoon staat geen meldingen toe. Je ziet ze wel in de app.','Your phone doesn\'t allow notifications. You still see them in the app.','Dein Handy erlaubt keine Mitteilungen. In der App siehst du sie trotzdem.']
@@ -37,7 +40,7 @@
    if(r.ok){try{const a=await c.req('achieve_read',{});const ok=a?.settings?(a.settings.push?{ok:true}:await c.req('achieve_settings',{settings:{...a.settings,push:true}})):null;
      if(!ok?.ok)r={ok:false,code:'server'};}catch{r={ok:false,code:'server'};}}
    m.pushBusy=false;m.pushErr=r.ok?null:r.code;
-   if(r.ok){c.toast(T.pushOn[c.lang]);c.load?.(['meldingen','achieve']);}
+   if(r.ok){m.here=true;c.toast(T.pushOn[c.lang]);c.load?.(['meldingen','achieve']);}
    c.rerender();return r.ok;
   });
  }
@@ -49,6 +52,26 @@
   else{m.testMsg=P.errorText(r?.code,c.lang);m.testOk=false;if(r?.code==='no_device')c.load?.(['meldingen']);}
   c.rerender();
  }
+ // R8 klein (2026-12-23): a member can have push on several phones. The switch is about THIS phone: it is on only when
+ // the server has a phone for this member AND this browser has a push subscription (unknown = the server's answer).
+ const localSub=async c=>{const nav=(c.win||globalThis).navigator,sw=nav?.serviceWorker;
+  if(typeof sw?.getRegistration!=='function')return undefined;
+  const reg=await sw.getRegistration('/');if(typeof reg?.pushManager?.getSubscription!=='function')return reg?null:undefined;
+  return await reg.pushManager.getSubscription()||null;};
+ function checkHere(c,m){
+  if(m.here!==undefined||m.hereBusy)return;m.hereBusy=true;
+  localSub(c).then(sub=>{m.here=sub===undefined?null:!!sub;},()=>{m.here=null;}).finally(()=>{m.hereBusy=false;if(m.here!==null)c.rerender();});
+ }
+ // "Uit op al mijn apparaten": every phone of this member on the server, and this browser's subscription.
+ async function pushAllOff(c,m){
+  if(m.pushBusy)return;m.pushBusy=true;m.pushErr=null;c.rerender();
+  let ok=false;
+  try{const r=await c.req('weekupdate_push_off_all',{}).catch(()=>null);ok=!!r?.ok;
+   if(ok){const sub=await localSub(c).catch(()=>null);if(sub)try{await sub.unsubscribe();}catch{}}}catch{ok=false;}
+  m.pushBusy=false;if(ok)m.here=false;
+  if(ok){c.toast(T.pushAllOffDone[c.lang]);c.load?.(['meldingen']);}else c.toast(T.failed[c.lang],true);
+  c.rerender();
+ }
  // 2026-12-23 Youri: push is a switch in the list (like the other reminders) instead of a loose button.
  async function pushDisable(c,m){
   if(m.pushBusy)return;m.pushBusy=true;m.pushErr=null;c.rerender();
@@ -56,25 +79,27 @@
   try{const nav=(c.win||globalThis).navigator,reg=await nav?.serviceWorker?.getRegistration?.('/'),sub=await reg?.pushManager?.getSubscription?.();
    if(sub){const r=await c.req('weekupdate_push_off',{endpoint:sub.endpoint}).catch(()=>null);ok=!!r?.ok;try{await sub.unsubscribe();}catch{}}
    else{ok=true;}}catch{ok=false;}
-  m.pushBusy=false;
+  m.pushBusy=false;if(ok)m.here=false;
   if(ok){c.toast(T.pushOffDone[c.lang]);c.load?.(['meldingen']);}else c.toast(T.failed[c.lang],true);
   c.rerender();
  }
  function pushRow(c,d,m){
-  const {h}=c,l=c.lang,P=pc(c),on=d.push.on===true,why=on?null:P.check(c.win||globalThis);
-  return h('div','r',h('span','t',h('b',{id:'hr-push'},T.push[l]),h('span',null,(on?T.pushSubOn:T.pushSub)[l])),
+  checkHere(c,m);
+  const {h}=c,l=c.lang,P=pc(c),any=d.push.on===true,on=any&&m.here!==false,why=on?null:P.check(c.win||globalThis);
+  return h('div','r',h('span','t',h('b',{id:'hr-push'},T.push[l]),h('span',null,(on?T.pushSubOn:any?T.pushElsewhere:T.pushSub)[l])),
    h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(on),'aria-labelledby':'hr-push',disabled:!!(m.pushBusy||why),
     on:{click:()=>on?pushDisable(c,m):pushEnable(c,d.push.key,m)}}));
  }
  function pushPart(c,d,m){
   const {h}=c,l=c.lang,P=pc(c);
   if(!d.push?.key)return h('p','label',T.inApp[l]);
+  const allOff=(d.push.devices||0)>0?h('button',{type:'button',class:'pil',disabled:!!m.pushBusy,on:{click:()=>pushAllOff(c,m)}},T.pushAllOff[l]):null;
   if(d.push.on)return h('div','push-aan',
-   h('button',{type:'button',class:'pil',disabled:!!m.testBusy,'aria-describedby':'hr-test',on:{click:()=>pushTest(c,m)}},P.W.button[l]),
+   h('button',{type:'button',class:'pil',disabled:!!m.testBusy,'aria-describedby':'hr-test',on:{click:()=>pushTest(c,m)}},P.W.button[l]),allOff,
    h('p',{id:'hr-test',class:'label'+(m.testOk===false?' fout':''),role:'status','aria-live':'polite'},m.testMsg||null));
   const why=P.check(c.win||globalThis);
-  if(why)return h('div','push-uit',h('p','label',T.inApp[l]),h('p',{class:'label uitleg',role:'note'},P.errorText(why,l)));
-  return m.pushErr?h('div','push-uit',h('p',{class:'label fout',role:'alert'},P.errorText(m.pushErr,l))):null;
+  if(why)return h('div','push-uit',h('p','label',T.inApp[l]),h('p',{class:'label uitleg',role:'note'},P.errorText(why,l)),allOff);
+  return m.pushErr||allOff?h('div','push-uit',m.pushErr?h('p',{class:'label fout',role:'alert'},P.errorText(m.pushErr,l)):null,allOff):null;
  }
  function card(c){
   const {h}=c,l=c.lang,d=c.d.meldingen;
