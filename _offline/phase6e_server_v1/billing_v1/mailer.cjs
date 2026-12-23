@@ -3,17 +3,24 @@
 // withdrawing, and a reminder before a yearly renewal). The app's login mails go through Supabase
 // Auth (its SMTP is Brevo); that route cannot send our own mails, so this is a small sender for
 // Brevo's transactional API (no npm package).
-// - On only when FMZ_BREVO_API_KEY and FMZ_MAIL_FROM are both set; otherwise the mails stay in
-//   the local outbox (Beheer) as before. describe() is the start-up line; it never shows the key.
+// - On only when FMZ_BREVO_API_KEY and FMZ_MAIL_FROM are both set AND the company details for the
+//   footer (FMZ_COMPANY_KVK, FMZ_COMPANY_ADRES; review r7) are filled in; otherwise the mails stay in
+//   the local outbox (Beheer) as before. describe() is the start-up line; it never shows the key or values.
 // - Only member mails with a language (written since this change) and at most 3 days old are sent:
 //   switching it on never mails an old backlog. Owner mails stay in the app.
 // - At most once: a mail is claimed in the store ('sending') before the send; a failure is retried
 //   (3 tries in all). Logs never show a full e-mail address.
 // - No health data: billing mails only hold plan, dates and amounts.
 
-// PLACEHOLDER — Youri vult KvK-nummer en vestigingsadres in vóór livegang (placeholder:false zetten).
-const COMPANY=Object.freeze({name:'FitMetZorge',owner:'Youri Zorge',kvk:'[KVK-NUMMER INVULLEN]',address:'[VESTIGINGSADRES INVULLEN]',
- email:'info@fitmetzorge.com',placeholder:true});
+// KvK-nummer en vestigingsadres (wettelijk verplicht in de voettekst) komen uit FMZ_COMPANY_KVK en FMZ_COMPANY_ADRES
+// (review r7). Leeg of nog een invul-tekst ("[... INVULLEN]"): placeholder, dan gaan er geen echte mails uit.
+const PLACEHOLDER={kvk:'[KVK-NUMMER INVULLEN]',address:'[VESTIGINGSADRES INVULLEN]'};
+const filled=v=>{const t=String(v??'').trim();return t&&!/[\[\]]|invullen/i.test(t)?t:null;};
+function companyFrom(env=process.env){
+ const kvk=filled(env.FMZ_COMPANY_KVK),address=filled(env.FMZ_COMPANY_ADRES);
+ return Object.freeze({name:'FitMetZorge',owner:'Youri Zorge',kvk:kvk||PLACEHOLDER.kvk,address:address||PLACEHOLDER.address,email:'info@fitmetzorge.com',placeholder:!kvk||!address});
+}
+const COMPANY=companyFrom(process.env); // the details at start-up (tests: placeholder)
 const BREVO_URL='https://api.brevo.com/v3/smtp/email';
 const MAX_AGE_MS=3*86400000,MAX_TRIES=3;
 const EMAIL=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -31,7 +38,9 @@ function config(env=process.env){
  if(!apiKey)return {mode:'off',reason:'geen sleutel'};
  const from=parseFrom(env.FMZ_MAIL_FROM);
  if(!from)return {mode:'off',reason:'geen geldige FMZ_MAIL_FROM'};
- return {mode:'brevo',apiKey,from};
+ const company=companyFrom(env);
+ if(company.placeholder)return {mode:'off',reason:'bedrijfsgegevens nog niet ingevuld'};
+ return {mode:'brevo',apiKey,from,company};
 }
 function describe(env=process.env){
  const c=config(env);return c.mode==='brevo'?'billingmails: echt (Brevo)':'billingmails: uit ('+c.reason+')';
@@ -47,9 +56,9 @@ const FOOT={
  de:{bye:'Viele Grüße,\nYouri von FitMetZorge',why:'Du bekommst diese E-Mail zu deinem Abo in der FitMetZorge-App. Fragen? Antworte auf diese E-Mail oder schreib an '+COMPANY.email+'.',kvk:'Handelsregister (KvK)'}
 };
 // {subject, body (plain text, lines), lang} -> {subject, text, html}
-function render({subject,body,lang}){
+function render({subject,body,lang},co=COMPANY){
  const f=FOOT[LANGS.includes(lang)?lang:'nl'];
- const company=[COMPANY.name+' · '+COMPANY.owner,f.kvk+' '+COMPANY.kvk,COMPANY.address,COMPANY.email];
+ const company=[co.name+' · '+co.owner,f.kvk+' '+co.kvk,co.address,co.email];
  const text=String(body)+'\n\n'+f.bye+'\n\n--\n'+company.join('\n')+'\n'+f.why;
  const p=t=>'<p style="margin:0 0 14px">'+esc(t).replace(/\n/g,'<br>')+'</p>';
  const html='<!DOCTYPE html><html lang="'+(LANGS.includes(lang)?lang:'nl')+'"><head><meta charset="utf-8"><title>'+esc(subject)+'</title></head>'+
@@ -64,8 +73,10 @@ function render({subject,body,lang}){
 }
 
 // Brevo transactional API. request(url,init) -> {status, text()} (fetch-like; injected in tests).
-function brevo({apiKey,from,request=(url,init)=>fetch(url,init)}){
+function brevo({apiKey,from,company=COMPANY,request=(url,init)=>fetch(url,init)}){
  return async function send({to,subject,text,html,tag}){
+  // Never a real mail with a placeholder KvK or address in the footer (review r7).
+  if(!company||company.placeholder)throw Error('company_missing');
   const res=await request(BREVO_URL,{method:'POST',headers:{'api-key':apiKey,'content-type':'application/json',accept:'application/json'},
    body:JSON.stringify({sender:from,to:[{email:to}],replyTo:{email:COMPANY.email,name:COMPANY.name},subject,textContent:text,htmlContent:html,
     ...(tag?{tags:['billing',tag]}:{})}),signal:AbortSignal.timeout(15000)});
@@ -76,11 +87,12 @@ function brevo({apiKey,from,request=(url,init)=>fetch(url,init)}){
 }
 // From the environment: the Brevo sender, or null (off).
 function senderFromEnv(env=process.env,request){
- const c=config(env);return c.mode==='brevo'?brevo({apiKey:c.apiKey,from:c.from,...(request?{request}:{})}):null;
+ const c=config(env);return c.mode==='brevo'?brevo({apiKey:c.apiKey,from:c.from,company:c.company,...(request?{request}:{})}):null;
 }
 
 // Sends the stored member mails of the billing documents. send=null: off (outbox only).
-function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),log=line=>console.log(line)}){
+// company: the footer details (default from the environment at start-up).
+function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),log=line=>console.log(line),company=COMPANY}){
  const say=line=>{try{log(line);}catch{}};
  const due=(m,t)=>m.to==='member'&&LANGS.includes(m.lang)&&t-m.at<=MAX_AGE_MS&&(!m.delivery||m.delivery.status==='failed'&&m.delivery.tries<MAX_TRIES);
  const busy=new Set(),running=new Set();
@@ -99,7 +111,7 @@ function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),lo
    if(!mail)return;
    let to=null;try{to=await emailFor(actor);}catch{}
    if(typeof to!=='string'||!EMAIL.test(to)){await mark(actor,id,'skipped');say('billingmails: niet verstuurd ('+mail.kind+'): geen e-mailadres bekend');return;}
-   try{await send({to,tag:mail.kind,...render({subject:mail.subject,body:mail.body,lang:mail.lang})});await mark(actor,id,'sent');}
+   try{await send({to,tag:mail.kind,...render({subject:mail.subject,body:mail.body,lang:mail.lang},company)});await mark(actor,id,'sent');}
    catch(e){await mark(actor,id,'failed').catch(()=>{});
     say('billingmails: versturen mislukt ('+mail.kind+', '+mask(to)+'): '+String(e?.message||'fout').replace(/[^\w .:-]/g,'').slice(0,60));}
   }finally{busy.delete(key);}
@@ -122,4 +134,4 @@ function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),lo
  return Object.freeze({mode:send?'brevo':'off',deliver,deliverAll,kick,idle});
 }
 
-module.exports=Object.freeze({COMPANY,BREVO_URL,MAX_AGE_MS,MAX_TRIES,config,describe,mask,render,brevo,senderFromEnv,createDelivery});
+module.exports=Object.freeze({COMPANY,companyFrom,BREVO_URL,MAX_AGE_MS,MAX_TRIES,config,describe,mask,render,brevo,senderFromEnv,createDelivery});

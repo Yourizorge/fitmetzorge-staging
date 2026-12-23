@@ -18,7 +18,7 @@ from store import SCHEMA,Denied,Store,digest,domain,identifier
 
 REAL_RUN='16000000-0000-4000-8000-0000000009ee'  # durable_local.REAL_RUN
 COOKIE='__Host-fmz'
-# R7: the terms and privacy statement a new account accepts (www.fitmetzorge.com/documenten, v1.0); kept with the account.
+# R7: the terms and privacy statement a new account accepts (www.fitmetzorge.com/documenten, v1.1); kept with the account.
 TERMS_VERSION='AV-v1.1+privacy-v1.1'
 COOKIE_ATTRS='; HttpOnly; Secure; SameSite=Lax; Path=/'
 MAX_AGE=2592000

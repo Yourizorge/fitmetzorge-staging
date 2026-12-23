@@ -13,7 +13,7 @@
 // Wie haakt af (wens-meldingen 2026-12-22): a PT client (sharing + AI consent) with nothing logged for 7+ days gets one
 // short concept 'stil' (key stil:<last active day>, at most one per 7 days); no name goes to Claude, the first name is
 // put after the greeting here.
-const S=require('../member_v1/store.cjs'),WU=require('./weekupdate.cjs'),Bij=require('./bijsturen.cjs');
+const S=require('../member_v1/store.cjs'),G=require('../member_v1/gezondheid_toestemming.cjs'),WU=require('./weekupdate.cjs'),Bij=require('./bijsturen.cjs');
 const OPS=Object.freeze(['assistent_read','assistent_send','assistent_discard','assistent_accept','assistent_oefen']);
 const LANGS=['nl','en','de'];
 // The member's bell when Youri puts an adjustment ready for them.
@@ -60,7 +60,8 @@ function create({store,writer=null,ownerActor,isPt=async()=>false,shares=async()
    const checkin=kind==='checkin'?(d.checkins||[]).find(c=>c.week===week)||null:null;
    const st={...WU.statsFor(d,{kind:kind==='month'?'month':'week',end:end||today}),...(kind==='stil'?{days_quiet:quiet}:{})};
    // Chat: every question since Youri's last answer; an older open chat concept is closed (this one replaces it).
-   const msgs=Array.isArray(d.messages)?d.messages:[];
+   // Review r7: without the client's own health consent the health lines (intake message) never go to Claude.
+   const msgs=G.chatFor(d,Array.isArray(d.messages)?d.messages:[]);
    const lastYouri=msgs.map(m=>m.from).lastIndexOf('youri'),questions=kind==='chat'?msgs.slice(lastYouri+1).filter(m=>m.from==='lid').map(m=>m.text):[];
    if(kind==='chat'&&!questions.length)return refused('no_question');
    // Adjustments (pure rules, free): not after a chat question; never twice for an area that already waits.

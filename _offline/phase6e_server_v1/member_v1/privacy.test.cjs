@@ -52,3 +52,23 @@ test('delete: a Stripe failure says nothing was deleted',async()=>{
  assert.match(text(P.screen(s.c,{kop})),/niets verwijderd/);assert.deepEqual(s.moved,[]);
  assert.equal(P.okWord(' Löschen '),true);assert.equal(P.okWord('ja'),false);
 });
+test('delete: an open payment says nothing was deleted, in three languages',async()=>{
+ for(const [l,re] of [[0,/betaling open.*niets verwijderd/],[1,/payment is still open.*nothing was deleted/],[2,/Zahlung ist noch offen.*nichts gelöscht/]]){
+  const s=ctx({lang:l,answers:{privacy_delete:{ok:false,code:'payment_open'}}});s.c.mem('gegevens').word='DELETE';
+  await find(P.screen(s.c,{kop}),x=>x.tag==='button'&&/gg-weg/.test(x.attrs.class))[0].attrs.on.click();
+  assert.match(text(P.screen(s.c,{kop})),re);assert.deepEqual(s.moved,[]);
+ }
+});
+test('delete not fully finished: honest text (Youri finishes it within a month), never "deleted"',async()=>{
+ const res=[[0,/nog niet helemaal klaar.*binnen een maand/,/Je account is verwijderd/],[1,/not fully finished.*within a month/,/Your account has been deleted/],[2,/noch nicht ganz abgeschlossen.*innerhalb eines Monats/,/Dein Konto wurde gelöscht/]];
+ for(const [l,yes,no] of res){
+  const s=ctx({lang:l,answers:{privacy_delete:{ok:true,paid:'none',complete:false,missing:['database','login'],loggedOut:false}}});s.c.mem('gegevens').word='VERWIJDER';
+  await find(P.screen(s.c,{kop}),x=>x.tag==='button'&&/gg-weg/.test(x.attrs.class))[0].attrs.on.click();
+  const t=text(P.screen(s.c,{kop}));assert.match(t,yes);assert.doesNotMatch(t,no);
+  assert.deepEqual(s.moved,[],'login still there: no sign-out jump');
+ }
+ // Login removed but e.g. the photos step still open: honest text, then signed out.
+ const s=ctx({answers:{privacy_delete:{ok:true,complete:false,missing:['fotos'],loggedOut:true}}});s.c.mem('gegevens').word='VERWIJDER';
+ await find(P.screen(s.c,{kop}),x=>x.tag==='button'&&/gg-weg/.test(x.attrs.class))[0].attrs.on.click();
+ assert.match(text(P.screen(s.c,{kop})),/nog niet helemaal klaar/);assert.deepEqual(s.moved,['/']);
+});

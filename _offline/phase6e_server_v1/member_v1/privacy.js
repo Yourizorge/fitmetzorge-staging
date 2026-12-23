@@ -37,13 +37,21 @@
   stripe:['Je abonnement kon niet worden opgezegd, dus er is niets verwijderd. Probeer het later opnieuw of mail info@fitmetzorge.com.',
    'Your subscription could not be cancelled, so nothing was deleted. Try again later or e-mail info@fitmetzorge.com.',
    'Dein Abo konnte nicht gekündigt werden, deshalb wurde nichts gelöscht. Versuch es später noch einmal oder schreib an info@fitmetzorge.com.'],
+  payOpen:['Er staat nog een betaling open (bijvoorbeeld een iDEAL-betaling die nog wordt verwerkt, of een betaalpagina die nog openstaat). Daarom is er niets verwijderd. Probeer het over een dag opnieuw of mail info@fitmetzorge.com.',
+   'A payment is still open (for example an iDEAL payment that is still being processed, or a payment page that is still open). So nothing was deleted. Try again in a day or e-mail info@fitmetzorge.com.',
+   'Eine Zahlung ist noch offen (zum Beispiel eine iDEAL-Zahlung, die noch bearbeitet wird, oder eine noch offene Zahlungsseite). Deshalb wurde nichts gelöscht. Versuch es in einem Tag noch einmal oder schreib an info@fitmetzorge.com.'],
+  // Some steps failed (privacy_v1 complete:false): never claim the account is gone; Youri finishes it (owner log shows what is open).
+  partly:['Het verwijderen is begonnen, maar nog niet helemaal klaar. Youri maakt het binnen een maand af; je hoeft daar niets voor te doen. Vragen? Mail info@fitmetzorge.com.',
+   'The deletion has started but is not fully finished yet. Youri will finish it within a month; you do not need to do anything. Questions? E-mail info@fitmetzorge.com.',
+   'Das Löschen hat begonnen, ist aber noch nicht ganz abgeschlossen. Youri schließt es innerhalb eines Monats ab; du musst nichts tun. Fragen? Schreib an info@fitmetzorge.com.'],
+  out:['Je wordt nu uitgelogd.','You are being signed out.','Du wirst jetzt abgemeldet.'],
   limited:['Even wachten: probeer het over een uur opnieuw.','Please wait: try again in an hour.','Bitte warten: in einer Stunde erneut versuchen.'],
   back:['Profiel','Profile','Profil']
  };
  const pick=(row,l)=>row[l]||row[0];
  // Same word check as the server (privacy_v1/service.cjs confirmed): any of the three words, any case.
  const okWord=w=>typeof w==='string'&&['VERWIJDER','DELETE','LÖSCHEN'].includes(w.trim().toLocaleUpperCase('nl'));
- const errText=(code,l)=>pick(code==='stripe_failed'?T.stripe:code==='rate_limited'?T.limited:code==='confirm_needed'?T.wrong:T.failed,l);
+ const errText=(code,l)=>pick(code==='stripe_failed'?T.stripe:code==='payment_open'?T.payOpen:code==='rate_limited'?T.limited:code==='confirm_needed'?T.wrong:T.failed,l);
  // Hand the JSON to the browser as a file download (memory only).
  function save(win,file,data){
   const blob=new win.Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -65,7 +73,7 @@
   m.delBusy=true;m.delErr=null;c.rerender();
   let r;try{r=await c.req('privacy_delete',{confirm:m.word});}catch{r=null;}
   m.delBusy=false;
-  if(r?.ok){m.gone=true;c.rerender();(leave||(()=>{const w=c.win||globalThis;w.setTimeout(()=>{try{w.location.replace('/');}catch{w.location.reload();}},2500);}))();return r;}
+  if(r?.ok){m.gone=true;m.partly=r.complete===false;m.out=r.loggedOut!==false;c.rerender();if(!m.out)return r;(leave||(()=>{const w=c.win||globalThis;w.setTimeout(()=>{try{w.location.replace('/');}catch{w.location.reload();}},2500);}))();return r;}
   m.delErr=errText(r?.code,c.lang);c.rerender();return r;
  }
  // Row on Profiel.
@@ -77,7 +85,7 @@
  function screen(c,{kop}){
   const {h}=c,l=c.lang,m=c.mem('gegevens');
   const head=kop(c,{title:pick(T.title,l),back:c.K.href('profiel')});
-  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,pick(T.done,l))))];
+  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,m.partly?pick(T.partly,l)+(m.out?' '+pick(T.out,l):''):pick(T.done,l))))];
   const dl=(h('section',{class:'kaart','aria-labelledby':'gg-dl'},
    h('h2',{class:'vraag',id:'gg-dl'},pick(T.dlTitle,l)),h('p','label',pick(T.dlText,l)),
    h('button',{type:'button',class:'knop vol',disabled:m.dlBusy?'':null,'aria-busy':m.dlBusy?'true':null,on:{click:()=>download(c,m)}},c.icon('lijst'),pick(m.dlBusy?T.dlBusy:T.dlBtn,l)),

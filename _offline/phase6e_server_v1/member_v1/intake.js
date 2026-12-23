@@ -239,7 +239,8 @@
   const P=T.ppLine,dn=T.dunno[L].toLowerCase(),yn=v=>v===true?T.yes[L].toLowerCase():v===false?T.no[L].toLowerCase():dn;
   // R7: without the member's consent for the health answers nothing about health goes to Youri AI (Claude).
   const ok=a.healthOk===true,pp=ok?postpartumOut(a):null;
-  return [T.ptHealth[L]+': '+(!ok?T.ptHealthOff[L]:yes.length?yes.join(', '):T.ptHealthNone[L]),
+  // Review r7: without it there is no health line at all (Claude gets 'not shared' in the summary from the server).
+  return [ok?T.ptHealth[L]+': '+(yes.length?yes.join(', '):T.ptHealthNone[L]):null,
    pp?(P[pp.state][L]+(pp.state==='bevallen'?(pp.weeks!==null?', '+P.weeks[L].replace('{n}',pp.weeks):'')+'; '+P.diastase[L]+': '+yn(pp.diastase):'')+'; '+P.pelvic[L]+': '+yn(pp.pelvic)):null,
    kind==='nutrition'&&a.food?T.lbl.food[L]+': '+T.foods[a.food][L][0]:null,
    String(a.wish||'').trim()?T.lbl.wish[L]+': '+String(a.wish).trim().slice(0,300):null].filter(Boolean);

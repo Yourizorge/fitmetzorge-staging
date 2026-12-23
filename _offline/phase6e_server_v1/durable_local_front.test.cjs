@@ -256,7 +256,8 @@ test('privacy: export/delete need the session CSRF, act only on the own account,
  assert.equal((await ask('owner_privacy_export',{member:ACT})).body.code,'owner_only');
  assert.equal((await ask('privacy_delete',{confirm:'nee'})).body.code,'confirm_needed');
  const d=(await ask('privacy_delete',{confirm:'VERWIJDER'})).body;
- assert.equal(d.ok,true);assert.equal(d.loggedOut,true);assert.deepEqual(d.missing,['database','login'],'no backend pipe in this test: said, not hidden');
+ // Review r7: the login step is open (no backend pipe here), so the member is not told he is signed out.
+ assert.equal(d.ok,true);assert.equal(d.complete,false);assert.equal(d.loggedOut,false);assert.deepEqual(d.missing,['database','login'],'no backend pipe in this test: said, not hidden');
  assert.deepEqual(Object.keys((await mf.fmz.member.store.load(ACT)).water),[]);
  // /api/today (app open) keeps the last app day for the clean-up.
  await new Promise((ok,no)=>http.get({host:'127.0.0.1',port:mfp,path:'/api/today',headers:{Host:'127.0.0.1:'+mfp,Cookie:'fmz_local=ok'}},res=>{res.resume();res.on('end',ok);}).on('error',no));

@@ -48,3 +48,12 @@ test('log lines name no one and say what is still open',()=>{
  assert.match(OP.logLine({at:1798000000000,actor:OWN,by:'lid',missing:[]}),/helemaal klaar/);
  assert.match(fs.readFileSync(path.join(__dirname,'ui.js'),'utf8'),/FMZOwnerPrivacy\.create/);
 });
+test('delete: an open payment or an unfinished delete is said plainly',async()=>{
+ const go=async answer=>{const s=rig({owner_privacy_log:{ok:true,rows:[]},owner_privacy_delete:answer});
+  const sec=await s.p.render(s.host);const sel=all(sec,x=>x.tag==='select')[0];sel.value=OWN;await fire(sel,'change');await fire(btn(sec,/^Account verwijderen$/));
+  const box=all(sec,x=>x.className==='op-bevestig')[0];all(box,x=>x.tag==='input'&&x.type==='checkbox')[0].checked=true;all(box,x=>x.tag==='input'&&x.type==='text')[0].value='VERWIJDER';
+  await fire(btn(sec,/Definitief verwijderen/));return s.host.children.at(-1).textContent;};
+ assert.match(await go({ok:false,code:'payment_open'}),/betaling open.*niets verwijderd/);
+ const t=await go({ok:true,complete:false,missing:['database','login']});
+ assert.match(t,/nog niet helemaal verwijderd/);assert.match(t,/Supabase/);assert.doesNotMatch(t,/Anna Test is verwijderd/);
+});

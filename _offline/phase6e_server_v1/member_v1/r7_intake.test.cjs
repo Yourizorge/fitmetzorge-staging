@@ -32,7 +32,9 @@ test('save without the tick: no health and no after-birth details are sent; noth
  assert.equal(Object.hasOwn(body,'health'),false);assert.equal(Object.hasOwn(body,'postpartum'),false);
  assert.equal(calls.some(([op])=>op==='member_health_consent'),false,'never asked, nothing to withdraw');
  const sends=calls.filter(([op])=>op==='coach_send').map(([,b])=>b.text).join('\n');
- assert.doesNotMatch(sends,/bloeddruk|bevallen|diastase/i);assert.match(sends,/Gezondheid: niet gedeeld/);
+ assert.doesNotMatch(sends,/bloeddruk|bevallen|diastase/i);
+ // Review r7: no health line at all in the intake message without the consent (Claude gets 'not shared' in the summary).
+ assert.doesNotMatch(sends,/Gezondheid/);assert.match(sends,/Doel/);
 });
 
 test('save with the tick: first the consent, then the answers',async()=>{

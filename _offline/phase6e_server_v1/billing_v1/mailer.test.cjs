@@ -5,6 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const M=require('./mailer.cjs'),S=require('./store.cjs');
 const DAY=86400000,T0=Date.UTC(2026,11,23,12);
 const KEY='xkeysib-test-0000000000000000';
+const CO={FMZ_COMPANY_KVK:'12345678',FMZ_COMPANY_ADRES:'Teststraat 1, 4631 AA Hoogerheide'}; // test values, not the real ones
 
 test('config/describe: off without key, off without sender, real with both; the key is never shown',()=>{
  assert.equal(M.config({}).mode,'off');
@@ -12,11 +13,11 @@ test('config/describe: off without key, off without sender, real with both; the 
  assert.equal(M.config({FMZ_BREVO_API_KEY:KEY}).mode,'off');
  assert.match(M.describe({FMZ_BREVO_API_KEY:KEY}),/^billingmails: uit/);
  assert.equal(M.config({FMZ_MAIL_FROM:'noreply@fitmetzorge.com'}).mode,'off');
- const c=M.config({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'noreply@fitmetzorge.com'});
+ const c=M.config({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'noreply@fitmetzorge.com',...CO});
  assert.equal(c.mode,'brevo');assert.deepEqual(c.from,{email:'noreply@fitmetzorge.com',name:'FitMetZorge'});
- assert.deepEqual(M.config({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'Youri van FitMetZorge <youri@fitmetzorge.com>'}).from,{email:'youri@fitmetzorge.com',name:'Youri van FitMetZorge'});
+ assert.deepEqual(M.config({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'Youri van FitMetZorge <youri@fitmetzorge.com>',...CO}).from,{email:'youri@fitmetzorge.com',name:'Youri van FitMetZorge'});
  assert.equal(M.config({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'geen-adres'}).mode,'off');
- const line=M.describe({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'noreply@fitmetzorge.com'});
+ const line=M.describe({FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'noreply@fitmetzorge.com',...CO});
  assert.equal(line,'billingmails: echt (Brevo)');assert.ok(!line.includes(KEY));
 });
 
@@ -42,7 +43,7 @@ test('render: NL/EN/DE with company footer (placeholder marked), plain text and 
 
 test('brevo transport: one POST to the transactional API with api-key header; an error never carries the answer',async()=>{
  const calls=[];
- const send=M.brevo({apiKey:KEY,from:{email:'noreply@fitmetzorge.com',name:'FitMetZorge'},
+ const send=M.brevo({apiKey:KEY,from:{email:'noreply@fitmetzorge.com',name:'FitMetZorge'},company:M.companyFrom(CO),
   request:async(url,init)=>{calls.push({url,init});return {status:201,text:async()=>'{"messageId":"<1@brevo>"}'};}});
  const r=await send({to:'lid@example.nl',subject:'Hoi',text:'tekst',html:'<p>tekst</p>',tag:'subscription_cancelled'});
  assert.equal(r.ok,true);assert.equal(calls.length,1);
@@ -52,7 +53,7 @@ test('brevo transport: one POST to the transactional API with api-key header; an
  assert.deepEqual(b.sender,{email:'noreply@fitmetzorge.com',name:'FitMetZorge'});assert.deepEqual(b.to,[{email:'lid@example.nl'}]);
  assert.equal(b.subject,'Hoi');assert.equal(b.textContent,'tekst');assert.equal(b.htmlContent,'<p>tekst</p>');
  assert.deepEqual(b.replyTo,{email:M.COMPANY.email,name:'FitMetZorge'});assert.deepEqual(b.tags,['billing','subscription_cancelled']);
- const bad=M.brevo({apiKey:KEY,from:{email:'a@b.nl',name:'F'},request:async()=>({status:400,text:async()=>'{"message":"lid@example.nl invalid"}'})});
+ const bad=M.brevo({apiKey:KEY,from:{email:'a@b.nl',name:'F'},company:M.companyFrom(CO),request:async()=>({status:400,text:async()=>'{"message":"lid@example.nl invalid"}'})});
  await assert.rejects(bad({to:'lid@example.nl',subject:'s',text:'t',html:'h'}),e=>e.message==='brevo_400'&&!String(e.stack).includes('lid@example.nl'));
 });
 
@@ -126,4 +127,28 @@ test('store: mail_put with an existing id is a no-op (webhook repeat / retry), m
  assert.throws(()=>S.check({op:'mail_status',id:'m-cancel-1',status:'weg',at:T0}),/mutation_invalid/);
  assert.throws(()=>S.check({op:'mail_put',record:{id:'x',kind:'k',to:'member',subject:'s',body:'b',at:T0,lang:'fr'}}),/mutation_invalid/);
  S.check({op:'mail_status',id:'m-cancel-1',status:'sent',at:T0});
+});
+
+test('review r7: KvK and address come from FMZ_COMPANY_KVK / FMZ_COMPANY_ADRES; without both (or with a placeholder) Brevo stays off',async()=>{
+ const base={FMZ_BREVO_API_KEY:KEY,FMZ_MAIL_FROM:'noreply@fitmetzorge.com'};
+ for(const env of [base,{...base,FMZ_COMPANY_KVK:'12345678'},{...base,FMZ_COMPANY_ADRES:'Teststraat 1'},
+  {...base,FMZ_COMPANY_KVK:'[KVK-NUMMER INVULLEN]',FMZ_COMPANY_ADRES:'Teststraat 1'},{...base,FMZ_COMPANY_KVK:'12345678',FMZ_COMPANY_ADRES:'[VESTIGINGSADRES INVULLEN]'},
+  {...base,FMZ_COMPANY_KVK:'  ',FMZ_COMPANY_ADRES:'Teststraat 1'}]){
+  assert.equal(M.config(env).mode,'off');assert.equal(M.describe(env),'billingmails: uit (bedrijfsgegevens nog niet ingevuld)');
+  assert.equal(M.senderFromEnv(env,async()=>{throw Error('no network in tests');}),null,'no real sender');
+ }
+ const co=M.companyFrom(CO);assert.equal(co.kvk,'12345678');assert.equal(co.address,'Teststraat 1, 4631 AA Hoogerheide');assert.equal(co.placeholder,false);
+ assert.equal(M.companyFrom({}).placeholder,true);
+ // The start-up line never shows the values (nor the key).
+ const line=M.describe({...base,...CO});assert.equal(line,'billingmails: echt (Brevo)');assert.ok(!line.includes('12345678')&&!line.includes('Teststraat')&&!line.includes(KEY));
+ // The footer shows the filled-in details.
+ const r=M.render({subject:'s',body:'b',lang:'nl'},co);assert.ok(r.text.includes('KvK 12345678'));assert.ok(r.text.includes('Teststraat 1, 4631 AA Hoogerheide'));assert.ok(!r.text.includes('INVULLEN'));
+ // The Brevo transport itself refuses to send with placeholder details.
+ let calls=0;const send=M.brevo({apiKey:KEY,from:{email:'a@b.nl',name:'F'},company:M.companyFrom({}),request:async()=>{calls++;return {status:201};}});
+ await assert.rejects(send({to:'lid@example.nl',subject:'s',text:'t',html:'h'}),/company_missing/);assert.equal(calls,0);
+});
+test('review r7: delivery renders the footer with the given company details',async()=>{
+ const store=await seeded(),sent=[];
+ const d=M.createDelivery({store,now:()=>T0+60000,emailFor:async()=>'a@b.nl',log:()=>{},company:M.companyFrom(CO),send:async m=>{sent.push(m);return {ok:true};}});
+ await d.deliverAll();assert.ok(sent[0].text.includes('KvK 12345678'));
 });

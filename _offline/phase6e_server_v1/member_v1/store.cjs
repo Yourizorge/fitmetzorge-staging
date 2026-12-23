@@ -7,6 +7,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const Habit=require('./gewoonte.js'); // Gewoonte van de week: habit_put / habit_tick / habit_clear (2026-12-22)
 const Recepten=require('./recepten.js'); // boodschappenlijst: shop_add / shop_tick / shop_clear (2026-12-22)
+const G=require('./gezondheid_toestemming.cjs'); // health consent: withdrawing also strips the health lines from the chats (review r7)
 const Dubbel=require('../oefeningen_v1/dubbel.js'); // exercises in the library twice: records under the old slug count with the visible one (testronde 5)
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS=Object.freeze({prs:300,lifts:200,days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
@@ -349,7 +350,9 @@ function apply(doc,key,mutations){
    case 'nudge_sent':s.nudges||=[];s.nudges.push({kind:m.kind,at:m.at});if(s.nudges.length>NUDGE_MAX)s.nudges.splice(0,s.nudges.length-NUDGE_MAX);break;
    case 'intake_put':s.intake={...m.record,wish:m.record.wish.trim(),...(m.record.weekdays?{weekdays:[...m.record.weekdays]}:{}),...(m.record.health?{health:{...m.record.health}}:{}),...(m.record.postpartum?{postpartum:{...m.record.postpartum}}:{})};break;
    // Withdrawn or said no: the stored health answers (and the after-birth details) are wiped at once.
-   case 'health_consent':s.gezondheid={consent:m.consent,version:m.version,at:m.at};if(!m.consent&&s.intake){delete s.intake.health;delete s.intake.postpartum;}break;
+   // Also the health lines of the intake message in the Youri AI chat and in the chat with Youri (PT) go (review r7).
+   case 'health_consent':s.gezondheid={consent:m.consent,version:m.version,at:m.at};if(!m.consent&&s.intake){delete s.intake.health;delete s.intake.postpartum;}
+    if(!m.consent){if(Array.isArray(s.ai?.chat))s.ai.chat=G.chatWithoutHealth(s.ai.chat);if(Array.isArray(s.messages))s.messages=G.chatWithoutHealth(s.messages);}break;
    case 'ai_update':coach(s).update=structuredClone(m.record);s.ai.updated=m.record.week;break; // weekupdate (week key stays after consent is withdrawn)
    case 'checkin_invite':coach(s).invite={...m.record};break; // the open check-in (youri_coach_v1/weekupdate.cjs)
    case 'checkin_clear':delete s.checkins;if(s.ai)delete s.ai.invite;break;

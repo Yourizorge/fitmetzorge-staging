@@ -5,6 +5,8 @@
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),T=require('../ai_tegoed_v1/rules.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
+// Stripe ends an unpaid Checkout page after 24 hours (its default expires_at); until then it can still be paid.
+const CHECKOUT_LIFE_MS=DAY;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
  'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty',
@@ -113,7 +115,9 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
     offers:PLANS.flatMap(plan=>INTERVALS.map(interval=>({plan,interval,amount:R.PRICES[plan][interval],lines:C.summaryLines({plan,interval,amount:R.PRICES[plan][interval],lang:lang(b)})}))),
     pendingSession:open?{id:open.id,plan:open.plan,interval:open.interval}:null,
     requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at})),aiCredit:aiCredit(s,sum,t,lang(b),{totalCapped:await totalCapped()}),
-    ptInvite:invite?{id:invite.id,at:invite.at}:null};
+    ptInvite:invite?{id:invite.id,at:invite.at}:null,
+    // AVG delete (privacy_v1) waits for these: a payment still being confirmed (iDEAL -> SEPA) or a payment page that can still be paid.
+    pendingPayment:s.subscriptions.some(x=>x.status==='incomplete'),openCheckout:s.sessions.some(x=>x.status==='open'&&t-x.at<CHECKOUT_LIFE_MS)};
   },
   async billing_trial_start(actor){
    return change(actor,s=>{const r=R.startTrial(s,now());if(!r.ok)fail(r.code);return {mutations:r.mutations,result:{ok:true,trialEnd:now()+R.TRIAL_MS}};});

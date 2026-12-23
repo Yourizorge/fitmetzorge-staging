@@ -10,7 +10,7 @@ const at=(day,hhmm='12:00')=>Date.parse(day+'T'+hhmm+':00+01:00');
 const KEYF=Buffer.alloc(32,7);
 const sub={endpoint:'https://push.example.invalid/a1-secret-endpoint',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 
-async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false}={}){
+async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false,read=null,sqlAnswer=null}={}){
  const clock={t};
  const stores={member:MS.memory(),achieve:AS.memory(),growth:GS.memory(),coach:CS.memory(),billing:BS.memory()};
  const fstore=FS.memory(),calls=[],sqlCalls=[],notices=[],wiped=[];
@@ -32,12 +32,13 @@ async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false}={
  const jpeg=Buffer.concat([Buffer.from([0xff,0xd8,0xff]),Buffer.alloc(40,1)]);
  await fstore.call({op:'set_put',member:A,set:'fs-000001',at:at('2026-12-05'),photos:['front','side','back'].map(pose=>({pose,mime:'image/jpeg',blob:FC.seal(KEYF,A,jpeg).toString('base64')}))});
  const billing={handle:async(actor,body)=>{calls.push([actor,body.operation]);
+  if(body.operation==='billing_read'&&read)return read();
   if(body.operation==='billing_read')return {ok:true,subscription:paid?{plan:'ai',interval:'month',cancelAtPeriodEnd:false}:null,canWithdraw:paid==='fresh'};
   if(stripeFails)return {ok:false,code:'request_invalid'};
   return {ok:true};}};
  const sql=async r=>{sqlCalls.push(r);if(!sqlOk)return {ok:false,code:'store_unavailable'};
   if(r.op==='export')return {ok:true,workspaces:[{state:{intake:{age:33}},csrf:'nope'}],appointments:[{date:'2026-12-30',time:'10:00',note:'Benen'}],coach_photos:[],notifications:[]};
-  return {ok:true,login:true};};
+  return sqlAnswer?sqlAnswer(r):{ok:true,login:true};};
  const svc=P.create({ownerActor:OWNER,now:()=>clock.t,stores,billing,fotocheck:r=>fstore.call(r),sql,push,
   unseal:(m,b)=>FC.open(KEYF,m,Buffer.from(b,'base64')).toString('base64'),
   profile:async a=>a===A?{name:'Anna Test',email:'anna@example.invalid',username:'anna'}:{},
@@ -153,4 +154,36 @@ test('opening the app after the notice cancels the clean-up',async()=>{
 });
 test('scrub drops secrets at any depth',()=>{
  assert.deepEqual(P.scrub({a:1,keys:{x:1},list:[{endpoint:'e',ok:2}],deep:{csrf:'c',token:'t',stripe_id:'s',fine:'y'}}),{a:1,list:[{ok:2}],deep:{fine:'y'}});
+});
+test('when billing cannot be read nothing is deleted (a subscription could keep charging)',async()=>{
+ for(const read of [()=>({ok:false,code:'store_unavailable'}),()=>{throw Error('down');},()=>null]){
+  const {svc,stores,sqlCalls,calls,wiped}=await rig({read});
+  assert.deepEqual(await del(svc,A),{ok:false,code:'stripe_failed'});
+  assert.equal((await stores.member.load(A)).water['2026-12-22'],1500);assert.equal(sqlCalls.length,0);assert.deepEqual(wiped,[]);
+  assert.deepEqual(calls.map(c=>c[1]),['billing_read']);
+  assert.equal((await svc.handle(OWNER,{operation:'owner_privacy_log',input:{}})).rows.length,0,'nothing logged as deleted');
+ }
+});
+test('a payment still open (iDEAL being confirmed, or a payment page) stops the delete: nothing is wiped',async()=>{
+ for(const extra of [{pendingPayment:true},{openCheckout:true}]){
+  const {svc,stores,sqlCalls,calls,fstore}=await rig({read:()=>({ok:true,subscription:null,canWithdraw:false,...extra})});
+  assert.deepEqual(await del(svc,A),{ok:false,code:'payment_open'});
+  assert.equal((await stores.member.load(A)).water['2026-12-22'],1500);assert.equal(sqlCalls.length,0);
+  assert.equal((await fstore.call({op:'set_list',member:A})).sets.length,1);assert.deepEqual(calls.map(c=>c[1]),['billing_read']);
+  const o=await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'VERWIJDER',request:true}});assert.deepEqual(o,{ok:false,code:'payment_open'});
+ }
+ // A running subscription next to an open payment: still stop before anything is cancelled or wiped.
+ const {svc,calls}=await rig({read:()=>({ok:true,subscription:{plan:'ai',cancelAtPeriodEnd:false},canWithdraw:false,pendingPayment:true})});
+ assert.deepEqual(await del(svc,A),{ok:false,code:'payment_open'});assert.deepEqual(calls.map(c=>c[1]),['billing_read']);
+});
+test('the daily clean-up skips an account whose billing cannot be read',async()=>{
+ const {svc,clock,wiped}=await rig({read:()=>({ok:false,code:'store_unavailable'})});
+ await svc.tick();clock.t=at('2027-03-09');await svc.tick();clock.t=at('2027-03-23');
+ assert.deepEqual((await svc.tick()).wiped,[]);assert.deepEqual(wiped,[]);
+});
+test('a failed login step: the member is not told he is signed out',async()=>{
+ const {svc}=await rig({sqlOk:false});
+ const r=await del(svc,A);assert.equal(r.ok,true);assert.equal(r.complete,false);assert.equal(r.loggedOut,false);
+ const x=await rig({sqlAnswer:()=>({ok:true,login:false})});
+ const r2=await del(x.svc,A);assert.deepEqual(r2.missing,['login']);assert.equal(r2.loggedOut,false);
 });

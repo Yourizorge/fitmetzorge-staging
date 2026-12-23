@@ -164,3 +164,13 @@ test('yearly refund is final: no resume and no second refund after a monthly can
  const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
  await s2.call(M,'billing_cancel');assert.equal((await s2.call(M,'billing_resume')).ok,true);
 });
+test('billing_read tells whether a payment is still open (AVG delete must wait for it)',async()=>{
+ const s=await setup();
+ let r=await s.call(M,'billing_read');assert.equal(r.pendingPayment,false);assert.equal(r.openCheckout,false);
+ const c=await s.call(M,'billing_checkout_start',{plan:'ai',interval:'month',consent});
+ r=await s.call(M,'billing_read');assert.equal(r.openCheckout,true,'an open Stripe payment page');
+ await s.stripe.sim.advance(25*3600000);r=await s.call(M,'billing_read');assert.equal(r.openCheckout,false,'Stripe ends a payment page after 24 hours');
+ const s2=await setup();const c2=await s2.call(M,'billing_checkout_start',{plan:'ai',interval:'month',consent});
+ await s2.stripe.sim.completeCheckout(c2.url.split('/').pop(),{method:'ideal',outcome:'pending'});
+ r=await s2.call(M,'billing_read');assert.equal(r.pendingPayment,true);assert.equal(r.subscription,null);assert.ok(c.ok);
+});

@@ -34,6 +34,9 @@ const W={
 const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
 const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join('|')===[...keys].sort().join('|');
 const refused=(code,extra)=>({ok:false,code,...extra});
+// Review r7: the app is 18+ (member_v1/store.cjs profile_put: 18-120). An age of 12-17 stored before that rule gives a clear
+// code instead of a generic error; the app says it plainly (member_v1/coach.js failText).
+const underage=age=>Number.isSafeInteger(age)&&age<18;
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 // Text with a check code from the rules (claude_chat tool errors) is not for a member's eyes.
 const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|fat_low|does not follow the member|unsafe adjustment|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|jump|full_body_in_a_row|gear):[a-z]|barbell_basics|changes nothing/i;
@@ -202,6 +205,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(mode==='off'||!coach)return refused('ai_off');
   let d=await store.load(actor);
   if(!d.ai.consent)return refused('consent_required');
+  if(form?.kind==='nutrition'&&underage(form.body.age??d.profile?.age??null))return refused('age_under_18'); // nothing stored, no Claude call
   // PT client: Youri is the coach. The chat is the chat with Youri; his assistant prepares a concept (assistent.cjs).
   let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}
   if(isPtNow)return refused('pt_client');
@@ -221,7 +225,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // Fixed safety route (browsertest 2026-12-22): a pain or injury question always gets the pain rule first, free, also when Claude is down.
   const pain=!form&&V.painIn(text);
   if(pain)d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:V.PAIN[li(lang)],at:at+1}}]);
-  const out=await coach.talk({pain,history:d.ai.chat.map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
+  // Review r7: without a current health consent the health lines of old intake messages stay out of the history.
+  const out=await coach.talk({pain,history:G.chatFor(d,d.ai.chat).map(m=>({from:m.from,text:m.text})),summary:await summary(actor,d,p),language:lang,
    limits:R.left(d,at),person:p,current:{training:d.plans.training,nutrition:d.plans.nutrition},now:at,prefs:d.ai.prefs||null,health:G.health(d),form:form?form.kind:null,injury:form?(form.injury||null):(d.ai.injury||null),evaluation:isCheck,advised:advisedNow(d,at),intake:intakeFor(d)}).catch(()=>({ok:false,reason:'claude_unavailable'}));
   if(!out.ok){
    console.log('[youri-ai] no answer:',String(out.reason||'unknown').slice(0,40)); // only the reason, never member data
@@ -413,6 +418,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
      if(!exact(input,['codes','other'])||!Array.isArray(input.codes)||input.codes.length>15||!input.codes.every(code)||typeof input.other!=='string'||input.other.length>300)return refused('request_invalid');
      if(!input.codes.every(c=>Object.hasOwn(ALLERGY_GROUP,c)))return refused('request_invalid');
      const d=await store.load(actor),pr=d.profile||{};
+     if(underage(pr.age))return refused('age_under_18');
      // One group word per allergy (the rules expand it), so nothing gets cut off; a new answer replaces the old allergy words.
      const groups=new Set(Object.values(ALLERGY_GROUP)),keep=(pr.excluded||[]).filter(w=>!groups.has(w));
      const mine=[...input.codes.map(c=>ALLERGY_GROUP[c]),...input.other.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)];
@@ -420,6 +426,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
      return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:pr.sex??null,age:pr.age??null,height:pr.height??null,excluded:words}}]));}
     case 'coach_profile':{
      if(!exact(input,['sex','age','height','excluded']))return refused('request_invalid');
+     if(underage(input.age))return refused('age_under_18');
      return await view(actor,await change(actor,()=>[{op:'profile_put',record:{sex:input.sex,age:input.age,height:input.height,excluded:input.excluded}}]));}
    }
   }catch(e){return refused(['mutation_invalid','request_invalid'].includes(e.message)?'request_invalid':e.message==='store_conflict'?'store_conflict':'store_unavailable');}
