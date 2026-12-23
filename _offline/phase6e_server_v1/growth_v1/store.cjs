@@ -38,6 +38,7 @@ function check(m,owner){
     &&intOrNull(r.cents,1,100000)&&intOrNull(r.days,1,366)&&r.status==='earned'&&ms(r.at)&&r.used_at===null&&(r.friend===null||actorId(r.friend));
    case 'reward_used':case 'reward_revoke':return exact(m,['op','id','at'])&&id(m.id)&&ms(m.at);
    case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
+   case 'privacy_wipe':return exact(m,['op']); // AVG: account deleted (privacy_v1)
    default:return false;
   }
  })();
@@ -55,6 +56,7 @@ function apply(doc,key,mutations){
   switch(m.op){
    case 'code_index':if(s.codes[m.code]&&s.codes[m.code]!==m.actor)fail('store_conflict');
     if(!s.codes[m.code]&&Object.keys(s.codes).length>=LIMITS.codes)fail('store_capacity');s.codes[m.code]=m.actor;break;
+   case 'privacy_wipe':for(const k of Object.keys(s))delete s[k];Object.assign(s,emptyMember());break;
    case 'code_put':if(s.code&&s.code!==m.code)fail('store_conflict');s.code=m.code;break;
    case 'day_add':if(!s.days.includes(m.day)){if(s.days.length>=LIMITS.days)s.days.shift();s.days.push(m.day);s.days.sort();}break;
    case 'invite_put':if(s.invited_by)fail('store_conflict');s.invited_by=m.by;s.invited_at=m.at;break;

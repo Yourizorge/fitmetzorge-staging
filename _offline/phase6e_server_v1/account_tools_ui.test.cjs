@@ -224,8 +224,8 @@ for (const mutate of [p => { p.binding.actor = 'synthetic-other'; }, p => { p.bi
     const p = structuredClone(projection({tier:'pro'})); mutate(p); const h = harness({read:async () => p}); await settle();
     assert.match(h.node('access').textContent, /UNKNOWN/); assert.match(h.node('accessHelp').textContent, /kon niet/);
   });
-for (const [language, lang, heading, blocked, preview] of [[0,'nl','Accountgereedschap','Verwijderen is geblokkeerd','Metadata-overzicht gereed'],
-  [1,'en','Account tools','Deletion is blocked','Metadata preview ready'], [2,'de','Kontowerkzeuge','Die Löschung ist gesperrt','Metadatenübersicht bereit']])
+for (const [language, lang, heading, blocked, preview] of [[0,'nl','Accountgereedschap','Profiel → Mijn gegevens','Metadata-overzicht gereed'],
+  [1,'en','Account tools','Profile → My data','Metadata preview ready'], [2,'de','Kontowerkzeuge','Profil → Meine Daten','Metadatenübersicht bereit']])
   test('locale ' + lang + ' covers headings, categories, feedback and deletion', async () => {
     const h = harness({language}); await settle(); h.choose('training'); await h.click('preview');
     assert.equal(h.root.lang, lang); assert.equal(h.root.querySelector('[data-copy="title"]').textContent, heading);

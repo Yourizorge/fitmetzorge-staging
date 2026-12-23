@@ -641,6 +641,7 @@
    // Privacy and the Youri AI consent are for everyone (testklanten 2026-12-22: "Alleen bij Personal Coaching" hid them):
    // the privacy statement, and the AI consent (details and withdrawing on Mijn schema's).
    row('sleutel',m.client?t(c,'privacyDoc'):t(c,'privacy'),t(c,'privacyDocSub'),{href:PRIVACY_URL,target:'_blank',rel:'noopener'}),
+   globalThis.FMZMemberPrivacy?globalThis.FMZMemberPrivacy.row(c):null, // Mijn gegevens: downloaden of account verwijderen (AVG, R7)
    row('ster',t(c,'aiConsentRow'),t(c,c.d.coach?.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}),
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),

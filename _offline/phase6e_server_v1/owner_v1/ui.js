@@ -467,6 +467,9 @@
      [dayText(m.since),dayText(m.trial_end),dayText(m.cancel_at),dayText(m.last_active),weeksText(m.streak),String(m.achievements),String(m.rewards)]
       .forEach((v,i)=>{el('td',v,null,tr).dataset.label=T.ledenCols[i+2];});}}
    fill();
+   // Privacyverzoek (AVG, R7 wissen): download or delete one member's account (owner_v1/privacy.js).
+   if(typeof FMZOwnerPrivacy==='object'){const p=FMZOwnerPrivacy.create({doc,call,members:d.members.map(m=>({member:m.member,name:m.name,plan:m.plan})),
+    onDeleted:id=>{d.members=d.members.filter(m=>m.member!==id);fill();}});child.push(p);await p.render(page);}
   }
 
   win.addEventListener('hashchange',sync);

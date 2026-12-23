@@ -37,6 +37,7 @@ function check(m){
   case 'unsnooze':return exact(m,['op','key'])&&id(m.key);
   case 'inbox_done':return exact(m,['op','key','at'])&&id(m.key)&&ms(m.at);
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
+  case 'relation_forget':return exact(m,['op','member'])&&KEY.test(m.member); // AVG: account deleted (privacy_v1)
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -75,6 +76,9 @@ function apply(doc,key,mutations){
     for(const [k,u] of Object.entries(s.snoozed))if(u<=now)delete s.snoozed[k];
     if(!s.snoozed[m.key]&&Object.keys(s.snoozed).length>=LIMITS.snoozes)fail('store_capacity');s.snoozed[m.key]=m.until;break;}
    case 'unsnooze':delete s.snoozed[m.key];break;
+   // AVG: the member's whole dossier (notes, plan, events, sparring) goes; snoozes and done marks that name the member too.
+   case 'relation_forget':delete s.relations[m.member];for(const k of Object.keys(s.snoozed||{}))if(k.includes(m.member))delete s.snoozed[k];
+    if(s.inbox_done)for(const k of Object.keys(s.inbox_done))if(k.includes(m.member))delete s.inbox_done[k];break;
    // Fase 10: handled inbox items (approved or not needed); a mark older than 120 days is dropped first.
    case 'inbox_done':{const done=s.inbox_done||(s.inbox_done={});
     for(const [k,at] of Object.entries(done))if(at<=m.at-120*DAY)delete done[k];
