@@ -512,7 +512,8 @@
   if(!known)return null;
   const up=n.p+n.t,pick=k=>FOCUS[k][lang]??FOCUS[k][0];
   if(n.c/known>0.5)return pick('core');
-  if(n.b&&up)return n.b/known>=0.75?pick('legs'):up/known>=0.75?(n.p&&n.t?pick('upper'):pick(n.p?'push':'pull')):pick('full');
+  // Core work counts for neither side (testronde 4: squat, deadlift, leg press, curls, calves and a dead bug was "Full body").
+  if(n.b&&up)return n.b/(n.b+up)>=0.75?pick('legs'):up/(n.b+up)>=0.75?(n.p&&n.t?pick('upper'):pick(n.p?'push':'pull')):pick('full');
   if(n.b)return pick('legs');
   if(n.p&&n.t)return n.p/up>=0.75?pick('push'):n.t/up>=0.75?pick('pull'):pick('upper');
   return n.p?pick('push'):n.t?pick('pull'):pick('core');

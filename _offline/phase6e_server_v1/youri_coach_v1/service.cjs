@@ -36,7 +36,7 @@ const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x
 const refused=(code,extra)=>({ok:false,code,...extra});
 const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
 // Text with a check code from the rules (claude_chat tool errors) is not for a member's eyes.
-const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|does not follow the member|unsafe adjustment|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|jump|full_body_in_a_row):[a-z]|barbell_basics|changes nothing/i;
+const TECH=/not valid:|kcal_(hard_)?floor|excluded:|unknown_exercise|protein_low|fat_low|does not follow the member|unsafe adjustment|standard floor|\b(strain|postnatal|stretch|balance|too_long|too_short|gentle|timed|jump|full_body_in_a_row|gear):[a-z]|barbell_basics|changes nothing/i;
 const memberText=(t,lang)=>TECH.test(String(t||''))?W.failed[li(lang)]:t;
 // The member's own intake answers for Youri AI (browsertest nepklanten 2026-12-22: goal, place, minutes, diet, note, after a birth).
 const intakeFor=i=>i&&typeof i==='object'?Object.fromEntries(Object.entries({goal:i.goal,level:i.level,place:i.place,minutes:i.minutes,days:i.days,weekdays:i.weekdays,food:i.food,meals:i.meals,
@@ -239,7 +239,8 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    :!['training','nutrition'].includes(q.kind)||!R.fitsChoices(q.kind,q.data?.plan,choices).length;
   const unfit=(out.proposals||[]).some(q=>!fits(q));
   if(unfit)out.proposals=out.proposals.filter(fits);
-  const bill=await pay(actor,out.proposals);
+  // Testronde 4: an adjustment that changed nothing (or kept what the member asked to leave out) costs nothing.
+  const bill=out.unchanged&&!out.proposals.length?{kept:[],short:false,paid:true,gift:false}:await pay(actor,out.proposals);
   onUsage(actor,out.usage).catch(()=>{}); // tokens cost money even when the schema could not be paid
   if(!bill.paid){
    d=await change(actor,()=>[{op:'ai_msg',record:{id:idOf('m',at+1),from:'ai',text:W.low[li(lang)],at:at+1}}]);

@@ -17,7 +17,7 @@ const F={havermout:['Havermout',370,13,60,7,'Oats','Haferflocken'],melk:['Halfvo
  tofu:['Tofu',125,13,2,7,'Tofu','Tofu'],hummus:['Hummus',300,8,14,24,'Hummus','Hummus'],komkommer:['Komkommer en tomaat',18,0.8,3,0.2,'Cucumber and tomato','Gurke und Tomate'],kwark:['Magere kwark',51,8.4,4,0.2,'Low-fat quark','Magerquark'],
  skyr:['Skyr naturel',62,11,4,0.2,'Plain skyr','Skyr natur'],sojaghurt:['Sojaghurt naturel',45,4,2,2.3,'Plain soy yogurt','Sojajoghurt natur'],appel:['Appel',52,0.3,14,0.2,'Apple','Apfel'],rijst:['Volkorenrijst (gekookt)',130,3,27,1,'Brown rice (cooked)','Vollkornreis (gekocht)'],
  aardappel:['Aardappelen (gekookt)',75,2,17,0.1,'Potatoes (boiled)','Kartoffeln (gekocht)'],zalm:['Zalmfilet',200,20,0,13,'Salmon fillet','Lachsfilet'],linzen:['Linzen (gekookt)',115,9,20,0.4,'Lentils (cooked)','Linsen (gekocht)'],kikkererwt:['Kikkererwten (gekookt)',130,8,20,2.5,'Chickpeas (cooked)','Kichererbsen (gekocht)'],
- groente:['Groente (gemengd)',25,2,4,0.3,'Mixed vegetables','Gemischtes Gemüse'],kaas:['Kaas 30+',290,30,0,17,'Cheese (30+)','Käse (30+)'],noten:['Ongezouten noten',620,20,10,55,'Unsalted nuts','Ungesalzene Nüsse'],cracker:['Volkoren crackers',390,12,65,7,'Wholegrain crackers','Vollkorncracker'],pindakaas:['Pindakaas',620,25,13,50,'Peanut butter','Erdnussbutter']};
+ groente:['Groente (gemengd)',25,2,4,0.3,'Mixed vegetables','Gemischtes Gemüse'],olie:['Olijfolie',884,0,0,100,'Olive oil','Olivenöl'],kaas:['Kaas 30+',290,30,0,17,'Cheese (30+)','Käse (30+)'],noten:['Ongezouten noten',620,20,10,55,'Unsalted nuts','Ungesalzene Nüsse'],cracker:['Volkoren crackers',390,12,65,7,'Wholegrain crackers','Vollkorncracker'],pindakaas:['Pindakaas',620,25,13,50,'Peanut butter','Erdnussbutter']};
 const foodName=(k,L)=>L===1?F[k][5]:L===2?F[k][6]:F[k][0];
 const PROTEIN=new Set(['kip','ei','tofu','zalm','linzen','kikkererwt','kwark','skyr','sojaghurt','kaas','melk','sojadrink']);
 // Meal slots: every item lists alternatives; the first one the member eats is used.
@@ -61,7 +61,11 @@ function nutrition(md,L=0,{extra=[],meals=null}={}){
  const Pk=sum(k=>PROTEIN.has(k),1),Pp=sum(k=>PROTEIN.has(k),2),Ok=sum(k=>!PROTEIN.has(k),1),Op=sum(k=>!PROTEIN.has(k),2);
  const det=Pk*Op-Ok*Pp;let a=det?(K*Op-Ok*Pt)/det:1;a=Math.min(3.5,Math.max(0.6,a));
  let b=Ok?(K-a*Pk)/Ok:1;b=Math.min(4,Math.max(0.3,b));
- const out=list.map(m=>({name:m.name[L],moment:m.moment,items:m.items.map(x=>{const f=F[x.k];let g=Math.round(x.g*(PROTEIN.has(x.k)?a:b)/5)*5;
+ // Testronde 4: enough fat (about 0.8 g/kg or 25% of the energy): olive oil with the warm meal, the rest a little less.
+ const Pf=sum(k=>PROTEIN.has(k),4),Of=sum(k=>!PROTEIN.has(k),4),fmin=R.fatMin(p,K)??Math.round(K*0.25/9);let oil=0;
+ for(let i=0;i<3;i++){const need=fmin-(a*Pf+b*Of+oil);if(need<=0)break;oil=Math.min(40,oil+Math.ceil(need/5)*5);b=Ok?Math.min(4,Math.max(0.3,(K-a*Pk-oil*8.84)/Ok)):b;}
+ if(oil){const last=list.find(m=>m.moment==='18:30')||list.at(-1);last.items.push({k:'olie',g:oil,fixed:true});}
+ const out=list.map(m=>({name:m.name[L],moment:m.moment,items:m.items.map(x=>{const f=F[x.k];let g=x.fixed?x.g:Math.round(x.g*(PROTEIN.has(x.k)?a:b)/5)*5;
   g=Math.max(10,Math.min(g,1500,...f.slice(2,5).map(v=>v>0?Math.floor(29000/v):1500)));
   const v=i=>Math.round(f[i]*g/100*10)/10;return {name:foodName(x.k,L),grams:g,kcal:Math.round(f[1]*g/100),protein:v(2),carbs:v(3),fat:v(4)};})}));
  const kcal=out.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0),protein=R.proteinOf({meals:out});
@@ -75,11 +79,12 @@ const POOLS={gym:{squat:['leg-press','goblet-squat'],push:['leverage-chest-press
  barbell:{squat:['barbell-squat'],push:['barbell-bench-press'],pull:['bent-over-barbell-row'],hinge:['romanian-deadlift','barbell-deadlift'],press:['standing-military-press'],core:['plank','dead-bug'],
   balance:['standing-calf-raises'],push2:['barbell-incline-bench-press','dumbbell-bench-press'],pull2:['pull-up','wide-grip-lat-pulldown'],legs2:['leg-press'],legs3:['lying-leg-curls'],calf:['standing-calf-raises'],
   arms:['barbell-curl','triceps-pushdown'],deadlift:['barbell-deadlift']},
- dumbbell:{squat:['goblet-squat'],push:['incline-push-up','push-up'],pull:['one-arm-dumbbell-row','bent-over-two-dumbbell-row'],hinge:['stiff-legged-dumbbell-deadlift','butt-lift-bridge'],
-  press:['dumbbell-shoulder-press'],core:['dead-bug','plank'],balance:['standing-dumbbell-calf-raise','dumbbell-step-ups'],push2:['push-up','incline-push-up'],pull2:['bent-over-two-dumbbell-row'],
-  legs2:['dumbbell-rear-lunge','dumbbell-step-ups'],legs3:['butt-lift-bridge'],calf:['standing-dumbbell-calf-raise'],arms:['dumbbell-bicep-curl']},
- none:{squat:['bodyweight-squat'],push:['incline-push-up','push-up'],pull:['inverted-row','superman'],hinge:['butt-lift-bridge'],press:['incline-push-up-close-grip'],core:['dead-bug','plank'],
-  balance:['standing-calf-raises','step-up-with-knee-raise'],push2:['push-up','incline-push-up'],pull2:['superman'],legs2:['step-up-with-knee-raise','bodyweight-walking-lunge'],legs3:['butt-lift-bridge'],calf:['standing-calf-raises'],arms:[]}};
+ // Testronde 4: at home only what needs nothing (or dumbbells): no bar, bench, step or machine (rules.cjs gearProblems).
+ dumbbell:{squat:['goblet-squat'],push:['push-up','wall-push-up'],pull:['one-arm-dumbbell-row','bent-over-two-dumbbell-row'],hinge:['stiff-legged-dumbbell-deadlift','butt-lift-bridge'],
+  press:['dumbbell-shoulder-press'],core:['dead-bug','plank'],balance:['single-leg-balance','standing-dumbbell-calf-raise'],push2:['push-up','wall-push-up'],pull2:['bent-over-two-dumbbell-row'],
+  legs2:['dumbbell-rear-lunge','bodyweight-walking-lunge'],legs3:['butt-lift-bridge'],calf:['standing-dumbbell-calf-raise'],arms:['dumbbell-bicep-curl']},
+ none:{squat:['bodyweight-squat'],push:['push-up','wall-push-up'],pull:['towel-door-row'],hinge:['butt-lift-bridge'],press:[],core:['dead-bug','plank'],
+  balance:['single-leg-balance'],push2:['push-up','wall-push-up'],pull2:['superman','towel-door-row'],legs2:['bodyweight-walking-lunge'],legs3:['butt-lift-bridge'],calf:['single-leg-balance'],arms:[]}};
 const SPLITS={fb:[['squat','push','pull','hinge','core','press']],ul:[['push','pull','press','pull2','push2','arms','core'],['squat','hinge','legs2','legs3','calf','core']],
  ppl:[['push','press','push2','arms'],['deadlift','pull','pull2','arms'],['squat','hinge','legs2','legs3','calf','core']]};
 const LOADS=[[/knie|knee/i,/squat|lunge|step-up|leg-press|leg-extension/],[/rug|back|r(ü|u)cken|wervel/i,/deadlift|bent-over|superman|good-morning/],
@@ -106,8 +111,8 @@ const TT={place:{gym:['in de sportschool','at the gym','im Fitnessstudio'],dumbb
  balance:['Elke training heeft een balansoefening, zodat je stevig blijft staan. Oefen daarnaast elke dag 2 keer 30 seconden op één been staan en in tandemstand (de ene voet voor de andere), met een hand bij het aanrecht.',
   'Every workout has a balance exercise, so you stay steady on your feet. Also practise standing on one leg and in tandem stance (one foot in front of the other) for 2 x 30 seconds every day, with a hand near the kitchen counter.',
   'Jedes Training hat eine Gleichgewichtsübung, damit du sicher stehst. Übe außerdem jeden Tag 2-mal 30 Sekunden auf einem Bein und im Tandemstand (ein Fuß vor dem anderen), mit einer Hand an der Küchenarbeitsplatte.'],
- timed:['Bij een oefening die je vasthoudt (zoals de plank of het balansbord) staan seconden, geen herhalingen.','For an exercise you hold (like the plank or the balance board) the numbers are seconds, not reps.',
-  'Bei einer Halteübung (wie Plank oder Balance Board) sind die Zahlen Sekunden, keine Wiederholungen.'],
+ timed:['Bij een oefening die je vasthoudt (zoals de plank of op één been staan) staan seconden, geen herhalingen.','For an exercise you hold (like the plank or standing on one leg) the numbers are seconds, not reps.',
+  'Bei einer Halteübung (wie Plank oder Einbeinstand) sind die Zahlen Sekunden, keine Wiederholungen.'],
  mother:['Geen sit-ups of crunches: eerst je bekkenbodem en diepe buikspieren rustig opbouwen. Overleg met je verloskundige of huisarts voordat je zwaarder gaat trainen.',
   'No sit-ups or crunches: first build up your pelvic floor and deep abdominal muscles calmly. Check with your midwife or GP before you train harder.',
   'Keine Sit-ups oder Crunches: erst Beckenboden und tiefe Bauchmuskeln ruhig aufbauen. Sprich mit deiner Hebamme oder Hausärztin, bevor du schwerer trainierst.'],
@@ -116,7 +121,7 @@ const TT={place:{gym:['in de sportschool','at the gym','im Fitnessstudio'],dumbb
   '2-mal pro Woche 20-30 Minuten Gehen oder Radfahren, in einem Tempo, in dem du noch gut reden kannst.'],
  cardio:['2 keer per week 20-30 minuten fietsen, wandelen of crosstrainer, op een tempo waarin je nog net kunt praten.','2 times a week 20-30 minutes of cycling, walking or cross-trainer, at a pace where you can just about still talk.',
   '2-mal pro Woche 20-30 Minuten Radfahren, Gehen oder Crosstrainer, in einem Tempo, in dem du gerade noch reden kannst.']};
-const BALANCE_FALLBACK=['standing-calf-raises','step-up-with-knee-raise','standing-dumbbell-calf-raise','dumbbell-step-ups','balance-board'];
+const BALANCE_FALLBACK=['single-leg-balance','standing-calf-raises','step-up-with-knee-raise','standing-dumbbell-calf-raise','dumbbell-step-ups','balance-board'];
 const W=['mon','tue','wed','thu','fri','sat','sun'];
 function training(md,catalog,injury,L=0){
  const mp=md.member_prefs||{},t=mp.training||{},ik=md.intake||{},slugs=new Set(catalog.map(c=>c.slug));
@@ -127,8 +132,10 @@ function training(md,catalog,injury,L=0){
  const calm=hs.calm,adv=R.advancedLevel(level)&&!calm,rpe=R.maxRpe({health:md.health_screening,age:p.age,postpartum:ik.postpartum})||7;
  const choices={prefs:{training:{...t,level}},injury:injury?{area:injury}:null,health:md.health_screening,age:p.age,goal,postpartum:ik.postpartum};
  const avoid=LOADS.filter(([a])=>injury&&a.test(injury)).map(([,x])=>x);
- const ok=s=>slugs.has(s)&&!R.isJump(s)&&!R.isAdvanced(s)&&!R.isStretch(s)&&!avoid.some(x=>x.test(s))&&!R.slugProblems(s,choices).length;
+ const ok=s=>slugs.has(s)&&!R.isJump(s)&&!R.isAdvanced(s)&&!R.isStretch(s)&&!avoid.some(x=>x.test(s))&&!R.slugProblems(s,choices).length&&!R.gearProblems([s],{prefs:{training:t},place:ik.place}).length;
  const pool={...POOLS[adv&&where==='gym'?'barbell':where==='gym'?'gym':where==='dumbbell'?'dumbbell':'none']};
+ // A floor push-up when it fits the member, else against the wall (65+ beginner or high blood pressure); never both.
+ if(where!=='gym')for(const k of ['push','push2'])pool[k]=pool[k].filter(x=>x!==(ok('push-up')?'wall-push-up':'push-up'));
  if(hs.mother)pool.core=['pelvic-tilt-into-bridge','standing-pelvic-tilt','dead-bug'];
  // No full body on two days in a row: upper/lower (or push/pull/legs for advanced, 5-6 days) then; 4 days or more also split.
  const inRow=wd.some((d,i)=>i>0&&R.nextTo(wd[i-1],d))||(wd.length>2&&R.nextTo(wd.at(-1),wd[0]));
@@ -212,7 +219,7 @@ function addExercise(md,catalog,raw,injury,L){
 const FORM_T=/^(mijn antwoorden voor een nieuw trainingsschema|my answers for a new training (schema|plan)|meine antworten für einen neuen trainingsplan)/i;
 const FORM_N=/^(mijn antwoorden voor een nieuw voedingsschema|my answers for a new nutrition (schema|plan)|meine antworten für einen neuen ernährungsplan)/i;
 const AGREE=/klinkt goed|sounds good|klingt gut/i;
-const CHANGE=/(?:zonder|geen|without|no|ohne|keine?n?)\s+([^.?!\n]+)/i;
+const CHANGE=/\b(?:zonder|geen|without|no|ohne|keine?n?)\s+([^.?!\n]+)/i;
 function create({catalog}){
  const text=t=>({stop_reason:'end_turn',content:[{type:'text',text:t}],usage:{input_tokens:900,output_tokens:120}});
  const use=(name,input)=>({type:'tool_use',id:'sim_'+Math.random().toString(36).slice(2),name,input});
@@ -246,7 +253,7 @@ function create({catalog}){
   // A change of the current nutrition schema ("zonder kip en vis"): an adjustment that really leaves those foods out.
   const change=CHANGE.exec(raw);
   if(md.own_nutrition&&change&&!/nieuw|new|neu/.test(q)&&!/training|oefening|exercise|übung/.test(q)){
-   const extra=change[1].split(/\s*,\s*|\s+(?:en|and|und|of|or|oder)\s+/i).map(w=>w.trim().split(/\s+/)[0].toLowerCase()).filter(w=>w.length>=2);
+   const extra=R.foodWords(change[1]); // testronde 4: "no chicken and no fish", "ohne Hähnchen und Fisch"
    return tools([['voeding_aanpassen',nutrition(md,L,{extra,meals:md.own_nutrition.meals?.length||null})]]);}
   const wantsTraining=/trainingsschema|training (schema|plan)|trainingsplan/.test(head),wantsFood=/voedingsschema|nutrition (schema|plan)|ernährungsplan/.test(head);
   if(wantsFood||!wantsTraining&&/voeding|eten|dieet|maaltijd|nutrition|meal|ernährung|essen/.test(q)){

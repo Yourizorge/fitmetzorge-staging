@@ -27,6 +27,8 @@
   dip_bars:i=>{const c=i.at;return out('back',`<path d="M${P([c[0]-6,c[1]+2])}V170M${P([c[0]+16,c[1]+2])}V170" stroke="${FRAME}" stroke-width="5"/>`+rect(c[0]-14,c[1]-1,40,6,STEEL,3));},
   pullup_bar:i=>{const y=i.y??26;return out('back',`<path d="M40 ${y}V170M200 ${y}V170" stroke="${FRAME}" stroke-width="5"/>`+rect(34,y-3,172,6,STEEL,3));},
   box:i=>out('back',rect(i.x0??140,i.y??140,(i.x1??190)-(i.x0??140),170-(i.y??140),WOOD,3)),
+  // A wall or a door seen from the side (testronde 4: push-ups and rows at home without equipment).
+  wall:i=>out('back',rect(i.x??198,i.top??14,10,170-(i.top??14),'#D9D4CC',1)+(i.handle?rect((i.x??198)-6,i.handle-2,8,4,STEEL,1):'')),
   mat:i=>out('back',rect(i.x0??44,166,(i.x1??196)-(i.x0??44),5,'#7CA6B5',2)),
   swiss_ball:i=>{const c=i.c??[150,150],R=i.r??20;return out(i.layer||'back',`<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="${BALL}" stroke="${OL}" stroke-width="1.3"/><path d="M${c[0]-R*.6} ${c[1]-R*.4}q${R*.4} -${R*.4} ${R*.9} -${R*.35}" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`);},
   heavy_bag:i=>{const x=i.x??176;return out('back',`<path d="M${x} 14V40" stroke="${STEEL}" stroke-width="2"/>`+rect(x-13,40,26,86,'#7A2E2E',10));},

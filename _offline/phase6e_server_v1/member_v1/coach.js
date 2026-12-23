@@ -26,6 +26,7 @@
   // Browsertest nepklanten 2026-12-22: the AI credit (what the server takes: 1 per question, 5 per new schema) next to the
   // monthly maximum of new schemas, so the chat, Vandaag and Abonnement tell the same story.
   left:['Nieuwe schema\'s deze maand: nog {t} van 3 training, {n} van 3 voeding','New plans this month: {t} of 3 training, {n} of 3 nutrition left','Neue Pläne diesen Monat: noch {t} von 3 Training, {n} von 3 Ernährung'],
+  leftTrial:['Proef: nog {a} van {all} AI-acties voor je hele proef (vraag 1, nieuw schema 5)','Trial: {a} of {all} AI actions left for your whole trial (question 1, new plan 5)','Testphase: noch {a} von {all} KI-Aktionen für die ganze Testphase (Frage 1, neuer Plan 5)'],
   credit:['AI-tegoed: nog {a} acties (vraag 1, nieuw schema 5)','AI credit: {a} actions left (question 1, new plan 5)','KI-Guthaben: noch {a} Aktionen (Frage 1, neuer Plan 5)'],
   replaceAsk:{training:['Je hebt al een trainingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a training plan. A new one replaces it; the old one stays under My plans. Make a new plan?','Du hast schon einen Trainingsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?'],
    nutrition:['Je hebt al een voedingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a nutrition plan. A new one replaces it; the old one stays under My plans. Make a new plan?','Du hast schon einen Ernährungsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?']},
@@ -95,8 +96,8 @@
   changeDraft:['Kun je dit in mijn schema aanpassen: ','Could you change this in my plan: ','Kannst du das in meinem Plan ändern: '],
   adjustChip:['Pas mijn schema aan','Adjust my plan','Meinen Plan anpassen'],
   doneTitle:['Je schema staat klaar','Your plan is ready','Dein Plan ist fertig'],
-  doneText:{training:['Je vindt het nu bij Training. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Training now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Training. Später etwas ändern? Frag Youri AI einfach im Chat.'],
-   nutrition:['Je vindt het nu bij Voeding. Wil je later iets veranderen? Vraag het Youri AI gewoon in de chat.','You will find it under Nutrition now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Ernährung. Später etwas ändern? Frag Youri AI einfach im Chat.']},
+  doneText:{training:['Je vindt het nu bij Training. Wil je later iets veranderen? Vraag het dan aan Youri AI in de chat.','You will find it under Training now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Training. Später etwas ändern? Frag Youri AI einfach im Chat.'],
+   nutrition:['Je vindt het nu bij Voeding. Wil je later iets veranderen? Vraag het dan aan Youri AI in de chat.','You will find it under Nutrition now. Want to change something later? Just ask Youri AI in the chat.','Du findest ihn jetzt unter Ernährung. Später etwas ändern? Frag Youri AI einfach im Chat.']},
   doneGo:{training:['Bekijk bij Training','View under Training','Unter Training ansehen'],nutrition:['Bekijk bij Voeding','View under Nutrition','Unter Ernährung ansehen']},
   waitTitle:['Verstuurd naar Youri','Sent to Youri','An Youri gesendet'],
   waitText:{training:['Omdat je PT-klant bent, kijkt Youri je schema eerst na. Zodra hij het goedkeurt, staat het meteen bij Training.','Because you are a PT client, Youri checks your plan first. As soon as he approves it, it goes straight to Training.','Weil du PT-Kunde bist, prüft Youri deinen Plan zuerst. Sobald er zustimmt, steht er direkt unter Training.'],
@@ -161,11 +162,13 @@
  // Kilos with a comma in Dutch and German ("72,5 kg", testronde 3).
 const kgText=(n,lang)=>lang===1?String(n):String(n).replace('.',',');
 // Exercises you hold: the numbers are seconds (same list as youri_coach_v1/rules.cjs TIMED; testronde 3 "plank 4x8-12").
-const TIMED=Object.freeze(['plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+const TIMED=Object.freeze(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
 const isTimed=slug=>TIMED.includes(String(slug));
 const SEC=[' sec',' sec',' Sek.'];
 // "8–12" or, for an exercise you hold, "20–30 sec".
 const repsOf=(e,lang=0)=>(e.reps.min===e.reps.max?String(e.reps.min):e.reps.min+'–'+e.reps.max)+(isTimed(e.slug)?SEC[lang]??SEC[0]:'');
+// The planned reps of a set in the training overview, with "sec" for a hold (testronde 4: plank "4 × 20–30").
+const repsLine=(planned,slug,lang=0)=>planned?.reps?repsOf({reps:planned.reps,slug},lang):'—';
 const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  const FIELDS={training:['pain','goal','level','weekdays','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height','weight','target']};
  const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
@@ -333,10 +336,9 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
    mem.busy=false;c.rerender(true);
   };
-  const ac=c.d.billing?.aiCredit,credit=ac?.access&&Number.isFinite(ac.total)?t(c,'credit',{a:Math.max(0,ac.total)}):null;
   const tools=h('div',{class:'rijtje',style:'justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px'},
    h('a',{class:'pil',href:K.href('schemas')},c.icon('dumbbell'),t(c,'mySchemas')),
-   h('span','label',t(c,'left',{t:co.left.training,n:co.left.nutrition})+(credit?' · '+credit:'')),
+   h('span','label',leftText(c)),
    co.chat.length?h('button',{type:'button',class:'link',on:{click:async()=>{if(!root.confirm||root.confirm(t(c,'clearAsk'))){await call(c,'coach_clear',{});c.rerender();}}}},t(c,'clear')):null);
   // The first two chips open the question form right away (free); "Pas mijn schema aan" puts a start in the text box; the others are questions.
   const sugg=h('div','suggesties',...chipsFor(co,c.lang).map((x,i)=>h('button',{type:'button',on:{click:()=>{
@@ -481,13 +483,19 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
      h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));
  }
 
+ // Testronde 4: during the trial no "new schemas this month" counter but the actions for the whole trial.
+ function leftText(c){
+  const co=c.d.coach,ac=c.d.billing?.aiCredit,a=ac?.access&&Number.isFinite(ac.total)?Math.max(0,ac.total):null;
+  if(ac?.period==='trial'&&a!==null)return t(c,'leftTrial',{a,all:ac.monthly});
+  return t(c,'left',{t:co.left.training,n:co.left.nutrition})+(a!==null?' · '+t(c,'credit',{a}):'');
+ }
  // ---------- Mijn schema's ----------
  function schemas(c,{kop}){
   const {h}=c,co=c.d.coach,mem=c.mem('schemas');
   // Testronde 4: changes that are not saved yet do not disappear without a word: Terug asks first (editor: leaveBox).
   if(mem.edit&&mem.edit.orig===undefined)mem.edit.orig=JSON.stringify(mem.edit.plan);
   const onBack=mem.edit?ev=>{if(dirty(mem.edit)){ev.preventDefault();mem.leave='back';c.rerender();}else{mem.edit=null;mem.leave=null;}}:undefined;
-  const out=[kop(c,{title:t(c,'mySchemas'),sub:co?t(c,'left',{t:co.left.training,n:co.left.nutrition}):'',back:K.href('training'),onBack})];
+  const out=[kop(c,{title:t(c,'mySchemas'),sub:co?leftText(c):'',back:K.href('training'),onBack})];
   const wrap=h('div','wrap');out.push(wrap);
   if(!co){wrap.append(h('p','leeg',K.W.loading?.[c.lang]||'…'));return out;}
   if(mem.edit)return [...out.slice(0,1),editor(c,mem)];
@@ -640,5 +648,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({PRIVACY,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

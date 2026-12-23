@@ -64,7 +64,7 @@ test('the search tool only returns catalogue exercises',async()=>{
  assert.deepEqual(out.map(x=>x.slug),['bodyweight-squat']);
 });
 test('tracker and nutrition proposals',async()=>{
- const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:65,carbs:36,fat:4}]}]};
+ const food={name:'Afvallen',explanation:'Rustig minder.',kcal:1500,meals:[{name:'Ontbijt',moment:'08:00',items:[{name:'Havermout',grams:60,kcal:1500,protein:65,carbs:36,fat:45}]}]};
  const r=await coach(fake([{stop_reason:'tool_use',content:[{type:'tool_use',id:'x',name:'tracker_voorstel',input:{kind:'water',day:'2026-12-19',value:500}},
   {type:'tool_use',id:'y',name:'voeding_voorstel',input:food}],usage:{input_tokens:1,output_tokens:1}},text('Klaar.')])).talk({...base});
  assert.deepEqual(r.proposals.map(p=>p.kind),['tracker','nutrition']);
@@ -202,7 +202,7 @@ test('words written next to a proposal that failed are not shown as if it worked
 
 test('a firm cut: refused without the accepted warning, allowed with it and marked for the warning on the card',async()=>{
  const woman={sex:'v',age:40,height:160,weight:50,excluded:[]};
- const day=kcal=>({name:'Cut',explanation:'x',kcal,meals:[{name:'Avond',moment:'18:00',items:[{name:'Kip met rijst',grams:400,kcal,protein:60,carbs:100,fat:20}]}]});
+ const day=kcal=>({name:'Cut',explanation:'x',kcal,meals:[{name:'Avond',moment:'18:00',items:[{name:'Kip met rijst',grams:400,kcal,protein:60,carbs:100,fat:40}]}]});
  let client=fake([tool('voeding_voorstel',day(1250)),text('Eerst de waarschuwing.')]);
  let r=await coach(client).talk({...base,person:woman});
  assert.equal(r.proposals.length,0);assert.match(client.calls[1].messages.at(-1).content[0].content,/low_kcal_ok/);

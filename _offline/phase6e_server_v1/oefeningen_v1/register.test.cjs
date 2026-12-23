@@ -23,6 +23,6 @@ test('register: klare groepen zijn compleet',()=>{
 test('register: elk groepsbestand bevat alleen oefeningen van die groep',()=>{
  for(const g of X.GROUPS)for(const s of Object.keys(require(`./poses/${X.file(g)}.js`)))assert.equal(C.bySlug(s).primary,g,s);
 });
-test('register: borst is geladen met al zijn 88 oefeningen',()=>{
- assert.ok(X.GROUPS.includes('chest'));assert.equal(C.all().filter(e=>e.primary==='chest'&&X.poses[e.slug]&&X.texts[e.slug]).length,88);
+test('register: borst is geladen met al zijn 89 oefeningen',()=>{
+ assert.ok(X.GROUPS.includes('chest'));assert.equal(C.all().filter(e=>e.primary==='chest'&&X.poses[e.slug]&&X.texts[e.slug]).length,89);
 });

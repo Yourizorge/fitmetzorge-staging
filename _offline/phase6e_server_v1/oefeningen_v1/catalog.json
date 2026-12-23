@@ -895,4 +895,7 @@
 {"slug":"triceps-pushdown-rope-attachment","name_en":"Triceps Pushdown - Rope Attachment","primary":"triceps","secondary":[],"equipment":"Cable"},
 {"slug":"triceps-pushdown-v-bar-attachment","name_en":"Triceps Pushdown - V-Bar Attachment","primary":"triceps","secondary":[],"equipment":"Cable"},
 {"slug":"triceps-stretch","name_en":"Triceps Stretch","primary":"triceps","secondary":["back"],"equipment":"Body Only"},
-{"slug":"weighted-bench-dip","name_en":"Weighted Bench Dip","primary":"triceps","secondary":["chest","shoulders"],"equipment":"Other"}]
+{"slug":"weighted-bench-dip","name_en":"Weighted Bench Dip","primary":"triceps","secondary":["chest","shoulders"],"equipment":"Other"},
+{"slug":"wall-push-up","name_en":"Wall Push-Up","primary":"chest","secondary":["shoulders","triceps"],"equipment":"Body Only"},
+{"slug":"towel-door-row","name_en":"Towel Door Row","primary":"back","secondary":["biceps"],"equipment":"Body Only"},
+{"slug":"single-leg-balance","name_en":"Single-Leg Balance","primary":"calves","secondary":["glutes"],"equipment":"Body Only"}]
