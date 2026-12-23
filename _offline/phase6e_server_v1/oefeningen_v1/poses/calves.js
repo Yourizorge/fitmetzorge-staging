@@ -31,6 +31,9 @@
    if(o.footF)x.footF=o.footF;return x;};
   return {gear:[{id:'seat',at:[hip[0],hip[1]+10],w:38},...(o.gear||[])],keys:[mk(0),mk(lift)],poles:{knee:pole,elbow:[110,130]},gaze:[1,.4],timing:RAISE};}
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'knee-to-wall-ankle-stretch':{gear:[{id:'mat'},{id:'wall',x:186}],keys:[{hip:[110,128],sh:[111.5,86],hand:[144,124],foot:[160,166],footF:[72,166]},{hip:[118,128],sh:[120.9,86.1],hand:[152,124],foot:[160,166],footF:[72,166]}],poles:{knee:[170,110],kneeF:[110,190],elbow:[120,150]},footDir:[1,0],gaze:[1,0],timing:{total:3.4,down:0.4,hold:0.15,up:0.35}},
+  'step-calf-stretch':{gear:[{id:'box',x0:108,x1:148,y:150},{id:'wall',x:154}],keys:[{hip:[114,78],sh:[114,36],hand:[150,62],foot:[112,145],footF:[124,145]},{hip:[113,84],sh:[113,42],hand:[150,66],foot:[110,154],footF:[124,145]}],poles:{knee:[170,110],kneeF:[170,110],elbow:[130,110]},footDir:[1,-0.5],gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   // Standing calf raises
   'standing-barbell-calf-raise':raise({grip:'back',gear:[{id:'barbell',at:'bar'}]}),
   'rocking-standing-calf-raise':raise({grip:'back',lift:6,rock:true,gear:[{id:'barbell',at:'bar',r:15}],timing:{total:3.4,down:.5,hold:.1,up:.3}}),

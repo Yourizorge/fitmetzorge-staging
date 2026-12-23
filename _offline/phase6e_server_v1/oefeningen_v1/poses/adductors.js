@@ -9,6 +9,10 @@
  // Lying on the back, head left, knees bent; a knee that falls open looks lower from the side.
  const SUP={hip:[124,158],sh:[82,158]};
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'happy-baby-stretch':{gear:[{id:'mat'}],keys:[{hip:[124,158],sh:[82,158],hand:[112,164],foot:[160,166]},{hip:[124,158],sh:[82,158],hand:[100,114],foot:[100,98]}],poles:{knee:[90,120],elbow:[100,150]},footDir:[0,-1],gaze:[0,-1],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'butterfly-stretch':{gear:[{id:'mat'}],keys:[{hip:[110,160],sh:[117.3,118.6],hand:[138,160],foot:[142,166]},{hip:[110,160],sh:[139.7,130.3],hand:[140,162],foot:[142,166]}],poles:{knee:[130,110],elbow:[150,120]},footDir:[1,0],gaze:[1,0.4],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'side-lunge-stretch':{view:'front',keys:[{hip:[117,110],sh:[117,68],hand:[111,104],handF:[123,104],foot:[78,168],footF:[156,168]},{hip:[100,120],sh:[102,78],hand:[96,114],handF:[108,114],foot:[78,168],footF:[156,168]}],poles:{knee:[40,140],kneeF:[190,140],elbow:[70,110],elbowF:[150,110]},gaze:[0,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   'adductor':{gear:[{id:'foam_roller',at:[132,161],r:7}],keys:[{hip:[100,150],sh:[140,140],hand:[166,164],foot:[104,146],footF:[30,164]},{hip:[86,150],sh:[126,140],hand:[152,164],foot:[90,146],footF:[18+6,164]}],poles:{knee:[140,168],elbow:[150,176]},footDir:[-1,.3],gaze:[.5,1],timing:{total:4,down:.45,hold:.05,up:.45}},
   'adductor-groin':{gear:[{id:'mat'}],keys:[{...SUP,hand:[126,150],foot:[148,164],footF:[144,164]},{...SUP,hand:[128,156],foot:[166,164],footF:[164,164]}],poles:{knee:[140,90],elbow:[100,130]},gaze:[0,-1],timing:SLOW},
   'lying-bent-leg-groin':{gear:[{id:'mat'}],keys:[{...SUP,hand:[118,162],foot:[150,164],footF:[148,164]},{...SUP,hand:[120,162],foot:[170,164],footF:[148,164]}],poles:{knee:[145,90],elbow:[100,130]},gaze:[0,-1],timing:SLOW},

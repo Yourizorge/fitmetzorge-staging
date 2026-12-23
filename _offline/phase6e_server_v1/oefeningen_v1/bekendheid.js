@@ -909,7 +909,30 @@
 "weighted-bench-dip":76,
 "wall-push-up":80,
 "towel-door-row":62,
-"single-leg-balance":72
+"single-leg-balance":72,
+"half-kneeling-hamstring-stretch":30,
+"downward-dog-stretch":38,
+"leg-swings":32,
+"couch-stretch":30,
+"lizard-stretch":28,
+"knee-to-wall-ankle-stretch":26,
+"step-calf-stretch":30,
+"pigeon-stretch":34,
+"seated-figure-four-stretch":28,
+"deep-squat-stretch":30,
+"standing-knee-hug":30,
+"happy-baby-stretch":26,
+"butterfly-stretch":34,
+"side-lunge-stretch":28,
+"cobra-stretch":36,
+"sphinx-stretch":26,
+"thread-the-needle-stretch":28,
+"kneeling-lat-stretch":26,
+"puppy-stretch":24,
+"wall-angels":30,
+"hands-behind-back-chest-stretch":28,
+"arm-swings":32,
+"wrist-flexor-stretch":26
 /*SCORES-END*/});
  const has=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(S,k);
  const score=slug=>has(slug)?S[slug]:0;

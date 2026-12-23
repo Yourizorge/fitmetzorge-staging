@@ -9,6 +9,8 @@ const C=require('../catalog.json');
 
 const HAND={
  // chest
+ // stretches en mobiliteit (2026-12-23): onderaan, de bekendste stretches iets hoger
+ 'half-kneeling-hamstring-stretch':30,'downward-dog-stretch':38,'leg-swings':32,'couch-stretch':30,'lizard-stretch':28,'knee-to-wall-ankle-stretch':26,'step-calf-stretch':30,'pigeon-stretch':34,'seated-figure-four-stretch':28,'deep-squat-stretch':30,'standing-knee-hug':30,'happy-baby-stretch':26,'butterfly-stretch':34,'side-lunge-stretch':28,'cobra-stretch':36,'sphinx-stretch':26,'thread-the-needle-stretch':28,'kneeling-lat-stretch':26,'puppy-stretch':24,'wall-angels':30,'hands-behind-back-chest-stretch':28,'arm-swings':32,'wrist-flexor-stretch':26,
  'wall-push-up':80,'towel-door-row':62,'single-leg-balance':72, // testronde 4: at home without equipment
  'barbell-bench-press':100,'dumbbell-bench-press':97,'barbell-incline-bench-press':95,'incline-dumbbell-press':95,'push-up':99,'pushups':96,
  'cable-chest-fly':93,'dumbbell-flyes':93,'butterfly':92,'machine-pec-fly':91,'leverage-chest-press':90,'dips-chest-version':88,'dip':92,

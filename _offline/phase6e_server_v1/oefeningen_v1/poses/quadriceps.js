@@ -51,6 +51,9 @@
  const ext=(deg)=>{const a=deg*Math.PI/180,f=[R1(KNEE[0]+36*Math.sin(a)),R1(KNEE[1]+36*Math.cos(a))];return {f,roll:[R1(f[0]+7*Math.cos(a)-4*Math.sin(a)),R1(f[1]-7*Math.sin(a)-4*Math.cos(a))]};};
  const EXT_SEAT={id:'seat',at:[108,128],w:40,back:[93,100,-96,56]};
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'couch-stretch':{gear:[{id:'mat'},{id:'wall',x:56}],keys:[{hip:[90,132],sh:[111,95.6],hand:[128,138],foot:[68,130],footF:[146,166]},{hip:[94,136],sh:[94,94],hand:[98,134],foot:[68,130],footF:[146,166]}],poles:{knee:[70,190],kneeF:[150,100],elbow:[80,110]},footDir:[0,-1],gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'lizard-stretch':{gear:[{id:'mat'}],keys:[{hip:[110,132],sh:[149.5,117.6],hand:[148,165],foot:[154,166],footF:[50,164]},{hip:[100,144],sh:[139.9,131],hand:[146,165],foot:[154,166],footF:[50,164]}],poles:{knee:[160,110],kneeF:[80,190],elbow:[150,120]},footDir:[1,0],gaze:[1,0.5],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   // Back squats with a barbell
   'barbell-squat':sq({gear:[BB],armBeforeHead:true}),
   'barbell-full-squat':sq({bot:[100,146],bl:30,gear:[BB],armBeforeHead:true}),

@@ -19,6 +19,11 @@
  const ST={total:5,down:.4,hold:.3,up:.2},SQZ={total:3.6,down:.4,hold:.18,up:.3};
  const onBar=x=>{const b=add(x.hip,[0,-9]);return {bar:b,hand:b};};
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'pigeon-stretch':{gear:[{id:'mat'}],keys:[{hip:[110,152],sh:[112.9,110.1],hand:[136,150],foot:[122,166],footF:[40,164]},{hip:[110,154],sh:[149.5,139.6],hand:[182,165],foot:[122,166],footF:[40,164]}],poles:{knee:[160,170],kneeF:[80,190],elbow:[150,180]},footDir:[1,0],gaze:[1,0.4],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'seated-figure-four-stretch':{gear:[{id:'seat',at:[100,128]}],keys:[{hip:[100,118],sh:[100,76],hand:[126,104],foot:[136,110],footF:[134,168]},{hip:[100,118],sh:[124.1,83.6],hand:[138,108],foot:[136,110],footF:[134,168]}],poles:{knee:[120,80],kneeF:[150,110],elbow:[100,130]},footDir:[1,0.3],gaze:[1,0.3],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'deep-squat-stretch':{keys:[{hip:[120,96],sh:[120,54],hand:[128,100],foot:[124,168]},{hip:[106,146],sh:[121.7,107.1],hand:[138,116],foot:[124,168]}],poles:{knee:[180,110],elbow:[110,150]},gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'standing-knee-hug':{keys:[{hip:[120,96],sh:[120,54],hand:[124,100],foot:[124,168],footF:[118,168]},{hip:[120,96],sh:[121.5,54],hand:[138,80],foot:[128,104],footF:[118,168]}],poles:{knee:[180,60],kneeF:[180,120],elbow:[110,90]},gaze:[1,0],timing:{total:3.6,down:0.4,hold:0.25,up:0.35}},
   // Hip thrusts and bridges
   'hip-thrust':bridge({sh:[72,114],low:[100,148],high:[114,112],foot:[146,168],pts:onBar,elbow:[96,80],gaze:[1,.2],timing:SQZ,gear:[{id:'bench_flat',x0:22,x1:80,y:120},{id:'barbell',at:'bar',r:14,layer:'front'}]}),
   'dumbbell-hip-thrust':bridge({sh:[74,112],low:[102,146],high:[116,110],foot:[148,168],pts:x=>{const b=add(x.hip,[0,-8]);return {bar:b,hand:add(b,[-2,0])};},elbow:[98,80],gaze:[1,.2],timing:SQZ,gear:[{id:'bench_flat',x0:24,x1:82,y:118},{id:'dumbbell',at:'bar',side:true}]}),

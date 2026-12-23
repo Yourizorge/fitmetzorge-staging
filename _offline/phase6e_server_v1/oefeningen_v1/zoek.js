@@ -26,6 +26,11 @@
  const SYN=[[/squat/i,'hurk hurken kniebuiging kniebeuge'],[/\brows?\b|rowing/i,'roeien rudern'],[/bench press/i,'bankdrukken bankdrucken'],
   [/push ?-?ups?\b/i,'opdrukken liegestutz'],[/lunge/i,'uitvalspas ausfallschritt'],[/crunch|sit ?-?up/i,'buik bauch'],
   [/pull ?-?ups?|chin ?-?ups?/i,'optrekken klimmzug'],[/deadlift/i,'deadlift kreuzheben'],[/pulldown/i,'latpulldown'],[/plank/i,'plank planken unterarmstutz']];
+ // Stretches and mobility (Youri 2026-12-23): one category, found with "rekken", "stretchen", "mobiliteit" (also English
+ // and German). Foam rolling is not in it. rek(slug) tells whether an exercise belongs to it.
+ const REK=/(^|-)stretch(-|$)|child-s-pose|^the-straddle$|^pyramid$|^hug-|^upward-|world-s-greatest|^90-90|chin-to-chest|ankle-on-the-knee|knee-across|one-knee-to-chest|looking-at-ceiling|^iron-crosses|runner-s|^lying-(glute|hamstring|prone-quadriceps)$|^seated-(glute|hamstring|biceps|front-deltoid)$|^adductor(-groin)?$|lying-bent-leg-groin|kneeling-hip-flexor|standing-hip-flexors|^quad-|on-your-|^all-fours|^overhead-lat$|^elbows-back$|one-arm-against-wall|side-wrist-pull|london-bridges|upper-back-leg-grab|round-the-world|^spinal|^dancer|torso-rotation|groiners|standing-toe-touches|platform-hamstring|circles$|wrist-rotations|^leg-swings$|^arm-swings$|^standing-knee-hug$|^wall-angels$|^inchworm$/;
+ const rek=slug=>typeof slug==='string'&&!/(^|-)smr$|foam|release/.test(slug)&&REK.test(slug);
+ const REKWOORD='rekken rek rekoefening rekoefeningen stretchen stretch stretches stretching mobiliteit lenigheid soepel mobility flexibility dehnen dehnung dehnubungen mobilitat beweglichkeit';
  let INDEX=null;
  function index(){
   if(INDEX&&INDEX.length)return INDEX;
@@ -33,7 +38,7 @@
   // An exercise that is in the library twice shows once (oefeningen_v1/dubbel.js, testronde 5).
   INDEX=Object.entries(N).filter(([slug])=>!(D&&D.verborgen(slug))).map(([slug,[en,,groep]])=>{const t=V[slug]||[],nl=t[0]||en,de=t[1]||en;
    const extra=SYN.filter(([re])=>re.test(en)).map(([,w])=>w).join(' ');
-   return {slug,en,nl,de,groep:groep||null,pn:[plain(nl),plain(en),plain(de)],words:plain([nl,en,de,slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra)};});
+   return {slug,en,nl,de,groep:groep||null,pn:[plain(nl),plain(en),plain(de)],words:plain([nl,en,de,slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra+(rek(slug)?' '+REKWOORD:''))};});
   return INDEX;
  }
  const starts=(text,x)=>text.startsWith(x)||text.includes(' '+x);
@@ -58,5 +63,5 @@
   const sorted=B?out.sort(B.vergelijk):out.sort((a,b)=>a.rel-b.rel||a.naam.localeCompare(b.naam,'nl'));
   return sorted.slice(0,max);
  }
- return Object.freeze({zoek,plain,SPIER});
+ return Object.freeze({zoek,plain,SPIER,rek});
 });

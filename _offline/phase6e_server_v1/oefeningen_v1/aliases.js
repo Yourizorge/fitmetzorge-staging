@@ -46,6 +46,16 @@
   'optrekken':'pull-up','klimmzug':'pull-up','klimmzuge':'pull-up','pull up':'pull-up','chin up':'chin-up','uitvalspas':'bodyweight-walking-lunge','ausfallschritt':'bodyweight-walking-lunge',
   'roeien (ergometer)':'rowing-stationary','roeien op de ergometer':'rowing-stationary','push up (of op knieen)':'push-up',
   'squat with bands':'squat-with-bands', // old English name (renamed: Squats - With Bands is another exercise)
+  // Stretches (2026-12-23): the names trainers and members use for them.
+  'duif':'pigeon-stretch','duifhouding':'pigeon-stretch','pigeon':'pigeon-stretch','taube':'pigeon-stretch',
+  'cobra':'cobra-stretch','kobra':'cobra-stretch','sfinx':'sphinx-stretch','sphinx':'sphinx-stretch',
+  'hond naar beneden':'downward-dog-stretch','downward dog':'downward-dog-stretch','herabschauender hund':'downward-dog-stretch',
+  'vlinder':'butterfly-stretch','vlinderstretch':'butterfly-stretch','schmetterling':'butterfly-stretch','schmetterlingsdehnung':'butterfly-stretch',
+  'hagedis':'lizard-stretch','hagedisstretch':'lizard-stretch','happy baby':'happy-baby-stretch','puppy':'puppy-stretch',
+  'beenzwaaien':'leg-swings','beinschwingen':'leg-swings','armzwaaien':'arm-swings','armschwingen':'arm-swings',
+  'figuur 4':'seated-figure-four-stretch','figure four':'seated-figure-four-stretch','figure 4':'seated-figure-four-stretch',
+  'diepe hurkzit':'deep-squat-stretch','tiefe hocke':'deep-squat-stretch','couch stretch':'couch-stretch','bankstretch':'couch-stretch',
+  'draad door de naald':'thread-the-needle-stretch','thread the needle':'thread-the-needle-stretch',
   'wandelen':'walking-treadmill','walking':'walking-treadmill','gehen':'walking-treadmill','fietsen':'bicycling','radfahren':'bicycling',
  };
  // Exact library names win over everything else (first one wins on a clash).

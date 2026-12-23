@@ -42,6 +42,9 @@
  const lie=(b,pairs,gear,o)=>D(pairs.map(([h,f,x])=>k(b,h,f,x)),gear,{gaze:[0,-1],...o});
 
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'puppy-stretch':{gear:[{id:'mat'}],keys:[{hip:[96,126],sh:[138,127.5],hand:[142,165],foot:[60,166]},{hip:[96,126],sh:[135.5,140.4],hand:[160,164],foot:[60,166]},{hip:[96,126],sh:[128.2,153],hand:[176,164],foot:[60,166]}],poles:{knee:[96,190],elbow:[150,190]},footDir:[-1,0],gaze:[0.4,1],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'wall-angels':{view:'front',keys:[{hip:[120,98],sh:[120,56],hand:[86,38],handF:[154,38],foot:[112,170],footF:[128,170]},{hip:[120,98],sh:[120,56],hand:[96,12],handF:[144,12],foot:[112,170],footF:[128,170]}],poles:{elbow:[70,70],elbowF:[170,70]},gaze:[0,0],timing:{total:3.6,down:0.45,hold:0.1,up:0.45}},
   // ---------- Barbell overhead presses ----------
   'standing-military-press':press(['st','st'],[RACK,TOP],[bb({at:'hand'})],{gaze:[1,-.2]}),
   'barbell-shoulder-press':press(['se','se'],[[12,2],[2,-46]],[SEATB,{id:'rack',x:136,hook:74,top:40},bb({at:'hand',r:14})],{gaze:[1,-.2]}),

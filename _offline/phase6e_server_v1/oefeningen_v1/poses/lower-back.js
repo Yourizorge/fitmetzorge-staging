@@ -23,6 +23,9 @@
  // Carrying a round load (stone, keg) in front of the body.
  const load=(sh,d)=>add(sh,d);
  const P={
+ // Stretches en mobiliteit (Youri 2026-12-23): rustig de rek in, vasthouden, rustig terug.
+  'cobra-stretch':{gear:[{id:'mat'}],keys:[{hip:[100,160],sh:[140.4,148.4],hand:[134,165],foot:[30,164],footF:[30,166],gaze:[1,0.3]},{hip:[100,160],sh:[134.8,136.5],hand:[148,165],foot:[30,164],footF:[30,166],gaze:[1,-0.3]}],poles:{knee:[60,190],elbow:[140,120]},footDir:[-1,0.2],gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
+  'sphinx-stretch':{gear:[{id:'mat'}],keys:[{hip:[100,160],sh:[141.8,155.6],hand:[170,165],foot:[30,164],footF:[30,166],gaze:[1,0.3]},{hip:[100,160],sh:[139.5,145.6],hand:[166,165],foot:[30,164],footF:[30,166],gaze:[1,0]}],poles:{knee:[60,190],elbow:[140,200]},footDir:[-1,0.2],gaze:[1,0],timing:{total:6,down:0.3,hold:0.5,up:0.2}},
   // Deadlifts
   'barbell-deadlift':dl({hip:[104,124],deg:34}),
   'deadlift':dl({hip:[102,122],deg:30,foot:[124,168]}),
