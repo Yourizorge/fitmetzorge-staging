@@ -81,6 +81,9 @@
   'leg-over-floor-press':{...lying('floor',{oneArm:true,gear:[{id:'kettlebell',at:'hand',up:true}],bot:[2,2]}),poles:{knee:[120,130],elbow:[114,170]}},
   // Push-ups
   'push-up':pushup({}),
+  // Testronde 4: at home without equipment, hands against the wall at shoulder height, body straight.
+  'wall-push-up':{gear:[{id:'wall',x:186}],keys:[{hip:[129,99.4],sh:[143.4,59.9],hand:[184,64],foot:[104,168]},{hip:[140.5,104.8],sh:[161.5,68.4],hand:[184,64],foot:[104,168]}],
+   poles:{knee:[175,120],elbow:[166,100]},gaze:[1,0],footDir:[.3,1],timing:{total:3,down:.45,hold:.05,up:.4}},
   'pushups':pushup({topY:121,botY:150}),
   'push-up-wide':pushup({wide:4,elbow:[140,124]}),
   'pushups-close-and-wide-hand-positions':pushup({wide:-6,elbow:[110,140],topY:123}),

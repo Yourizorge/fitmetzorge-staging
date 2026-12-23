@@ -899,5 +899,8 @@
 "triceps-pushdown-rope-attachment":["Triceps pushdown met touw","Trizepsdrücken am Kabel mit Seil"],
 "triceps-pushdown-v-bar-attachment":["Triceps pushdown met V-greep","Trizepsdrücken am Kabel mit V-Griff"],
 "triceps-stretch":["Tricepsstretch","Trizepsdehnung"],
-"weighted-bench-dip":["Bankdips met gewicht","Bankdips mit Gewicht"]
+"weighted-bench-dip":["Bankdips met gewicht","Bankdips mit Gewicht"],
+"wall-push-up":["Opdrukken tegen de muur","Liegestütz an der Wand"],
+"towel-door-row":["Roeien met handdoek aan de deur","Rudern mit Handtuch an der Tür"],
+"single-leg-balance":["Op één been staan","Einbeinstand"]
 };if(typeof module==='object'&&module.exports)module.exports=V;else root.FMZOefNamenNlDe=V;})(typeof globalThis!=='undefined'?globalThis:this);

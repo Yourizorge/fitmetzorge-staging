@@ -120,7 +120,7 @@ test('cijfers page shows only what the server sends; few stays a word',()=>{
 });
 test('schema-kiezer: lijst met alle Engelse oefeningnamen, bekende namen worden Engels',()=>{
  const W=require('./work.js');
- assert.equal(W.EXERCISES.length,898);assert.ok(W.EXERCISES.includes('Barbell Bench Press'));
+ assert.equal(W.EXERCISES.length,901);assert.ok(W.EXERCISES.includes('Barbell Bench Press'));
  assert.equal(W.fixName('roemeense deadlift'),'Romanian Deadlift');assert.equal(W.fixName('Mijn eigen circuit'),'Mijn eigen circuit');
  assert.equal(W.known('Barbell Bench Press'),true);assert.equal(W.known('Mijn eigen circuit'),false);
 });
@@ -129,7 +129,7 @@ test('schema-kiezer: werkt ook als de oefeningenlijst pas na work.js laadt (zoal
  const box={};box.globalThis=box;vm.createContext(box);
  for(const f of ['owner_v1/work.js','oefeningen_v1/names.js','oefeningen_v1/aliases.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),box,{filename:f});
  const W=box.FMZOwnerWork;
- assert.equal(W.EXERCISES.length,898);
+ assert.equal(W.EXERCISES.length,901);
  assert.equal(W.known('Barbell Bench Press'),true);
  assert.equal(W.fixName('roemeense deadlift'),'Romanian Deadlift');
 });
