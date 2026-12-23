@@ -65,7 +65,7 @@
  const errorFor=code=>code==='consent_required'?t('consentRequired'):code==='username_taken'?t('taken'):code==='username_invalid'?t('usernameInvalid'):code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
  // R7 (juridische check 2026-12-23): two required boxes, both off: 18+ (one age rule in the whole app) and the terms and
  // privacy statement (the real PDFs on the website). The server refuses without them (hosted_backend.py consent_required).
- const DOCS={terms:'https://www.fitmetzorge.com/documenten/Algemene_voorwaarden_FitMetZorge_v1.0.pdf',privacy:'https://www.fitmetzorge.com/documenten/Privacyverklaring_FitMetZorge_v1.0.pdf'};
+ const DOCS={terms:'https://www.fitmetzorge.com/documenten/Algemene_voorwaarden_FitMetZorge_v1.1.pdf',privacy:'https://www.fitmetzorge.com/documenten/Privacyverklaring_FitMetZorge_v1.1.pdf'};
  const paintCheck=(span,key)=>{const w=t(key);if(typeof w==='string'){span.textContent=w;return;}
   span.replaceChildren(w[0],el('a',{href:DOCS.terms,target:'_blank',rel:'noopener',textContent:w[1]}),w[2],el('a',{href:DOCS.privacy,target:'_blank',rel:'noopener',textContent:w[3]}),w[4]);};
  const checks=[];
