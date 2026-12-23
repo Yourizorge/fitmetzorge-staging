@@ -1,4 +1,5 @@
 'use strict';
+const Dubbel=require('../oefeningen_v1/dubbel.js');
 // Youri AI-coach: one chat turn with real Claude (Messages API, our own tools, max 5 requests).
 // Claude answers in Youri's voice and may only PROPOSE changes through the tools below; every
 // proposal is checked against youri_coach_v1/rules.cjs here, and the member confirms it in the app.
@@ -140,13 +141,15 @@ const newId=()=>'ai-'+Date.now().toString(36)+'-'+Math.random().toString(36).sli
 
 function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
  // The exercise list is in the (cached) instructions, so a schema needs no search steps first (faster, Youri 2026-12-22).
- const list='Exercise list (slug | main muscle | equipment):\n'+catalog.map(c=>c.slug+' | '+c.primary+' | '+c.equipment).join('\n');
+ // An exercise in the library twice is offered once (oefeningen_v1/dubbel.js); an old slug in a plan stays valid.
+ const shown=Array.isArray(catalog)?catalog.filter(c=>!Dubbel.verborgen(c.slug)):catalog;
+ const list='Exercise list (slug | main muscle | equipment):\n'+shown.map(c=>c.slug+' | '+c.primary+' | '+c.equipment).join('\n');
  const instructions=(knowledge?SYSTEM+'\n\n'+knowledge:SYSTEM)+'\n\n'+list;
  if(!client||!model||!Array.isArray(catalog))throw Error('coach_config');
  const slugs=new Set(catalog.map(c=>c.slug)),toolList=tools(catalog);
  function search({text,muscle,equipment}){
   const words=String(text||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  return catalog.filter(c=>(!muscle||c.primary===muscle||(c.secondary||[]).includes(muscle))&&(!equipment||c.equipment===equipment)
+  return shown.filter(c=>(!muscle||c.primary===muscle||(c.secondary||[]).includes(muscle))&&(!equipment||c.equipment===equipment)
    &&words.every(w=>(c.slug+' '+c.name_en.toLowerCase()).includes(w))).slice(0,15)
    .map(c=>({slug:c.slug,name:c.name_en,muscle:c.primary,equipment:c.equipment}));
  }

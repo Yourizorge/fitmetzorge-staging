@@ -31,7 +31,10 @@
  // Exercises come from the fixed library (English names, also for Dutch and German members).
  // Looked up when used, not when this file loads: in the browser the exercise list may load after this file.
  const lib=()=>({names:root.FMZOefNames||(typeof require==='function'?require('../oefeningen_v1/names.js'):{}),al:root.FMZOefAliases||(typeof require==='function'?require('../oefeningen_v1/aliases.js'):null)});
- let LIST=null;const exercises=()=>{if(!LIST||!LIST.length)LIST=Object.values(lib().names).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));return LIST;};
+ // An exercise that is in the library twice shows once (oefeningen_v1/dubbel.js, testronde 5); old schemas keep working via aliases.js.
+ const dubbel=()=>root.FMZOefDubbel||(typeof require==='function'?require('../oefeningen_v1/dubbel.js'):null);
+ const zichtbaar=([slug])=>{const D=dubbel();return !(D&&D.verborgen(slug));};
+ let LIST=null;const exercises=()=>{if(!LIST||!LIST.length)LIST=Object.entries(lib().names).filter(zichtbaar).map(([,v])=>v[0]).sort((a,b)=>a.localeCompare(b,'en'));return LIST;};
  const fixName=v=>{const A=lib().al;return (A&&A.libraryName(v))||v;};
  const known=v=>{const A=lib().al;return !!(A&&A.libraryName(v)===String(v).trim());};
  // Testronde 3: Youri zoekt en leest Nederlands. The field shows the Dutch name (oefeningen_v1/namen_nl_de.js) and
@@ -49,7 +52,7 @@
  function index(){
   if(INDEX&&INDEX.length)return INDEX;
   const N=lib().names,V=nlNames();
-  INDEX=Object.entries(N).map(([slug,[en,,groep]])=>{const nl=V[slug]?.[0]||en;
+  INDEX=Object.entries(N).filter(zichtbaar).map(([slug,[en,,groep]])=>{const nl=V[slug]?.[0]||en;
    const extra=SYN.filter(([re])=>re.test(en)).map(([,w])=>w).join(' ');
    return {slug,en,nl,groep:groep||null,pnl:plain(nl),pen:plain(en),words:plain([nl,en,V[slug]?.[1]||'',slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra)};});
   return INDEX;
@@ -74,10 +77,16 @@
   return sorted.slice(0,max).map(({e})=>({slug:e.slug,nl:e.nl,en:e.en,groep:e.groep}));
  }
  // Shown in the field: the Dutch name of a library exercise; Youri's own text stays as it is.
- function toonNaam(name){const s=String(name??'');const e=index().find(x=>x.en===s.trim());return e?e.nl:s;}
+ // An old schema line with the English name of a hidden twin ("Pushups") shows the visible one ("Opdrukken").
+ function toonNaam(name){const s=String(name??'');let e=index().find(x=>x.en===s.trim());
+  if(!e&&s.trim()){const D=dubbel(),hit=Object.entries(lib().names).find(([,v])=>v[0]===s.trim());if(hit&&D)e=index().find(x=>x.slug===D.canon(hit[0]));}
+  return e?e.nl:s;}
  // What is saved for what Youri typed or picked: the English library name, or null for an own exercise.
  function bibNaam(text){const p=plain(text);if(!p)return null;
   const e=index().find(x=>x.pnl===p||x.pen===p);if(e)return e.en;
+  // the old name of a hidden twin ("Opdrukken (push-ups)") saves the visible one
+  const D=dubbel(),N=lib().names,V=nlNames(),twin=D&&Object.keys(N).find(k=>D.verborgen(k)&&(plain(N[k][0])===p||plain(V[k]?.[0])===p));
+  if(twin)return N[D.canon(twin)][0];
   const A=lib().al;return (A&&A.libraryName(text))||null;}
  const emptyPlan=()=>({training:{days:[]},nutrition:{kcal:null,protein:null,meals:[]},note:''});
  const newDay=n=>({name:'Dag '+'ABCDEFG'[n],exercises:[newEx()]});

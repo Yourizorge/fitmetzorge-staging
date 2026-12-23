@@ -11,3 +11,7 @@ MIT-vermelding (vereist bij gebruik):
 > without restriction, subject to including this copyright and permission notice.
 
 Uitleg-teksten en animaties zijn zelf gemaakt voor FitMetZorge en niet uit die bron overgenomen.
+
+Naam aangepast (testronde 5, dubbele namen): `squat-with-bands` heet "Barbell Squat with Bands" (was "Squat with Bands",
+te veel gelijk aan `squats-with-bands` "Squats - With Bands"). De oude naam blijft werken via aliases.js.
+Oefeningen die twee keer in de bron staan worden er één keer getoond: zie `dubbel.js`.

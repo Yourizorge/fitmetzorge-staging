@@ -658,7 +658,7 @@
 "split-squat-with-dumbbells":["Split squat met dumbbells","Split Squat mit Kurzhanteln"],
 "squat":["Squat","Kniebeuge"],
 "squat-jerk":["Squat jerk","Squat Jerk"],
-"squat-with-bands":["Squat met elastiek","Kniebeuge mit Band"],
+"squat-with-bands":["Squat met stang en elastiek","Kniebeuge mit Langhantel und Band"],
 "squat-with-chains":["Squat met kettingen","Kniebeuge mit Ketten"],
 "squat-with-plate-movers":["Squat met halterschijf verplaatsen","Kniebeuge mit Hantelscheiben-Umsetzen"],
 "squats-with-bands":["Squats met elastiek","Kniebeugen mit Band"],

@@ -313,6 +313,7 @@
   cal:{hand:[105,83],handF:[135,83],elbow:[102,93],elbowF:[138,93],poles:{elbow:[84,100],elbowF:[156,100]},art:{front:art(calProp)}},
   cheer:{hand:[100,44],handF:[140,44],poles:{elbow:[74,66],elbowF:[166,66]},art:{front:art(cheerProp)}}};
  const rigDef=pose=>{const x=RIGPOSE[pose]||RIGPOSE.lift;return {view:'front',gaze:[0,0],poles:x.poles,art:x.art,keys:[{...ST,hand:x.hand,handF:x.handF,...(x.elbow?{elbow:x.elbow}:{}),...(x.elbowF?{elbowF:x.elbowF}:{})}]};};
+ function dubbel(){return globalThis.FMZOefDubbel||(typeof require==='function'?(()=>{try{return require('../oefeningen_v1/dubbel.js');}catch{return null;}})():null);}
  function rig(){return globalThis.FMZRig||(typeof require==='function'?(()=>{try{return require('../oefeningen_v1/rig.js');}catch{return null;}})():null);}
  // Drawn in the 64-box as before, a little smaller than the old head so the shoulders and arms fit in the round badge.
  const mini=pose=>{const R=rig(),body=R?'<g transform="translate(32 38) scale(.66) translate(-120 -70.5)">'+R.frame(rigDef(pose),0).replace(/^<ellipse[^>]*\/>/,'')+'</g>':head;
@@ -419,10 +420,11 @@
  }
  // "Vorige keer" (testklanten 2026-12-22): the sets of the last day before today on which this exercise was logged,
  // in set order. Older diary rows without exercise match on the plan keys of that exercise (ids).
+ // An exercise in the library twice (oefeningen_v1/dubbel.js): sets logged under the old slug count too.
  function lastTime(log,slug,today,ids=[]){
-  const keys=new Set(ids),no=k=>Number(String(k).split(':').at(-1))||0;
+  const keys=new Set(ids),no=k=>Number(String(k).split(':').at(-1))||0,D=dubbel(),same=s=>D?D.canon(s)===D.canon(slug):s===slug;
   for(const d of Object.keys(log||{}).filter(x=>x<today).sort().reverse()){
-   const hit=Object.entries(log[d]?.sets||{}).filter(([k,v])=>v&&(v.reps!==null||v.load!==null)&&(v.exercise?v.exercise===slug:keys.has(k)));
+   const hit=Object.entries(log[d]?.sets||{}).filter(([k,v])=>v&&(v.reps!==null||v.load!==null)&&(v.exercise?same(v.exercise):keys.has(k)));
    if(hit.length)return {day:d,sets:hit.sort((a,b)=>no(a[0])-no(b[0])).map(([,v])=>({load:v.load,reps:v.reps}))};
   }
   return null;
