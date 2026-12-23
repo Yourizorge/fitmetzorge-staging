@@ -39,7 +39,9 @@ function totalCapFrom(env){
 
 // paymentMode: 'sim' (nagebootste Stripe, test buttons allowed), 'sandbox' (Stripe test mode) or 'live' (real money).
 // modelFor(): the Claude model the app uses (for the cost per token). aiTotalCapMicro: see totalCapFrom (null = off).
-function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{},
+// mailer: billing_v1/mailer.cjs createDelivery (kick after a member mail is stored, deliverAll in the tick); default off.
+// langFor(actor): the member's app language (nl/en/de) for mails without a language in the request (tick, webhooks).
+function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{},
  paymentMode='sim',modelFor=()=>'claude-sonnet-5-5',aiTotalCapMicro=TOTAL_CAP_DEFAULT}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  const capMicro=Number.isSafeInteger(aiTotalCapMicro)&&aiTotalCapMicro>0?aiTotalCapMicro:null;
@@ -59,7 +61,10 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
   for(let i=0;i<3;i++){
    const state=await store.load(actor);const out=await build(state);
    if(!out||!out.mutations?.length)return out?.result;
-   try{await store.apply(actor,state.revision,out.mutations);return out.result;}
+   try{await store.apply(actor,state.revision,out.mutations);
+    // A member mail was stored: e-mail it now (never delays the answer; off = local outbox only).
+    if(mailer&&out.mutations.some(m=>m.op==='mail_put'&&m.record.to==='member'))Promise.resolve().then(()=>mailer.kick(actor)).catch(()=>{});
+    return out.result;}
    catch(e){if(e.message!=='store_conflict')throw e;}
   }
   fail('store_conflict');
@@ -90,7 +95,13 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
  const shown=b=>{if(b.giftActive)return b;const {gift:_g,giftLeft,giftActive:_a,...rest}=b;return {...rest,total:b.total-giftLeft};};
  const aiCredit=(s,sum,t,l,o)=>({...shown(T.balance(s,sum,t,o)),pack:{actions:T.PACK.actions,amount:T.PACK.amount,validDays:Math.round(T.PACK.validMs/DAY),
   consent:{version:C.PACK_CONSENT_VERSION,text:C.pick(C.PACK_CONSENT,l)}}});
- const mailRec=(kind,to,m,id)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now()}});
+ const mailRec=(kind,to,m,id,lg)=>({op:'mail_put',record:{id:id||rid('m'),kind,to,subject:m.subject,body:m.body,at:now(),...(lg?{lang:lg}:{})}});
+ // Language of a member mail: what the app sends, else the member's own setting, else Dutch.
+ async function langOf(actor,b){
+  if(C.LANGS.includes(b?.language))return b.language;
+  let l=null;try{l=await langFor(actor);}catch{}
+  return C.LANGS.includes(l)?l:'nl';
+ }
 
  const member={
   async billing_read(actor,b){
@@ -135,6 +146,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const s=await store.load(actor),sub=current(s),t=now();if(!sub)fail('no_subscription');
    // A monthly cancel of a renewed year paid its refund already: never twice.
    if(refundedCancel(sub))fail('already_cancelled');
+   // A repeated tap (retry) on a cancellation already made: no second confirmation.
+   const retry=sub.cancel_at_period_end===true&&s.mails.some(x=>x.id.startsWith('m-cancel-'+sub.stripe_id+'-'));
    let until=sub.period_end,refund=0,keep=[];
    if(sub.interval==='year'&&sub.first_paid_at!==null&&t>=sub.first_paid_at+YEAR_MS){
     // After the first year a renewed year may be cancelled monthly (art. 6:236 j BW): the prepaid
@@ -146,9 +159,9 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
     const share=(sub.period_end-until)/(sub.period_end-sub.period_start);
     if(share>0){const r=await stripe.refundLatest(sub.stripe_id,{share});refund=r.amount;
      if(r.amount>0)try{await onMoney({key:'ref-'+r.id,date:W.amsDay(t),kind:'refund',amount:-r.amount,actor,plan:sub.plan});}catch{}}
-   }else await stripe.cancelAtPeriodEnd(sub.stripe_id,true);
-   const m=C.mail('subscription_cancelled',{until,refund},lang(b));
-   await change(actor,()=>({mutations:[...keep,mailRec('subscription_cancelled','member',m)]}));
+   }else{await stripe.cancelAtPeriodEnd(sub.stripe_id,true);keep=[{op:'subscription_put',record:{...sub,cancel_at_period_end:true}}];}
+   const lg=await langOf(actor,b),m=C.mail('subscription_cancelled',{until,refund},lg);
+   await change(actor,()=>({mutations:[...keep,...(retry?[]:[mailRec('subscription_cancelled','member',m,'m-cancel-'+sub.stripe_id+'-'+t,lg)])]}));
    // Fase 11: optional reason from a fixed list, counted without who; never blocks cancelling.
    if(typeof b.reason==='string'&&b.reason.length<=40)Promise.resolve().then(()=>onCancelReason(b.reason)).catch(()=>{}); // never delays the reply
    return {ok:true,until,refund};
@@ -157,7 +170,10 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
    // The prepaid months were refunded: this cancellation cannot be undone (scan F1, 2026-12-20).
    if(refundedCancel(sub))fail('cancel_final');
-   await stripe.cancelAtPeriodEnd(sub.stripe_id,false);return {ok:true};
+   await stripe.cancelAtPeriodEnd(sub.stripe_id,false);
+   // Recorded at once (the webhook may come later), so a new cancellation gets its own confirmation.
+   await change(actor,s=>{const x=s.subscriptions.find(y=>y.stripe_id===sub.stripe_id);return x&&x.cancel_at_period_end?{mutations:[{op:'subscription_put',record:{...x,cancel_at_period_end:false}}]}:null;}).catch(()=>{});
+   return {ok:true};
   },
   async billing_withdraw(actor,b){
    const sub=current(await store.load(actor));if(!sub)fail('no_subscription');
@@ -166,8 +182,8 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    const total=Math.round((sub.period_end-sub.period_start)/DAY),used=Math.min(total,Math.max(0,Math.ceil((now()-sub.period_start)/DAY)));
    const refund=await stripe.refundLatest(sub.stripe_id,{share:(total-used)/total});await stripe.cancelNow(sub.stripe_id);
    if(refund.amount>0)try{await onMoney({key:'ref-'+refund.id,date:W.amsDay(now()),kind:'refund',amount:-refund.amount,actor,plan:sub.plan});}catch{}
-   const m=C.mail('subscription_withdrawn',{amount:refund.amount},lang(b));
-   await change(actor,()=>({mutations:[mailRec('subscription_withdrawn','member',m)]}));
+   const lg=await langOf(actor,b),m=C.mail('subscription_withdrawn',{amount:refund.amount},lg);
+   await change(actor,()=>({mutations:[mailRec('subscription_withdrawn','member',m,'m-withdraw-'+sub.stripe_id,lg)]}));
    return {ok:true,amount:refund.amount};
   },
   async billing_portal(actor){
@@ -243,7 +259,7 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    // Known accounts without a billing record yet (so Youri can give them access too).
    for(const actor of knownActors())if(actor!==ownerActor&&!list.some(x=>x.actor===actor))members.push(await row(actor,S.empty(),t));
    // prices: what members pay (Instellingen points here for them; testronde 3).
-   return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},aiTotal:await aiTotal(),prices:{pro:{...R.PRICES.pro},ai:{...R.PRICES.ai},trialDays:Math.round(R.TRIAL_MS/R.DAY)},
+   return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},mail:{mode:mailer?.mode==='brevo'?'brevo':'off'},aiTotal:await aiTotal(),prices:{pro:{...R.PRICES.pro},ai:{...R.PRICES.ai},trialDays:Math.round(R.TRIAL_MS/R.DAY)},
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
     coupons:own.coupons,
     // Local outbox: mails to Youri and to members, newest first (later in a list = newer).
@@ -355,20 +371,22 @@ function create({store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwne
    if(!sub||sub.interval!=='year'||sub.cancel_at_period_end||sub.cancel_at)continue;
    const left=sub.period_end-t,id='m-renew-'+sub.stripe_id+'-'+sub.period_end;
    if(left<=0||left>REMINDER_MS||state.mails.some(m=>m.id===id))continue;
-   const m=C.mail('renewal_reminder',{at:sub.period_end,amount:R.PRICES[sub.plan].year});
-   try{await change(actor,s=>s.mails.some(x=>x.id===id)?null:{mutations:[mailRec('renewal_reminder','member',m,id)]});}catch{}
+   const lg=await langOf(actor,null),m=C.mail('renewal_reminder',{at:sub.period_end,amount:R.PRICES[sub.plan].year},lg);
+   try{await change(actor,s=>s.mails.some(x=>x.id===id)?null:{mutations:[mailRec('renewal_reminder','member',m,id,lg)]});}catch{}
   }
+  // Mails not sent yet (a failed try, a webhook mail, a restart in between).
+  if(mailer)await mailer.deliverAll().catch(()=>{});
  }
  // AI-tegoed: take the credit for one AI action (server-side, before the Claude part runs).
  // {ok:true,cost:0} for free operations; {ok:false,code} when empty or without Youri AI.
  async function spendAi(actor,op){
   const cost=T.costFor(op);if(!cost)return {ok:true,cost:0};
   if(actor===ownerActor)return {ok:true,cost:0}; // Youri himself: always, his own cost (tracked, never a credit)
-  const o={totalCapped:await totalCapped()};
+  const o={totalCapped:await totalCapped()},lg=await langOf(actor,null);
   try{return await change(actor,s=>{const t=now(),sum=R.summary(s,t),r=T.plan(s,sum,t,cost,o);
    if(!r.ok)return {result:{ok:false,code:r.code}};
    const muts=[...r.mutations];
-   if(r.notice){const b=T.balance(s,sum,t,o),m=C.mail('ai_credit_low',{renewsAt:b.renewsAt,trial:b.period==='trial'});muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t)));}
+   if(r.notice){const b=T.balance(s,sum,t,o),m=C.mail('ai_credit_low',{renewsAt:b.renewsAt,trial:b.period==='trial'},lg);muts.push(mailRec('ai_credit_low','member',m,'m-ailow-'+T.monthKey(t),lg));}
    return {mutations:muts,result:{ok:true,cost,left:r.left,notice:r.notice,gift:r.gift}};});}
   catch(e){return {ok:false,code:KNOWN.has(e.message)?e.message:'store_unavailable'};}
  }

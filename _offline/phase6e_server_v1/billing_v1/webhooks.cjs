@@ -30,10 +30,12 @@ const amsDay=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',ye
 async function money(onMoney,e){try{await onMoney(e);}catch{}}
 // Simulator fee per paid invoice; the real Stripe fee comes from the balance transaction later.
 const simFee=amount=>Math.round(amount*0.015)+25;
-async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now(),onMoney=async()=>{}},event){
+// langFor(actor): the member's app language for the member mails (nl/en/de; else Dutch).
+async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now(),onMoney=async()=>{},langFor=()=>'nl'},event){
  const customer=event?.data?.object?.customer;
  const actor=typeof customer==='string'?await store.actorForCustomer(customer):null;
  if(!actor)return {applied:false,actor:null};
+ let lg='nl';try{const l=await langFor(actor);if(C.LANGS.includes(l))lg=l;}catch{}
  const subId=subscriptionId(event);
  const sub=subId?await stripe.getSubscription(subId):null;
  // AI pack: read the Checkout session again (never trust the event payload's state).
@@ -57,16 +59,16 @@ async function handleEvent({store,stripe,now=()=>stripe.sim?.now?.()??Date.now()
   const ps=packSession;
   const pack=ps&&ps.mode==='payment'&&ps.metadata?.fmz_kind==='ai_pack'&&ps.payment_status==='paid'&&ps.customer===customer&&!(state.ai_packs||[]).some(p=>p.id===ps.id)
    ?{id:ps.id,actions:Number(ps.metadata.fmz_actions)||T.PACK.actions,used:0,at,expires_at:at+T.PACK.validMs,amount:ps.amount_total}:null;
-  if(pack){const m=C.mail('ai_pack_bought',{actions:pack.actions,amount:pack.amount,until:pack.expires_at});
-   muts.push({op:'ai_pack_put',record:pack},{op:'mail_put',record:{id:'m-pack-'+pack.id,kind:'ai_pack_bought',to:'member',subject:m.subject,body:m.body,at}});}
+  if(pack){const m=C.mail('ai_pack_bought',{actions:pack.actions,amount:pack.amount,until:pack.expires_at},lg);
+   muts.push({op:'ai_pack_put',record:pack},{op:'mail_put',record:{id:'m-pack-'+pack.id,kind:'ai_pack_bought',to:'member',subject:m.subject,body:m.body,at,lang:lg}});}
   if(event.type==='invoice.paid'&&rec&&rec.first_paid_at&&GRANTING.has(rec.status)&&!mailed.has('m-start-'+rec.stripe_id)){
    const consent=[...state.consents].sort((a,b)=>b.at-a.at)[0];
-   const m=C.mail('subscription_started',{plan:rec.plan,interval:rec.interval,amount:PRICES[rec.plan][rec.interval],consentVersion:consent?.text_version,withdrawUntil:rec.first_paid_at+WITHDRAW_MS});
-   muts.push({op:'mail_put',record:{id:'m-start-'+rec.stripe_id,kind:'subscription_started',to:'member',subject:m.subject,body:m.body,at}});
+   const m=C.mail('subscription_started',{plan:rec.plan,interval:rec.interval,amount:PRICES[rec.plan][rec.interval],consentVersion:consent?.text_version,withdrawUntil:rec.first_paid_at+WITHDRAW_MS},lg);
+   muts.push({op:'mail_put',record:{id:'m-start-'+rec.stripe_id,kind:'subscription_started',to:'member',subject:m.subject,body:m.body,at,lang:lg}});
   }
   if(event.type==='invoice.payment_failed'&&o.id&&!mailed.has('m-fail-'+o.id)){
-   const m=C.mail('payment_failed',{});
-   muts.push({op:'mail_put',record:{id:'m-fail-'+o.id,kind:'payment_failed',to:'member',subject:m.subject,body:m.body,at}});
+   const m=C.mail('payment_failed',{},lg);
+   muts.push({op:'mail_put',record:{id:'m-fail-'+o.id,kind:'payment_failed',to:'member',subject:m.subject,body:m.body,at,lang:lg}});
   }
   // Never two paid subscriptions: one that becomes active while another already
   // gives access is refunded and cancelled at once (the existing one stays).

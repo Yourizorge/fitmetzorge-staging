@@ -238,6 +238,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const billing=BillingFront.create({billingStore,origin:publicOrigin,...(stripe?{stripe}:{}),onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
   nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp,
+  // Billing mails by e-mail (mailer.cjs) in the member's own app language; memberView is ready once the app runs.
+  langFor:a=>{try{return memberView(a)?.state?.preferences?.language||'nl';}catch{return 'nl';}},
   // PT-code used: client (+ package) in Geld, then the coach sees the new PT client at once.
   onPtCode:async({actor,package:pkg})=>{await geld.savePtPackage(actor,pkg);if(coachRef)await coachRef.tick();},
   // PT-uitnodiging from Youri: a notice in the member's app; only the member's own yes makes him a PT client.
@@ -417,6 +419,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // R6 push: one line in the Render log at start (never a key), and the hook logs only status numbers.
  const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep,log:line=>console.log(line)});
  console.log(Push.describe());
+ console.log(require('./billing_v1/mailer.cjs').describe()); // 'billingmails: echt (Brevo)' or 'uit (...)'; never the key
  const weekupdate=(()=>{
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;

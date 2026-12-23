@@ -7,6 +7,7 @@
 const crypto=require('node:crypto');
 const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),Svc=require('./service.cjs');
 const {createStripe}=require('./stripe.cjs');
+const Mailer=require('./mailer.cjs');
 const {createStripeTest,readKeyFile}=require('./stripe_test.cjs');
 const G=require('../growth_v1/rules.cjs');
 // Unused customer credit (growth rewards) = given - used by paid invoices.
@@ -18,16 +19,21 @@ function creditQueue(st){let used=st.credit_used||0;const q=[];
 const OWNER_ACTOR=process.env.FMZ_OWNER_ACTOR||'16000000-0000-4000-8000-000000000009';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},
+// mailSend: the e-mail sender (tests inject one); undefined = from FMZ_BREVO_API_KEY + FMZ_MAIL_FROM, null = off (outbox only).
+// langFor(actor): the member's app language for mails made without a request (webhooks, tick).
+function create({mailSend,langFor=()=>'nl',billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},
  modelFor=()=>process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5',aiTotalCapMicro=Svc.totalCapFrom(process.env),aiModeFor=()=>'off',
  stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin='',pollWaitMs=8000}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
  const store=givenStore||(billingStore?S.remote(billingStore):S.memory());
  const cache=new Map();
+ const mail=Mailer.createDelivery({store,send:mailSend===undefined?Mailer.senderFromEnv(process.env):mailSend,emailFor:async a=>emailFor(a),now:()=>clock()});
  let stripe;
  // Clock: the simulator's (it can travel in time) or the real one (Stripe sandbox).
  const clock=()=>stripe.sim?stripe.sim.now():now();
- const handleWebhook=async(raw,header)=>W.handleEvent({store,stripe,now:clock,onMoney},stripe.verify(raw,header));
+ // After a Stripe event: its member mail (start, failed payment, AI pack) is e-mailed at once.
+ const onEvent=async e=>{const r=await W.handleEvent({store,stripe,now:clock,onMoney,langFor},e);if(r?.actor)mail.kick(r.actor);return r;};
+ const handleWebhook=async(raw,header)=>onEvent(stripe.verify(raw,header));
  // Stripe sandbox ('test' driver): a key file in _lokaal selects it; events are read.
  if(givenStripe)stripe=givenStripe;
  else if(stripeKeyFile){
@@ -42,7 +48,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
  // One poll at a time. fresh: also read what arrived after a poll that was already
  // running (an action just done). settle: never hold a request longer than pollWaitMs.
  let polling=null,again=null;
- const pollOnce=()=>stripe.pollEvents(e=>W.handleEvent({store,stripe,now:clock,onMoney},e)).catch(()=>{});
+ const pollOnce=()=>stripe.pollEvents(onEvent).catch(()=>{});
  const poll=({fresh=false}={})=>{if(!sandbox)return Promise.resolve();
   if(!polling){polling=pollOnce().finally(()=>{polling=null;});return polling;}
   if(!fresh)return polling;
@@ -50,7 +56,7 @@ function create({billingStore=null,store:givenStore=null,fixtureEntitlement=()=>
   return again;};
  const settle=p=>new Promise(r=>{const t=setTimeout(r,pollWaitMs);if(t.unref)t.unref();p.then(()=>{clearTimeout(t);r();},()=>{clearTimeout(t);r();});});
  const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason,onPtCode,onPtInvite,
-  paymentMode,modelFor,aiTotalCapMicro});
+  paymentMode,modelFor,aiTotalCapMicro,mailer:mail,langFor});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
@@ -245,6 +251,6 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS,'owner_mode'],paymentMode,handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
+ return Object.freeze({mail,ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS,'owner_mode'],paymentMode,handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

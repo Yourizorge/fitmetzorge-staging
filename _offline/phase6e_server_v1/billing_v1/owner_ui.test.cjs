@@ -79,6 +79,16 @@ test('e-mails: eerlijk dat ze nog niet verstuurd zijn, met kopieerknop',async()=
  assert.match(s.host.textContent,/Nog niet per e-mail verstuurd/);assert.doesNotMatch(s.host.textContent,/Verstuurde e-mails/);
  assert.equal(byData(s.host,'fbMailCopy').length,1);
 });
+test('e-mails aan: Youri ziet dat mails aan leden echt verstuurd worden, en per mail of dat lukte',async()=>{
+ const s=await mount({mail:{mode:'brevo'},outbox:[
+  {kind:'subscription_cancelled',at:Date.now(),toName:'Mila',subject:'Je opzegging is ontvangen',body:'tekst',delivery:{status:'sent',at:Date.now(),tries:0}},
+  {kind:'payment_failed',at:Date.now(),toName:'Mila',subject:'Betaling',body:'tekst',delivery:{status:'failed',at:Date.now(),tries:1}},
+  {kind:'pt_code_used',at:Date.now(),toName:'Youri',subject:'PT-code gebruikt',body:'tekst'}]});
+ assert.doesNotMatch(s.host.textContent,/Nog niet per e-mail verstuurd/);
+ assert.match(s.host.textContent,/Mails aan leden worden per e-mail verstuurd/);
+ const mails=byData(s.host,'fbMail');
+ assert.match(mails[0].textContent,/Per e-mail verstuurd/);assert.match(mails[1].textContent,/Versturen mislukt/);assert.match(mails[2].textContent,/Alleen in de app/);
+});
 test('AI-kosten alle leden: waarschuwing vanaf 80%, melding bij 100%',async()=>{
  const ok=await mount();assert.equal(byData(ok.host,'fbAiTotal').length,0);
  const w=await mount({aiTotal:{month:'2026-12',micro:125000000,capMicro:150000000,pct:0.83,warn:true,reached:false}});

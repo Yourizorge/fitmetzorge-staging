@@ -38,6 +38,8 @@
   max:'Maximaal aantal keer (leeg = onbeperkt)',expires:'Geldig tot (leeg = altijd)',plans:'Geldt voor',create:'Kortingscode maken',
   pause:'Pauzeren',activate:'Weer aanzetten',active:'actief',paused:'gepauzeerd',
   outbox:'Berichten aan leden en jou (Nog niet per e-mail verstuurd — kopieer ze zelf)',outboxNote:'De app verstuurt zelf nog geen e-mail. Wil je dat iemand een bericht krijgt? Kopieer de tekst en stuur hem zelf.',
+  outboxOn:'Berichten aan leden en jou',outboxOnNote:'Mails aan leden worden per e-mail verstuurd (abonnement, opzeggen, herroepen, verlengen). Berichten aan jou staan alleen hier.',
+  mailSent:'Per e-mail verstuurd',mailFailed:'Versturen mislukt (wordt opnieuw geprobeerd)',mailSending:'Wordt verstuurd',mailSkipped:'Niet verstuurd: geen e-mailadres',mailAppOnly:'Alleen in de app',
   mailCopy:'Tekst kopiëren',noMail:'Nog geen berichten.',
   prices:'Prijzen',priceRow:(n,m,y)=>`${n}: ${m} per maand of ${y} per jaar`,priceTrial:d=>`Proef: ${d} dagen Youri AI gratis, met 30 AI-acties voor de hele proef.`,
   priceNote:'Leden zien deze prijzen bij hun abonnement. Een prijs wijzigen? Vraag Claude om het aan te passen (ook in Stripe).',
@@ -193,10 +195,13 @@
      plans:[...fs.querySelectorAll('input:checked')].map(c=>c.value)});};
   }
   function outbox(d){
-   const sec=el('details',null,'fb-block',box);el('summary',T.outbox+' ('+d.outbox.length+')',null,sec);
-   el('p',T.outboxNote,'fb-note',sec);
+   // E-mail on (billing_v1/mailer.cjs): member mails really go out; each shows whether it did.
+   const on=d.mail?.mode==='brevo';
+   const sec=el('details',null,'fb-block',box);el('summary',(on?T.outboxOn:T.outbox)+' ('+d.outbox.length+')',null,sec);
+   el('p',on?T.outboxOnNote:T.outboxNote,'fb-note',sec);
+   const state=m=>({sent:T.mailSent,failed:T.mailFailed,sending:T.mailSending,skipped:T.mailSkipped})[m.delivery?.status]||T.mailAppOnly;
    if(!d.outbox.length){el('p',T.noMail,'fb-note',sec);return;}
-   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · aan '+(m.toName||'Youri')+' · '+m.subject,'fb-strong',c);el('pre',m.body,null,c);
+   for(const m of d.outbox){const c=el('div',null,'fb-mail',sec);c.dataset.fbMail=m.kind;el('p',day(m.at)+' · aan '+(m.toName||'Youri')+' · '+m.subject,'fb-strong',c);if(on)el('p',state(m),'fb-note',c);el('pre',m.body,null,c);
     const text=m.subject+'\n\n'+m.body;
     btn(T.mailCopy,'fb-small',c,async()=>{try{await globalThis.navigator.clipboard.writeText(text);say(T.ptCopied,'ok');}catch{say(T.failed,'error');}}).dataset.fbMailCopy='';}
   }
