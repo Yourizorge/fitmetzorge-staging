@@ -95,8 +95,13 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
  // ---------- delete (AVG art. 17) ----------
  // Stripe first: a deletion never leaves a running paid subscription behind. Failure here stops everything.
  async function stopPaid(actor){
+  // Billing unreadable: we cannot know whether a subscription runs, so stop (a wiped account must never keep paying).
   const r=await billing.handle(actor,{operation:'billing_read'});
-  const sub=r?.subscription;if(!sub||r.ok===false)return 'none';
+  if(!r||r.ok!==true)fail('stripe');
+  // A payment still being confirmed (iDEAL -> SEPA, 'incomplete') or a Stripe payment page that can still be paid: billing_v1
+  // has no route to cancel or expire those safely, so stop and wipe nothing; the member can try again once it settled.
+  if(r.pendingPayment===true||r.openCheckout===true)fail('payment_open');
+  const sub=r.subscription;if(!sub)return 'none';
   if(r.canWithdraw){const w=await billing.handle(actor,{operation:'billing_withdraw',input:{}});if(w?.ok)return 'withdrawn';if(w?.code!=='withdraw_expired')fail('stripe');}
   if(sub.cancelAtPeriodEnd)return 'already';
   const c=await billing.handle(actor,{operation:'billing_cancel',input:{}});
@@ -105,7 +110,7 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
  }
  async function wipe(actor,by){
   if(!KEY.test(actor)||actor===ownerActor)fail('owner_protected');
-  let paid;try{paid=await stopPaid(actor);}catch{return {ok:false,code:'stripe_failed'};}
+  let paid;try{paid=await stopPaid(actor);}catch(e){return {ok:false,code:e?.message==='payment_open'?'payment_open':'stripe_failed'};}
   const missing=[];
   const step=async(name,f)=>{try{await f();}catch(e){if(!missing.includes(name))missing.push(name);log('privacy step failed: '+name+' '+String(e?.message||e).slice(0,60));}};
   // Database + login (classic-app workspace, sessions, member list, coach photos/appointments, notifications, auth user).
@@ -135,7 +140,8 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
     if(op==='privacy_export'){if(!allow('export',actor))fail('rate_limited');return {ok:true,file:fileName(actor),data:await exportFor(actor)};}
     if(!allow('delete',actor))fail('rate_limited');
     if(!confirmed(input.confirm))fail('confirm_needed');
-    const r=await wipe(actor,'lid');return r.ok?{...r,loggedOut:true}:r;
+    // Signed out only when the login and its sessions are really gone (the database step removes both).
+    const r=await wipe(actor,'lid');return r.ok?{...r,loggedOut:!r.missing.includes('login')}:r;
    }
    if(OWNER_OPS.includes(op)){
     if(actor!==ownerActor)fail('owner_only');

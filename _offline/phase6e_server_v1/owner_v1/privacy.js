@@ -11,8 +11,9 @@
   delText:'Een lopend abonnement wordt eerst opgezegd (terugbetaling alleen binnen de herroepingstermijn). Daarna worden alle appgegevens, foto\'s, pushmeldingen en het login gewist. Betalingen en het bewijs van toestemming blijven 7 jaar bewaard onder een anoniem accountnummer. Dit kun je niet ongedaan maken.',
   asked:'Het lid heeft hier zelf om gevraagd (bijvoorbeeld per mail).',type:'Typ VERWIJDER om te bevestigen',
   go:'Definitief verwijderen',keep:'Annuleren',busy:'Bezig…',
-  done:n=>`Het account van ${n} is verwijderd.`,partly:(n,s)=>`Het account van ${n} is verwijderd, maar dit staat nog open: ${s}. Zie hieronder.`,
+  done:n=>`Het account van ${n} is verwijderd.`,partly:(n,s)=>`Het account van ${n} is nog niet helemaal verwijderd. Dit staat nog open: ${s}. Rond het binnen een maand af; zie hieronder.`,
   stripe:'Het abonnement kon niet worden opgezegd. Er is niets verwijderd. Probeer het later opnieuw.',
+  payOpen:'Er staat nog een betaling open (iDEAL die nog wordt verwerkt, of een betaalpagina die nog openstaat). Er is niets verwijderd. Probeer het over een dag opnieuw.',
   need:'Vink aan dat het lid erom vroeg en typ VERWIJDER.',limited:'Even wachten: probeer het over een uur opnieuw.',failed:'Dat lukte niet. Probeer het opnieuw.',
   logTitle:'Uitgevoerde verwijderingen',logNone:'Nog geen verwijderingen.',logLead:'Zonder namen: alleen het accountnummer, zodat je kunt aantonen dat het gedaan is.',
   by:{lid:'door het lid zelf',eigenaar:'door jou',automatisch:'automatisch (90 dagen niet gebruikt)'},
@@ -31,7 +32,7 @@
   const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   const win=winIn||doc.defaultView||globalThis;
   let alive=true;
-  const codeText=e=>({stripe_failed:T.stripe,confirm_needed:T.need,rate_limited:T.limited}[e?.code]||T.failed);
+  const codeText=e=>({stripe_failed:T.stripe,payment_open:T.payOpen,confirm_needed:T.need,rate_limited:T.limited}[e?.code]||T.failed);
   async function render(host,said){
    if(!alive)return;
    const sec=el('section',null,'ow-card op-privacy',host);sec.setAttribute('aria-labelledby','op-titel');
