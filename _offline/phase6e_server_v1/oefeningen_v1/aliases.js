@@ -2,10 +2,12 @@
 // Names shown to members always stay English (names.js); a name we cannot match stays the trainer's own text.
 // Spec: docs/superpowers/specs/2026-12-18-oefeninganimaties-design.md
 (function(root,factory){
- if(typeof module==='object'&&module.exports)module.exports=factory(require('./names.js'));
- else root.FMZOefAliases=factory(root.FMZOefNames||{});
-})(typeof globalThis!=='undefined'?globalThis:this,function(N){
+ if(typeof module==='object'&&module.exports)module.exports=factory(require('./names.js'),require('./dubbel.js'));
+ else root.FMZOefAliases=factory(root.FMZOefNames||{},null,root);
+})(typeof globalThis!=='undefined'?globalThis:this,function(N,D0,root){
  'use strict';
+ // Exercises in the library twice (oefeningen_v1/dubbel.js): an old slug or name gives the visible twin.
+ const canon=s=>{const D=D0||root&&root.FMZOefDubbel;return D?D.canon(s):s;},hidden=s=>{const D=D0||root&&root.FMZOefDubbel;return !!D&&D.verborgen(s);};
  const has=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(N,k);
  const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
  // Like norm, but keeps the words in brackets: "Pushups (Close and Wide Hand Positions)" stays its own name.
@@ -20,7 +22,7 @@
   'vloerdrukken':'dumbbell-floor-press','floor press':'dumbbell-floor-press','bodendrucken':'dumbbell-floor-press',
   'muurdrukken':'incline-push-up','wall push up':'incline-push-up','wandliegestutz':'incline-push-up',
   'opdrukken tegen een tafel':'incline-push-up','schrage liegestutze (tisch)':'incline-push-up','schrage liegestutze':'incline-push-up',
-  'opdrukken':'pushups','push up':'pushups','pushup':'pushups','liegestutz':'pushups','liegestutze':'pushups',
+  'opdrukken':'push-up','push up':'push-up','pushup':'push-up','liegestutz':'push-up','liegestutze':'push-up',
   'dumbbell roeien':'dumbbell-row','kurzhantelrudern':'dumbbell-row',
   'roeien':'seated-cable-rows','row':'seated-cable-rows','rudern':'seated-cable-rows',
   'elastiek roeien':'seated-cable-rows','band row':'seated-cable-rows','bandrudern':'seated-cable-rows',
@@ -41,8 +43,9 @@
   'bankdrukken':'barbell-bench-press','bankdrucken':'barbell-bench-press','bench press':'barbell-bench-press',
   'beenstrekken':'leg-extensions','beinstrecker':'leg-extensions','leg extension':'leg-extensions','beencurl':'lying-leg-curls','beincurl':'lying-leg-curls','leg curl':'lying-leg-curls',
   'kuitheffen':'standing-calf-raises','wadenheben':'standing-calf-raises','calf raise':'standing-calf-raises','crunch':'crunches','buikspieren':'crunches',
-  'optrekken':'pullups','klimmzug':'pullups','klimmzuge':'pullups','pull up':'pullups','chin up':'chin-up','uitvalspas':'bodyweight-walking-lunge','ausfallschritt':'bodyweight-walking-lunge',
-  'roeien (ergometer)':'rowing-stationary','roeien op de ergometer':'rowing-stationary','push up (of op knieen)':'pushups',
+  'optrekken':'pull-up','klimmzug':'pull-up','klimmzuge':'pull-up','pull up':'pull-up','chin up':'chin-up','uitvalspas':'bodyweight-walking-lunge','ausfallschritt':'bodyweight-walking-lunge',
+  'roeien (ergometer)':'rowing-stationary','roeien op de ergometer':'rowing-stationary','push up (of op knieen)':'push-up',
+  'squat with bands':'squat-with-bands', // old English name (renamed: Squats - With Bands is another exercise)
   'wandelen':'walking-treadmill','walking':'walking-treadmill','gehen':'walking-treadmill','fietsen':'bicycling','radfahren':'bicycling',
  };
  // Exact library names win over everything else (first one wins on a clash).
@@ -59,8 +62,9 @@
  const words=s=>norm(s).split(' ').filter(Boolean).map(w=>WORD[w]||w);
  // Sure matches only: a known nickname or the library name itself (no loose word matching).
  // A trainer's note in brackets ("Squat (pauze)") means it is not a sure match, unless the whole name is known.
- function sure(q){const n=normP(q);if(!n)return null;if(has(q))return q;if(EXACT.has(n))return EXACT.get(n);if(AL.has(n))return AL.get(n);
+ function sure0(q){const n=normP(q);if(!n)return null;if(has(q))return q;if(EXACT.has(n))return EXACT.get(n);if(AL.has(n))return AL.get(n);
   if(/[()]/.test(String(q)))return null;return BY_TIGHT.get(tight(q))||null;}
+ function sure(q){const s=sure0(q);return s&&canon(s);}
  const choices=q=>String(q||'').split(/\s+(?:of|or|oder)\s+|\s*\/\s*/i);
  function sureSlug(q){let s=sure(q);if(!s&&!/[()]/.test(String(q)))for(const part of choices(q)){s=sure(part);if(s)break;}return s;}
  function libraryName(q){const s=sureSlug(q);return s?N[s][0]:null;}
@@ -69,7 +73,7 @@
   const s=sure(q);if(s)return [s];
   const qw=words(q).filter(w=>w.length>1);if(!qw.length)return [];
   const scored=[];
-  for(const [slug,v] of Object.entries(N)){const nw=norm(v[0]).split(' ');let hit=0;for(const w of qw)if(nw.some(x=>x===w||(w.length>3&&x.startsWith(w))||(x.length>3&&w.startsWith(x))))hit++;
+  for(const [slug,v] of Object.entries(N)){if(hidden(slug))continue;const nw=norm(v[0]).split(' ');let hit=0;for(const w of qw)if(nw.some(x=>x===w||(w.length>3&&x.startsWith(w))||(x.length>3&&w.startsWith(x))))hit++;
    const score=hit/qw.length-nw.length*0.01;if(hit/qw.length>=0.66)scored.push([score,slug]);}
   return scored.sort((a,b)=>b[0]-a[0]).slice(0,10).map(x=>x[1]);
  }
@@ -81,7 +85,7 @@
  }
  const list=l=>Array.isArray(l)?l:(l&&typeof l==='object'?Object.values(l):[l]);
  // What a member sees: only sure matches, so the card never shows a different exercise than the trainer wrote.
- function resolve(id,labels){if(has(id))return id;for(const l of list(labels)){const r=sureSlug(l);if(r)return r;}return null;}
+ function resolve(id,labels){if(has(id))return canon(id);for(const l of list(labels)){const r=sureSlug(l);if(r)return r;}return null;}
  // The name a member sees: the English library name when we know the exercise, otherwise the trainer's own text.
  function name(id,labels){const s=resolve(id,labels);if(s)return N[s][0];const own=list(labels).find(Boolean);return own==null?'':String(own);}
  return Object.freeze({find,resolve,name,norm,libraryName});

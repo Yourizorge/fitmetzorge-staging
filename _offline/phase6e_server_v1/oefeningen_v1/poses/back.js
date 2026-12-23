@@ -46,6 +46,9 @@
  function lean(o){const k=o.keys.map(([sh,hand,x])=>({sh,hip:line(sh,o.foot),foot:o.foot,hand,...(x||{})}));
   return {gear:o.gear,keys:o.bar?withBar(k):k,poles:{knee:o.knee||[160,200],elbow:o.elbow||[60,140]},gaze:o.gaze||[.3,-1]};}
  const P={
+  // Testronde 4: at home without equipment, a towel around a door handle, leaning back and pulling in.
+  'towel-door-row':{gear:[{id:'wall',x:196,handle:96},{id:'band',from:[194,96],at:'hand'}],keys:[{hip:[137.1,101.9],sh:[119.3,63.8],hand:[159.7,81.2],foot:[168,168]},{hip:[149.1,97.5],sh:[138.2,56.9],hand:[156,76],foot:[168,168]}],
+   poles:{knee:[200,130],elbow:[130,100]},gaze:[1,.2],timing:{total:3,down:.4,hold:.1,up:.4}},
   // Barbell, dumbbell and kettlebell rows, bent over
   'bent-over-barbell-row':bent({a:28,h1:[-20,24],bar:true,gear:[{id:'barbell',at:'bar'}]}),
   'reverse-grip-bent-over-rows':bent({hip:[106,98],a:42,h1:[-22,26],bar:true,gear:[{id:'barbell',at:'bar'}],elbow:[100,70]}),

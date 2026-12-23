@@ -59,7 +59,7 @@ test('1: a propose tool in the form turn is refused: advice first (also with rea
 });
 test('2: Ingrid (67, beginner, blood pressure, balance, home 2x20) gets a gentle home schema with real balance work',async()=>{
  const {v}=await run(INGRID,'nl'),p=planOf(v,'training'),plan=p.plan,all=plan.days.flatMap(d=>d.exercises.map(e=>e.slug));
- assert.ok(!all.some(s=>/(^|-)push-ups?$/.test(s)&&!/^incline/.test(s)),'push-ups against the wall or counter: '+all);
+ assert.ok(!all.some(s=>/(^|-)push-ups?$/.test(s)&&!/^(incline|wall)-/.test(s)),'push-ups against the wall or counter: '+all);
  assert.ok(!all.some(s=>/lunge|single-leg-glute-bridge|split-squat|plank/.test(s)),all.join());
  assert.ok(plan.days.every(d=>d.exercises.some(e=>R.isBalance(e.slug))),'standing balance work every day');
  assert.match(plan.name,/thuis/i);assert.doesNotMatch(plan.name+plan.about,/buiten/i);

@@ -906,7 +906,10 @@
 "triceps-pushdown-rope-attachment":94,
 "triceps-pushdown-v-bar-attachment":86,
 "triceps-stretch":20,
-"weighted-bench-dip":76
+"weighted-bench-dip":76,
+"wall-push-up":80,
+"towel-door-row":62,
+"single-leg-balance":72
 /*SCORES-END*/});
  const has=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(S,k);
  const score=slug=>has(slug)?S[slug]:0;

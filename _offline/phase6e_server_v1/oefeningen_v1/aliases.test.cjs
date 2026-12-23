@@ -41,8 +41,9 @@ test('aliases: libraryName geeft alleen bij een zekere match de Engelse naam',()
  assert.equal(A.libraryName('schuin bankdrukken halter'),null,'losse woorden: niet zeker genoeg om te hernoemen');
  assert.equal(A.libraryName('Mijn eigen circuit'),null);
 });
-test('aliases: elke exacte bibliotheeknaam blijft zichzelf',()=>{
- const wrong=Object.entries(N).filter(([s,v])=>A.libraryName(v[0])!==v[0]||A.resolve(null,[v[0]])!==s).map(([,v])=>v[0]);
+test('aliases: elke exacte bibliotheeknaam blijft zichzelf (een verborgen dubbele geeft zijn zichtbare tweeling)',()=>{
+ const D=require('./dubbel.js');
+ const wrong=Object.entries(N).filter(([s,v])=>A.libraryName(v[0])!==N[D.canon(s)][0]||A.resolve(null,[v[0]])!==D.canon(s)).map(([,v])=>v[0]);
  assert.deepEqual(wrong,[]);
 });
 test('aliases: tekst tussen haakjes is geen zekere match, behalve bekende namen',()=>{

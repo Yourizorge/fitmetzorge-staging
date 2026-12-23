@@ -177,8 +177,28 @@
  // Search by name in all three languages; case and accents ignored.
  const fold=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const NAMES=new Map(RECIPES.map(r=>[r.id,fold(r.name.join(' | '))]));
- function pick(list,{meal,on,q}={}){
+ // Testronde 4: the list follows the member's diet (intake) and the foods they do not eat (Youri AI profile, also
+ // "without chicken and fish"): a vegetarian saw chicken, tuna, salmon, cod and mince.
+ const DIET_OK={vegetarisch:['vegan','vega'],flexitarisch:['vegan','vega'],veganistisch:['vegan']};
+ const DAIRY=['melk','kwark','yoghurt','kaas','skyr','room','milk','quark','yogurt','yoghurt','cheese','cream','milch','joghurt','käse','sahne'];
+ const WORDS={vlees:{diet:'vlees'},meat:{diet:'vlees'},fleisch:{diet:'vlees'},vis:{diet:'vis'},fish:{diet:'vis'},fisch:{diet:'vis'},
+  kip:['kip','chicken','hähnchen'],chicken:['kip','chicken','hähnchen'],hähnchen:['kip','chicken','hähnchen'],ei:['eieren','egg','eier'],egg:['eieren','egg','eier'],eggs:['eieren','egg','eier'],eier:['eieren','egg','eier'],
+  melk:DAIRY,zuivel:DAIRY,lactose:DAIRY,milk:DAIRY,dairy:DAIRY,noten:['noten','nuts','nüsse','amandel','almond','walnoot','walnut','cashew'],nuts:['noten','nuts','nüsse','amandel','almond','walnoot','walnut','cashew'],
+  pinda:['pinda','peanut','erdnuss'],peanut:['pinda','peanut','erdnuss'],gluten:['brood','pasta','wrap','couscous','tarwe','bread','wheat','brot','nudeln'],soja:['soja','tofu','tempeh','soy'],
+  schaaldieren:['garnalen','prawns','garnelen'],shellfish:['garnalen','prawns','garnelen']};
+ const NEG=/^(?:(?:zonder|geen|niet|without|no|not|ohne|keine?[nms]?|nicht)\s+)+/i;
+ const words=list=>[...new Set((list||[]).flatMap(x=>String(x).toLowerCase().split(/[,;\/\n.!?]|\s+(?:en|and|und|of|or|oder|&)\s+/)).map(x=>x.trim().replace(NEG,'').trim()).filter(x=>x.length>=2))];
+ function blocked(r,list){
+  for(const w of words(list)){const g=WORDS[w];
+   for(const k of Object.keys(r.ing)){const i=INGR[k],n=i.name.join(' | ').toLowerCase();
+    if(g&&g.diet?i.diet===g.diet:(Array.isArray(g)?g:[w]).some(x=>x.length<=3?new RegExp('(^|[^\\p{L}])'+x+'($|[^\\p{L}])','u').test(n):n.includes(x)))return true;}}
+  return false;
+ }
+ const forMember=c=>({diet:c?.d?.member?.intake?.food&&DIET_OK[c.d.member.intake.food]?c.d.member.intake.food:null,excluded:[...(c?.d?.coach?.profile?.excluded||[])]});
+ function pick(list,{meal,on,q,diet=null,excluded=[]}={}){
   let out=meal?list.filter(r=>r.meal===meal):list;
+  if(DIET_OK[diet])out=out.filter(r=>Object.keys(r.ing).every(k=>DIET_OK[diet].includes(INGR[k].diet)));
+  if(excluded?.length)out=out.filter(r=>!blocked(r,excluded));
   out=filter(out,on);
   const w=fold(q);
   return w?out.filter(r=>(NAMES.get(r.id)??fold(r.name.join(' | '))).includes(w)):out;
@@ -265,7 +285,7 @@
    on:{click:()=>{m.meal=m.meal===x?null:x;reset();c.rerender();}}},t(c,'m_'+x)))));
   box.append(h('div',{class:'chips rc-filters',role:'group','aria-label':t(c,'title')},...FILTERS.map(f=>h('button',{type:'button','aria-pressed':String(m.on.includes(f)),
    on:{click:()=>{m.on=m.on.includes(f)?m.on.filter(x=>x!==f):[...m.on,f];reset();c.rerender();}}},t(c,'f_'+f)))));
-  const list=pick(RECIPES,{meal:m.meal,on:m.on,q:m.q});
+  const list=pick(RECIPES,{meal:m.meal,on:m.on,q:m.q,...forMember(c)});
   box.append(h('p',{class:'label rc-aantal','aria-live':'polite'},t(c,'count',{n:list.length})));
   if(!list.length)box.append(h('p','leeg',t(c,'none')));
   const shown=list.slice(0,m.n);
@@ -317,5 +337,5 @@
    h('button',{type:'button',class:'knop rand klein',on:{click:()=>{if(globalThis.confirm(t(c,'clearAsk')))send('member_shop_clear',{which:'all'});}}},t(c,'clearAll'))));
   return box;
  }
- return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,SLOT,pick,SHOP,T,byId,nutrition,perPortion,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
+ return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,SLOT,pick,forMember,SHOP,T,byId,nutrition,perPortion,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
 });

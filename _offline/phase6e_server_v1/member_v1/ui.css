@@ -632,7 +632,9 @@ html,body,*{touch-action:manipulation}
 .lm .uitleg-schema summary::after{content:'+';margin-left:auto;font:700 20px var(--kop);color:var(--fjord)}.lm .uitleg-schema[open] summary::after{content:'−'}
 .lm .uitleg-schema p{margin:6px 0;line-height:1.5}.lm .cardio-blok{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--nevel,#C9DAE1)}
 .lm .cardio-blok .vraag-kop{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-weight:700}.lm .cardio-blok svg{width:18px;height:18px}
-.lm .snel-antwoord{display:flex;justify-content:flex-end;margin:4px 0 10px}.lm .snel-antwoord .knop{width:auto;padding:0 18px;min-height:44px}
+/* testronde 4: the button on one line (not squeezed into 3 by the cost text next to it), the cost below it */
+.lm .snel-antwoord{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:4px 0 10px}.lm .snel-antwoord .knop{width:auto;max-width:100%;padding:0 18px;min-height:44px;white-space:nowrap}
+.lm .snel-antwoord .label{margin:0;text-align:right;max-width:32ch}
 /* Oefening kiezen: apart scherm met de plaatjes van de animaties (2026-12-22) */
 .lm .oef-toevoegen{width:100%;margin:6px 0 4px;min-height:48px;gap:8px}
 .lm .oefkiezer{position:fixed;inset:0;z-index:60;background:var(--sneeuw,#F7F8F6);display:flex;flex-direction:column;overflow:hidden}

@@ -7,6 +7,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const Habit=require('./gewoonte.js'); // Gewoonte van de week: habit_put / habit_tick / habit_clear (2026-12-22)
 const Recepten=require('./recepten.js'); // boodschappenlijst: shop_add / shop_tick / shop_clear (2026-12-22)
+const Dubbel=require('../oefeningen_v1/dubbel.js'); // exercises in the library twice: records under the old slug count with the visible one (testronde 5)
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS=Object.freeze({prs:300,lifts:200,days:400,body:400,messages:1000,text:1000,sets:300,meals:100,logDays:120,extra:60,products:200,name:80});
 const RANGE=Object.freeze({water:[0,10000],steps:[0,100000],sore:[0,10],weight:[20,400],cm:[20,300],goalWater:[250,10000],goalSteps:[500,100000],load:[0,1000],reps:[0,1000],rpe:[1,10],grams:[0,5000],kcal:[0,900],macro:[0,100]});
@@ -250,6 +251,20 @@ const topOf=l=>l.top||pick([l.first,l.best],heavier);
 function rebase(l){const list=Object.values(l.base).map(x=>({load:x.load,reps:x.reps,day:l.first.day}));l.first=l.best=pick(list,above);l.top=pick(list,heavier);}
 function rebuild(l,prs){const list=[l.first,...prs.map(p=>({load:p.load,reps:p.reps,day:p.day}))];l.best=pick(list,above);l.top=pick(list,heavier);}
 const baseOf=l=>l.base||(l.base=l.from?{[l.from.key]:{load:l.first.load,reps:l.first.reps}}:{});
+// Records of an exercise that is in the library twice (oefeningen_v1/dubbel.js) go under the visible slug: an older
+// document with both keys is merged (earliest start, best and heaviest of both). Pure: returns a new progress.
+function samenvoegen(pg0){
+ if(!pg0||!pg0.lifts||!Object.keys(pg0.lifts).some(Dubbel.verborgen)&&!(pg0.prs||[]).some(p=>Dubbel.verborgen(p.exercise)))return pg0;
+ const pg=structuredClone(pg0);pg.prs=(pg.prs||[]).map(p=>Dubbel.verborgen(p.exercise)?{...p,exercise:Dubbel.canon(p.exercise)}:p);
+ for(const old of Object.keys(pg.lifts).filter(Dubbel.verborgen)){
+  const to=Dubbel.canon(old),a=pg.lifts[old],b=pg.lifts[to];delete pg.lifts[old];
+  if(!b){pg.lifts[to]=a;continue;}
+  const [first,other]=(a.first?.day||'')<=(b.first?.day||'')?[a,b]:[b,a];
+  const all=[first.best,other.first,other.best].filter(Boolean);
+  pg.lifts[to]={...first,best:pick(all,above),top:pick([topOf(first),topOf(other)].filter(Boolean),heavier)};
+ }
+ return pg;
+}
 function lift(s,m){
  const pg=progress(s),cur=pg.lifts[m.exercise],now={load:m.load,reps:m.reps,day:m.day};
  if(!cur){if(Object.keys(pg.lifts).length>=LIMITS.lifts)return;pg.lifts[m.exercise]={first:now,best:now,top:now,from:{day:m.day,key:m.key},base:{[m.key]:{load:m.load,reps:m.reps}}};return;}
@@ -276,8 +291,10 @@ function apply(doc,key,mutations){
  if(!KEY.test(key))fail('request_invalid');
  if(!Array.isArray(mutations)||!mutations.length||mutations.length>50)fail('mutation_invalid');
  const s=structuredClone(doc);
- for(const m of mutations){
+ if(s.progress)s.progress=samenvoegen(s.progress);
+ for(let m of mutations){
   check(m);
+  if((m.op==='lift'||m.op==='set_put')&&m.exercise&&Dubbel.verborgen(m.exercise))m={...m,exercise:Dubbel.canon(m.exercise)};
   switch(m.op){
    case 'water':setDay(s.water,m.day,m.ml);break;
    case 'steps':setDay(s.steps,m.day,m.steps);own(s,'steps',m.day);break;
@@ -379,4 +396,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({recordTotal,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({recordTotal,samenvoegen,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

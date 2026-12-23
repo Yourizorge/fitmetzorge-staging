@@ -112,7 +112,9 @@
  const today=c=>c.d.member?.today||K.amsDay(Date.now());
  // Testronde 3: a Youri AI member before the intake has no plan yet; the server's start plan ("Training A · maandag") is not shown.
  const beforeIntake=c=>{const IN=globalThis.FMZMemberIntake,m=c.d?.member;return !!m&&!!IN&&!!IN.forAi?.(c)&&!IN.done?.(c)&&!m.plans?.training;};
- const plan=c=>{if(beforeIntake(c))return [];const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
+ // Testronde 4: also after the intake, a member without a schema of their own sees no sample workout; a PT client sees Youri's plan.
+ const noSchema=c=>{const m=c.d?.member;return !!m&&!c.isOwner&&!m.client&&!m.plans?.training;};
+ const plan=c=>{if(beforeIntake(c)||noSchema(c))return [];const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
   for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;return list;};
  // Wensen 2026-12-22 (member_v1/wensen.js): a missed workout that is caught up today shows first, marked; the schema stays the same.
  const WN=()=>globalThis.FMZMemberWensen||null;
@@ -240,7 +242,7 @@
      done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
-      h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+K.repsText(e.sets[0].planned)+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
+      h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
   return out;

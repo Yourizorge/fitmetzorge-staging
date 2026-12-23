@@ -654,7 +654,7 @@
 {"slug":"split-squat-with-dumbbells","name_en":"Split Squat with Dumbbells","primary":"quadriceps","secondary":["glutes","hamstrings"],"equipment":"Dumbbell"},
 {"slug":"squat","name_en":"Squat","primary":"quadriceps","secondary":["glutes","hamstrings"],"equipment":"Body Only"},
 {"slug":"squat-jerk","name_en":"Squat Jerk","primary":"quadriceps","secondary":["calves","glutes","hamstrings","shoulders","triceps"],"equipment":"Barbell"},
-{"slug":"squat-with-bands","name_en":"Squat with Bands","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
+{"slug":"squat-with-bands","name_en":"Barbell Squat with Bands","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
 {"slug":"squat-with-chains","name_en":"Squat with Chains","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
 {"slug":"squat-with-plate-movers","name_en":"Squat with Plate Movers","primary":"quadriceps","secondary":["abductors","adductors","calves","glutes","hamstrings"],"equipment":"Barbell"},
 {"slug":"squats-with-bands","name_en":"Squats - With Bands","primary":"quadriceps","secondary":["calves","glutes","hamstrings","lower-back"],"equipment":"Bands"},
@@ -895,4 +895,7 @@
 {"slug":"triceps-pushdown-rope-attachment","name_en":"Triceps Pushdown - Rope Attachment","primary":"triceps","secondary":[],"equipment":"Cable"},
 {"slug":"triceps-pushdown-v-bar-attachment","name_en":"Triceps Pushdown - V-Bar Attachment","primary":"triceps","secondary":[],"equipment":"Cable"},
 {"slug":"triceps-stretch","name_en":"Triceps Stretch","primary":"triceps","secondary":["back"],"equipment":"Body Only"},
-{"slug":"weighted-bench-dip","name_en":"Weighted Bench Dip","primary":"triceps","secondary":["chest","shoulders"],"equipment":"Other"}]
+{"slug":"weighted-bench-dip","name_en":"Weighted Bench Dip","primary":"triceps","secondary":["chest","shoulders"],"equipment":"Other"},
+{"slug":"wall-push-up","name_en":"Wall Push-Up","primary":"chest","secondary":["shoulders","triceps"],"equipment":"Body Only"},
+{"slug":"towel-door-row","name_en":"Towel Door Row","primary":"back","secondary":["biceps"],"equipment":"Body Only"},
+{"slug":"single-leg-balance","name_en":"Single-Leg Balance","primary":"calves","secondary":["glutes"],"equipment":"Body Only"}]

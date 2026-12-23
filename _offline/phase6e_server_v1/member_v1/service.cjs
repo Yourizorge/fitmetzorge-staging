@@ -39,7 +39,8 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
    goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,shop:Recepten.view(d),bron:{steps:recent(d.bron?.steps||{}),sleep:recent(d.bron?.sleep||{})},
-   progress:d.progress||{lifts:{},prs:[],count:0},intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
+   progress:d.progress?S.samenvoegen(d.progress):{lifts:{},prs:[],count:0}, // old-slug records merged (oefeningen_v1/dubbel.js)
+   intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
    lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()}),

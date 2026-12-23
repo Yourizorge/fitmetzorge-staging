@@ -9,6 +9,7 @@ const C=require('../catalog.json');
 
 const HAND={
  // chest
+ 'wall-push-up':80,'towel-door-row':62,'single-leg-balance':72, // testronde 4: at home without equipment
  'barbell-bench-press':100,'dumbbell-bench-press':97,'barbell-incline-bench-press':95,'incline-dumbbell-press':95,'push-up':99,'pushups':96,
  'cable-chest-fly':93,'dumbbell-flyes':93,'butterfly':92,'machine-pec-fly':91,'leverage-chest-press':90,'dips-chest-version':88,'dip':92,
  'barbell-bench-press-medium-grip':88,'barbell-incline-bench-press-medium-grip':84,'cable-seated-lateral-raise':72,'standing-palms-in-dumbbell-press':72,'machine-bench-press':87,'decline-barbell-bench-press':87,'incline-dumbbell-flyes':87,'incline-push-up':88,
