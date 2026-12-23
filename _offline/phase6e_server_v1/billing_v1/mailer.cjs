@@ -51,9 +51,9 @@ function mask(email){
 }
 
 const FOOT={
- nl:{bye:'Groeten,\nYouri van FitMetZorge',why:'Je krijgt deze e-mail over je abonnement in de FitMetZorge-app. Vragen? Beantwoord deze e-mail of mail naar '+COMPANY.email+'.',kvk:'KvK'},
- en:{bye:'Best wishes,\nYouri from FitMetZorge',why:'You receive this e-mail about your subscription in the FitMetZorge app. Questions? Reply to this e-mail or write to '+COMPANY.email+'.',kvk:'Chamber of Commerce (KvK)'},
- de:{bye:'Viele Grüße,\nYouri von FitMetZorge',why:'Du bekommst diese E-Mail zu deinem Abo in der FitMetZorge-App. Fragen? Antworte auf diese E-Mail oder schreib an '+COMPANY.email+'.',kvk:'Handelsregister (KvK)'}
+ nl:{bye:'Groeten,\nYouri van FitMetZorge',why:'Je krijgt deze e-mail over je account of abonnement in de FitMetZorge-app. Vragen? Beantwoord deze e-mail of mail naar '+COMPANY.email+'.',kvk:'KvK'},
+ en:{bye:'Best wishes,\nYouri from FitMetZorge',why:'You receive this e-mail about your account or subscription in the FitMetZorge app. Questions? Reply to this e-mail or write to '+COMPANY.email+'.',kvk:'Chamber of Commerce (KvK)'},
+ de:{bye:'Viele Grüße,\nYouri von FitMetZorge',why:'Du bekommst diese E-Mail zu deinem Konto oder Abo in der FitMetZorge-App. Fragen? Antworte auf diese E-Mail oder schreib an '+COMPANY.email+'.',kvk:'Handelsregister (KvK)'}
 };
 // {subject, body (plain text, lines), lang} -> {subject, text, html}
 function render({subject,body,lang},co=COMPANY){

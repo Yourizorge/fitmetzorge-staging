@@ -152,3 +152,9 @@ test('review r7: delivery renders the footer with the given company details',asy
  const d=M.createDelivery({store,now:()=>T0+60000,emailFor:async()=>'a@b.nl',log:()=>{},company:M.companyFrom(CO),send:async m=>{sent.push(m);return {ok:true};}});
  await d.deliverAll();assert.ok(sent[0].text.includes('KvK 12345678'));
 });
+
+test('footer fits every mail, also the privacy cleanup warning: about your account, not only the subscription (r8)', () => {
+ assert.ok(M.render({subject:'s',body:'b',lang:'nl'}).text.includes('over je account of abonnement'));
+ assert.ok(M.render({subject:'s',body:'b',lang:'en'}).text.includes('about your account or subscription'));
+ assert.ok(M.render({subject:'s',body:'b',lang:'de'}).text.includes('zu deinem Konto oder Abo'));
+});
