@@ -18,6 +18,8 @@ function fakeDoc(){
  return {createElement:t=>new N(t),defaultView:{},N};
 }
 const buttons=n=>n.all().filter(x=>x.tagName==='BUTTON');
+// 2026-12-23 Youri: push on this phone is a switch, not a loose button.
+const sw=n=>buttons(n).find(x=>x.attrs.role==='switch');
 const byText=(n,t)=>buttons(n).find(b=>b.textContent.startsWith(t));
 const P=require('../pwa_v1/push_client.js');
 const IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 Version/17.2 Mobile/15E148 Safari/604.1';
@@ -46,19 +48,27 @@ test('push on: a refused test (limit) gives the Dutch reason',async()=>{
 });
 test('setting on but no device on the server: not "aan", the turn-on button is back',async()=>{
  const s=setup({push:true,devices:0});await s.ui.render(s.host);
- assert.ok(buttons(s.host).some(x=>/aanzetten/.test(x.textContent)));assert.doesNotMatch(s.host.textContent,/staan aan/);
+ assert.ok(sw(s.host),'the switch is there');assert.equal(sw(s.host).attrs['aria-checked'],'false');assert.doesNotMatch(s.host.textContent,/staan aan/);
 });
 test('iPhone in a Safari tab: the home screen steps instead of a button',async()=>{
  const s=setup({win:androidWin({navigator:{userAgent:IPHONE,maxTouchPoints:5,standalone:false,serviceWorker:{}}})});await s.ui.render(s.host);
- assert.ok(!buttons(s.host).some(x=>/aanzetten/.test(x.textContent)));assert.match(s.host.textContent,/Zet op beginscherm/);
+ assert.equal(sw(s.host).disabled,true,'the switch cannot be flipped in a Safari tab');assert.match(s.host.textContent,/Zet op beginscherm/);
 });
 test('turning on: enable inside the tap; failure shown and prefs.push stays off; success sets prefs.push',async()=>{
  let started=false;
  const bad=setup({enable:()=>{started=true;return Promise.resolve({ok:false,code:'denied'});}});await bad.ui.render(bad.host);
- const b=buttons(bad.host).find(x=>/aanzetten/.test(x.textContent));const p=b.fire('click');assert.equal(started,true);await p;await new Promise(r=>setImmediate(r));
+ const b=sw(bad.host);const p=b.fire('click');assert.equal(started,true);await p;await new Promise(r=>setImmediate(r));
  assert.match(bad.host.textContent,/Meldingen voor deze app staan uit/);assert.ok(!bad.calls.some(([op])=>op==='eigenaar_meldingen_set'));
  const ok=setup({enable:({save})=>save({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>r.ok?{ok:true}:{ok:false,code:'server'}),answers:{weekupdate_push:{ok:true,devices:1}}});
- await ok.ui.render(ok.host);await buttons(ok.host).find(x=>/aanzetten/.test(x.textContent)).fire('click');await new Promise(r=>setImmediate(r));
+ await ok.ui.render(ok.host);await sw(ok.host).fire('click');await new Promise(r=>setImmediate(r));
  assert.deepEqual(ok.calls.filter(([op])=>op!=='eigenaar_meldingen_read').map(x=>x[0]),['weekupdate_push','eigenaar_meldingen_set']);
  assert.equal(ok.calls.find(([op])=>op==='eigenaar_meldingen_set')[1].push,true);
+});
+
+test('push on: the switch is on, and flipping it off saves push:false',async()=>{
+ const s=setup({push:true,devices:1});await s.ui.render(s.host);
+ const k=sw(s.host);assert.equal(k.attrs['aria-checked'],'true');assert.match(s.host.textContent,/Pushberichten op deze telefoon/);
+ assert.ok(!buttons(s.host).some(x=>/aanzetten|uitzetten/.test(x.textContent)),'no loose buttons any more');
+ await k.fire('click');
+ assert.equal(s.calls.find(([op])=>op==='eigenaar_meldingen_set')[1].push,false);
 });

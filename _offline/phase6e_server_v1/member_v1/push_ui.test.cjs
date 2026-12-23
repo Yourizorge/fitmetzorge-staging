@@ -8,6 +8,8 @@ function h(tag,attrs,...kids){const a=typeof attrs==='string'?{class:attrs}:(att
 const text=n=>typeof n==='string'?n:n?.kids?n.kids.map(text).join(' '):'';
 const find=(n,f,out=[])=>{if(n&&typeof n==='object'){if(f(n))out.push(n);for(const k of n.kids||[])find(k,f,out);}return out;};
 const button=(n,re)=>find(n,x=>x.tag==='button'&&re.test(text(x)))[0];
+// 2026-12-23 Youri: push is a switch in the list (like the other reminders), not a loose button.
+const pushSwitch=n=>find(n,x=>x.tag==='button'&&x.attrs.role==='switch'&&x.attrs['aria-labelledby']==='hr-push')[0];
 function ctx({on=false,key='K'.repeat(87),win,answers={},enable=null}={}){
  const calls=[],toasts=[],mems={};let renders=0;
  const c={h,lang:0,win,...(enable?{pushClient:{...P,enable}}:{}),d:{meldingen:{prefs:{eten:true,training:false,afspraak:true,tijd:'08:30'},times:['08:30'],push:{on,key}}},
@@ -37,7 +39,7 @@ test('push on: the daily limit gives its own text',async()=>{
 test('iPhone in a Safari tab: no button that cannot work, but the home screen steps',()=>{
  const win=androidWin({navigator:{userAgent:IPHONE,maxTouchPoints:5,standalone:false,serviceWorker:{}}});
  const card=H.card(ctx({win}).c);
- assert.equal(button(card,/aanzetten/),undefined);
+ const sw=pushSwitch(card);assert.ok(sw,'the switch is there');assert.equal(sw.attrs.disabled,true,'but it cannot be flipped in a Safari tab');assert.equal(sw.attrs['aria-checked'],'false');
  assert.match(text(card),/Deel/);assert.match(text(card),/Zet op beginscherm/);
  assert.equal(button(card,/Stuur testmelding/),undefined);
 });
@@ -45,17 +47,17 @@ test('iPhone in a Safari tab: no button that cannot work, but the home screen st
 test('turning on: errors are shown (not swallowed); "aan" (push setting) only after the server stored the device',async()=>{
  // Server refuses: no achieve_settings call, an error text on the card.
  const s=ctx({win:androidWin(),enable:()=>Promise.resolve({ok:false,code:'server'}),answers:{achieve_read:{settings:{push:false}}}});
- await button(H.card(s.c),/aanzetten/).attrs.on.click();
+ await pushSwitch(H.card(s.c)).attrs.on.click();
  assert.ok(!s.calls.some(([op])=>op==='achieve_settings'),'the setting stays off');
  const alert=find(H.card(s.c),x=>x.attrs.role==='alert')[0];assert.ok(alert);assert.match(text(alert),/Opslaan op de server lukte niet/);
  // Denied: its own text.
- const d=ctx({win:androidWin(),enable:()=>Promise.resolve({ok:false,code:'denied'})});await button(H.card(d.c),/aanzetten/).attrs.on.click();
+ const d=ctx({win:androidWin(),enable:()=>Promise.resolve({ok:false,code:'denied'})});await pushSwitch(H.card(d.c)).attrs.on.click();
  assert.match(text(H.card(d.c)),/Meldingen voor deze app staan uit/);
  // Works: then the setting goes on and a success toast.
  let saved=null;
  const ok=ctx({win:androidWin(),enable:({save})=>save({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>{saved=r;return {ok:true};}),
   answers:{achieve_read:{settings:{push:false,weekupdate:true}},weekupdate_push:{ok:true,devices:1}}});
- await button(H.card(ok.c),/aanzetten/).attrs.on.click();
+ await pushSwitch(H.card(ok.c)).attrs.on.click();
  assert.deepEqual(saved,{ok:true,devices:1});
  assert.deepEqual(ok.calls.map(x=>x[0]),['weekupdate_push','achieve_read','achieve_settings']);
  assert.deepEqual(ok.calls[2][1],{settings:{push:true,weekupdate:true}});
@@ -64,7 +66,7 @@ test('turning on: errors are shown (not swallowed); "aan" (push setting) only af
 
 test('the enable call starts inside the tap (no await before it, for iOS)',()=>{
  let started=false;
- const s=ctx({win:androidWin(),enable:()=>{started=true;return new Promise(()=>{});}});button(H.card(s.c),/aanzetten/).attrs.on.click();
+ const s=ctx({win:androidWin(),enable:()=>{started=true;return new Promise(()=>{});}});pushSwitch(H.card(s.c)).attrs.on.click();
  assert.equal(started,true,'called synchronously in the click');
 });
 
@@ -80,4 +82,27 @@ test('weekupdate "Ja, stuur een seintje": the same flow; a failure is a clear (b
  await W.pushYes(ok.c);
  assert.deepEqual(ok.calls.map(x=>x[0]),['weekupdate_push','achieve_read','achieve_settings']);
  assert.equal(ok.toasts[0].bad,false);assert.match(ok.toasts[0].t,/Top/);
+});
+
+test('push is a switch in the reminders list: off when not on, on when the server has this phone',()=>{
+ const off=H.card(ctx({win:androidWin()}).c),on=H.card(ctx({on:true,win:androidWin()}).c);
+ const lijst=c=>find(c,x=>x.attrs?.class==='lijst')[0];
+ assert.ok(pushSwitch(lijst(off)),'inside the list, like Eten/Trainingsdag');
+ assert.equal(pushSwitch(off).attrs['aria-checked'],'false');assert.equal(pushSwitch(on).attrs['aria-checked'],'true');
+ assert.match(text(find(off,x=>x.attrs?.id==='hr-push')[0]),/Pushberichten/);
+ assert.equal(button(off,/aanzetten/),undefined,'no loose button any more');
+});
+
+test('no push keys on the server: no switch, only the in-app line',()=>{
+ const card=H.card(ctx({key:null,win:androidWin()}).c);
+ assert.equal(pushSwitch(card),undefined);assert.match(text(card),/in je meldingen in de app/);
+});
+
+test('switching push off: removes this phone on the server and in the browser',async()=>{
+ let unsub=0;const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{unsub++;return true;}};
+ const win=androidWin({navigator:{userAgent:'Android',serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}}});
+ const s=ctx({on:true,win,answers:{weekupdate_push_off:{ok:true}}});
+ await pushSwitch(H.card(s.c)).attrs.on.click();
+ assert.deepEqual(s.calls,[['weekupdate_push_off',{endpoint:sub.endpoint}]]);assert.equal(unsub,1);
+ assert.ok(s.toasts.some(t=>!t.bad&&/uit/.test(t.t)));
 });

@@ -15,6 +15,9 @@
   afspraak:['Afspraak met Youri','Appointment with Youri','Termin mit Youri'],afspraakSub:['24 uur en 2 uur van tevoren','24 hours and 2 hours before','24 Stunden und 2 Stunden vorher'],
   pushOn:['Je krijgt ze ook als pushbericht op je telefoon.','You also get them as a push message on your phone.','Du bekommst sie auch als Push-Mitteilung aufs Handy.'],
   pushAsk:['Pushberichten op deze telefoon aanzetten','Turn on push messages on this phone','Push-Mitteilungen auf diesem Handy einschalten'],
+  push:['Pushberichten','Push messages','Push-Mitteilungen'],pushSub:['Ook als melding op deze telefoon','Also as a notification on this phone','Auch als Mitteilung auf diesem Handy'],
+  pushSubOn:['Staan aan op deze telefoon','On for this phone','Auf diesem Handy an'],
+  pushOffDone:['Pushberichten staan uit op deze telefoon.','Push messages are off on this phone.','Push-Mitteilungen sind auf diesem Handy aus.'],
   inApp:['Je ziet ze in je meldingen in de app.','You see them in your notifications in the app.','Du siehst sie in deinen Mitteilungen in der App.'],
   saved:['Opgeslagen.','Saved.','Gespeichert.'],failed:['Opslaan lukte niet. Probeer het opnieuw.','Saving didn\'t work. Try again.','Speichern hat nicht geklappt. Versuch es noch einmal.'],
   denied:['Je telefoon staat geen meldingen toe. Je ziet ze wel in de app.','Your phone doesn\'t allow notifications. You still see them in the app.','Dein Handy erlaubt keine Mitteilungen. In der App siehst du sie trotzdem.']
@@ -46,17 +49,32 @@
   else{m.testMsg=P.errorText(r?.code,c.lang);m.testOk=false;if(r?.code==='no_device')c.load?.(['meldingen']);}
   c.rerender();
  }
+ // 2026-12-23 Youri: push is a switch in the list (like the other reminders) instead of a loose button.
+ async function pushDisable(c,m){
+  if(m.pushBusy)return;m.pushBusy=true;m.pushErr=null;c.rerender();
+  let ok=false;
+  try{const nav=(c.win||globalThis).navigator,reg=await nav?.serviceWorker?.getRegistration?.('/'),sub=await reg?.pushManager?.getSubscription?.();
+   if(sub){const r=await c.req('weekupdate_push_off',{endpoint:sub.endpoint}).catch(()=>null);ok=!!r?.ok;try{await sub.unsubscribe();}catch{}}
+   else{ok=true;}}catch{ok=false;}
+  m.pushBusy=false;
+  if(ok){c.toast(T.pushOffDone[c.lang]);c.load?.(['meldingen']);}else c.toast(T.failed[c.lang],true);
+  c.rerender();
+ }
+ function pushRow(c,d,m){
+  const {h}=c,l=c.lang,P=pc(c),on=d.push.on===true,why=on?null:P.check(c.win||globalThis);
+  return h('div','r',h('span','t',h('b',{id:'hr-push'},T.push[l]),h('span',null,(on?T.pushSubOn:T.pushSub)[l])),
+   h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(on),'aria-labelledby':'hr-push',disabled:!!(m.pushBusy||why),
+    on:{click:()=>on?pushDisable(c,m):pushEnable(c,d.push.key,m)}}));
+ }
  function pushPart(c,d,m){
   const {h}=c,l=c.lang,P=pc(c);
   if(!d.push?.key)return h('p','label',T.inApp[l]);
-  if(d.push.on)return h('div','push-aan',h('p','label',T.pushOn[l]),
+  if(d.push.on)return h('div','push-aan',
    h('button',{type:'button',class:'pil',disabled:!!m.testBusy,'aria-describedby':'hr-test',on:{click:()=>pushTest(c,m)}},P.W.button[l]),
    h('p',{id:'hr-test',class:'label'+(m.testOk===false?' fout':''),role:'status','aria-live':'polite'},m.testMsg||null));
   const why=P.check(c.win||globalThis);
   if(why)return h('div','push-uit',h('p','label',T.inApp[l]),h('p',{class:'label uitleg',role:'note'},P.errorText(why,l)));
-  return h('div','push-uit',
-   h('button',{type:'button',class:'pil',disabled:!!m.pushBusy,on:{click:()=>pushEnable(c,d.push.key,m)}},T.pushAsk[l]),
-   m.pushErr?h('p',{class:'label fout',role:'alert'},P.errorText(m.pushErr,l)):null);
+  return m.pushErr?h('div','push-uit',h('p',{class:'label fout',role:'alert'},P.errorText(m.pushErr,l))):null;
  }
  function card(c){
   const {h}=c,l=c.lang,d=c.d.meldingen;
@@ -73,7 +91,8 @@
    h('div','lijst',row('eten'),row('training'),
     d.prefs.training?h('div','r',h('span','t',h('b',{id:'hr-tijd'},T.tijd[l])),
      h('select',{'aria-labelledby':'hr-tijd',disabled:!!m.busy,on:{change:ev=>save({tijd:ev.target.value})}},...(d.times||[]).map(x=>h('option',{value:x,selected:x===d.prefs.tijd},x)))):null,
-    row('afspraak')),
+    row('afspraak'),
+    d.push?.key?pushRow(c,d,m):null),
    pushPart(c,d,m));
  }
  return Object.freeze({T,KINDS,next,card});
