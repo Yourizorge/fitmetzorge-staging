@@ -49,6 +49,12 @@ class PoolLimits(unittest.TestCase):
     def test_online_pools_stay_under_the_supabase_pooler_limit(self):
         import hosted_backend as H
         self.assertLessEqual(sum(m for _,m in H.HOSTED_POOLS.values()),12)   # session pooler: 15 per user on small compute
+
+    def test_old_and_new_instance_fit_together_during_a_deploy(self):
+        # Render starts the new version while the old one still runs (zero-downtime deploy). Both share the
+        # pooler's 15 connections; with 11 each the new one got none and the deploy failed (2026-12-23).
+        import hosted_backend as H
+        self.assertLessEqual(2*sum(m for _,m in H.HOSTED_POOLS.values()),15)
         for size,max_open in H.HOSTED_POOLS.values():self.assertLessEqual(size,max_open)
 
 if __name__=='__main__':unittest.main()

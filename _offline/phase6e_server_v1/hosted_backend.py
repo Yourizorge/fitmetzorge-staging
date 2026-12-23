@@ -46,7 +46,8 @@ def check_dsn(dsn,cfg):
 # compute), with room for a deploy overlap and the start-up checks.
 # Online only the latest versions of a member's plan are kept (each is a full copy); older ones are pruned.
 KEEP_REVISIONS=20
-HOSTED_POOLS={'primary':(4,5),'side':(2,2),'stores':(4,4)}
+# Max open per instance: a deploy runs the old and new version side by side on the pooler's 15 (test_pool_limits).
+HOSTED_POOLS={'primary':(2,3),'side':(1,2),'stores':(2,2)}
 
 
 def connect_dsn(dsn):
