@@ -75,7 +75,7 @@
    {gear:[MAT,{id:'cable_stack',x:28,y:158,from:[36,158],at:'foot'}],knee:[142,94],elbow:[70,120],gaze:[.4,-1]}),
   'smith-machine-hip-raise':def([KS([88,156],0,[130,164],L(90,70)),KS([88,156],20,[130,164],L(92,70))].map(k=>({...k,bar:add(k.foot,[0,-6])})),
    {gear:[MAT,{id:'smith',x:156},{id:'barbell',at:'bar',r:15}],knee:[170,100],elbow:[110,120],gaze:[.2,-1],footDir:[.2,-1]}),
-  'torso-rotation':sup([[180,[100,164],[178,127]],[180,[100,164],[172,140],{footF:[168,142]}]],{gear:[MAT,{id:'swiss_ball',c:[178,150],r:20}],knee:[138,98],elbow:[96,120],gaze:[.6,-1],timing:{total:4,down:.4,hold:.12,up:.35}}),
+  'torso-rotation':sup([[180,SIDE(180),[178,127]],[180,SIDE(180),[172,140],{footF:[168,142]}]],{gear:[MAT,{id:'swiss_ball',c:[178,150],r:20}],knee:[138,98],elbow:[96,120],gaze:[.6,-1],timing:{total:4,down:.4,hold:.12,up:.35}}),
   // --- On a bench ---
   'flat-bench-lying-leg-raise':def([K([136,106],180,[72,114],L(-4,72)),K([136,106],180,[72,114],L(40,72)),K([136,106],180,[72,114],L(82,72))],
    {gear:[{id:'bench_flat',x1:150}],knee:[180,40],elbow:[80,80],gaze:[.3,-1],footDir:[.4,-1]}),
@@ -113,7 +113,7 @@
    {gear:[MAT],knee:[80,200],elbow:[150,190],gaze:[1,.5],footDir:[.3,1]}),
   'side-bridge':def([{hip:[111,155],sh:[150,140],hand:[114,150],handF:[174,165],foot:[40,166]},{hip:[110,146],sh:[150,140],hand:[113,140],handF:[174,165],foot:[40,166]}],
    {gear:[MAT],knee:[80,200],elbow:[136,100],poles:{elbowF:[150,190]},gaze:[1,0],footDir:[.3,1],timing:{total:4,down:.35,hold:.25,up:.3}}),
-  'spider-crawl':def([{hip:onLine([150,122],[44,166]),sh:[150,122],hand:[152,166],foot:[44,166],footF:[46,166]},{hip:[113,137],sh:[150,122],hand:[168,166],handF:[150,164],foot:[112,160],footF:[46,166]}],
+  'spider-crawl':def([{hip:onLine([150,122],[44,166]),sh:[150,122],hand:[152,166],foot:[44,166],footF:[46,166]},{hip:[113,137],sh:[150,122],hand:[168,166],handF:[150,164],foot:[112,164],footF:[46,166]}],
    {gear:[MAT],knee:[140,90],poles:{kneeF:[80,200]},elbow:[170,140],gaze:[1,.8],footDir:[.3,1]}),
   'lower-back-curl':def([K([100,156],0,HB(0),[28,163]),K([100,156],18,HB(18),[28,163])],{gear:[MAT],knee:[64,200],elbow:[150,110],gaze:[1,.6],footDir:[-1,0]}),
   // --- Rollouts ---

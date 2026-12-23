@@ -161,7 +161,7 @@
    poles:{knee:[170,110],elbow:[150,30]},gaze:[1,.8],timing:STRETCH},
   'dynamic-back-stretch':{keys:[{hip:[120,98],sh:[124,56],hand:[166,72],foot:[128,168],footF:[112,168]},{hip:[120,98],sh:[124,56],hand:[136,16],foot:[128,168],footF:[112,168]},{hip:[120,98],sh:[122,56],hand:[92,80],foot:[128,168],footF:[112,168]}],
    poles:{knee:[170,110],elbow:[120,10]},gaze:[1,0],armBeforeHead:true,timing:{total:3,down:.42,hold:.06,up:.42}},
-  'side-lying-floor-stretch':{gear:[{id:'mat'}],keys:[{hip:[138,156],sh:[96,156],hand:[130,160],foot:[210,162],footF:[170,160]},{hip:[138,156],sh:[96,156],hand:[48,160],foot:[210,162],footF:[170,160]}],
+  'side-lying-floor-stretch':{gear:[{id:'mat'}],keys:[{hip:[138,156],sh:[96,156],hand:[130,160],foot:[210,162],footF:[170,160]},{hip:[138,156],sh:[96,156],hand:[100,108],foot:[210,162],footF:[170,160]},{hip:[138,156],sh:[96,156],hand:[48,160],foot:[210,162],footF:[170,160]}],
    poles:{knee:[175,140],kneeF:[158,118],elbow:[100,130]},gaze:[0,-1],timing:STRETCH},
  };
  if(typeof module==='object'&&module.exports)module.exports=P;else root.FMZPoses=Object.assign(root.FMZPoses||{},P);

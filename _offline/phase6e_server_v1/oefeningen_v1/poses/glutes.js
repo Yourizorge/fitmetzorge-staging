@@ -43,7 +43,7 @@
   'one-legged-cable-kickback':mk([k([140,106],40,[140,160],{footF:[146,168]}),k([140,106],44,[96,104],{footF:[146,168]})],{pts:x=>({hand:[190,90],ank:add(x.foot,[0,-6])}),knee:[110,160],kneeF:[180,110],elbow:[170,120],gaze:[1,.3],gear:[{id:'cable_stack',x:196,y:160,at:'ank'}],timing:SQZ}),
   'pull-through':mk([k([98,104],62,[124,168],{hand:[116,128]}),k([118,96],-2,[124,168],{hand:[122,100]})],{knee:[170,120],elbow:[80,100],gaze:[1,.3],gear:[{id:'cable_stack',x:26,y:160,at:'hand',handle:'rope'}],timing:SQZ}),
   // Kneeling with a barbell
-  'kneeling-squat':mk([k([116,124],0,[82,166]),k([96,146],30,[82,166])],{pts:x=>({hand:add(x.sh,[-11,5]),bar:add(x.sh,[-13,4])}),knee:[130,196],elbow:[100,130],gear:[{id:'mat'},{id:'barbell',at:'bar',r:13,layer:'mid'}],armBeforeHead:true}),
+  'kneeling-squat':mk([k([116,124],0,[82,166]),k([86,149],30,[82,166])],{pts:x=>({hand:add(x.sh,[-11,5]),bar:add(x.sh,[-13,4])}),knee:[130,196],elbow:[100,130],gear:[{id:'mat'},{id:'barbell',at:'bar',r:13,layer:'mid'}],armBeforeHead:true}),
   'kneeling-jump-squat':mk([k([98,140],20,[84,166]),k([112,110],20,[118,146]),k([100,132],38,[124,168])],{pts:x=>({hand:add(x.sh,[-11,5]),bar:add(x.sh,[-13,4])}),knee:[170,150],elbow:[100,130],gear:[{id:'mat'},{id:'barbell',at:'bar',r:13,layer:'mid'}],armBeforeHead:true,timing:{total:2.4,down:.45,hold:.06,up:.4}}),
   // Seated stretches and rolling
   'seated-glute':mk([k([96,120],0,[140,122],{footF:[130,168],hand:[116,122]}),k([96,120],30,[140,122],{footF:[130,168],hand:[120,124]})],{knee:[120,100],kneeF:[150,90],elbow:[130,150],gaze:[1,.5],gear:[{id:'seat',at:[96,128],w:40}],timing:ST}),

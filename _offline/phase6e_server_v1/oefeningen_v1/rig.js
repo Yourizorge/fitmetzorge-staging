@@ -95,8 +95,12 @@
  // Where the head looks: profile along the body's front, turned up to 40° toward the gaze; the eye does the rest.
  // Looking clearly backwards mirrors the head.
  function look(def,p){return aim(at(def,p),def);}
+ // The neck bends further (up to 60° more) when the head would otherwise sink into the floor (a bridge, shoulders down).
  function aim(q,def){const u=unit(sub(q.sh,q.hip)),fwd=[-u[1],u[0]],g=unit(q.gaze||def.gaze||[1,0]),flip=dot(g,fwd)<-.35,fe=flip?[-fwd[0],-fwd[1]]:fwd;
-  const phi=wrap(deg(g)-deg(fe)),tilt=clamp(phi*.85,-40,40);return {dir:rot(fe,tilt),tilt,flip,rest:phi-tilt,up:u};}
+  const phi=wrap(deg(g)-deg(fe));let tilt=clamp(phi*.85,-40,40);const nb=[q.sh[0]-u[0]*.5,q.sh[1]-u[1]*.5],hc=t=>off(nb,rot([0,-22],deg(u)+90+t));
+  if(hc(tilt)[1]>HEADY){let best=tilt;for(let x=1;x<=60;x++)for(const t of [tilt+x,tilt-x])if(hc(t)[1]<=HEADY&&best===tilt)best=t;tilt=best;}
+  return {dir:rot(fe,tilt),tilt,flip,rest:phi-tilt,up:u,head:hc(tilt)};}
+ const HEADY=164;
  // Profile eye in the style of the animation's front eyes: white, green iris, focused half-closed lid.
  function eyeSide(rest,flip){const dy=clamp(Math.sin(rest*Math.PI/180)*(flip?-1:1),-1,1)*.5;
   return '<path d="M37.6 20.9Q39.9 18.9 41.8 20.3Q41.2 22.6 37.6 20.9z" fill="#fff" stroke="'+OL+'" stroke-width=".6"/><circle cx="40.4" cy="'+r(20.9+dy)+'" r="1.2" fill="#7D8F70"/><circle cx="40.6" cy="'+r(20.9+dy)+'" r=".62" fill="'+OL+'"/>'
@@ -122,6 +126,9 @@
   const a=k[i],b=k[i+1];for(const name of new Set([...Object.keys(a),...Object.keys(b)])){const va=get(a,name)||b[name],vb=get(b,name)||va;
    o[name]=Array.isArray(va)&&typeof va[0]==='number'?lp(va,vb,t):va;}
   const R3=v=>v.map(x=>Math.round(x*1000)/1000),BODY=new Set(['hip','sh','hand','handF','foot','footF','gaze']);
+  // A planted foot with the leg as long in both keys (a push-up, a plank): the hip swings round the foot, so the leg
+  // stays straight halfway instead of buckling on the short cut.
+  if(a.foot&&b.foot&&len(sub(a.foot,b.foot))<.5){const ra=sub(a.hip,a.foot),rb=sub(b.hip,b.foot);if(len(sub(ra,rb))>1&&Math.abs(len(ra)-len(rb))<1)o.hip=off(a.foot,arc(ra,rb,t));}
   o.sh=off(o.hip,arc(sub(a.sh,a.hip),sub(b.sh,b.hip),t));
   for(const [h,d] of def.view==='front'?[['hand',[-SW[0],SW[1]]],['handF',SW]]:[['hand',[0,0]],['handF',far]]){const ha=get(a,h),hb=get(b,h);if(!ha||!hb||len(sub(ha,hb))<1.5)continue;
    const nh=off(off(o.sh,d),arc(sub(ha,off(a.sh,d)),sub(hb,off(b.sh,d)),t));
@@ -137,7 +144,17 @@
   let A=Math.atan2(va[1],va[0]),B=Math.atan2(vb[1],vb[0]);if(B-A>Math.PI)B-=2*Math.PI;if(A-B>Math.PI)B+=2*Math.PI;
   const an=lerp(A,B,t),l=lerp(la,lb,t);return [Math.cos(an)*l,Math.sin(an)*l];}
  // The four limbs in one picture: root, end, pole and bone lengths.
- function limbs(def,q){if(def.view==='front')return limbsFront(def,q);const far=def.far||[-3,-2],P0=def.poles||{},kp=P0.knee||[q.hip[0]+40,q.hip[1]-30],ep=P0.elbow||[q.sh[0],q.sh[1]+40];
+ // A hand or foot past full reach is pulled in to it, so bones never stretch (Youri 2026-12-23); held gear stays put.
+ function limbs(def,q){const m=limbs0(def,q);for(const k of Object.keys(m)){const [r0,e,,l1,l2]=m[k],v=sub(e,r0),d=len(v),mx=l1+l2-.2;if(d>mx)m[k][1]=off(r0,[v[0]*mx/d,v[1]*mx/d]);}
+  // An empty hand or a foot low by the floor whose elbow or knee would go through it slides out until the joint stays
+  // above (an arm or leg flat on the mat); never further down.
+  if(def.view!=='front')for(const k of ['elbow','elbowF','knee','kneeF']){const [r0,e,,l1,l2]=m[k],h={elbow:'hand',elbowF:'handF',knee:'foot',kneeF:'footF'}[k],kn=k.startsWith('knee'),side=(def.bend&&def.bend[k])||(kn?-1:1),lim=kn?FLOORK:FLOORJ;
+   if(e[1]<(kn?163:140)||(def.gear||[]).some(g=>g.at===h)||ik(r0,e,l1,l2,e,side)[1]<=lim)continue;
+   const v=sub(e,r0),d=len(v)||1e-6,mx=l1+l2-.2,cap=kn?Math.max(e[1],168):Math.max(e[1],170),to=t=>{const p=off(r0,[v[0]*t/d,v[1]*t/d]);return [p[0],Math.min(p[1],cap)];};let lo=d,hi=mx*1.3;
+   for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(ik(r0,to(mid),l1,l2,e,side)[1]<=lim)hi=mid;else lo=mid;}const nw=to(hi);if(ik(r0,nw,l1,l2,e,side)[1]<=lim+.5){const w=sub(nw,r0),dw=len(w);m[k][1]=dw>mx?off(r0,[w[0]*mx/dw,w[1]*mx/dw]):nw;}}
+  return m;}
+ const FLOORJ=169,FLOORK=170;
+ function limbs0(def,q){if(def.view==='front')return limbsFront(def,q);const far=def.far||[-3,-2],P0=def.poles||{},kp=P0.knee||[q.hip[0]+40,q.hip[1]-30],ep=P0.elbow||[q.sh[0],q.sh[1]+40];
   return {kneeF:[off(q.hip,far),q.footF||off(q.foot,[-6,0]),P0.kneeF||kp,L.thigh,L.shin],elbowF:[off(q.sh,far),q.handF||off(q.hand,far),P0.elbowF||ep,L.up,L.fore],
    knee:[q.hip,q.foot,kp,L.thigh,L.shin],elbow:[q.sh,q.hand,ep,L.up,L.fore]};}
  function limbsFront(def,q){const P0=def.poles||{},hF=q.handF||[2*q.sh[0]-q.hand[0],q.hand[1]],fF=q.footF||[2*q.hip[0]-q.foot[0],q.foot[1]],sR=off(q.sh,[-SW[0],SW[1]]),sL=off(q.sh,SW),hR=off(q.hip,[-HW,0]),hL=off(q.hip,[HW,0]);
@@ -151,11 +168,19 @@
   const all=n>1?k.map((_,i)=>limbs(def,at(def,i/(n-1)))):[lq];
   for(const name of Object.keys(lq)){const info=all.map(l=>{const [a,e,,l1,l2]=l[name];return {side:bend(l[name]),slack:l1+l2-len(sub(e,a))};});
    const top=info.reduce((m,v)=>v.slack>m.slack?v:m),clash=info.some(v=>v.side!==top.side&&v.slack>8);
-   const side=clash?(name.startsWith('elbow')?1:-1):top.side;
+   // Side view (Youri 2026-12-23 "benen omgedraaid bij opdrukken"): the body always decides, whatever the pole says,
+   // so a knee or elbow never bends backwards. def.bend[name] overrides it for an arm seen out to the side.
+   const body=name.startsWith('elbow')?1:-1,side=def.view!=='front'?((def.bend&&def.bend[name])||body):clash?body:top.side;
    const [a,e,pole,l1,l2]=lq[name];o[name]=def.view==='front'&&Array.isArray(q[name])?q[name]
     // From the front a nearly straight leg stands straight: the knee on the hip-ankle line, not pushed sideways.
     :def.view==='front'&&name.startsWith('knee')&&l1+l2-len(sub(e,a))<6?lp(a,e,l1/(l1+l2)):ik(a,e,l1,l2,pole,side);}
   return o;}
+ // Toes (Youri 2026-12-23): def.footDir as long as an ankle can do that with this shin; otherwise the nearest that can:
+ // between pointed (along the shin, 0°) and 55° past a right angle in front of it (-145°). Never a foot backwards.
+ const TOE=[-145,-5];
+ function toe(k,foot,fd){const sh=sub(foot,k),a=deg(sh),f=wrap(deg(fd)-a);if(len(sh)<1e-6||f>=TOE[0]&&f<=TOE[1])return fd;
+  const near=Math.abs(wrap(f-TOE[0]))<Math.abs(wrap(f-TOE[1]))?TOE[0]:TOE[1];return rot(unit(sh),near);}
+ function toes(def,p){if(def.view==='front')return {};const j=joints(def,p),lm=limbs(def,at(def,p)),fd=def.footDir||[1,0];return {knee:toe(j.knee,lm.knee[1],fd),kneeF:toe(j.kneeF,lm.kneeF[1],fd)};}
  // One repetition: hard part slowly, short hold, back, short rest. Times in seconds.
  function phase(t,tm){const T=(tm&&tm.total)||3.4,d=(tm&&tm.down)||.42,h=(tm&&tm.hold)||.08,u=(tm&&tm.up)||.32,x=((t%T)+T)%T/T,e=s=>.5-.5*Math.cos(Math.PI*s);
   if(x<d)return e(x/d);if(x<d+h)return 1;if(x<d+h+u)return 1-e((x-d-h)/u);return 0;}
@@ -197,10 +222,10 @@
   const gear=(def.gear||[]).map(g=>G.draw(g,q)),L3=k=>{const x=gear.map(g=>g[k]).join('')+(def.art&&def.art[k]||'');return x?'<g data-gear="'+k+'">'+x+'</g><!--/gear-->':'';};
   const j=joints(def,p),lm=limbs(def,q),go=(n,f)=>f(lm[n][0],j[n],lm[n][1],lm[n][2]);
   let s=ground+L3('back');
-  s+=go('kneeF',(a,k,e,po)=>leg(a,k,e,po,SH,SH2,fd));
+  s+=go('kneeF',(a,k,e,po)=>leg(a,k,e,po,SH,SH2,toe(k,e,fd)));
   s+=go('elbowF',(a,k,e,po)=>arm(a,k,e,po,SH,SH2,false));
   const fh=along(q.hip,q.sh,1),pel='M'+P(fh(.2,11))+curve([fh(.2,11),fh(.05,11.6),fh(-.06,8),fh(-.1,0),fh(-.06,-8),fh(.05,-11.8),fh(.2,-11.4)],true)+'Z';
-  s+=go('knee',(a,k,e,po)=>leg(a,k,e,po,SK,SH,fd))+shorts([go('kneeF',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'')),go('knee',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'#30566A'))],pel)+neck(q,def)+torso(q.hip,q.sh)+L3('mid');
+  s+=go('knee',(a,k,e,po)=>leg(a,k,e,po,SK,SH,toe(k,e,fd)))+shorts([go('kneeF',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'')),go('knee',(a,k,e,po)=>thighPart(a,k,e,po,SHORT,'#30566A'))],pel)+neck(q,def)+torso(q.hip,q.sh)+L3('mid');
   const nearArm=go('elbow',(a,k,e,po)=>arm(a,k,e,po,SK,SH,true)),hd=head(q,def);
   s+=def.armBeforeHead?nearArm+hd:hd+nearArm;
   return s+L3('front');
@@ -238,5 +263,5 @@
   if(e.x1-e.x0+2>w){w=e.x1-e.x0+2;h=w*172/200;top=bot-h;}
   let x=120-w/2;if(x>e.x0-1)x=e.x0-1;if(x+w<e.x1+1)x=e.x1+1-w;return `${r(x)} ${r(top)} ${r(w)} ${r(h)}`;
  }
- return Object.freeze({frame,frameStep,step,STEPS,cacheSize,at,phase,check,L,ground,viewBox,extent,look,joints});
+ return Object.freeze({frame,frameStep,step,STEPS,cacheSize,at,phase,check,L,ground,viewBox,extent,look,joints,limbs,toes});
 });

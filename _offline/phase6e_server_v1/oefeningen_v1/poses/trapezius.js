@@ -25,8 +25,8 @@
   'cable-shrugs':shrug({hip:[118,98],foot:[124,168],footF:[112,168],sx:3,hand:[130,106],gear:[{id:'cable_stack',x:196,from:[192,160],at:'hand',handle:'bar'}],elbow:[104,80]}),
   'leverage-shrug':shrug({sx:1,hand:[124,108],gear:[{id:'lever',pivot:[44,128],at:'hand',r:6}],elbow:[100,82]}),
   // Calf machine: shoulders under the pads, standing on the platform, pushing the pads up with a shrug.
-  'calf-machine-shoulder-shrug':{gear:[{id:'rack',x:96,top:16,hook:400},{id:'box',x0:104,x1:152,y:160},{id:'pad',at:'yoke',len:26,layer:'front'}],
-   keys:[{hip:[120,94],sh:[122,55],hand:[134,52],foot:[126,160],yoke:[124,47]},{hip:[120,94],sh:[122,49],hand:[134,46],foot:[126,160],yoke:[124,41]}],
+  'calf-machine-shoulder-shrug':{gear:[{id:'rack',x:96,top:16,hook:400},{id:'box',x0:104,x1:152,y:160},{id:'pad',at:'yoke',len:26,layer:'mid'}],
+   keys:[{hip:[120,94],sh:[122,55],hand:[134,52],foot:[126,160],yoke:[118,48]},{hip:[120,94],sh:[122,49],hand:[134,46],foot:[126,160],yoke:[118,42]}],
    poles:{knee:[170,120],elbow:[128,96]},gaze:[1,0],timing:{total:3,down:.35,hold:.15,up:.3}},
   // Explosive pulls: hips and knees extend, heels come up, shoulders shrug at the top
   'clean-shrug':{gear:[{id:'barbell',at:'bar'}],keys:withBar([{hip:[112,104],sh:up([112,104],62),hand:[134,114],foot:[128,168],footF:[122,168]},{hip:[120,96],sh:[124,51],hand:[128,99],foot:[128,166],footF:[122,166]}]),

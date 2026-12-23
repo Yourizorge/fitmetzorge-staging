@@ -47,8 +47,9 @@
   return pose(body,ks,{...o,gear:[...b.gear,...(o.gear||[])],gaze:b.gaze,elbow:o.elbow||add(b.sh,pol([0,0],32,th+38))});}
  // Push-up family: straight line from the feet through hip to shoulder.
  function pushup(o){const hy=o.handY??166,fy=o.footY??166,hx=o.handX??142,ty=o.topY??(hy-45);
-  const foot=[o.footX??44,fy];
-  const at=shY=>{const sh=[hx-(o.back||2),shY],v=[sh[0]-foot[0],sh[1]-foot[1]],l=Math.hypot(v[0],v[1]),t=1-42/l;return {hip:[R1(foot[0]+v[0]*t),R1(foot[1]+v[1]*t)],sh,hand:[hx,hy],foot};};
+  // Straight legs (Youri 2026-12-23): feet placed so feet to shoulders is torso plus full leg; lower, the shoulders swing forward.
+  const LL=42+73.75,dy=fy-ty,foot=[Math.round(hx-(o.back||2)-Math.sqrt(Math.max(0,LL*LL-dy*dy))),fy];
+  const at=shY=>{const sh=[Math.round((foot[0]+Math.sqrt(Math.max(0,LL*LL-(fy-shY)**2)))*10)/10,shY],v=[sh[0]-foot[0],sh[1]-foot[1]],l=Math.hypot(v[0],v[1]),t=1-42/l;return {hip:[R1(foot[0]+v[0]*t),R1(foot[1]+v[1]*t)],sh,hand:[hx,hy],foot};};
   return {gear:o.gear||[{id:'mat'}],keys:[at(ty),at(o.botY??(hy-18))],poles:{knee:[90,100],elbow:o.elbow},gaze:[1,1],footDir:[.3,1],far:o.far};}
  // Dips between bars or rings: hands stay, body sinks.
  function dip(o){const hand=o.hand||[124,98],a=(o.lean||0);
@@ -129,7 +130,7 @@
   'bench-dips':{gear:[{id:'bench_flat',x0:36,x1:100,y:118}],keys:[{hip:[106,120],sh:[104,78],hand:[94,116],foot:[160,168]},{hip:[104,146],sh:[102,104],hand:[94,116],foot:[160,168]}],poles:{knee:[150,110],elbow:[66,100]},gaze:[1,0],armBeforeHead:true},
   'weighted-bench-dip':{gear:[{id:'bench_flat',x0:36,x1:100,y:118},{id:'bench_flat',x0:160,x1:212,y:118},{id:'plate',at:'lap',r:11}],keys:[{hip:[106,118],sh:[104,76],hand:[94,116],foot:[174,114],lap:[122,110]},{hip:[106,140],sh:[103,98],hand:[94,116],foot:[174,114],lap:[122,132]}],poles:{knee:[140,70],elbow:[66,100]},gaze:[1,0],footDir:[.3,-1],armBeforeHead:true},
   // Bodyweight presses
-  'body-up':{gear:[{id:'mat'}],keys:[{hip:[96,146],sh:[138,146],hand:[164,165],foot:[44,166]},{hip:[100,136],sh:[140,122],hand:[164,165],foot:[44,166]}],poles:{knee:[90,100],elbow:[140,180]},gaze:[1,1],footDir:[.3,1]},
+  'body-up':{gear:[{id:'mat'}],keys:[{hip:[96.6,153.3],sh:[138,146],hand:[158,165],foot:[24,166]},{hip:[92.7,139.2],sh:[131.9,124],hand:[158,165],foot:[24,166]}],poles:{knee:[90,100],elbow:[140,180]},gaze:[1,1],footDir:[.3,1]},
   'body-tricep-press':(()=>{const foot=[70,168],hand=[178,110],at=sh=>{const v=[sh[0]-foot[0],sh[1]-foot[1]],l=Math.hypot(v[0],v[1]),t=1-42/l;return {hip:[R1(foot[0]+v[0]*t),R1(foot[1]+v[1]*t)],sh,hand,foot};};
    return {gear:[{id:'smith',x:196},{id:'barbell',at:'hand',r:6}],keys:[at([148,82]),at([164,104])],poles:{knee:[110,120],elbow:[180,160]},gaze:[1,.6],footDir:[.3,1]};})(),
   'close-grip-push-up-off-of-a-dumbbell':pushup({handY:156,handX:140,back:4,elbow:[112,160],far:[-1,0],gear:[{id:'mat'},{id:'dumbbell',side:true,angle:0,at:[140,162]}]}),

@@ -19,9 +19,10 @@
   return {gear:[...(o.base===false?[]:b.gear),...(o.gear||[])],keys:o.bar?withBar(k,o.barOff):k,poles:{knee:b.knee,elbow:o.elbow||[b.sh[0]+18,b.sh[1]+34]},gaze:b.gaze,timing:o.timing,armBeforeHead:o.armBeforeHead};}
  // Push-up family: body straight from feet to shoulders, hands under the shoulders.
  function pushup(o){const hy=o.handY??166,fy=o.footY??166,hx=o.handX??142,ty=o.topY??(hy-44),dy=fy-ty;
-  // feet no further than straight legs allow from the top position
-  const foot=[Math.round(Math.max(o.footX??40,hx-2-Math.sqrt(Math.max(0,111*111-dy*dy)))),fy];
-  const pose=(shY)=>{const sh=[hx-2,shY],v=[sh[0]-foot[0],sh[1]-foot[1]],l=Math.hypot(v[0],v[1]),t=1-42/l;return {hip:add(foot,[v[0]*t,v[1]*t]),sh,hand:[hx+(o.wide||0),hy],foot};};
+  // Straight legs (Youri 2026-12-23: knees not bent up or down): feet to shoulders is torso plus full leg in every
+  // key, so going down the shoulders swing a little forward over the hands, as in a real push-up.
+  const LL=42+73.75,foot=[Math.round(Math.max(o.footX??40,hx-2-Math.sqrt(Math.max(0,LL*LL-dy*dy)))),fy];
+  const pose=(shY)=>{const sh=[Math.round((foot[0]+Math.sqrt(Math.max(0,LL*LL-(fy-shY)**2)))*10)/10,shY],v=[sh[0]-foot[0],sh[1]-foot[1]],l=Math.hypot(v[0],v[1]),t=1-42/l;return {hip:add(foot,[v[0]*t,v[1]*t]),sh,hand:[hx+(o.wide||0),hy],foot};};
   const k=[pose(ty),pose(o.botY??(hy-17))];if(o.air)k.push({...pose(ty),hand:[hx+4,hy-14]});
   if(o.oneArm)for(const x of k)x.handF=add(x.hip,[10,-6]);
   if(o.sideArm){k.push({...k[0],handF:add(k[0].sh,[-6,-46])});}
