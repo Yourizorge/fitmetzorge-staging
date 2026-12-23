@@ -39,7 +39,7 @@ const checkRow=(r,box)=>{const lab=r.roots.map(x=>x.parentOf(box)).find(Boolean)
  assert.match(lab.attrs.style||'',/display:flex/);assert.match(lab.attrs.style||'',/flex-direction:row/,'box and text side by side, also when other CSS stacks labels');};
 
 test('1: "Hoeveel weken geleden ben je bevallen?" has an accessible name (label linked to the field)',()=>{
- const r=render('health',{sex:'v',age:'31',health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'',diastase:null,pelvic:null}});
+ const r=render('health',{healthOk:true,sex:'v',age:'31',health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'',diastase:null,pelvic:null}});
  const f=r.all(n=>n.tagName==='INPUT'&&n.attrs.inputmode==='numeric')[0];
  assert.ok(f,'the weeks field is shown');
  assert.match(r.name(f),/Hoeveel weken geleden ben je bevallen/);

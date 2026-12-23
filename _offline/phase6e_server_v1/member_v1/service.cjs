@@ -3,11 +3,12 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Wens=require('./wensen.js'),Recepten=require('./recepten.js');
+const S=require('./store.cjs'),G=require('./gezondheid_toestemming.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Wens=require('./wensen.js'),Recepten=require('./recepten.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
  'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
- 'member_catchup','member_shop_add','member_shop_tick','member_shop_clear','member_health_sync']); // gemiste training inhalen of overslaan (wensen 2026-12-22)
+ 'member_catchup','member_shop_add','member_shop_tick','member_shop_clear','member_health_sync',
+ 'member_health_consent']); // R7: own consent for the health answers (AVG art. 9) // gemiste training inhalen of overslaan (wensen 2026-12-22)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
 const exact=(x,keys)=>Object.keys(x).sort().join('|')===[...keys].sort().join('|');
@@ -34,19 +35,22 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
  const msgId=(doc,at)=>'m'+at.toString(36)+'-'+(doc.revision+1).toString(36);
 
  async function read(actor){
-  const d=await store.load(actor);
+  const d=await store.load(actor),client=await isClient(actor);
   if(nameReady)try{await nameReady(actor);}catch{} // a new account: its name, not "Lid 1a2b" (testklanten 2026-12-22)
   return {ok:true,today:today(),water:recent(d.water),steps:recent(d.steps),sore:recent(d.sore),sleep:recent(d.sleep||{}),feel:recent(d.feel||{}),body:d.body.filter(b=>b.day>=dayOf(now()-BACK*DAY)),
-   goals:d.goals,client:await isClient(actor),unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
+   goals:d.goals,client,unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,shop:Recepten.view(d),bron:{steps:recent(d.bron?.steps||{}),sleep:recent(d.bron?.sleep||{})},
    progress:d.progress?S.samenvoegen(d.progress):{lifts:{},prs:[],count:0}, // old-slug records merged (oefeningen_v1/dubbel.js)
    intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
-   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:d.intake?.health||null,sore:d.sore,today:today()}),
+   lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:G.health(d),sore:d.sore,today:today()}),
+   // R7: the member's own consent for the health answers, and whether to ask it now (existing members, imported PT clients).
+   healthConsent:G.given(d),askHealth:G.ask(d,client),
    // Testronde 3: the safe effort limit (RPE, out of 10) for this member, null = no limit: heart 6; blood pressure,
    // medication, 65+ or after a birth 7. Same rule as Youri AI (youri_coach_v1/rules.cjs maxRpe).
-   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:d.intake?.health||null,age:d.profile?.age??null,postpartum:d.intake?.postpartum||null})};
+   // R7: without consent for the health answers: unknown, so the careful 7.
+   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:G.health(d),age:d.profile?.age??null,postpartum:G.postpartum(d)})};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
  async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}
@@ -107,7 +111,12 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_intake_save':{const K=['goal','level','days','place','minutes','food','meals','wish'];
     if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health'],[...K,'health','postpartum'],[...K,'weekdays','health','postpartum']].some(k=>exact(input,k)))need(K);}
     if(typeof input.wish!=='string')bad();
-    await change(actor,()=>[{op:'intake_put',record:{...input,at:now()}}]);return read(actor);
+    // R7 (AVG art. 9): the health answers are only kept with the member's own consent; without it they are left out (skipping is allowed).
+    S.check({op:'intake_put',record:{...input,at:now()}}); // the answers are checked as before, also when they are left out
+    await change(actor,d=>{const {health,postpartum,...rest}=input;return [{op:'intake_put',record:{...(G.given(d)?input:rest),at:now()}}];});return read(actor);
+   // R7: give (true) or withdraw / say no (false) the consent for the health answers; false wipes the stored answers at once.
+   case 'member_health_consent':need(['consent']);if(typeof input.consent!=='boolean')bad();
+    await change(actor,()=>[{op:'health_consent',consent:input.consent,version:G.VERSION,at:now()}]);return read(actor);
    // Product catalog (Open Food Facts): search for everyone, barcode with the scanner rights (Youri 2026-12-22).
    case 'member_food_search':need(['q']);if(typeof input.q!=='string'||input.q.length>80)bad();return {ok:true,items:Cat.shared().search(input.q)};
    case 'member_food_barcode':need(['code']);if(typeof input.code!=='string'||!/^\d{8,14}$/.test(input.code))bad();

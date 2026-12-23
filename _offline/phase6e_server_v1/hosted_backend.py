@@ -18,6 +18,8 @@ from store import SCHEMA,Denied,Store,digest,domain,identifier
 
 REAL_RUN='16000000-0000-4000-8000-0000000009ee'  # durable_local.REAL_RUN
 COOKIE='__Host-fmz'
+# R7: the terms and privacy statement a new account accepts (www.fitmetzorge.com/documenten, v1.0); kept with the account.
+TERMS_VERSION='AV-v1.0+privacy-v1.0'
 COOKIE_ATTRS='; HttpOnly; Secure; SameSite=Lax; Path=/'
 MAX_AGE=2592000
 REFRESH_MARGIN=60
@@ -154,13 +156,16 @@ class HostedApplication(Application):
     def public_post(self,path,data):
         auth=self.store.auth
         if path=='/api/signup':
-            if set(data)!={'email','password','name','username'} or not all(isinstance(v,str) for v in data.values()):raise Denied('payload')
+            # R7 (juridische check 2026-12-23): only with "Ik ben 18 jaar of ouder" and the terms/privacy box, both ticked (true).
+            if set(data)-{'adult','terms'}!={'email','password','name','username'} or not all(isinstance(data[k],str) for k in ('email','password','name','username')):raise Denied('payload')
+            if data.get('adult') is not True or data.get('terms') is not True:raise Denied('consent_required')
             if not self.usernames:raise Denied('auth_unavailable')
             try:new=self.usernames.claim_username(data['username'],data['email'])
             except Exception as e:
                 if type(e).__name__!='Invalid':raise   # directory_store.Invalid: a refusal, not an outage
                 raise Denied(str(e) if str(e) in ('username_taken','username_invalid') else 'signup_invalid') from None
-            try:auth.signup(data['email'],data['password'],data['name'])
+            consent={'adult':True,'terms':TERMS_VERSION,'at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}
+            try:auth.signup(data['email'],data['password'],data['name'],consent)
             except Exception:
                 if new:self.usernames.release_username(data['username'],data['email'])
                 raise

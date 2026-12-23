@@ -496,7 +496,7 @@ test('Youri AI sees the whole current schema (rest, load, kcal and macros), so a
  assert.deepEqual(sum.own_nutrition.meals[0].items[0],{name:'Havermout',grams:60,kcal:1800,protein:8,carbs:36,fat:4});
 });
 // ---- Browsertest nepklanten 2026-12-22 (Kees 67 bloeddruk + betablokkers; Sophie net bevallen, vegetarisch) ----
-const putIntake=async(store,record)=>{const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:{goal:'gezond',level:'beginner',days:2,weekdays:['mon','thu'],place:'sportschool',minutes:45,food:'alles',meals:4,wish:'Ik wil fit blijven voor mijn kleinkinderen',at:T,...record}}]);};
+const putIntake=async(store,record)=>{const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:{goal:'gezond',level:'beginner',days:2,weekdays:['mon','thu'],place:'sportschool',minutes:45,food:'alles',meals:4,wish:'Ik wil fit blijven voor mijn kleinkinderen',at:T,...record}},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]);}; // R7: with the health consent
 const H5={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
 test('nepklanten: a check code in Claude\'s text never reaches the member; a plain sentence comes instead',async()=>{
  const s=setup({talk:()=>({ok:true,text:'(Oefenmodus) Dat voorstel paste niet binnen de regels: not valid: kcal_floor (standard floor 1700 kcal, hard floor 1500 kcal)',proposals:[],usage:{input:1,output:1}})});

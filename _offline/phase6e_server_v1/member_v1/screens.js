@@ -643,6 +643,7 @@
    row('sleutel',m.client?t(c,'privacyDoc'):t(c,'privacy'),t(c,'privacyDocSub'),{href:PRIVACY_URL,target:'_blank',rel:'noopener'}),
    globalThis.FMZMemberPrivacy?globalThis.FMZMemberPrivacy.row(c):null, // Mijn gegevens: downloaden of account verwijderen (AVG, R7)
    row('ster',t(c,'aiConsentRow'),t(c,c.d.coach?.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}),
+   globalThis.FMZMemberIntake?.healthRow?.(c,sw)||null, // R7: own consent for the health answers; withdrawing wipes them
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
    row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,

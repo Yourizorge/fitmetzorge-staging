@@ -102,7 +102,7 @@ function setup(talk){
 const op=(svc,operation,input={})=>svc.handle(A,{operation,input});
 const H0={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
 async function prepare(store,health,extra={}){const d=await store.load(A);
- await store.apply(A,d.revision,[{op:'intake_put',record:{goal:'gezond',level:'beginner',days:2,weekdays:['mon','thu'],place:'thuis_niets',minutes:30,food:'alles',meals:4,wish:'',at:T,health,...extra}},
+ await store.apply(A,d.revision,[{op:'intake_put',record:{goal:'gezond',level:'beginner',days:2,weekdays:['mon','thu'],place:'thuis_niets',minutes:30,food:'alles',meals:4,wish:'',at:T,health,...extra}},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}, // R7: with the health consent
   {op:'plan_put',kind:'training',plan:(({source,...p})=>p)(CUR),source:'ai'}]);}
 test('service: an unsafe adjustment from the coach is dropped before the member sees it (and is not charged)',async()=>{
  const s=setup(()=>({ok:true,text:'Plank erbij.',proposals:[{kind:'adjust_training',data:{plan:{...plus('plank'),id:'ai-adj'},explanation:''}}],usage:{input:1,output:1}}));

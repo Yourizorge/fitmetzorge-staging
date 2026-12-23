@@ -9,11 +9,11 @@ const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
 const A='16000000-0000-4000-8000-000000000031',OWNER='16000000-0000-4000-8000-0000000000ff',T0=Date.UTC(2026,11,22,12);
 const NOW=Date.UTC(2026,11,22,12);
 const INGRID={goal:'balans',level:'beginner',days:2,weekdays:['tue','fri'],minutes:20,place:'thuis_niets',food:'alles',meals:4,allergies:'',sex:'v',age:'67',height:'165',weight:'70',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,bp:true,meds:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,bp:true,meds:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:'',healthOk:true};
 const MO={goal:'spieren',level:'gevorderd',days:4,weekdays:['mon','tue','thu','fri'],minutes:60,place:'sportschool',food:'alles',meals:4,allergies:'',sex:'m',age:'29',height:'182',weight:'88',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:'',healthOk:true};
 const FLEUR={goal:'fitter',level:'beetje',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'flexitarisch',meals:4,allergies:'',sex:'v',age:'31',height:'170',weight:'68',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'10',diastase:true,pelvic:false},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'10',diastase:true,pelvic:false},wish:'',healthOk:true};
 const intakeRecord=a=>({goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:'',
  health:Object.fromEntries(Object.keys(H).map(k=>[k,a.health[k]===true])),...(a.postpartum.state?{postpartum:{state:a.postpartum.state,weeks:Number(a.postpartum.weeks)||null,diastase:a.postpartum.diastase,pelvic:a.postpartum.pelvic}}:{}),at:T0});
 // The whole route as the app does it: intake forms -> coach_send (twice) -> "Klinkt goed, maak het maar" -> proposals.
@@ -25,7 +25,7 @@ async function run(a,lang){
   spend:async(x,op)=>{if(left<COST[op])return {ok:false};left-=COST[op];spent.push(op);return {ok:true,cost:COST[op],left};},
   personFor:async()=>({})});
  const op=(operation,input={})=>svc.handle(A,{operation,input});
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(a)},{op:'body_put',record:{day:'2026-12-22',weight:Number(a.weight),waist:null,chest:null,hips:null}}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(a)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000},{op:'body_put',record:{day:'2026-12-22',weight:Number(a.weight),waist:null,chest:null,hips:null}}]);
  assert.equal((await op('coach_consent',{consent:true,photos:false})).ok,true);
  const L=['nl','en','de'].indexOf(lang);
  assert.equal((await op('coach_profile',{sex:a.sex,age:Number(a.age),height:Number(a.height),excluded:IN.excluded(a)})).ok,true);
@@ -153,12 +153,12 @@ test('2: rules: gentle start, holds in seconds, standing balance only, no full b
 test('6+7: coach view carries maxRpe for the training screen; nothing for a member without limits',async()=>{
  const store=S.memory(),svc=Svc.create({store,coach:{talk:async()=>({ok:true,text:'x',proposals:[]})},mode:'sim',slugs:new Set(),ownerActor:OWNER,now:()=>NOW,check:async()=>({ok:true}),spend:async()=>({ok:true})});
  assert.equal((await svc.handle(A,{operation:'coach_read',input:{}})).maxRpe,null);
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(INGRID)}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(INGRID)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]);
  assert.equal((await svc.handle(A,{operation:'coach_read',input:{}})).maxRpe,7);
 });
 test('7: member_read (Vandaag/Training) also carries maxRpe: Fleur after the birth 7, a healthy member null',async()=>{
  const MS=require('../member_v1/service.cjs'),store=S.memory(),svc=MS.create({store,ownerActor:OWNER,now:()=>NOW});
  assert.equal((await svc.handle(A,{operation:'member_read'})).maxRpe,null);
- const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(FLEUR)}]);
+ const d=await store.load(A);await store.apply(A,d.revision,[{op:'intake_put',record:intakeRecord(FLEUR)},{op:'health_consent',consent:true,version:require('../member_v1/gezondheid_toestemming.cjs').VERSION,at:1766491200000}]);
  assert.equal((await svc.handle(A,{operation:'member_read'})).maxRpe,7);
 });

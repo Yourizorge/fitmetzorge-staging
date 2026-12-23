@@ -329,7 +329,10 @@
    const AK=globalThis.FMZMemberAiChoice,ak=mem('aikeuze');
    const choice=ak.open&&AK?AK.layer(c,{img:IMG.ai,close:()=>{ak.open=false;paint();},done:()=>{ak.open=false;const IN=globalThis.FMZMemberIntake,cc=ctx();go(IN&&IN.blocking(cc)?'start':'ai');}}):null;
    if(choice){col.append(choice);setTimeout(()=>{try{choice.querySelector('button')?.focus();}catch{}},0);}
-   const rec=tour||gift||choice?null:globalThis.FMZMemberRecords?.layer(c);
+   // R7: the own consent for the health answers (asked once on opening for existing members, or from the Profiel switch).
+   const health=tour||gift||choice?null:globalThis.FMZMemberIntake?.healthLayer?.(c);
+   if(health){col.append(health);setTimeout(()=>{try{health.querySelector('input,button')?.focus();}catch{}},0);}
+   const rec=tour||gift||choice||health?null:globalThis.FMZMemberRecords?.layer(c);
    if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
