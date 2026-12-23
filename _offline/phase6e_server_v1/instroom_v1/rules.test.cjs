@@ -67,3 +67,13 @@ test('nothing measured yet: no percentages and no drop sentence; % is capped at 
  const g=R.funnel(doc,billing,{now:T0,days:7,ownerActor:'owner'});
  assert.equal(g.steps[0].pct,100); // 3 trials after 1 measured visit: shown as 100%, never more
 });
+
+test('recent account for the home-screen count: trial or first payment within 14 days',()=>{
+ assert.equal(R.RECENT_DAYS,14);
+ assert.equal(R.recentAccount({trial:{start:T0-13*DAY},subscriptions:[]},T0),true);
+ assert.equal(R.recentAccount({trial:{start:T0-15*DAY},subscriptions:[]},T0),false);
+ assert.equal(R.recentAccount({trial:{start:T0-40*DAY},subscriptions:[{first_paid_at:T0-2*DAY}]},T0),true);
+ assert.equal(R.recentAccount({trial:{start:T0-40*DAY},subscriptions:[{first_paid_at:T0-30*DAY},{first_paid_at:T0-1*DAY}]},T0),false); // first payment counts
+ assert.equal(R.recentAccount({trial:null,subscriptions:[]},T0),false);
+ assert.equal(R.recentAccount(null,T0),false);
+});

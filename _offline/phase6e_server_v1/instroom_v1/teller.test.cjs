@@ -39,13 +39,14 @@ test('what is counted where',()=>{
  assert.deepEqual(C.plan({plek:'app',href:'https://appfmz.nl/',standalone:true,counted:true}),[]);
 });
 
-function fakeEnv({ua=SAFARI,href='https://appfmz.nl/',referrer='',standalone=false,store={},appHidden=true,lang='nl'}={}){
+function fakeEnv({ua=SAFARI,href='https://appfmz.nl/',referrer='',standalone=false,store={},appHidden=true,lang='nl',nav='navigate'}={}){
  const sent=[],listeners={},timers=[];
  const appEl={hidden:appHidden};
  const doc={referrer,documentElement:{getAttribute:()=>lang},getElementById:id=>id==='app'?appEl:null,
   addEventListener:(t,f)=>{(listeners[t]||=[]).push(f);},dispatch:(t,detail)=>(listeners[t]||[]).forEach(f=>f({detail}))};
  const win={navigator:{userAgent:ua,standalone:false},location:{href,search:new URL(href).search},
   matchMedia:q=>({matches:standalone&&q==='(display-mode: standalone)'}),
+  performance:{getEntriesByType:t=>t==='navigation'?[{type:nav}]:[]},
   localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}},
   setTimeout:(f,ms)=>{timers.push({f,ms});},
   fetch:async(url,opt)=>{sent.push({url,opt,body:JSON.parse(opt.body)});return {ok:true};}};
@@ -73,13 +74,32 @@ test('app in the browser: a visit only when the sign-in screen shows (not for a 
  assert.equal(b.sent.length,0);
 });
 
-test('app from the home screen: counted once per device, with only a flag in localStorage',async()=>{
+test('a reload is not a new visit',async()=>{
+ assert.deepEqual(C.plan({plek:'website',href:'https://www.fitmetzorge.com/',referrer:'https://l.instagram.com/',reload:true}),[]);
+ assert.deepEqual(C.plan({plek:'app',href:'https://appfmz.nl/',referrer:'',reload:true}),[]);
+ const w=fakeEnv({ua:IG,href:'https://www.fitmetzorge.com/',nav:'reload'});C.mount({document:w.doc,window:w.win,endpoint:'https://appfmz.nl/api/teller',plek:'website'});
+ const a=fakeEnv({nav:'reload'});C.mount({document:a.doc,window:a.win,plek:'app'});a.run();await Promise.resolve();
+ assert.equal(w.sent.length+a.sent.length,0);
+ const ok=fakeEnv({ua:IG,href:'https://www.fitmetzorge.com/',nav:'navigate'});C.mount({document:ok.doc,window:ok.win,endpoint:'https://appfmz.nl/api/teller',plek:'website'});
+ assert.equal(ok.sent.length,1);
+});
+
+test('app from the home screen: asked once the member is signed in (with the session), flag only after the answer',async()=>{
  const store={};
- const a=fakeEnv({standalone:true,store});C.mount({document:a.doc,window:a.win,plek:'app'});await Promise.resolve();
- assert.deepEqual(a.sent.map(s=>s.body),[{stap:'beginscherm'}]);
+ const a=fakeEnv({standalone:true,store,appHidden:true});C.mount({document:a.doc,window:a.win,plek:'app'});
+ a.run();await Promise.resolve();assert.equal(a.sent.length,0); // still on the sign-in screen: wait
+ assert.deepEqual(store,{});
+ a.appEl.hidden=false;a.run();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(a.sent.map(s=>s.body),[{stap:'beginscherm'}]);assert.equal(a.sent[0].opt.credentials,'same-origin');
  assert.deepEqual(Object.keys(store),['fmz_teller_beginscherm']);assert.equal(store.fmz_teller_beginscherm,'1');
  const b=fakeEnv({standalone:true,store});C.mount({document:b.doc,window:b.win,plek:'app'});b.run();await Promise.resolve();
  assert.equal(b.sent.length,0);
+});
+
+test('a failed answer keeps the home-screen flag off, so the next open asks again',async()=>{
+ const store={};const a=fakeEnv({standalone:true,store,appHidden:false});a.win.fetch=async()=>{throw Error('offline');};
+ C.mount({document:a.doc,window:a.win,plek:'app'});a.run();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(store,{});
 });
 
 test('the file sends nothing but the step and source: no cookies, no ids, no user agent',()=>{

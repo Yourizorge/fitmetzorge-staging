@@ -3,6 +3,8 @@
 // from their home screen, so Youri sees where people drop off. It sends only {stap, bron} from a fixed list to
 // our own server (appfmz.nl/api/teller): no cookies, no ids, no user agent, no address of the page.
 // Stored on the phone: only "fmz_teller_beginscherm" = "1" after the first home-screen open (so it counts once).
+// A reload is never a new visit. 'beginscherm' is asked only when the member is signed in; it goes with the session so the
+// server can check that the trial/account is recent (else it says counted:false). The server keeps nothing about who.
 // Counted:  bezoek      - a visit that starts on the website or on the app's sign-in screen in the browser
 //           knop        - "Open in Safari / Chrome" tapped (event 'fmz-openbrowser' from openbrowser.js)
 //           beginscherm - the first time the app opens from the home screen on this device
@@ -29,8 +31,9 @@
  }
  const knopBron=app=>app==='instagram'?'instagram':app==='facebook'||app==='messenger'?'facebook':'overig';
  // What to count on this page load.
- function plan({plek,href='',referrer='',standalone=false,counted=false}){
+ function plan({plek,href='',referrer='',standalone=false,counted=false,reload=false}){
   const r=host(referrer);
+  if(!standalone&&reload)return [];
   if(plek==='website')return ours(r)?[]:['bezoek'];
   if(standalone)return counted?[]:['beginscherm'];
   let ob=false;try{ob=new URL(String(href)).searchParams.get('ob')==='1';}catch{}
@@ -39,15 +42,20 @@
  }
  function mount({document:doc,window:win,endpoint='/api/teller',plek='app'}={}){
   if(!doc||!win||typeof win.fetch!=='function')return null;
-  const send=body=>{try{return Promise.resolve(win.fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),
-   credentials:'omit',keepalive:true,mode:'cors'})).catch(()=>{});}catch{return Promise.resolve();}};
+  const send=(body,credentials='omit')=>{try{return Promise.resolve(win.fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body),
+   credentials,keepalive:true,mode:'cors'})).catch(()=>null);}catch{return Promise.resolve(null);}};
+  let reload=false;try{const n=win.performance&&win.performance.getEntriesByType&&win.performance.getEntriesByType('navigation')[0];reload=!!n&&n.type==='reload';}catch{}
   const nav=win.navigator||{};
   const standalone=plek==='app'&&(nav.standalone===true||!!(win.matchMedia&&win.matchMedia('(display-mode: standalone)').matches));
   let counted=false;try{counted=win.localStorage.getItem(FLAG)==='1';}catch{}
-  const todo=plan({plek,href:win.location&&win.location.href,referrer:doc.referrer,standalone,counted});
+  const todo=plan({plek,href:win.location&&win.location.href,referrer:doc.referrer,standalone,counted,reload});
   const b=bron({search:win.location&&win.location.search,ua:nav.userAgent,referrer:doc.referrer});
   for(const stap of todo){
-   if(stap==='beginscherm'){try{win.localStorage.setItem(FLAG,'1');}catch{}send({stap});}
+   if(stap==='beginscherm'){ // once signed in (the app shows #app); the flag only after the server answered
+    let tries=0;const check=()=>{const app=doc.getElementById&&doc.getElementById('app');
+     if(app&&app.hidden===false)return send({stap},'same-origin').then(r=>{if(r&&r.ok){try{win.localStorage.setItem(FLAG,'1');}catch{}}});
+     if(++tries<200)win.setTimeout(check,3000);};
+    win.setTimeout(check,1500);}
    else if(plek==='website')send({stap,bron:b});
    // App: only when the sign-in screen is still there after start-up (a signed-in member is not a new visit).
    else win.setTimeout(()=>{const app=doc.getElementById&&doc.getElementById('app');if(!app||app.hidden)send({stap,bron:b});},3500);

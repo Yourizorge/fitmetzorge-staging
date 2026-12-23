@@ -58,6 +58,17 @@ function billingDays(docs,{since,ownerActor}){
  }
  return {proef,betaald};
 }
+// 'Op beginscherm' only counts for a recent account: its trial or its first payment is at most RECENT_DAYS old.
+// So members who already had the app on their home screen before the meter started, or whose phone cleared the
+// device flag (iOS can after 7 idle days), are not counted again as a new home-screen install.
+const RECENT_DAYS=14;
+function recentAccount(state,now){
+ if(!state||typeof state!=='object')return false;
+ const fresh=t=>Number.isFinite(t)&&t<=now+DAY&&now-t<=RECENT_DAYS*DAY;
+ if(fresh(state.trial?.start))return true;
+ const paid=(Array.isArray(state.subscriptions)?state.subscriptions:[]).map(s=>s?.first_paid_at).filter(Number.isFinite);
+ return paid.length>0&&fresh(Math.min(...paid));
+}
 const pct=(a,b)=>b>0?Math.min(100,Math.round(100*a/b)):null;
 
 // One period (last `days` days up to today, Amsterdam time).
@@ -81,4 +92,4 @@ function funnel(doc,docs,{now,days,ownerActor}){
  if(drop&&drop.pct>=100)drop=null;
  return {days,from,to,since,steps,sources,knop,daily,drop};
 }
-module.exports=Object.freeze({DAY,KEEP_DAYS,STEPS,SOURCES,KEYS,amsDay,isDay,addDays,key,empty,check,apply,billingDays,funnel});
+module.exports=Object.freeze({DAY,KEEP_DAYS,RECENT_DAYS,recentAccount,STEPS,SOURCES,KEYS,amsDay,isDay,addDays,key,empty,check,apply,billingDays,funnel});

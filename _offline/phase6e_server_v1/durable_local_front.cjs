@@ -591,7 +591,13 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    // contact_v1: the website's own Origin (checked there, with CORS); the Host check stays.
    if(route==='/api/website-contact'){if(req.headers.host!==host)return reply(403,{code:'origin'});return await contact.serve(req,res,clientAddress(req));}
    // instroom_v1: the anonymous counter takes the website's Origin (CORS there) or the app's own; the Host check stays.
-   if(route==='/api/teller'){if(req.headers.host!==host)return reply(403,{code:'origin'});return await instroom.serve(req,res,clientAddress(req),origin);}
+   if(route==='/api/teller'){if(req.headers.host!==host)return reply(403,{code:'origin'});
+    // Op beginscherm: only for a signed-in member whose trial or first payment is recent (instroom_v1/rules.cjs recentAccount).
+    // The session gives a yes/no only; nothing about the member is stored with the count.
+    const recent=async()=>{const cookie=req.headers.cookie;if(!cookie)return false;const c=await sharedTodayFor(cookie);if(c.status!==200)return false;
+     const actor=c.json?.views?.[0]?.actor;if(!actor||actor===BillingFront.OWNER_ACTOR)return false;
+     return require('./instroom_v1/rules.cjs').recentAccount(await billing.store.load(actor),billing.now());};
+    return await instroom.serve(req,res,clientAddress(req),origin,{recent});}
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
@@ -765,6 +771,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  server.fmzDuwtjes=duwtjes; // for tests (Youri AI duwtjes)
  server.fmzPrivacy=privacy; // for tests (AVG, privacy_v1)
  server.fmzPt=ptOf;server.fmzBilling=billing;server.fmzAssistent=assistent; // for tests (PT-assistent, review 2026-12-22)
+ server.flushCounters=()=>instroom.flush(); // shutdown: write the waiting Instroom counts first
  return server;
 }
 
@@ -824,7 +831,7 @@ if(require.main===module){
   server.listen(port,bind,()=>console.log(JSON.stringify(hosted?{url:publicOrigin,durable:true,auth:'supabase',hosted:true,proef:hosted.proef}
    :{url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));
-  const shutdown=()=>{server.closeAllConnections();server.close();stop();};process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
+  const shutdown=async()=>{try{await Promise.race([server.flushCounters(),new Promise(r=>setTimeout(r,5000))]);}catch{}server.closeAllConnections();server.close();stop();};process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
   child.once('exit',()=>{console.error('durable_backend_stopped');server.closeAllConnections();server.close();});
  },error=>{console.error('durable_backend_unavailable');stop();process.exitCode=2;});
 }

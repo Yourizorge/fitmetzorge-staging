@@ -9,7 +9,7 @@ const T0=Date.parse('2026-12-23T11:00:00Z');
 function setup({limits,docs=[],store=St.memory()}={}){
  let t=T0;
  const svc=Svc.create({store,billing:{list:async()=>docs},ownerActor:OWNER,now:()=>t,...(limits?{limits}:{})});
- const post=(body,{origin=SITE,ip='203.0.113.7',type='text/plain'}={})=>svc.respond({method:'POST',origin,contentType:type,raw:body===undefined?'':JSON.stringify(body),ip,appOrigin:APP});
+ const post=(body,{origin=SITE,ip='203.0.113.7',type='text/plain',recent=async()=>true}={})=>svc.respond({method:'POST',origin,contentType:type,raw:body===undefined?'':JSON.stringify(body),ip,appOrigin:APP,recent});
  return {svc,store,post,at:ms=>{t=ms;}};
 }
 
@@ -53,16 +53,54 @@ test('CORS only for the website (www and without www) and the app itself; prefli
  assert.equal((await svc.respond({method:'GET',origin:SITE,ip:'1.1.1.1',appOrigin:APP})).status,405);
 });
 
-test('limit per visitor and a total cap, without keeping the address itself',async()=>{
- const {svc,post,at}=setup({limits:{perIp:3,windowMs:600000,total:5,totalMs:3600000}});
+test('limits: per visitor per step, at most 3 visits per visitor per day, and a total cap that silently stops counting',async()=>{
+ const {svc,store,post,at}=setup({limits:{perIp:10,windowMs:600000,visitsPerDay:3,total:20,totalMs:3600000}});
+ // default limits: 10 per 10 minutes per step and 3 visits a day
+ assert.equal(Svc.LIMITS.perIp,10);assert.equal(Svc.LIMITS.visitsPerDay,3);
  for(let i=0;i<3;i++)assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'})).status,200);
- assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'})).status,429);
- assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.2'})).status,200);
- assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.3'})).status,200);
- assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.4'})).status,429); // total cap reached
- for(const k of svc.limiterKeys())assert.doesNotMatch(k,/198\.51\.100/);
- at(T0+3600001);assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'})).status,200);
+ const extra=await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'}); // 4th visit today: answered, not counted
+ assert.equal(extra.status,204);assert.equal(extra.json,null);assert.equal(extra.headers['Access-Control-Allow-Origin'],SITE);
+ at(T0+700000);assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'})).status,204); // still the same day
+ // another step from the same visitor has its own limit
+ for(let i=0;i<10;i++)assert.equal((await post({stap:'knop',bron:'instagram'},{ip:'198.51.100.1'})).status,200);
+ assert.equal((await post({stap:'knop',bron:'instagram'},{ip:'198.51.100.1'})).status,429);
  await svc.flush();
+ assert.deepEqual((await store.load()).days['2026-12-23'],{'bezoek.overig':3,'knop.instagram':10});
+ // total cap (20 here) reached: everybody gets 204 and nothing is counted, never an error for a real visitor
+ for(let i=0;i<7;i++)assert.equal((await post({stap:'bezoek',bron:'facebook'},{ip:'198.51.100.'+(10+i)})).status,200);
+ const capped=await post({stap:'bezoek',bron:'facebook'},{ip:'198.51.100.99'});
+ assert.equal(capped.status,204);
+ for(const k of svc.limiterKeys())assert.doesNotMatch(k,/198\.51\.100/);
+ at(T0+86400000+3600001);assert.equal((await post({stap:'bezoek',bron:'overig'},{ip:'198.51.100.1'})).status,200); // next day
+ await svc.flush();
+ assert.equal((await store.load()).days['2026-12-23']['bezoek.facebook'],7);
+});
+
+test('limiter memory stays bounded',async()=>{
+ const {svc,post}=setup({limits:{perIp:10,windowMs:600000,visitsPerDay:3,total:1e9,totalMs:3600000,maxKeys:50}});
+ for(let i=0;i<400;i++)await post({stap:'bezoek',bron:'overig'},{ip:'10.0.'+(i>>8)+'.'+(i&255)});
+ assert.ok(svc.limiterKeys().length<=51,String(svc.limiterKeys().length));
+});
+
+test('home screen: only from the app itself, and only counted for a recent trial or account (server decides)',async()=>{
+ const {svc,store,post}=setup();
+ assert.equal((await post({stap:'beginscherm'})).status,400); // the website cannot send it
+ const old=await post({stap:'beginscherm'},{origin:APP,recent:async()=>false});
+ assert.equal(old.status,200);assert.deepEqual(old.json,{ok:true,counted:false});
+ const none=await svc.respond({method:'POST',origin:APP,contentType:'text/plain',raw:'{"stap":"beginscherm"}',ip:'1.2.3.4',appOrigin:APP});
+ assert.deepEqual(none.json,{ok:true,counted:false}); // no check given: not counted
+ const broken=await post({stap:'beginscherm'},{origin:APP,recent:async()=>{throw Error('x');}});
+ assert.deepEqual(broken.json,{ok:true,counted:false});
+ const yes=await post({stap:'beginscherm'},{origin:APP,recent:async()=>true});
+ assert.deepEqual(yes.json,{ok:true});
+ await svc.flush();assert.deepEqual((await store.load()).days,{'2026-12-23':{beginscherm:1}});
+});
+
+test('a too large body is not read to the end: the request is destroyed',async()=>{
+ const {EventEmitter}=require('node:events');
+ const req=new EventEmitter();req.destroyed=false;req.destroy=()=>{req.destroyed=true;};
+ const p=Svc.readSmall(req,10);req.emit('data',Buffer.alloc(11));
+ assert.equal(await Promise.race([p,new Promise(r=>setTimeout(()=>r('hangs'),300))]),null);assert.equal(req.destroyed,true);
 });
 
 test('owner only: the read gives 7 and 30 days with trials and first payments from billing',async()=>{
@@ -83,7 +121,7 @@ test('a failing store loses nothing that was counted and the read says store_una
  let broken=true;const mem=St.memory();
  const store={load:async()=>{if(broken)throw Error('store_unavailable');return mem.load();},apply:async(r,m)=>{if(broken)throw Error('store_unavailable');return mem.apply(r,m);}};
  const {svc,post}=setup({store});
- await post({stap:'beginscherm'});
+ await post({stap:'beginscherm'},{origin:APP});
  await svc.flush().catch(()=>{});
  assert.deepEqual(await svc.handle(OWNER,{operation:'instroom_read'}),{ok:false,code:'store_unavailable'});
  broken=false;await svc.flush();
