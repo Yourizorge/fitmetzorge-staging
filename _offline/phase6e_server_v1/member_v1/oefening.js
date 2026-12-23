@@ -93,7 +93,7 @@
  // Bodyweight exercise (library equipment 'Body Only'): the set screen shows no kg field (testklanten 2026-12-22).
  // Exercises you hold: the member logs seconds, not reps (testronde 4: the plank said "Reps"). Same list as Youri AI
  // (youri_coach_v1/rules.cjs TIMED), whose plans give these in seconds.
- const TIMED=new Set(['plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+ const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
  function timed(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label)||ex.exercise;return TIMED.has(String(slug));}
  function bodyweight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label);return !!slug&&has(N||{},slug)&&N[slug][1]==='Body Only';}
  return Object.freeze({info,name,card,mini,pickList,still,GROUPS,bodyweight,timed,TIMED});
