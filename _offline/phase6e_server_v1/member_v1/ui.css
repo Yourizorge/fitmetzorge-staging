@@ -846,3 +846,8 @@ body[data-theme=dark] .lm .weinig-sets{border-left-color:var(--nevel)}
 body[data-theme=dark] .lm .badge.ja .label{color:var(--inkt)}
 body[data-theme=dark] .lm .uitnodig-kaart .fmz-growth{color:var(--inkt)}
 body[data-theme=dark] .lm .rust .pil{color:#F7F8F6}body[data-theme=dark] .lm .rust .pil.licht{color:#30566A}
+/* R6 push (2026-12-23): test message + clear reasons. Errors: colour AND a bar (not colour alone); 44px targets. */
+.lm .herinneringen .push-aan,.lm .herinneringen .push-uit{display:grid;gap:8px;justify-items:start}
+.lm .herinneringen .label.fout{color:var(--let);border-left:3px solid var(--let);padding-left:10px;font-weight:600}
+.lm .herinneringen .uitleg{background:var(--zacht);border-left:3px solid var(--fjord);border-radius:0 12px 12px 0;padding:10px 12px;color:var(--inkt);line-height:1.5}
+.lm .herinneringen #hr-test:empty{display:none}

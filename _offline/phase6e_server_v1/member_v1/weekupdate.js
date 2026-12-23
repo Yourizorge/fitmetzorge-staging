@@ -77,26 +77,19 @@
   const permission=typeof globalThis.Notification==='function'&&'serviceWorker' in nav?globalThis.Notification.permission:'unsupported';
   return {ios,standalone,permission};
  }
- const keyBytes=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,ch=>ch.charCodeAt(0));};
- // Send this phone's push subscription to the server (it keeps them in memory, so again on every app start).
- async function subscribe(c,key,ask){
-  if(!key)return false;
-  const reg=await globalThis.navigator.serviceWorker.ready;
-  let sub=await reg.pushManager.getSubscription();
-  if(!sub&&ask)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
-  if(!sub)return false;
-  const j=sub.toJSON();
-  const r=await c.req('weekupdate_push',{subscription:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}}});
-  return !!r?.ok;
- }
- async function pushYes(c){
+ // R6 push (2026-12-23): pwa_v1/push_client.js does the browser part (worker on scope '/', permission first in the tap);
+ // the push setting goes on only after the server stored this phone, and a failure is said, not swallowed.
+ const pc=c=>c.pushClient||globalThis.FMZPushClient||(typeof require==='function'?require('../pwa_v1/push_client.js'):null);
+ const saver=c=>sub=>c.req('weekupdate_push',{subscription:sub});
+ function pushYes(c){
   const l=c.lang;store.set(K_ASKED,'1');
-  let p='denied';try{p=await globalThis.Notification.requestPermission();}catch{}
-  if(p!=='granted'){c.toast(T.pushOff[l]);c.rerender();return;}
-  // The member's own switch "Ook als pushbericht op je telefoon" (Meldingen) goes on with this yes.
-  try{const a=await c.req('achieve_read',{});if(a?.settings&&!a.settings.push)await c.req('achieve_settings',{settings:{...a.settings,push:true}});}catch{}
-  try{await subscribe(c,c.d.weekupdate?.push?.key,true);}catch{}
-  c.toast(T.pushOn[l]);c.rerender();
+  const job=pc(c).enable({win:c.win||globalThis,key:c.d.weekupdate?.push?.key,save:saver(c)}); // inside the tap (iOS)
+  return job.then(async r=>{
+   if(r.ok){try{const a=await c.req('achieve_read',{});const ok=a?.settings?(a.settings.push?{ok:true}:await c.req('achieve_settings',{settings:{...a.settings,push:true}})):null;
+     if(!ok?.ok)r={ok:false,code:'server'};}catch{r={ok:false,code:'server'};}}
+   if(r.ok){c.toast(T.pushOn[l]);c.load?.(['meldingen','achieve']);}else c.toast(pc(c).errorText(r.code,l),true);
+   c.rerender();
+  });
  }
  async function make(c,kind,op='weekupdate_now'){
   const r=await c.req(op,{kind}).catch(()=>null);
@@ -144,7 +137,7 @@
   if(!w)return null;
   if(!m.lang){m.lang=true;c.req('weekupdate_read',{language:['nl','en','de'][l]}).catch(()=>{});} // the update comes in the member's language
   const e=env();
-  if(!m.sub&&e.permission==='granted'&&w.push?.key){m.sub=true;subscribe(c,w.push.key,false).catch(()=>{});}
+  if(!m.sub&&e.permission==='granted'&&w.push?.key){m.sub=true;pc(c)?.sync({win:c.win||globalThis,key:w.push.key,save:saver(c)}).catch(()=>{});} // re-send on app start, never asks
   const u=w.update,practice=w.practice?h('div',{class:'wu-oefen'},h('p','label',T.practice[l]),
    h('div','wu-acties',h('button',{type:'button',class:'pil',on:{click:()=>make(c,'week','checkin_now')}},T.makeCheckin[l]),
     h('button',{type:'button',class:'pil',on:{click:()=>make(c,'week')}},T.makeWeek[l]),h('button',{type:'button',class:'pil',on:{click:()=>make(c,'month')}},T.makeMonth[l]))):null;
@@ -166,5 +159,5 @@
     h('button',{type:'button',class:'pil',on:{click:()=>{store.set(K_ASKED,'1');c.rerender();}}},T.ok[l])):null,
    practice);
  }
- return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card,startAnswers,subKey,sentKey,pushOff});
+ return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card,startAnswers,subKey,sentKey,pushOff,pushYes});
 });

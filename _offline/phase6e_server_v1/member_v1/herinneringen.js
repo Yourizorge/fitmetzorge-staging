@@ -22,15 +22,41 @@
  const KINDS=['eten','training','afspraak'];
  // The body the server wants after flipping one switch or picking a time.
  const next=(prefs,change)=>({eten:prefs.eten,training:prefs.training,afspraak:prefs.afspraak,tijd:prefs.tijd,...change});
- const keyBytes=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,ch=>ch.charCodeAt(0));};
- async function pushEnable(c,key){
-  const l=c.lang;let p='denied';try{p=await globalThis.Notification.requestPermission();}catch{}
-  if(p!=='granted'){c.toast(T.denied[l],true);return false;}
-  try{const a=await c.req('achieve_read',{});if(a?.settings&&!a.settings.push)await c.req('achieve_settings',{settings:{...a.settings,push:true}});}catch{}
-  try{const reg=await globalThis.navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
-   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(key)});
-   const j=sub.toJSON();await c.req('weekupdate_push',{subscription:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}}});}catch{}
-  return true;
+ // R6 push (2026-12-23): turning push on via pwa_v1/push_client.js (worker on scope '/', permission first in the tap, a
+ // clear reason when it fails); the member's push setting goes on only AFTER the server stored this phone.
+ const pc=c=>c.pushClient||globalThis.FMZPushClient||(typeof require==='function'?require('../pwa_v1/push_client.js'):null);
+ const LANG=['nl','en','de'];
+ function pushEnable(c,key,m){
+  const save=sub=>c.req('weekupdate_push',{subscription:sub});
+  const job=pc(c).enable({win:c.win||globalThis,key,save}); // first, inside the tap (iOS)
+  m.pushBusy=true;m.pushErr=null;c.rerender();
+  return job.then(async r=>{
+   if(r.ok){try{const a=await c.req('achieve_read',{});const ok=a?.settings?(a.settings.push?{ok:true}:await c.req('achieve_settings',{settings:{...a.settings,push:true}})):null;
+     if(!ok?.ok)r={ok:false,code:'server'};}catch{r={ok:false,code:'server'};}}
+   m.pushBusy=false;m.pushErr=r.ok?null:r.code;
+   if(r.ok){c.toast(T.pushOn[c.lang]);c.load?.(['meldingen','achieve']);}
+   c.rerender();return r.ok;
+  });
+ }
+ async function pushTest(c,m){
+  if(m.testBusy)return;m.testBusy=true;m.testMsg=pc(c).W.sending[c.lang];m.testOk=null;c.rerender();
+  let r;try{r=await c.req('push_test',{lang:LANG[c.lang]||'nl'});}catch(e){r={ok:false,code:e?.code||'server'};}
+  const P=pc(c);m.testBusy=false;
+  if(r?.ok){m.testMsg=P.testText(r,c.lang);m.testOk=P.testOk(r);if(r.removed)c.load?.(['meldingen']);}
+  else{m.testMsg=P.errorText(r?.code,c.lang);m.testOk=false;if(r?.code==='no_device')c.load?.(['meldingen']);}
+  c.rerender();
+ }
+ function pushPart(c,d,m){
+  const {h}=c,l=c.lang,P=pc(c);
+  if(!d.push?.key)return h('p','label',T.inApp[l]);
+  if(d.push.on)return h('div','push-aan',h('p','label',T.pushOn[l]),
+   h('button',{type:'button',class:'pil',disabled:!!m.testBusy,'aria-describedby':'hr-test',on:{click:()=>pushTest(c,m)}},P.W.button[l]),
+   h('p',{id:'hr-test',class:'label'+(m.testOk===false?' fout':''),role:'status','aria-live':'polite'},m.testMsg||null));
+  const why=P.check(c.win||globalThis);
+  if(why)return h('div','push-uit',h('p','label',T.inApp[l]),h('p',{class:'label uitleg',role:'note'},P.errorText(why,l)));
+  return h('div','push-uit',
+   h('button',{type:'button',class:'pil',disabled:!!m.pushBusy,on:{click:()=>pushEnable(c,d.push.key,m)}},T.pushAsk[l]),
+   m.pushErr?h('p',{class:'label fout',role:'alert'},P.errorText(m.pushErr,l)):null);
  }
  function card(c){
   const {h}=c,l=c.lang,d=c.d.meldingen;
@@ -42,16 +68,13 @@
    c.rerender();};
   const row=(k)=>h('div','r',h('span','t',h('b',{id:'hr-'+k},T[k][l]),h('span',null,T[k+'Sub'][l])),
    h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(d.prefs[k]===true),'aria-labelledby':'hr-'+k,disabled:!!m.busy,on:{click:()=>save({[k]:!d.prefs[k]})}}));
-  const canPush=!!d.push?.key&&typeof globalThis.Notification==='function'&&'serviceWorker' in (globalThis.navigator||{});
   return h('section',{class:'kaart herinneringen','aria-labelledby':'hr-titel'},
    h('h2',{id:'hr-titel'},T.title[l]),h('p','label',T.sub[l]),
    h('div','lijst',row('eten'),row('training'),
     d.prefs.training?h('div','r',h('span','t',h('b',{id:'hr-tijd'},T.tijd[l])),
      h('select',{'aria-labelledby':'hr-tijd',disabled:!!m.busy,on:{change:ev=>save({tijd:ev.target.value})}},...(d.times||[]).map(x=>h('option',{value:x,selected:x===d.prefs.tijd},x)))):null,
     row('afspraak')),
-   d.push?.on?h('p','label',T.pushOn[l])
-    :canPush?h('button',{type:'button',class:'pil',on:{click:async()=>{if(await pushEnable(c,d.push.key)){c.toast(T.pushOn[l]);c.load?.(['meldingen','achieve']);}}}},T.pushAsk[l])
-    :h('p','label',T.inApp[l]));
+   pushPart(c,d,m));
  }
  return Object.freeze({T,KINDS,next,card});
 });

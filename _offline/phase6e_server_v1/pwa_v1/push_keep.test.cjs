@@ -62,6 +62,6 @@ test('the app re-sending the same subscription on every open writes nothing; a b
 });
 
 test('the server wires the durable keep into the one push hook',()=>{
- assert.match(front,/Push\.create\(\{\.\.\.Push\.fromEnv\(\),now:\(\)=>billing\.now\(\),keep:pushKeep\}\)/);
+ assert.match(front,/Push\.create\(\{\.\.\.Push\.fromEnv\(\),now:\(\)=>billing\.now\(\),keep:pushKeep[,}]/);
  assert.match(front,/op:'push_devices'/);
 });

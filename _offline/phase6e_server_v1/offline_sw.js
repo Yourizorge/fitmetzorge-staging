@@ -45,7 +45,9 @@ const PUSH_TOPIC={weekupdate:{nl:'Je weekupdate staat klaar.',en:'Your weekly up
  training:{nl:'Vandaag is een trainingsdag. Je kunt het!',en:'Today is a training day. You\'ve got this.',de:'Heute ist Trainingstag. Du schaffst das!'},
  afspraak:{nl:'Je hebt binnenkort een afspraak met Youri.',en:'You have an appointment with Youri soon.',de:'Du hast bald einen Termin mit Youri.'},
  // Eigenaar (owner's own phone): new members and AI costs; the server sends one short line without e-mail addresses.
- eigenaar:{nl:'Nieuws over je leden.',en:'News about your members.',de:'Neues zu deinen Mitgliedern.'}};
+ eigenaar:{nl:'Nieuws over je leden.',en:'News about your members.',de:'Neues zu deinen Mitgliedern.'},
+ // R6 push: the "Stuur testmelding" button.
+ test:{nl:'Testmelding: pushberichten werken op dit apparaat.',en:'Test notification: push messages work on this device.',de:'Testmitteilung: Push-Mitteilungen funktionieren auf diesem Ger\u00e4t.'}};
 const INBOX='/#lid/meldingen',OWNER_INBOX='/#eigenaar/instellingen';
 self.addEventListener('push',event=>{
  let lang='nl',topic=null,text=null;try{const j=event.data&&event.data.json(),l=j&&j.lang;if(Object.hasOwn(PUSH_BODY,l))lang=l;if(j&&Object.hasOwn(PUSH_TOPIC,j.topic))topic=j.topic;
