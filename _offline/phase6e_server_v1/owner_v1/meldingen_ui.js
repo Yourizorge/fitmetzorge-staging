@@ -36,17 +36,18 @@
     for(const t of r.times){const o=el('option',t,null,s2);o.value=t;o.selected=r.prefs.tijd===t;}s2.addEventListener('change',()=>save({tijd:s2.value}));}
    // Push on this phone: his own permission, then the device subscription (same route as the members' weekupdate push).
    const win=winIn||doc.defaultView||globalThis,P=PC();
-   const fail=text=>{msg.textContent=text;msg.classList?.add('ow-error');};
+   const fail=text=>{msg.textContent=text;msg.classList?.add('ow-error');};let tmsg=null;
    if(!r.push.key)el('p',T.noKey,'ow-sub',sec);
    else if(r.prefs.push&&r.push.devices>0){el('p',T.pushOn,'ow-sub',sec);
     const row=el('div',null,'om-knoppen',sec);
     const t=el('button',P.W.button[0],'ow-primary ow-small',row);t.type='button';
-    t.addEventListener('click',async()=>{t.disabled=true;msg.classList?.remove('ow-error');msg.textContent=P.W.sending[0];
+    t.addEventListener('click',async()=>{const msg=tmsg;t.disabled=true;msg.classList?.remove('ow-error');msg.textContent=P.W.sending[0];
      let res;try{res=await call('push_test',{lang:'nl'});}catch(e){res={ok:false,code:e?.code||'server'};}
      if(!alive)return;t.disabled=false;
      if(res?.ok){msg.textContent=P.testText(res,0);if(!P.testOk(res))msg.classList?.add('ow-error');if(res.removed)await again(msg.textContent);}
-     else fail(P.errorText(res?.code,0));});
-    const b=el('button',T.pushStop,'ow-ghost ow-small',row);b.type='button';b.addEventListener('click',()=>save({push:false}));}
+     else{msg.textContent=P.errorText(res?.code,0);msg.classList?.add('ow-error');}});
+    const b=el('button',T.pushStop,'ow-ghost ow-small',row);b.type='button';b.addEventListener('click',()=>save({push:false}));
+    tmsg=el('p',null,'ow-msg om-test',sec);tmsg.setAttribute('role','status');tmsg.setAttribute('aria-live','polite');}
    else{const why=P.check(win);
     if(why)el('p',P.errorText(why,0),'ow-sub om-uitleg',sec).setAttribute('role','note');
     else{const b=el('button',T.pushOff,'ow-primary ow-small',sec);b.type='button';
