@@ -1,5 +1,5 @@
 'use strict';
-// Fixed texts for billing_v1 (NL / EN / DE). Mails go to a LOCAL outbox only.
+// Fixed texts for billing_v1 (NL / EN / DE). Stored in the member's outbox and e-mailed by billing_v1/mailer.cjs when it is on.
 const L=['nl','en','de'];
 const eur=c=>'€'+(c/100).toFixed(2).replace('.',',');
 const date=(ms,lang)=>new Date(ms).toLocaleDateString({nl:'nl-NL',en:'en-GB',de:'de-DE'}[lang]||'nl-NL',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Amsterdam'});

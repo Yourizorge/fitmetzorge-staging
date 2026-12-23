@@ -55,7 +55,10 @@ function check(m){
   case 'request_put':return exact(m,['op','record'])&&exact(r,KEYS.request)&&id(r.id)&&r.kind==='pt'&&str(r.goal,300)&&Array.isArray(r.days)&&r.days.length<=7&&r.days.every(d=>['ma','di','wo','do','vr','za','zo'].includes(d))
    &&str(r.note,1000)&&r.status==='open'&&ms(r.at);
   case 'request_status':return exact(m,['op','id','status','at'])&&id(m.id)&&['accepted','rejected'].includes(m.status)&&ms(m.at);
-  case 'mail_put':return exact(m,['op','record'])&&exact(r,KEYS.mail)&&id(r.id)&&id(r.kind)&&['owner','member'].includes(r.to)&&str(r.subject,200)&&str(r.body,4000)&&ms(r.at);
+  // lang (optional): the member's language; only mails with it are e-mailed (billing_v1/mailer.cjs), older ones stay in the app.
+  case 'mail_put':return exact(m,['op','record'])&&(exact(r,KEYS.mail)||exact(r,[...KEYS.mail,'lang'])&&['nl','en','de'].includes(r.lang))&&id(r.id)&&id(r.kind)&&['owner','member'].includes(r.to)&&str(r.subject,200)&&str(r.body,4000)&&ms(r.at);
+  // E-mail delivery of one stored mail (mailer.cjs): claimed ('sending') before the send, so a mail goes out at most once.
+  case 'mail_status':return exact(m,['op','id','status','at'])&&id(m.id)&&['sending','sent','failed','skipped'].includes(m.status)&&ms(m.at);
   case 'session_put':return exact(m,['op','record'])&&exact(r,KEYS.session)&&id(r.id)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)&&['open','complete','expired'].includes(r.status)&&str(r.url,500)&&ms(r.at);
   case 'session_status':return exact(m,['op','id','status'])&&id(m.id)&&['open','complete','expired'].includes(m.status);
   case 'coupon_put':return exact(m,['op','record'])&&exact(r,KEYS.coupon)&&/^[A-Z0-9]{3,20}$/.test(r.code)
@@ -96,7 +99,7 @@ function shift(s,ms){
  if(s.trial)s.trial.start=back(s.trial.start);
  for(const x of s.subscriptions)for(const k of ['period_start','period_end','cancel_at','first_paid_at'])x[k]=back(x[k]);
  for(const x of s.grants){x.start=back(x.start);x.end=back(x.end);}
- for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
+ for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if(x.delivery)x.delivery.at=back(x.delivery.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
  for(const c of s.pt_codes||[]){c.created=back(c.created);c.expires=back(c.expires);c.used_at=back(c.used_at);}
  s.pt_attempts=(s.pt_attempts||[]).map(back);
  for(const x of s.pt_invites||[]){x.at=back(x.at);x.answered_at=back(x.answered_at);}
@@ -120,7 +123,10 @@ function apply(state,mutations){
    case 'event_seen':if(events.includes(m.event_id))fail('store_conflict');events.push(m.event_id);break;
    case 'request_put':if(s.requests.some(x=>x.id===r.id))fail('store_conflict');cap(s.requests,'requests');s.requests.push(r);break;
    case 'request_status':{const q=s.requests.find(x=>x.id===m.id);if(!q||q.status!=='open')fail('store_conflict');q.status=m.status;q.decided_at=m.at;break;}
-   case 'mail_put':cap(s.mails,'mails');s.mails.push(r);break;
+   // The same id again (a webhook repeat, a retried action) adds nothing: never a second mail.
+   case 'mail_put':if(s.mails.some(x=>x.id===r.id))break;cap(s.mails,'mails');s.mails.push(r);break;
+   case 'mail_status':{const x=s.mails.find(y=>y.id===m.id);if(!x)fail('store_conflict');
+    x.delivery={status:m.status,at:m.at,tries:(x.delivery?.tries||0)+(m.status==='failed'?1:0)};break;}
    case 'session_put':{const i=s.sessions.findIndex(x=>x.id===r.id);if(i>=0)s.sessions[i]=r;else{cap(s.sessions,'sessions');s.sessions.push(r);}break;}
    case 'session_status':{const x=s.sessions.find(y=>y.id===m.id);if(!x)fail('store_conflict');x.status=m.status;break;}
    case 'coupon_put':if(s.coupons.some(c=>c.code===r.code))fail('store_conflict');cap(s.coupons,'coupons');s.coupons.push(r);break;
