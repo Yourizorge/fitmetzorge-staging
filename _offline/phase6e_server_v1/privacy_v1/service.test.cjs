@@ -10,7 +10,7 @@ const at=(day,hhmm='12:00')=>Date.parse(day+'T'+hhmm+':00+01:00');
 const KEYF=Buffer.alloc(32,7);
 const sub={endpoint:'https://push.example.invalid/a1-secret-endpoint',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 
-async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false,read=null,sqlAnswer=null}={}){
+async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false,read=null,sqlAnswer=null,extra={}}={}){
  const clock={t};
  const stores={member:MS.memory(),achieve:AS.memory(),growth:GS.memory(),coach:CS.memory(),billing:BS.memory()};
  const fstore=FS.memory(),calls=[],sqlCalls=[],notices=[],wiped=[];
@@ -42,7 +42,7 @@ async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false,re
  const svc=P.create({ownerActor:OWNER,now:()=>clock.t,stores,billing,fotocheck:r=>fstore.call(r),sql,push,
   unseal:(m,b)=>FC.open(KEYF,m,Buffer.from(b,'base64')).toString('base64'),
   profile:async a=>a===A?{name:'Anna Test',email:'anna@example.invalid',username:'anna'}:{},
-  notice:async(a,n)=>{notices.push([a,n]);},knownActors:()=>[A,B,OWNER],activeFor:async a=>a===B,afterWipe:async a=>{wiped.push(a);}});
+  notice:async(a,n)=>{notices.push([a,n]);},knownActors:()=>[A,B,OWNER],activeFor:async a=>a===B,afterWipe:async a=>{wiped.push(a);},...extra});
  return {svc,clock,stores,fstore,calls,sqlCalls,notices,wiped,push};
 }
 const exp=(svc,actor)=>svc.handle(actor,{operation:'privacy_export',input:{}});
@@ -186,4 +186,72 @@ test('a failed login step: the member is not told he is signed out',async()=>{
  const r=await del(svc,A);assert.equal(r.ok,true);assert.equal(r.complete,false);assert.equal(r.loggedOut,false);
  const x=await rig({sqlAnswer:()=>({ok:true,login:false})});
  const r2=await del(x.svc,A);assert.deepEqual(r2.missing,['login']);assert.equal(r2.loggedOut,false);
+});
+
+// R8 klein (2026-12-23): push on several phones; deleting the account removes every phone, also from the durable copy.
+test('account delete removes the push subscriptions of ALL the member\'s phones (also the saved copy), never another member\'s',async()=>{
+ const saved=new Map();
+ const keep={load:async()=>[],save:async(actor,list)=>{saved.set(actor,list);}};
+ const push=Push.create({keep});await push.ready;
+ const phone=n=>({endpoint:'https://push.example.invalid/a1-phone-'+n,keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}});
+ for(const n of [1,2,3])push.subscribe(A,phone(n));push.subscribe(B,{...phone(9),endpoint:'https://push.example.invalid/b2'});await push.settled();
+ const {svc}=await rig({extra:{push}});
+ assert.equal(push.devices(A),3);
+ const r=await del(svc,A);assert.equal(r.ok,true);
+ assert.equal(push.devices(A),0);assert.deepEqual(saved.get(A),[]);assert.equal(push.devices(B),1);
+});
+
+// R8 klein (2026-12-23): the clean-up warning also by e-mail (billing_v1 outbox + Brevo mailer), once per cycle.
+const C=require('../billing_v1/copy.cjs'),Mailer=require('../billing_v1/mailer.cjs');
+async function mailRig({lang='en',send=true}={}){
+ const sent=[],kicks=[];let mailer=null;
+ const x=await rig({extra:{langFor:async()=>lang,mailer:{kick:a=>{kicks.push(a);return mailer?mailer.kick(a):Promise.resolve();}}}});
+ mailer=Mailer.createDelivery({store:x.stores.billing,now:()=>x.clock.t,emailFor:async a=>a===A?'anna@example.invalid':null,log:()=>{},
+  send:send?async m=>{sent.push(m);return {ok:true};}:null});
+ return {...x,sent,kicks,mailer};
+}
+const cleanupMails=async(stores,actor)=>(await stores.billing.load(actor)).mails.filter(m=>m.kind==='privacy_cleanup');
+test('clean-up warning by e-mail: one mail with the deletion date, "log in" and the link, in the member\'s language',async()=>{
+ const s=await mailRig({lang:'en'});
+ await s.svc.tick();s.clock.t=at('2027-03-09');const r=await s.svc.tick();assert.deepEqual(r.warned,[A]);
+ await s.mailer.idle();
+ const box=await cleanupMails(s.stores,A);assert.equal(box.length,1);
+ assert.equal(box[0].lang,'en');assert.equal(box[0].to,'member');assert.equal(box[0].id,'m-privacy-2026-12-23');
+ assert.equal(s.sent.length,1);const m=s.sent[0];assert.equal(m.to,'anna@example.invalid');assert.equal(m.tag,'privacy_cleanup');
+ assert.ok(m.text.includes(C.date(Date.parse('2027-03-23T12:00:00Z'),'en')),'the deletion date');
+ assert.match(m.text,/Log in to keep your account/);assert.match(m.text,/https:\/\/appfmz\.nl/);
+ assert.deepEqual(await cleanupMails(s.stores,B),[],'B has access: no mail');
+ assert.deepEqual(await cleanupMails(s.stores,OWNER),[],'never the owner');
+ // Next days in the same cycle: no second mail.
+ for(const d of ['2027-03-10','2027-03-15','2027-03-22']){s.clock.t=at(d);await s.svc.tick();}
+ await s.mailer.idle();assert.equal((await cleanupMails(s.stores,A)).length,1);assert.equal(s.sent.length,1);
+});
+test('clean-up mail texts: Dutch has "log in om je account te bewaren", German its own line',()=>{
+ const at=Date.parse('2027-03-23T12:00:00Z');
+ const nl=C.mail('privacy_cleanup',{at},'nl'),de=C.mail('privacy_cleanup',{at},'de');
+ assert.match(nl.body,/[Ll]og in om je account te bewaren/);assert.match(nl.body,/https:\/\/appfmz\.nl/);assert.ok(nl.body.includes(C.date(at,'nl')));
+ assert.match(de.body,/https:\/\/appfmz\.nl/);assert.ok(de.body.includes(C.date(at,'de')));assert.notEqual(de.subject,nl.subject);
+});
+test('clean-up mail: the language saved on the last app day is used when the app language is not known any more',async()=>{
+ let lang='de';const x=await rig({extra:{langFor:async()=>lang,mailer:{kick:async()=>{}}}});
+ await x.svc.seen(A);assert.equal((await x.stores.member.load(A)).privacy.lang,'de');
+ lang=null;await x.svc.tick();x.clock.t=at('2027-03-09');await x.svc.tick();
+ assert.equal((await cleanupMails(x.stores,A))[0].lang,'de');
+});
+test('clean-up mail stays off when the mailer is off (only in the outbox), and opening the app starts a new cycle',async()=>{
+ const s=await mailRig({send:false});
+ await s.svc.tick();s.clock.t=at('2027-03-09');await s.svc.tick();await s.mailer.idle();
+ assert.equal(s.sent.length,0);assert.equal((await cleanupMails(s.stores,A)).length,1);
+ // Opening the app: new cycle; a later warning is a new (second) mail.
+ s.clock.t=at('2027-03-10');await s.svc.seen(A);s.clock.t=at('2027-05-25');await s.svc.tick();
+ assert.deepEqual((await cleanupMails(s.stores,A)).map(m=>m.id),['m-privacy-2026-12-23','m-privacy-2027-03-10']);
+});
+test('clean-up mail: never for an account that is already wiped',async()=>{
+ const s=await mailRig();
+ await s.svc.tick();s.clock.t=at('2027-03-09');await s.svc.tick();s.clock.t=at('2027-03-23');assert.deepEqual((await s.svc.tick()).wiped,[A]);
+ await s.mailer.idle();const before=s.kicks.length;
+ assert.deepEqual(await cleanupMails(s.stores,A),[],'the outbox of a wiped account is empty');
+ // The account id may still be listed (memory mode): the clock starts again, but no new warning mail ever goes out.
+ s.clock.t=at('2027-03-24');await s.svc.tick();s.clock.t=at('2027-06-10');await s.svc.tick();await s.mailer.idle();
+ assert.deepEqual(await cleanupMails(s.stores,A),[]);assert.equal(s.kicks.length,before);assert.equal(s.sent.length,1,'only the first, before the wipe');
 });

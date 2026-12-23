@@ -226,7 +226,9 @@ function check(m){
   // AVG (R7 wissen, 2026-12-23): privacy_wipe empties the whole document (account deleted); privacy_seen/privacy_warned keep
   // the last app day and the 14-day notice for the automatic clean-up; privacy_log is the owner's own list of executed requests.
   case 'privacy_wipe':return exact(m,['op']);
-  case 'privacy_seen':case 'privacy_warned':return exact(m,['op','day'])&&day(m.day);
+  // R8 klein: privacy_seen may carry the member's app language (nl/en/de) for the clean-up e-mail.
+  case 'privacy_seen':return (exact(m,['op','day'])||exact(m,['op','day','lang'])&&['nl','en','de'].includes(m.lang))&&day(m.day);
+  case 'privacy_warned':return exact(m,['op','day'])&&day(m.day);
   case 'privacy_log':return exact(m,['op','record'])&&privacyLogOk(r);
   default:return false;
  }})();
@@ -377,8 +379,8 @@ function apply(doc,key,mutations){
    case 'push_devices':if(m.list.length)s.push=structuredClone(m.list);else delete s.push;break;
    case 'melding_prefs':s.meldingen={...(s.meldingen||{}),prefs:{...m.prefs}};break;
    case 'privacy_wipe':for(const k of Object.keys(s))delete s[k];Object.assign(s,empty());break;
-   case 'privacy_seen':s.privacy={seen:m.day,warned:null};break; // a new app day clears an earlier clean-up notice
-   case 'privacy_warned':s.privacy={seen:s.privacy?.seen??null,warned:m.day};break;
+   case 'privacy_seen':{const lang=m.lang||s.privacy?.lang;s.privacy={seen:m.day,warned:null,...(lang?{lang}:{})};break;} // a new app day clears an earlier clean-up notice
+   case 'privacy_warned':s.privacy={seen:s.privacy?.seen??null,warned:m.day,...(s.privacy?.lang?{lang:s.privacy.lang}:{})};break;
    case 'privacy_log':{const l=s.privacyLog||=[];l.push({...m.record,missing:[...m.record.missing]});if(l.length>PRIVACY_LOG)l.splice(0,l.length-PRIVACY_LOG);break;}
    case 'melding_sent':{s.meldingen||={};const l=s.meldingen.sent||=[];if(l.some(x=>x.key===m.key))fail('store_conflict');
     l.push({kind:m.kind,key:m.key,at:m.at});if(l.length>MELDING.sentMax)l.splice(0,l.length-MELDING.sentMax);break;}

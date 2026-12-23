@@ -17,7 +17,7 @@
 //   answer; that costs normal chat credit), a bell notice (category 'weekupdate') and a push with only {lang,topic}.
 const S=require('../member_v1/store.cjs');
 const TZ='Europe/Amsterdam',DAY=864e5,INACTIVE_DAYS=14,EVAL_MS=28*DAY,DEFAULT_MAX_EUR=25;
-const OPS=Object.freeze(['weekupdate_read','weekupdate_now','checkin_now','checkin_send','weekupdate_push','weekupdate_push_off','push_test']);
+const OPS=Object.freeze(['weekupdate_read','weekupdate_now','checkin_now','checkin_send','weekupdate_push','weekupdate_push_off','weekupdate_push_off_all','push_test']);
 const LANGS=['nl','en','de'];
 const T={
  head:{week:['Je weekupdate','Your weekly update','Dein Wochen-Update'],month:['Je maandterugblik','Your monthly review','Dein Monatsrückblick']},
@@ -288,6 +288,8 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
    if(op==='push_test'){if(!(exact(input,[])||exact(input,['lang'])))return refused('request_invalid');const r=await push.test(actor,{lang:LANGS.includes(input.lang)?input.lang:'nl'});
     return r.ok?{ok:true,devices:r.devices,delivered:r.delivered,failed:r.failed.map(f=>({status:f.status})),removed:r.removed}:refused(r.code);}
    if(op==='weekupdate_push'){if(!exact(input,['subscription']))return refused('request_invalid');const r=push.subscribe(actor,input.subscription);return r.ok?{ok:true,devices:r.devices}:refused(r.code);}
+   // R8 klein (2026-12-23): "Uit op al mijn apparaten": every phone of only this member (also the durable copy).
+   if(op==='weekupdate_push_off_all'){if(!exact(input,[]))return refused('request_invalid');push.forget(actor);return {ok:true,devices:push.devices(actor)};}
    if(!exact(input,['endpoint'])||typeof input.endpoint!=='string')return refused('request_invalid');
    return {ok:true,devices:push.unsubscribe(actor,input.endpoint).devices};
   }catch(e){return refused(e.message==='store_conflict'?'store_conflict':'store_unavailable');}

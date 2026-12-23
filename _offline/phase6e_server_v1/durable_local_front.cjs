@@ -494,6 +494,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   unseal:fotoKey?(a,b)=>FotoCrypto.open(fotoKey,a,Buffer.from(b,'base64')).toString('base64'):null,
   profile:async a=>{const email=emailFor(a);return {name:email?nameFor(a):null,email};},
   notice:(a,n)=>achieve.notice(a,n),knownActors:()=>knownMembers(),
+  // R8 klein: the clean-up warning also by e-mail through the billing mailer (only sends when that mailer is on).
+  langFor:a=>{try{return memberView(a)?.state?.preferences?.language||null;}catch{return null;}},mailer:{kick:a=>billing.mail.kick(a)},
   // Never cleaned up while there is access: paid, trial, free access from Youri, or PT client (unsure = keep).
   activeFor:async a=>{if(await ptOf(a))return true;const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return s.tier!=='free'||!!s.subscription||!!s.trial;},
   afterWipe:async a=>{model.cache.delete(a);sharedToday.clear();if(directory)directory.refresh().catch(()=>{});},

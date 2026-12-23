@@ -10,7 +10,11 @@
 // - owner_privacy_*: Youri handles an e-mailed request with the same logic (extra confirmation).
 // - tick(): daily clean-up of accounts without access and without an app day for INACTIVE_DAYS (privacy statement
 //   h. 13: "binnen drie maanden"), with an in-app notice WARN_DAYS before. The owner account is never touched.
-const DAY=86400000,INACTIVE_DAYS=90,WARN_DAYS=14,HOUR=3600000;
+// - R8 klein (2026-12-23): the same warning also by e-mail: a member mail in the billing_v1 outbox (fixed id per cycle,
+//   'm-privacy-<last app day>', so never twice), sent by billing_v1/mailer.cjs only when that mailer is on (key, sender
+//   and company details). In the member's language (langFor, or the one saved on the last app day). Never for an
+//   account that was already wiped (it is in the owner's privacy log).
+const DAY=86400000,INACTIVE_DAYS=90,WARN_DAYS=14,HOUR=3600000,LANGS=['nl','en','de'];
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MEMBER_OPS=Object.freeze(['privacy_export','privacy_delete']);
 const OWNER_OPS=Object.freeze(['owner_privacy_export','owner_privacy_delete','owner_privacy_log']);
@@ -32,7 +36,7 @@ function scrub(x){
 const confirmed=w=>typeof w==='string'&&WORDS.includes(w.trim().toLocaleUpperCase('nl'));
 
 function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql=null,push=null,unseal=null,profile=async()=>({}),
- notice=async()=>{},knownActors=()=>[],activeFor=async()=>true,afterWipe=async()=>{},log=()=>{}}){
+ notice=async()=>{},knownActors=()=>[],activeFor=async()=>true,afterWipe=async()=>{},log=()=>{},langFor=async()=>null,mailer=null}){
  if(typeof ownerActor!=='string'||!stores?.member||!billing)fail('privacy_config');
  const hits=new Map();
  function allow(kind,actor){
@@ -164,7 +168,8 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
  async function seen(actor){
   if(!KEY.test(actor)||actor===ownerActor)return;
   const today=amsDay(now());if(seenCache.get(actor)===today)return;
-  await change(stores.member,actor,d=>d.privacy?.seen===today&&!d.privacy?.warned?null:[{op:'privacy_seen',day:today}]);seenCache.set(actor,today);
+  let lang=null;try{lang=await langFor(actor);}catch{}if(!LANGS.includes(lang))lang=null;
+  await change(stores.member,actor,d=>d.privacy?.seen===today&&!d.privacy?.warned&&(!lang||d.privacy?.lang===lang)?null:[{op:'privacy_seen',day:today,...(lang?{lang}:{})}]);seenCache.set(actor,today);
   if(seenCache.size>20000)seenCache.clear();
  }
  let lastRun=null;
@@ -172,6 +177,8 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
   const today=amsDay(now());if(!force&&lastRun===today)return {skipped:true};lastRun=today;
   const out={warned:[],wiped:[],started:0};
   let actors=[];try{actors=[...new Set(await knownActors())];}catch{return out;}
+  let gone=null; // accounts already wiped (owner's privacy log); unreadable: no mails this round
+  try{gone=new Set(((await stores.member.load(ownerActor)).privacyLog||[]).map(r=>r.actor));}catch{}
   for(const actor of actors){
    if(!KEY.test(actor)||actor===ownerActor)continue;
    try{
@@ -185,11 +192,24 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
     if(!p.warned&&idle>=INACTIVE_DAYS-WARN_DAYS){
      await notice(actor,{key:'privacy-opruimen-'+p.seen,category:'abonnement',title:'Je account wordt over 14 dagen verwijderd',
       body:'Je hebt de app al lang niet geopend en hebt geen abonnement. Volgens onze privacyverklaring verwijderen we je gegevens dan. Open de app om je account te houden; downloaden kan bij Profiel → Mijn gegevens.'});
+     if(gone&&!gone.has(actor))await warnMail(actor,p,today).catch(e=>log('privacy mail failed for one account: '+String(e?.message||e).slice(0,60)));
      await change(stores.member,actor,[{op:'privacy_warned',day:today}]);out.warned.push(actor);
     }
    }catch(e){log('privacy tick failed for one account: '+String(e?.message||e).slice(0,60));}
   }
   return out;
+ }
+ // The warning by e-mail: one per cycle (fixed id), deletion day = the later of notice + WARN_DAYS and last app day + INACTIVE_DAYS.
+ async function warnMail(actor,p,today){
+  if(!stores.billing)return;
+  const plus=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
+  const a=plus(today,WARN_DAYS),b=plus(p.seen,INACTIVE_DAYS),day=a>b?a:b;
+  let lang=null;try{lang=await langFor(actor);}catch{}
+  if(!LANGS.includes(lang))lang=LANGS.includes(p.lang)?p.lang:'nl';
+  const m=require('../billing_v1/copy.cjs').mail('privacy_cleanup',{at:Date.parse(day+'T12:00:00Z')},lang),id='m-privacy-'+p.seen;
+  let put=false;
+  await change(stores.billing,actor,s=>s.mails.some(x=>x.id===id)?null:(put=true,[{op:'mail_put',record:{id,kind:'privacy_cleanup',to:'member',subject:m.subject,body:m.body,at:now(),lang}}]));
+  if(put&&mailer)Promise.resolve().then(()=>mailer.kick(actor)).catch(()=>{});
  }
  return Object.freeze({OPS,MEMBER_OPS,OWNER_OPS,handle,exportFor,wipe,seen,tick});
 }
