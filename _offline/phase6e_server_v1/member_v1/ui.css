@@ -475,6 +475,11 @@ body[data-theme=dark] .lm .oef-podium{background:linear-gradient(180deg,#DCE6EA,
 /* Youri's gift pop-up (uses the tour card) */
 .rondleiding.cadeau{border-top:4px solid var(--fjord)}
 .rondleiding .cd-naam{font-style:italic;margin-top:2px;color:var(--fjord)}
+/* R7: the own consent for the health answers (asked on opening, or from the Profiel switch); scrolls on small screens */
+.rondleiding.gezondheid-vraag{border-top:4px solid var(--fjord);max-height:calc(100dvh - 32px);overflow-y:auto}
+.rondleiding.gezondheid-vraag .label{color:var(--diep);opacity:.85}
+.rondleiding.gezondheid-vraag .toestemming{color:var(--diep);font-weight:600}
+.lm .intake-overslaan{margin-top:12px}
 /* Question form before a new schema: a card that slides up in the chat, with the piste at the top */
 .lm .vraagkaart{position:relative;margin:4px 0 8px;padding:20px 16px 16px;border-left:4px solid var(--fjord);overflow:hidden;animation:vraag-op .28s cubic-bezier(.2,.8,.2,1)}
 .lm .vraagkaart::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:var(--fjord);clip-path:polygon(0 0,100% 0,100% 0,0 100%)}

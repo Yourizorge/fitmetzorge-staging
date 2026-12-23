@@ -73,6 +73,28 @@
    diastase:['buikspieren (diastase)','abdominal separation','Rektusdiastase'],pelvic:['bekkenbodemklachten','pelvic floor complaints','Beckenbodenbeschwerden']},
   healthYes:['Dank je. Youri AI houdt hier rekening mee en bouwt een schema dat veilig is voor jou. Twijfel je of krijg je klachten tijdens het trainen? Overleg met je huisarts.','Thanks. Youri AI takes this into account and builds a plan that is safe for you. In doubt, or do you get complaints while training? Check with your GP.','Danke. Youri AI berücksichtigt das und erstellt einen Plan, der für dich sicher ist. Bist du unsicher oder bekommst du beim Training Beschwerden? Sprich mit deinem Hausarzt.'],
   healthYesPt:['Dank je voor je eerlijkheid. Youri ziet je antwoorden en bespreekt met je wat veilig is; overleg ook met je huisarts (of verloskundige).','Thanks for being open. Youri sees your answers and discusses with you what is safe; also check with your GP (or midwife).','Danke für deine Offenheit. Youri sieht deine Antworten und bespricht mit dir, was sicher ist; sprich auch mit deinem Hausarzt (oder deiner Hebamme).'],
+  // R7 (juridische check 2026-12-23, AVG art. 9): the health questions have their own consent box, default off. Without it they may be skipped.
+  hcWhy:['Deze vragen zijn vrijwillig. Met je antwoorden maken we een schema dat veilig is voor jou. Gebruik je Youri AI, dan gaan je antwoorden ook naar Claude van Anthropic. Je kunt je toestemming altijd intrekken in Profiel; je antwoorden worden dan gewist.',
+   'These questions are voluntary. With your answers we make a plan that is safe for you. If you use Youri AI, your answers also go to Claude by Anthropic. You can withdraw your consent at any time in Profile; your answers are then deleted.',
+   'Diese Fragen sind freiwillig. Mit deinen Antworten erstellen wir einen Plan, der für dich sicher ist. Nutzt du Youri AI, gehen deine Antworten auch an Claude von Anthropic. Du kannst deine Zustimmung jederzeit im Profil widerrufen; deine Antworten werden dann gelöscht.'],
+  hcCheck:['Ik geef toestemming dat FitMetZorge mijn gezondheidsantwoorden gebruikt om een veilig schema te maken, en dat ze naar Claude van Anthropic gaan als ik Youri AI gebruik.',
+   'I allow FitMetZorge to use my health answers to make a safe plan, and that they go to Claude by Anthropic if I use Youri AI.',
+   'Ich erlaube FitMetZorge, meine Gesundheitsangaben für einen sicheren Plan zu nutzen, und dass sie an Claude von Anthropic gehen, wenn ich Youri AI nutze.'],
+  hcSkip:['Liever niet? Dan sla je deze vragen over. Je krijgt dan een voorzichtig schema (rustig opbouwen, niet zwaarder dan 7 van 10) en we bewaren niets over je gezondheid.',
+   'Rather not? Then skip these questions. You get a careful plan (build up calmly, not harder than 7 out of 10) and we keep nothing about your health.',
+   'Lieber nicht? Dann überspringst du diese Fragen. Du bekommst einen vorsichtigen Plan (ruhig steigern, nicht schwerer als 7 von 10) und wir speichern nichts über deine Gesundheit.'],
+  hcNone:['Niet gedeeld (voorzichtig schema)','Not shared (careful plan)','Nicht geteilt (vorsichtiger Plan)'],
+  ptHealthOff:['niet gedeeld','not shared','nicht geteilt'],
+  // R7: existing members (also the imported PT clients) are asked once on opening; withdrawing in Profiel.
+  askTitle:['Mogen we je gezondheidsantwoorden gebruiken?','May we use your health answers?','Dürfen wir deine Gesundheitsangaben nutzen?'],
+  askText:['Voor gezondheidsgegevens (bloeddruk, hart, diabetes, medicijnen, zwanger of net bevallen) vragen we je eigen, aparte toestemming. Zonder toestemming gebruiken we ze niet en krijg je een voorzichtig schema. Kies je "Nee", dan wissen we je opgeslagen gezondheidsantwoorden.',
+   'For health data (blood pressure, heart, diabetes, medication, pregnant or recently given birth) we ask your own, separate consent. Without it we do not use them and you get a careful plan. If you choose "No", we delete your saved health answers.',
+   'Für Gesundheitsdaten (Blutdruck, Herz, Diabetes, Medikamente, schwanger oder vor Kurzem entbunden) fragen wir deine eigene, gesonderte Zustimmung. Ohne sie nutzen wir sie nicht und du bekommst einen vorsichtigen Plan. Wählst du „Nein“, löschen wir deine gespeicherten Gesundheitsangaben.'],
+  askYes:['Bevestigen','Confirm','Bestätigen'],askNo:['Nee, liever niet','No, rather not','Nein, lieber nicht'],
+  askFail:['Opslaan lukte niet. Probeer het zo nog eens.','Saving did not work. Please try again.','Speichern hat nicht geklappt. Versuch es gleich noch einmal.'],
+  row:['Toestemming gezondheid','Health consent','Zustimmung Gesundheit'],rowOn:['Aan · tik om in te trekken','On · tap to withdraw','An · tippen zum Widerrufen'],rowOff:['Uit · voorzichtig schema','Off · careful plan','Aus · vorsichtiger Plan'],
+  offQ:['Toestemming intrekken? Je gezondheidsantwoorden worden meteen gewist. Je krijgt daarna een voorzichtig schema.','Withdraw consent? Your health answers are deleted at once. After that you get a careful plan.','Zustimmung widerrufen? Deine Gesundheitsangaben werden sofort gelöscht. Danach bekommst du einen vorsichtigen Plan.'],
+  offYes:['Ja, intrekken en wissen','Yes, withdraw and delete','Ja, widerrufen und löschen'],offNo:['Annuleren','Cancel','Abbrechen'],
   bodyAge:['Vul een leeftijd tussen 18 en 120 in. De app is voor volwassenen.','Fill in an age between 18 and 120. The app is for adults.','Gib ein Alter zwischen 18 und 120 ein. Die App ist für Erwachsene.'],
   bodyWeight:['Vul een gewicht tussen 30 en 300 kg in.','Fill in a weight between 30 and 300 kg.','Gib ein Gewicht zwischen 30 und 300 kg ein.'],
   bodyHeight:['Vul een lengte tussen 100 en 250 cm in, of laat het leeg.','Fill in a height between 100 and 250 cm, or leave it empty.','Gib eine Größe zwischen 100 und 250 cm ein oder lass sie leer.'],
@@ -162,7 +184,7 @@
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
    m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
     allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
-    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false,
+    pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false,healthOk:c.d.member?.healthConsent===true,
     postpartum:i?.postpartum?{...i.postpartum,weeks:i.postpartum.weeks??''}:{state:null,weeks:'',diastase:null,pelvic:null}};
    m.step=i?'goal':'welcome';}
   return m;
@@ -171,7 +193,8 @@
   body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
   pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),
   // A man is not asked about pregnancy; after a pregnancy yes: pregnant or recently given birth (weeks may stay empty).
-  health:a=>!!a.health&&HEALTH.every(k=>typeof a.health[k]==='boolean'||k==='pregnant'&&!askPregnant(a))
+  // R7: without the consent box the health step may be skipped; with it all questions are answered.
+  health:a=>a.healthOk!==true||!!a.health&&HEALTH.every(k=>typeof a.health[k]==='boolean'||k==='pregnant'&&!askPregnant(a))
    &&(!(a.health.pregnant===true&&askPregnant(a))||['zwanger','bevallen'].includes(a.postpartum?.state)&&(String(a.postpartum.weeks??'').trim()===''||num(a.postpartum.weeks,0,104)!==null)),wish:()=>true};
  const healthOut=a=>Object.fromEntries(HEALTH.map(k=>[k,k==='pregnant'&&!askPregnant(a)?false:a.health[k]===true]));
  const postpartumOut=a=>askPregnant(a)&&a.health?.pregnant===true&&['zwanger','bevallen'].includes(a.postpartum?.state)
@@ -188,12 +211,12 @@
  function ptMessage(a,lang){
   const L=[0,1,2].includes(lang)?lang:0,pick=(map,v)=>v&&map[v]?map[v][L][0]:'—',lab=k=>T.lbl[k][L];
   const days=(a.weekdays?.length||a.days||'—')+(a.weekdays?.length?' ('+a.weekdays.map(d=>K.W.weekdays[L][WEEK.indexOf(d)]).join(', ')+')':'');
-  const h=HEALTH.filter(k=>a.health?.[k]===true).map(k=>T.hshort[k][L]);
+  const h=a.healthOk===true?HEALTH.filter(k=>a.health?.[k]===true).map(k=>T.hshort[k][L]):[];
   const lines=[T.ptHead[L],lab('goal')+': '+pick(T.goals,a.goal),lab('level')+': '+pick(T.levels,a.level),lab('days')+': '+days+(a.minutes?' · '+a.minutes+' min':''),
    lab('place')+': '+pick(T.places,a.place),lab('food')+': '+pick(T.foods,a.food)+(a.meals?' · '+a.meals+'x':''),lab('allergies')+': '+(String(a.allergies||'').trim()||'—'),
    lab('body')+': '+[a.sex==='m'||a.sex==='v'?T.sexes[L][a.sex==='m'?0:1]:null,String(a.age||'').trim()?a.age+' '+(YRS[L]||YRS[0]):null,String(a.height||'').trim()?a.height+' cm':null,String(a.weight||'').trim()?a.weight+' kg':null,String(a.target||'').trim()?'→ '+a.target+' kg':null].filter(Boolean).join(' · '),
    lab('pain')+': '+(a.pain?(a.injury?.area||'').trim()+(a.injury?.severe?' (!)':''):T.no[L]),
-   T.ptHealth[L]+': '+(h.length?h.join(', '):T.ptHealthNone[L]),lab('wish')+': '+(String(a.wish||'').trim()||'—')];
+   T.ptHealth[L]+': '+(a.healthOk!==true?T.ptHealthOff[L]:h.length?h.join(', '):T.ptHealthNone[L]),lab('wish')+': '+(String(a.wish||'').trim()||'—')];
   return lines.join('\n').slice(0,1000);
  }
 
@@ -213,8 +236,10 @@
  // (with the after-birth details) are in the list that goes to Youri AI.
  function extraLines(a,lang,kind){
   const L=[0,1,2].includes(lang)?lang:0,h=a.health||{},yes=HEALTH.filter(k=>h[k]===true&&!(k==='pregnant'&&!askPregnant(a))).map(k=>T.hshort[k][L]);
-  const pp=postpartumOut(a),P=T.ppLine,dn=T.dunno[L].toLowerCase(),yn=v=>v===true?T.yes[L].toLowerCase():v===false?T.no[L].toLowerCase():dn;
-  return [T.ptHealth[L]+': '+(yes.length?yes.join(', '):T.ptHealthNone[L]),
+  const P=T.ppLine,dn=T.dunno[L].toLowerCase(),yn=v=>v===true?T.yes[L].toLowerCase():v===false?T.no[L].toLowerCase():dn;
+  // R7: without the member's consent for the health answers nothing about health goes to Youri AI (Claude).
+  const ok=a.healthOk===true,pp=ok?postpartumOut(a):null;
+  return [T.ptHealth[L]+': '+(!ok?T.ptHealthOff[L]:yes.length?yes.join(', '):T.ptHealthNone[L]),
    pp?(P[pp.state][L]+(pp.state==='bevallen'?(pp.weeks!==null?', '+P.weeks[L].replace('{n}',pp.weeks):'')+'; '+P.diastase[L]+': '+yn(pp.diastase):'')+'; '+P.pelvic[L]+': '+yn(pp.pelvic)):null,
    kind==='nutrition'&&a.food?T.lbl.food[L]+': '+T.foods[a.food][L][0]:null,
    String(a.wish||'').trim()?T.lbl.wish[L]+': '+String(a.wish).trim().slice(0,300):null].filter(Boolean);
@@ -233,9 +258,12 @@
  async function save(c,{ai}){
   const m=state(c),a=m.a,L=c.lang;m.busy=tx(c,T.saving);m.error=null;c.rerender();
   try{
-   const pp=READY.health(a)?postpartumOut(a):null;
+   // R7: the consent first (or withdrawn when the box was unticked after an earlier yes), then the answers only with it.
+   const had=c.d.member?.healthConsent===true,withHealth=a.healthOk===true&&READY.health(a);
+   if(a.healthOk===true&&!had||a.healthOk!==true&&had){const hc=await c.req('member_health_consent',{consent:a.healthOk===true});if(!hc?.ok)throw Error('health');c.d.member=hc;}
+   const pp=withHealth?postpartumOut(a):null;
    const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300),
-    ...(READY.health(a)?{health:healthOut(a)}:{}),...(pp?{postpartum:pp}:{})});
+    ...(withHealth?{health:healthOut(a)}:{}),...(pp?{postpartum:pp}:{})});
    if(!r?.ok)throw Error('intake');c.d.member=r;
    const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
    const w=num(a.weight,30,300,true);
@@ -351,8 +379,10 @@
      ...(pp.state==='bevallen'?[h('label',{class:'veldlabel',for:'iv-weken'},tx(c,T.ppWeeks),h('input',{class:'veld',type:'text',id:'iv-weken',inputmode:'numeric',maxlength:'3',value:String(pp.weeks??''),
        on:{input:ev=>{pp.weeks=ev.target.value;if(nextBtn)nextBtn.disabled=!READY.health(a);}}})),...tri('diastase',tx(c,T.ppDiastase))]:[]),
      ...(pp.state?tri('pelvic',tx(c,T.ppPelvic)):[])]:[];
-    q(tx(c,T.health),h('p','label',tx(c,T.healthWhy)),...HEALTH.filter(k=>!(k==='pregnant'&&!askPregnant(a))).flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k),...(k==='pregnant'?follow:[])]),
-     healthFlag(healthOut(a))?h('p',{class:'notitie',role:'alert'},tx(c,isPt(c)?T.healthYesPt:T.healthYes)):null);break;}
+    // R7: first why and the own consent box (default off); the questions only after the tick, else "skip" is fine.
+    q(tx(c,T.health),h('p','label',tx(c,T.hcWhy)),check('iv-gezondheid',a.healthOk===true,ev=>{a.healthOk=ev.target.checked;c.rerender();},tx(c,T.hcCheck)),
+     ...(a.healthOk===true?[h('p','label',tx(c,T.healthWhy)),...HEALTH.filter(k=>!(k==='pregnant'&&!askPregnant(a))).flatMap(k=>[h('p','vraag-kop',tx(c,T.hq[k])),yn(k),...(k==='pregnant'?follow:[])]),
+      healthFlag(healthOut(a))?h('p',{class:'notitie',role:'alert'},tx(c,isPt(c)?T.healthYesPt:T.healthYes)):null]:[h('p',{class:'notitie intake-overslaan'},tx(c,T.hcSkip))]));break;}
    case 'wish':q(tx(c,T.wish),h('p','label',tx(c,T.optional)),h('textarea',{class:'veld',rows:'4',maxlength:'300',placeholder:tx(c,T.wishHint),'aria-label':tx(c,T.wish),style:'height:auto;padding:12px 14px',on:{input:ev=>{a.wish=ev.target.value;}}},a.wish));break;
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
@@ -361,7 +391,7 @@
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
      ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' '+YRS[L]:null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,kgText(num(a.weight,30,300,true),L)+' kg'+(num(a.target,30,300,true)?' → '+kgText(num(a.target,30,300,true),L)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],
-     ['health',healthFlag(healthOut(a))?healthLine(a,L):tx(c,T.no)],['wish',a.wish.trim()||'—']];
+     ['health',a.healthOk!==true?tx(c,T.hcNone):healthFlag(healthOut(a))?healthLine(a,L):tx(c,T.no)],['wish',a.wish.trim()||'—']];
     body.append(h('h1',{class:'intake-vraag'},tx(c,T.done)),
      h('section','kaart',h('dl','intake-overzicht',...rows.flatMap(([k,v])=>[h('dt',null,lab(k)),h('dd',null,v)]))));
     const tier=c.d.billing?.tier,pt=isPt(c),ai=!pt&&c.d.coach?.available===true&&(tier==='ai'||c.isOwner);
@@ -407,5 +437,39 @@
  }
  // Start the intake again (Profiel → Mijn plan aanpassen): previous answers are filled in.
  function restart(c){const m=c.mem('intake');m.a=null;m.finished=false;state(c);m.step='goal';c.go('start');}
- return Object.freeze({T,daysText,kgText,askPregnant,healthLine,screen,card,blocking,forAi,done,restart,forms,excluded,save,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt});
+ // ---- R7: the own consent for the health answers outside the intake ----
+ // On opening: an existing member (also an imported PT client) who never chose gets the question once (server: askHealth).
+ const askNow=c=>!!c.d?.member?.askHealth&&!c.isOwner&&c.route?.screen!=='start';
+ async function answer(c,yes){
+  const m=c.mem('gezondheid');m.busy=true;m.error=null;c.rerender();
+  try{const r=await c.req('member_health_consent',{consent:yes===true});if(!r?.ok)throw Error('health');c.d.member=r;m.open=null;m.tick=false;
+   const i=c.mem('intake');if(i.a)i.a.healthOk=yes===true;}
+  catch{m.error=tx(c,T.askFail);}
+  m.busy=false;c.rerender();
+ }
+ // The layer: the question on opening or from the Profiel switch (open 'ask'), or the withdraw check (open 'off').
+ function healthLayer(c){
+  const m=c.mem('gezondheid'),mode=m.open||(askNow(c)?'ask':null);if(!mode)return null;
+  const {h}=c,close=()=>{m.open=null;m.error=null;c.rerender();};
+  const box=h('div',{class:'rondleiding welkom gezondheid-vraag',role:'dialog','aria-modal':'true','aria-labelledby':'gz-titel'});
+  if(mode==='off')box.append(h('h2',{id:'gz-titel'},tx(c,T.row)),h('p',null,tx(c,T.offQ)),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:!!m.busy,on:{click:()=>answer(c,false)}},tx(c,T.offYes)),
+    h('button',{type:'button',class:'knop rand',on:{click:close}},tx(c,T.offNo))));
+  else box.append(h('h2',{id:'gz-titel'},tx(c,T.askTitle)),h('p',null,tx(c,T.askText)),h('p','label',tx(c,T.hcWhy)),
+   h('label',{class:'toestemming',for:'gz-vink',style:'display:flex;flex-direction:row;align-items:flex-start;gap:12px'},
+    h('input',{type:'checkbox',id:'gz-vink',checked:!!m.tick,'aria-labelledby':'gz-vink-tekst',on:{change:ev=>{m.tick=ev.target.checked;c.rerender();}}}),h('span',{id:'gz-vink-tekst'},tx(c,T.hcCheck))),
+   h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:!m.tick||!!m.busy,on:{click:()=>answer(c,true)}},tx(c,T.askYes)),
+    // From the Profiel switch "Nee" only closes (nothing to wipe); on opening it is the member's answer.
+    h('button',{type:'button',class:'knop rand',disabled:!!m.busy,on:{click:()=>m.open==='ask'?close():answer(c,false)}},tx(c,T.askNo))));
+  if(m.error)box.append(h('p',{class:'notitie',role:'alert'},m.error));
+  return h('div',{class:'rondleiding-scherm gezondheid-scherm'},box);
+ }
+ // Profiel: the switch (on = consent given; tap to withdraw, with a check first).
+ function healthRow(c,sw){
+  if(!c.d?.member||c.isOwner)return null;const {h}=c,on=c.d.member.healthConsent===true,m=c.mem('gezondheid');
+  return h('div','r',h('span','ico',c.icon('slot')),h('span','t',h('b',null,tx(c,T.row)),h('span',null,tx(c,on?T.rowOn:T.rowOff))),
+   sw(on,()=>{m.open=on?'off':'ask';m.tick=false;m.error=null;c.rerender();},tx(c,T.row)));
+ }
+ return Object.freeze({T,daysText,kgText,askPregnant,healthLine,screen,card,blocking,forAi,done,restart,forms,excluded,save,READY,STEPS,QUESTIONS,LATER,COACH,healthFlag,bodyProblem,ptMessage,text,isPt,
+  state,askNow,answer,healthLayer,healthRow});
 });

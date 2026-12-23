@@ -28,8 +28,8 @@ test('intake: the target weight goes into the nutrition form (Youri 2026-12-22)'
 const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
 test('health check: a step after pain, all five questions must be answered; any yes is flagged',()=>{
  assert.ok(IN.STEPS.indexOf('health')===IN.STEPS.indexOf('pain')+1);
- assert.equal(IN.READY.health({health:{...H,bp:null}}),false);
- assert.equal(IN.READY.health({health:H}),true);
+ assert.equal(IN.READY.health({healthOk:true,health:{...H,bp:null}}),false); // R7: with the consent box ticked
+ assert.equal(IN.READY.health({healthOk:true,health:H}),true);
  assert.equal(IN.healthFlag(H),false);assert.equal(IN.healthFlag({...H,meds:true}),true);assert.equal(IN.healthFlag(null),false);
 });
 test('body step: a clear message instead of a grey button without explanation (age 4, weight, height)',()=>{
@@ -42,7 +42,7 @@ test('body step: a clear message instead of a grey button without explanation (a
 });
 test('PT client: the intake answers (also the health check) become one message to Youri, in the member\'s language',()=>{
  const a={goal:'afvallen',level:'beginner',weekdays:['tue','thu'],days:2,minutes:45,place:'thuis_niets',food:'alles',meals:3,allergies:'noten',sex:'v',age:'40',height:'168',weight:'82',target:'75',
-  pain:true,injury:{area:'knie',severe:false,seen:false,advice:'',consent:true},health:{...H,bp:true},wish:'Meer energie'};
+  pain:true,injury:{area:'knie',severe:false,seen:false,advice:'',consent:true},health:{...H,bp:true},wish:'Meer energie',healthOk:true};
  const nl=IN.ptMessage(a,0);
  assert.match(nl,/intake/i);assert.match(nl,/Afvallen/);assert.match(nl,/knie/);assert.match(nl,/hoge bloeddruk/i);assert.match(nl,/Meer energie/);
  assert.ok(nl.length<=1000);
@@ -78,7 +78,7 @@ test('health check: an AI member with a yes still gets the schema advice (traini
  assert.ok(!toasts.some(([,bad])=>bad),JSON.stringify(toasts));
 });
 // ---- Browsertest nepklanten 2026-12-22 (Kees 67 sportschool "Gezond en fit blijven"; Sophie net bevallen, vegetarisch) ----
-const NEPA=(o={})=>({goal:'gezond',level:'beginner',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'vegetarisch',meals:4,allergies:'Noten',sex:'v',age:'34',height:'168',weight:'60',target:'',
+const NEPA=(o={})=>({healthOk:true,goal:'gezond',level:'beginner',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'vegetarisch',meals:4,allergies:'Noten',sex:'v',age:'34',height:'168',weight:'60',target:'',
  pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'12',diastase:true,pelvic:null},wish:'Ik wil sterker worden voor het tillen van de baby',...o});
 test('nepklanten: every intake answer lands in the right field of the AI request',()=>{
  const C=require('./coach.js'),list=IN.forms(NEPA(),0,C),t=list.find(x=>x.form.kind==='training'),n=list.find(x=>x.form.kind==='nutrition');
@@ -97,9 +97,9 @@ test('nepklanten: every intake answer lands in the right field of the AI request
  assert.equal(IN.forms(NEPA({food:'flexitarisch'}),0,C).find(x=>x.form.kind==='nutrition').form.answers.allergies,'Noten, vlees, vis');
 });
 test('nepklanten: a man gets no pregnancy question; after a pregnancy yes the follow-up questions must be answered',()=>{
- const man={sex:'m',health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:null},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
+ const man={healthOk:true,sex:'m',health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:null},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
  assert.equal(IN.READY.health(man),true);
- const woman={sex:'v',health:{...H,pregnant:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
+ const woman={healthOk:true,sex:'v',health:{...H,pregnant:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null}};
  assert.equal(IN.READY.health(woman),false,'zwanger or bevallen first');
  assert.equal(IN.READY.health({...woman,postpartum:{...woman.postpartum,state:'bevallen'}}),true,'weeks may stay empty');
  assert.equal(IN.READY.health({...woman,postpartum:{...woman.postpartum,state:'bevallen',weeks:'abc'}}),false);

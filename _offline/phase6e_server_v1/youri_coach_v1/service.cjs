@@ -9,7 +9,7 @@ const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear'
 const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
 const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
-const CONSENT_VERSION='2026-12-20',SHOW_CHAT=100,ASK_MAX=2000;
+const CONSENT_VERSION='2026-12-23',SHOW_CHAT=100,ASK_MAX=2000; // R7: the consent text now names the health answers (separate consent)
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
  placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training plan is now under Training. Your previous plan stays under My plans. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],

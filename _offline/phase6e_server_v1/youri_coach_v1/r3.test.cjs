@@ -9,11 +9,11 @@ const H={bp:false,heart:false,diabetes:false,meds:false,pregnant:false};
 const A='16000000-0000-4000-8000-000000000031',OWNER='16000000-0000-4000-8000-0000000000ff',T0=Date.UTC(2026,11,22,12);
 const NOW=Date.UTC(2026,11,22,12);
 const INGRID={goal:'balans',level:'beginner',days:2,weekdays:['tue','fri'],minutes:20,place:'thuis_niets',food:'alles',meals:4,allergies:'',sex:'v',age:'67',height:'165',weight:'70',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,bp:true,meds:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,bp:true,meds:true},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:'',healthOk:true};
 const MO={goal:'spieren',level:'gevorderd',days:4,weekdays:['mon','tue','thu','fri'],minutes:60,place:'sportschool',food:'alles',meals:4,allergies:'',sex:'m',age:'29',height:'182',weight:'88',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H},postpartum:{state:null,weeks:'',diastase:null,pelvic:null},wish:'',healthOk:true};
 const FLEUR={goal:'fitter',level:'beetje',days:3,weekdays:['mon','wed','fri'],minutes:45,place:'sportschool',food:'flexitarisch',meals:4,allergies:'',sex:'v',age:'31',height:'170',weight:'68',target:'',
- pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'10',diastase:true,pelvic:false},wish:''};
+ pain:false,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:{...H,pregnant:true},postpartum:{state:'bevallen',weeks:'10',diastase:true,pelvic:false},wish:'',healthOk:true};
 const intakeRecord=a=>({goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:'',
  health:Object.fromEntries(Object.keys(H).map(k=>[k,a.health[k]===true])),...(a.postpartum.state?{postpartum:{state:a.postpartum.state,weeks:Number(a.postpartum.weeks)||null,diastase:a.postpartum.diastase,pelvic:a.postpartum.pelvic}}:{}),at:T0});
 // The whole route as the app does it: intake forms -> coach_send (twice) -> "Klinkt goed, maak het maar" -> proposals.
