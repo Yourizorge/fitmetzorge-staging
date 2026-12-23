@@ -69,8 +69,9 @@ test('pause rules via op',async()=>{
  const t=setup();await t.to(3,'12:00');
  const r=await t.call(A,'achieve_pause',{week:'this'});assert.equal(r.ok,true);assert.equal(r.streak.paused,true);
  assert.deepEqual((await t.call(A,'achieve_pause',{week:'this'})),{ok:false,code:'pause_exists',message:'Die week staat al op pauze.'});
- assert.equal((await t.call(A,'achieve_pause',{week:'next'})).pausesLeft,2);
- const thisWeek=R.weekOf(R.amsDay(t.now()));
+ // Pauses count per ISO year: in the last week of a year "next" is already next year (real clock, e.g. 2026-W53 -> 2027-W01).
+ const thisWeek=R.weekOf(R.amsDay(t.now())),sameYear=R.addWeeks(thisWeek,1).slice(0,4)===thisWeek.slice(0,4);
+ assert.equal((await t.call(A,'achieve_pause',{week:'next'})).pausesLeft,sameYear?2:3);
  assert.equal((await t.call(A,'achieve_pause_cancel',{week:thisWeek})).code,'pause_started');
  assert.equal((await t.call(A,'achieve_pause_cancel',{week:R.addWeeks(thisWeek,1)})).pausesLeft,3);
  assert.equal((await t.call(A,'achieve_pause',{week:'yesterday'})).code,'request_invalid');
