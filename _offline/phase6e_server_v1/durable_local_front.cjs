@@ -70,6 +70,8 @@ const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + tes
  'member_v1/eerste90.js',
  // pwa_v1 (fase 12): offline bar + page title for both apps.
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
+ // pwa_v1: "Open in Safari / Chrome" banner when the app is opened inside Instagram/Facebook (in-app browser).
+ 'pwa_v1/openbrowser.js',
  // skin_v1: the classic screens (login, account, intake, history, settings) in the app style.
  'skin_v1/app.css','skin_v1/app.js',
  // speed_v1: start-up reads in one request (before product_extensions_ui.js).

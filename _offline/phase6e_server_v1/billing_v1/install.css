@@ -5,6 +5,8 @@
 .fmz-install h2{font-size:1.2rem;margin:0 0 8px}
 .fmz-install button{display:block;width:100%;min-height:48px;margin:8px 0;border-radius:12px;border:1px solid #30566A;background:#fff;color:#30566A;font:inherit;font-size:1rem;cursor:pointer}
 .fmz-install .fmz-install-primary{background:#30566A;color:#fff;font-weight:600}
+.fmz-install a.fmz-install-primary{display:flex;align-items:center;justify-content:center;min-height:48px;margin:8px 0;border-radius:12px;text-decoration:none;font-size:1rem}
+.fmz-install a:focus-visible{outline:3px solid #C9DAE1;outline-offset:2px}
 .fmz-install button:focus-visible{outline:3px solid #C9DAE1;outline-offset:2px}
 .fmz-install-steps{padding:0;list-style:none;counter-reset:s}
 .fmz-install-steps li{display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;background:#F7F8F6;border-radius:12px;counter-increment:s}

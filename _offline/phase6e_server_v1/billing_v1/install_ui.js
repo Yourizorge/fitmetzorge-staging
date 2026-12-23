@@ -12,7 +12,7 @@
   install:['Op beginscherm zetten','Add to home screen','Zum Home-Bildschirm'],
   later:['Later','Later','Später'],close:['Sluiten','Close','Schließen'],
   done:['Gelukt! De app staat nu op je beginscherm.','Done! The app is now on your home screen.','Fertig! Die App ist jetzt auf deinem Home-Bildschirm.'],
-  ios1:['Tik onderin op Delen','Tap Share at the bottom','Tippe unten auf Teilen'],
+  ios1:['Tik op Delen (het vierkantje met pijl; zit hij niet onderin, tik dan eerst op ···)','Tap Share (the square with an arrow; not at the bottom? tap ··· first)','Tippe auf Teilen (Quadrat mit Pfeil; nicht unten? tippe zuerst auf ···)'],
   ios2:['Kies "Zet op beginscherm"','Choose "Add to Home Screen"','Wähle „Zum Home-Bildschirm“'],
   iosNote:['Zie je het niet? Scroll in het menu een stukje naar beneden.','Don\'t see it? Scroll down a little in the menu.','Nicht zu sehen? Scrolle im Menü etwas nach unten.'],
   inapp:['Je opent de app nu in een andere app (bijv. Instagram of WhatsApp). Open hem eerst in Safari of Chrome; daarna kun je hem op je beginscherm zetten.','You are opening the app inside another app (e.g. Instagram or WhatsApp). Open it in Safari or Chrome first; then you can add it to your home screen.','Du öffnest die App in einer anderen App (z. B. Instagram oder WhatsApp). Öffne sie zuerst in Safari oder Chrome; dann kannst du sie zum Home-Bildschirm hinzufügen.'],
@@ -67,7 +67,10 @@
    const c=el('button',t('close'),'fmz-install-primary');c.type='button';c.onclick=close;
   }else if(kind==='inapp'){
    el('p',t('inapp'));
-   const b=el('button',t('copy'),'fmz-install-primary');b.type='button';
+   // pwa_v1/openbrowser.js: one tap to Safari (iPhone) or Chrome (Android) when the phone allows it.
+   const ob=root.FMZOpenBrowser?.plan(root.navigator?.userAgent,root.location?.href);
+   if(ob?.open){const a=el('a',ob.browser?root.FMZOpenBrowser.text('open',lang,ob):t('copy'),'fmz-install-primary');a.href=ob.open;}
+   const b=el('button',t('copy'),ob?.open?'':'fmz-install-primary');b.type='button';
    b.onclick=async()=>{try{await root.navigator.clipboard.writeText(root.location.origin+'/');status.textContent=t('copied');}catch{status.textContent=root.location.origin+'/';}};
    const c=el('button',t('close'));c.type='button';c.onclick=close;
   }else{
