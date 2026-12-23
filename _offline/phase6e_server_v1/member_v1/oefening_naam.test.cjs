@@ -91,7 +91,8 @@ test('Thuis (15 minuten): namen in de taal van het lid',()=>{
 test('Oefeningkiezer: zoekt op Nederlandse en Engelse naam en toont de naam in de taal van het lid',()=>{
  const O=require('./oefening.js');
  const hits=O.pickList('opdrukken','',0);
- for(const s of ['push-up','pushups','incline-push-up','decline-push-up','clock-push-up'])assert.ok(hits.some(x=>x.slug===s),s);
+ for(const s of ['push-up','incline-push-up','decline-push-up','clock-push-up'])assert.ok(hits.some(x=>x.slug===s),s);
+ assert.ok(!hits.some(x=>x.slug==='pushups'),'dubbele oefening (oefeningen_v1/dubbel.js) staat er maar één keer in');
  assert.ok(hits.every(x=>/opdrukken/i.test(x.name)),'naam in het Nederlands');
  assert.ok(O.pickList('push up','',0).some(x=>x.slug==='push-up'),'Engelse naam vindt ook');
  assert.ok(O.pickList('bergbeklimmers','',0).some(x=>x.slug==='mountain-climbers'));

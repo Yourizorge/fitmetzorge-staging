@@ -11,7 +11,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOefZoek=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(root,req){
  const load=(g,f)=>()=>root[g]||(req?req(f):null);
- const names=load('FMZOefNames','./names.js'),nlde=load('FMZOefNamenNlDe','./namen_nl_de.js'),bekend=load('FMZOefBekendheid','./bekendheid.js');
+ const names=load('FMZOefNames','./names.js'),nlde=load('FMZOefNamenNlDe','./namen_nl_de.js'),bekend=load('FMZOefBekendheid','./bekendheid.js'),dubbel=load('FMZOefDubbel','./dubbel.js');
  const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
  // Muscle-group words in Dutch, English and German (without accents, as plain() makes them).
  const SPIER={abductors:'heup heupen buitenkant abductoren hip hips abductors hufte abduktoren',
@@ -29,8 +29,9 @@
  let INDEX=null;
  function index(){
   if(INDEX&&INDEX.length)return INDEX;
-  const N=names()||{},V=nlde()||{};
-  INDEX=Object.entries(N).map(([slug,[en,,groep]])=>{const t=V[slug]||[],nl=t[0]||en,de=t[1]||en;
+  const N=names()||{},V=nlde()||{},D=dubbel();
+  // An exercise that is in the library twice shows once (oefeningen_v1/dubbel.js, testronde 5).
+  INDEX=Object.entries(N).filter(([slug])=>!(D&&D.verborgen(slug))).map(([slug,[en,,groep]])=>{const t=V[slug]||[],nl=t[0]||en,de=t[1]||en;
    const extra=SYN.filter(([re])=>re.test(en)).map(([,w])=>w).join(' ');
    return {slug,en,nl,de,groep:groep||null,pn:[plain(nl),plain(en),plain(de)],words:plain([nl,en,de,slug].join(' ')),more:plain((SPIER[groep]||'')+' '+extra)};});
   return INDEX;

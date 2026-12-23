@@ -654,7 +654,7 @@
 {"slug":"split-squat-with-dumbbells","name_en":"Split Squat with Dumbbells","primary":"quadriceps","secondary":["glutes","hamstrings"],"equipment":"Dumbbell"},
 {"slug":"squat","name_en":"Squat","primary":"quadriceps","secondary":["glutes","hamstrings"],"equipment":"Body Only"},
 {"slug":"squat-jerk","name_en":"Squat Jerk","primary":"quadriceps","secondary":["calves","glutes","hamstrings","shoulders","triceps"],"equipment":"Barbell"},
-{"slug":"squat-with-bands","name_en":"Squat with Bands","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
+{"slug":"squat-with-bands","name_en":"Barbell Squat with Bands","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
 {"slug":"squat-with-chains","name_en":"Squat with Chains","primary":"quadriceps","secondary":["adductors","calves","glutes","hamstrings","lower-back"],"equipment":"Barbell"},
 {"slug":"squat-with-plate-movers","name_en":"Squat with Plate Movers","primary":"quadriceps","secondary":["abductors","adductors","calves","glutes","hamstrings"],"equipment":"Barbell"},
 {"slug":"squats-with-bands","name_en":"Squats - With Bands","primary":"quadriceps","secondary":["calves","glutes","hamstrings","lower-back"],"equipment":"Bands"},
