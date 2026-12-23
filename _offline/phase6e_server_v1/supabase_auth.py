@@ -123,10 +123,13 @@ class SupabaseAuth:
             return {'id':identifier(user['id']),'email':email,'name':(name or email.split('@')[0])[:80]}
         except (ValueError,KeyError,TypeError,AttributeError,Denied):raise Denied('auth_binding') from None
 
-    def signup(self,email,password,name):
+    def signup(self,email,password,name,consent=None):
         if not (isinstance(email,str) and _EMAIL.match(email) and password_ok(password)
                 and isinstance(name,str) and 0<len(name.strip())<=80):raise Denied('signup_invalid')
-        status,body=self._send('POST','/signup',data={'email':email,'password':password,'data':{'name':name.strip()}})
+        meta={'name':name.strip()}
+        if consent:   # R7: proof of 18+ and the accepted terms/privacy statement version, with the time
+            meta.update({'adult_18':consent.get('adult') is True,'terms_version':str(consent.get('terms') or '')[:60],'terms_at':str(consent.get('at') or '')[:40]})
+        status,body=self._send('POST','/signup',data={'email':email,'password':password,'data':meta})
         if _mail_just_sent(status,body):return None
         if _outage(status):raise Denied('auth_unavailable')   # incl. the mail-sending limit: try later
         if 200<=status<300:return None

@@ -138,6 +138,12 @@ class SupabaseAuthTests(unittest.TestCase):
             with self.assertRaisesRegex(Denied,'auth_unavailable'):a.recover('a@b.nl')
         a,_=self.auth({('POST','/recover'):(200,{})});self.assertIsNone(a.recover('niemand@b.nl'))
 
+    def test_signup_keeps_the_consent_in_the_user_data(self):
+        # R7: 18+ and the terms/privacy statement version with the time go along as user data (proof of consent).
+        a,f=self.auth({('POST','/signup'):(200,{})})
+        a.signup('a@b.nl','geheim123','Anna',{'adult':True,'terms':'AV-v1.0+privacy-v1.0','at':'2026-12-23T10:00:00Z'})
+        self.assertEqual(f.calls[0]['data']['data'],{'name':'Anna','adult_18':True,'terms_version':'AV-v1.0+privacy-v1.0','terms_at':'2026-12-23T10:00:00Z'})
+
     def test_signup_rejects_bad_input(self):
         a,f=self.auth()
         for args in (('geen-mail','geheim123','Anna'),('a@b.nl','kort','Anna'),('a@b.nl','x'*129,'Anna'),('a@b.nl','geheim123',''),('a@b.nl','geheim123','x'*81)):

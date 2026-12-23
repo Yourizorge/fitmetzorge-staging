@@ -16,7 +16,7 @@ class FakeAuth:
     """Same surface as SupabaseAuth. Tokens are 'tok:<n>'; sessions live in the local auth.sessions table."""
     def __init__(self,connect,clock=time.time):
         self.connect=connect;self.clock=clock;self.tokens={};self.refresh={};self.users={};self.links={};self.n=0;self.lock=threading.Lock()
-        self.revoked=set();self.calls=[];self.down=False
+        self.revoked=set();self.calls=[];self.down=False;self.consents={}
     def _issue(self,user,session):
         with self.lock:
             self.n+=1;t='tok:%d'%self.n;r='ref:%d'%self.n
@@ -53,7 +53,8 @@ class FakeAuth:
         v=self.tokens.get(token)
         if not v or v['exp']<=self.clock():raise Denied('auth_binding')
         return dict(v)
-    def signup(self,email,password,name):
+    def signup(self,email,password,name,consent=None):
+        self.consents[email]=consent
         if email not in self.users:
             self.add_user(email,password);self.links['hash-'+email]=('signup',email)
     def recover(self,email):
@@ -206,7 +207,7 @@ class HostedBackend(unittest.TestCase):
 
     def test_signup_verify_once(self):
         email='nieuw-%s@example.invalid'%uuid.uuid4().hex[:6];c=Client(self.port)
-        s,b=c.req('POST','/api/signup',{'email':email,'password':'geheim123','name':'Nieuw Lid','username':'n'+uuid.uuid4().hex[:10]})
+        s,b=c.req('POST','/api/signup',{'email':email,'password':'geheim123','name':'Nieuw Lid','username':'n'+uuid.uuid4().hex[:10],'adult':True,'terms':True})
         self.assertEqual((s,b),(200,{'ok':True}))
         s,b=c.req('POST','/api/verify',{'token_hash':'hash-'+email,'type':'signup'})
         self.assertEqual((s,b),(200,{'ok':True,'next':'/'}))
@@ -221,7 +222,7 @@ class HostedBackend(unittest.TestCase):
     def test_signup_recover_never_reveal(self):
         c=self.member('bestaat-%s@example.invalid'%uuid.uuid4().hex[:6])
         known=next(e for e in self.auth.users if e.startswith('bestaat-'))
-        for path,body in (('/api/signup',{'email':known,'password':'geheim123','name':'X','username':'x'+uuid.uuid4().hex[:10]}),
+        for path,body in (('/api/signup',{'email':known,'password':'geheim123','name':'X','username':'x'+uuid.uuid4().hex[:10],'adult':True,'terms':True}),
                           ('/api/recover',{'email':known}),('/api/recover',{'email':'niemand@example.invalid'}),
                           ('/api/resend',{'email':known}),('/api/resend',{'email':'niemand@example.invalid'})):
             self.assertEqual(Client(self.port).req('POST',path,body),(200,{'ok':True}))
@@ -309,10 +310,25 @@ class HostedBackend(unittest.TestCase):
     # --- gebruikersnaam (2026-12-22) -----------------------------------------------
     def signup(self,username,email=None,password='geheim123'):
         email=email or 'g-%s@example.invalid'%uuid.uuid4().hex[:8]
-        return email,Client(self.port).req('POST','/api/signup',{'email':email,'password':password,'name':'Lid','username':username})
+        return email,Client(self.port).req('POST','/api/signup',{'email':email,'password':password,'name':'Lid','username':username,'adult':True,'terms':True})
+
+    # --- R7 (juridische check 2026-12-23): 18+ and the terms/privacy statement, checked by the server ---------------
+    def test_signup_needs_18_plus_and_terms(self):
+        name='r7'+uuid.uuid4().hex[:8]
+        base={'email':'r7-%s@example.invalid'%uuid.uuid4().hex[:6],'password':'geheim123','name':'Lid','username':name}
+        for extra in ({},{'adult':True},{'terms':True},{'adult':False,'terms':True},{'adult':True,'terms':False},{'adult':'ja','terms':True},{'adult':True,'terms':1}):
+            with self.subTest(extra):
+                s,b=Client(self.port).req('POST','/api/signup',{**base,**extra})
+                self.assertEqual((s,b['code']),(403,'consent_required'))
+        self.assertNotIn(base['email'],self.auth.users,'nothing reaches Supabase')
+        s,_=Client(self.port).req('POST','/api/signup',{**base,'adult':True,'terms':True})
+        self.assertEqual(s,200,'the username was not claimed by the refused tries')
+        c=self.auth.consents[base['email']]
+        self.assertEqual((c['adult'],c['terms']),(True,H.TERMS_VERSION))
+        self.assertRegex(c['at'],r'^\d{4}-\d{2}-\d{2}T')
 
     def test_signup_needs_a_username(self):
-        s,b=Client(self.port).req('POST','/api/signup',{'email':'zonder@example.invalid','password':'geheim123','name':'Lid'})
+        s,b=Client(self.port).req('POST','/api/signup',{'email':'zonder@example.invalid','password':'geheim123','name':'Lid','adult':True,'terms':True})
         self.assertEqual((s,b['code']),(403,'payload'))
         _,(s,b)=self.signup('a@b')
         self.assertEqual((s,b['code']),(403,'username_invalid'))

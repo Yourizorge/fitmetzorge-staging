@@ -12,21 +12,24 @@
    checkMail:'Kijk in je mail om je e-mailadres te bevestigen (ook bij ongewenst). Daarna kun je inloggen.',recoverSent:'Als dit adres bij ons bekend is, krijg je een mail met een link.',
    expired:'Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.',changed:'Je wachtwoord is gewijzigd.',
    invalid:'Controleer je naam, e-mail en wachtwoord (8 tot 128 tekens).',passwordInvalid:'Kies een wachtwoord van 8 tot 128 tekens.',
-   limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
+   limited:'Te veel pogingen. Probeer het over 10 minuten opnieuw.',passwordWeak:'Dit wachtwoord is te makkelijk. Kies een langer wachtwoord dat je nergens anders gebruikt.',busy:'Aanmelden lukt nu even niet. Probeer het over een paar minuten opnieuw.',
+   adult:'Ik ben 18 jaar of ouder',terms:['Ik ga akkoord met de ','algemene voorwaarden',' en heb de ','privacyverklaring',' gelezen.'],consentRequired:'Vink aan dat je 18 jaar of ouder bent en dat je akkoord gaat met de algemene voorwaarden en de privacyverklaring.',failed:'Dat lukte niet. Probeer het later opnieuw.',again:'Log opnieuw in en probeer het nog eens.'},
   en:{sentTitle:'Check your e-mail',sentBody:'We sent an e-mail to {email}. Tap the button in that e-mail to confirm your account. Then sign in here with your username or e-mail.',sentSpam:'No e-mail within 5 minutes? Check your spam or other folders too, and mark it as not spam.',toLogin:'Go to sign in',username:'Username',loginId:'E-mail or username',taken:'This username is already taken. Choose another one.',usernameInvalid:'Choose a username of 3 to 20 characters: letters, digits, dot or underscore.',signup:'Create account',forgot:'Forgot password',name:'Name',email:'E-mail',password:'Password',newPassword:'New password',
    save:'Save',send:'Send link',back:'Back to sign in',hint:'At least 8 characters.',
    resend:'Send confirmation e-mail again',resendSent:'If we know this address and it is not confirmed yet, you will get a new confirmation e-mail shortly (also check spam).',
    checkMail:'Check your e-mail to confirm your address (also your spam folder). Then you can sign in.',recoverSent:'If we know this address, you will get an e-mail with a link.',
    expired:'This link has expired or was already used. Ask for a new one.',changed:'Your password has been changed.',
    invalid:'Check your name, e-mail and password (8 to 128 characters).',passwordInvalid:'Choose a password of 8 to 128 characters.',
-   limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
+   limited:'Too many attempts. Try again in 10 minutes.',passwordWeak:'This password is too easy. Choose a longer one you do not use anywhere else.',busy:'This is not possible right now. Please try again in a few minutes.',
+   adult:'I am 18 or older',terms:['I agree to the ','general terms and conditions',' and have read the ','privacy statement','. (Both documents are in Dutch.)'],consentRequired:'Please confirm that you are 18 or older and that you agree to the general terms and conditions and the privacy statement.',failed:'That did not work. Please try again later.',again:'Sign in again and try once more.'},
   de:{sentTitle:'Schau in dein Postfach',sentBody:'Wir haben eine E-Mail an {email} geschickt. Tippe auf den Button in der E-Mail, um dein Konto zu bestätigen. Danach meldest du dich hier mit Benutzername oder E-Mail an.',sentSpam:'Keine E-Mail nach 5 Minuten? Schau auch im Spam-Ordner nach und markiere sie als kein Spam.',toLogin:'Zur Anmeldung',username:'Benutzername',loginId:'E-Mail oder Benutzername',taken:'Dieser Benutzername ist schon vergeben. Wähle einen anderen.',usernameInvalid:'Wähle einen Benutzernamen mit 3 bis 20 Zeichen: Buchstaben, Ziffern, Punkt oder Unterstrich.',signup:'Konto erstellen',forgot:'Passwort vergessen',name:'Name',email:'E-Mail',password:'Passwort',newPassword:'Neues Passwort',
    save:'Speichern',send:'Link senden',back:'Zurück zur Anmeldung',hint:'Mindestens 8 Zeichen.',
    resend:'Bestätigungsmail erneut senden',resendSent:'Wenn wir diese Adresse kennen und sie noch nicht bestätigt ist, bekommst du gleich eine neue Bestätigungsmail (auch im Spam-Ordner nachsehen).',
    checkMail:'Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach (auch im Spam-Ordner). Danach kannst du dich anmelden.',recoverSent:'Wenn wir diese Adresse kennen, bekommst du eine E-Mail mit einem Link.',
    expired:'Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.',changed:'Dein Passwort wurde geändert.',
    invalid:'Prüfe Name, E-Mail und Passwort (8 bis 128 Zeichen).',passwordInvalid:'Wähle ein Passwort mit 8 bis 128 Zeichen.',
-   limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',passwordWeak:'Dieses Passwort ist zu einfach. Wähle ein längeres, das du sonst nirgends nutzt.',busy:'Das geht gerade nicht. Versuche es in ein paar Minuten erneut.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
+   limited:'Zu viele Versuche. Versuche es in 10 Minuten erneut.',passwordWeak:'Dieses Passwort ist zu einfach. Wähle ein längeres, das du sonst nirgends nutzt.',busy:'Das geht gerade nicht. Versuche es in ein paar Minuten erneut.',
+   adult:'Ich bin mindestens 18 Jahre alt',terms:['Ich stimme den ','Allgemeinen Geschäftsbedingungen',' zu und habe die ','Datenschutzerklärung',' gelesen. (Beide Dokumente sind auf Niederländisch.)'],consentRequired:'Bitte bestätige, dass du mindestens 18 Jahre alt bist und den Allgemeinen Geschäftsbedingungen und der Datenschutzerklärung zustimmst.',failed:'Das hat nicht geklappt. Versuche es später erneut.',again:'Melde dich erneut an und versuche es noch einmal.'}};
  const t=k=>(WORDS[document.documentElement.lang]||WORDS.nl)[k];
  const $=s=>document.querySelector(s);
  const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
@@ -59,10 +62,22 @@
    try{await onSubmit(new FormData(f),f);}catch{say(t('failed'),true);}finally{delete f.dataset.busy;submit.disabled=false;}};
   login.after(f);forms[id.replace('fmz-','')]=f;return f;
  }
- const errorFor=code=>code==='username_taken'?t('taken'):code==='username_invalid'?t('usernameInvalid'):code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
+ const errorFor=code=>code==='consent_required'?t('consentRequired'):code==='username_taken'?t('taken'):code==='username_invalid'?t('usernameInvalid'):code==='rate_limited'?t('limited'):code==='password_weak'?t('passwordWeak'):code==='auth_unavailable'?t('busy'):code==='signup_invalid'||code==='payload'?t('invalid'):t('failed');
+ // R7 (juridische check 2026-12-23): two required boxes, both off: 18+ (one age rule in the whole app) and the terms and
+ // privacy statement (the real PDFs on the website). The server refuses without them (hosted_backend.py consent_required).
+ const DOCS={terms:'https://www.fitmetzorge.com/documenten/Algemene_voorwaarden_FitMetZorge_v1.0.pdf',privacy:'https://www.fitmetzorge.com/documenten/Privacyverklaring_FitMetZorge_v1.0.pdf'};
+ const paintCheck=(span,key)=>{const w=t(key);if(typeof w==='string'){span.textContent=w;return;}
+  span.replaceChildren(w[0],el('a',{href:DOCS.terms,target:'_blank',rel:'noopener',textContent:w[1]}),w[2],el('a',{href:DOCS.privacy,target:'_blank',rel:'noopener',textContent:w[3]}),w[4]);};
+ const checks=[];
+ const check=(key)=>{const id='account-'+key+'-'+(++fieldIds),span=el('span',{id:id+'-tekst'});paintCheck(span,key);checks.push([span,key]);
+  const box=el('input',{id,name:key,type:'checkbox',required:true});box.setAttribute('aria-labelledby',id+'-tekst');
+  return el('label',{htmlFor:id,className:'account-check'},box,span);};
  form('fmz-signup','signup',[field('name','name','text','name'),field('username','username','text','username'),field('email','email','email','email'),field('password','password','password','new-password'),
-  el('p',{className:'small',textContent:t('hint')})],'signup',async(data,f)=>{
-  const r=await post('/api/signup',{name:String(data.get('name')),username:String(data.get('username')).trim(),email:String(data.get('email')),password:String(data.get('password'))});
+  el('p',{className:'small',textContent:t('hint')}),check('adult'),check('terms')],'signup',async(data,f)=>{
+  const adult=f.querySelector('input[name="adult"]').checked===true,terms=f.querySelector('input[name="terms"]').checked===true;
+  if(!adult||!terms)return say(t('consentRequired'),true);
+  const r=await post('/api/signup',{name:String(data.get('name')),username:String(data.get('username')).trim(),email:String(data.get('email')),password:String(data.get('password')),
+   adult:f.querySelector('input[name="adult"]').checked===true,terms:f.querySelector('input[name="terms"]').checked===true});
   if(!r.ok)return say(errorFor(r.code),true);
   const email=String(data.get('email'));f.reset();showSent(email);
  });
@@ -124,7 +139,7 @@
   for(const n of login.querySelectorAll(':scope > h1,:scope > button[type="submit"]'))if(!n.dataset.accountWord)n.textContent=w[0];
   const pw=login.querySelector('[data-login-password]');if(pw)pw.textContent=w[1];};
  new MutationObserver(()=>{for(const n of document.querySelectorAll('[data-account-word]'))n.textContent=t(n.dataset.accountWord);
-  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');if(sentTo)paintSent();paintLogin();})
+  for(const p of document.querySelectorAll('.account-form .small,.account-dialog .small'))p.textContent=t('hint');for(const [span,key] of checks)paintCheck(span,key);if(sentTo)paintSent();paintLogin();})
   .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  paintLogin();
  window.addEventListener('hashchange',fromHash);fromHash();
