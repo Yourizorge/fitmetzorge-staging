@@ -160,3 +160,8 @@ test('senderFromEnv (mailer.rawSenderFromEnv): needs key and sender, not the com
  const bad=M.rawSenderFromEnv({FMZ_BREVO_API_KEY:'k',FMZ_MAIL_FROM:'noreply@fitmetzorge.com'},async()=>({status:400,text:async()=>'jan@example.nl'}));
  await assert.rejects(bad({to:'info@fitmetzorge.com',subject:'S',text:'T',html:'T'}),e=>e.message==='brevo_400');
 });
+
+test('phone numbers written with a slash are accepted (010/1234567)',async()=>{
+ const {sent,post}=rig();
+ assert.equal((await post(intake({telefoon:'010/1234567'}))).status,200);assert.equal(sent.length,1);
+});

@@ -11,7 +11,7 @@ const TO='info@fitmetzorge.com';
 const BODY_LIMIT=8192;
 const LIMITS=Object.freeze({perIp:5,windowMs:600000,total:60,totalMs:3600000});
 const EMAIL=/^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[^\s@<>()",;:\\]+$/;
-const PHONE=/^[0-9+()\-. ]{6,30}$/;
+const PHONE=/^[0-9+()\-./ ]{6,30}$/;
 // Single-line fields: no control characters at all. Text areas: line breaks and tabs allowed.
 const LINE=/^[^\u0000-\u001f\u007f\u2028\u2029]*$/,TEXT=/^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/;
 

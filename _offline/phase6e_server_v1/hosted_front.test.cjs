@@ -27,10 +27,11 @@ function fakeBackend(){
  return {server,seen};
 }
 const listen=s=>new Promise(r=>s.listen(0,'127.0.0.1',()=>r(s.address().port)));
-function request(port,{method='GET',path='/',host=HOST,origin=ORIGIN,body,form,xff}={}){
+function request(port,{method='GET',path='/',host=HOST,origin=ORIGIN,body,form,xff,cf}={}){
  return new Promise((resolve,reject)=>{
   const headers={Host:host};
   if(xff)headers['X-Forwarded-For']=xff;
+  if(cf)headers['CF-Connecting-IP']=cf;
   let data;
   if(form!==undefined){data=new URLSearchParams(form).toString();Object.assign(headers,{'Content-Type':'application/x-www-form-urlencoded','Content-Length':Buffer.byteLength(data)});if(origin)headers.Origin=origin;}
   if(body!==undefined){data=JSON.stringify(body);Object.assign(headers,{Origin:origin,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)});}
@@ -129,6 +130,16 @@ test('rate limit: a forged X-Forwarded-For does not escape the limit; mail route
   if(s===429)refused++;
  }
  assert.equal(refused,5);
+});
+
+test('rate limit behind Cloudflare: visitors on the same Cloudflare server each get their own limit (CF-Connecting-IP)',async t=>{
+ const {fport}=await setup(t);
+ // 12 visitors (limit is 10), all arriving at Render via the same Cloudflare address 172.70.1.1: none is blocked by the others.
+ for(let i=0;i<12;i++)assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'172.70.1.1',cf:'198.51.100.'+i})).status,200,'visitor '+i);
+ // One visitor still hits the limit; a malformed header falls back to the forwarded address.
+ for(let i=0;i<10;i++)await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'172.70.1.2',cf:'203.0.113.7'});
+ assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'172.70.1.2',cf:'203.0.113.7'})).status,429);
+ assert.equal((await request(fport,{method:'POST',path:'/api/recover',body:{email:'a@b.nl'},xff:'172.70.1.3',cf:'not an ip <x>'})).status,200);
 });
 
 test('sim routes absent online',async t=>{

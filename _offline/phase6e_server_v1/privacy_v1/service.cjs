@@ -177,7 +177,7 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
   const today=amsDay(now());if(!force&&lastRun===today)return {skipped:true};lastRun=today;
   const out={warned:[],wiped:[],started:0};
   let actors=[];try{actors=[...new Set(await knownActors())];}catch{return out;}
-  let gone=null; // accounts already wiped (owner's privacy log); unreadable: no mails this round
+  let gone=null; // accounts already wiped (owner's privacy log); unreadable: no warnings this round
   try{gone=new Set(((await stores.member.load(ownerActor)).privacyLog||[]).map(r=>r.actor));}catch{}
   for(const actor of actors){
    if(!KEY.test(actor)||actor===ownerActor)continue;
@@ -189,7 +189,8 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
     if(await activeFor(actor).catch(()=>true)){if(p.warned||daysBetween(p.seen,today)>=7)await change(stores.member,actor,[{op:'privacy_seen',day:today}]);continue;}
     const idle=daysBetween(p.seen,today);
     if(p.warned&&idle>=INACTIVE_DAYS&&daysBetween(p.warned,today)>=WARN_DAYS){const r=await wipe(actor,'automatisch');if(r.ok)out.wiped.push(actor);continue;}
-    if(!p.warned&&idle>=INACTIVE_DAYS-WARN_DAYS){
+    // Owner log unreadable (gone=null): no warning this round, so tomorrow the mail is tried again with the notice.
+    if(!p.warned&&idle>=INACTIVE_DAYS-WARN_DAYS&&gone){
      await notice(actor,{key:'privacy-opruimen-'+p.seen,category:'abonnement',title:'Je account wordt over 14 dagen verwijderd',
       body:'Je hebt de app al lang niet geopend en hebt geen abonnement. Volgens onze privacyverklaring verwijderen we je gegevens dan. Open de app om je account te houden; downloaden kan bij Profiel → Mijn gegevens.'});
      if(gone&&!gone.has(actor))await warnMail(actor,p,today).catch(e=>log('privacy mail failed for one account: '+String(e?.message||e).slice(0,60)));

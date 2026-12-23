@@ -255,3 +255,12 @@ test('clean-up mail: never for an account that is already wiped',async()=>{
  s.clock.t=at('2027-03-24');await s.svc.tick();s.clock.t=at('2027-06-10');await s.svc.tick();await s.mailer.idle();
  assert.deepEqual(await cleanupMails(s.stores,A),[]);assert.equal(s.kicks.length,before);assert.equal(s.sent.length,1,'only the first, before the wipe');
 });
+test('clean-up mail: owner log unreadable on the warning day -> no warning yet, the next day the mail still goes out',async()=>{
+ const s=await mailRig();
+ await s.svc.tick();
+ const orig=s.stores.member,load=orig.load.bind(orig);let broken=true;
+ s.stores.member=Object.create(orig,{load:{value:async a=>{if(broken&&a===OWNER)throw Error('db hiccup');return load(a);}}});
+ s.clock.t=at('2027-03-09');assert.deepEqual((await s.svc.tick()).warned,[],'not marked warned while the log cannot be read');
+ broken=false;s.clock.t=at('2027-03-10');assert.deepEqual((await s.svc.tick()).warned,[A]);
+ await s.mailer.idle();assert.equal((await cleanupMails(s.stores,A)).length,1);assert.equal(s.sent.length,1);
+});

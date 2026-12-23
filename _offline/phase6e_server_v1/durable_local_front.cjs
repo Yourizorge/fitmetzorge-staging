@@ -540,11 +540,16 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   return c.json.views?.[0]?.actor===BillingFront.OWNER_ACTOR;
  }
  const readBody=req=>readBodyWith(req,ownerUpload);
- // Online: requests per client address. Render's proxy appends the real address as the LAST X-Forwarded-For
- // value; anything to the left of it came from the client and is ignored.
+ // Online: requests per client address. Render serves through Cloudflare (Server: cloudflare, CF-RAY), which sets
+ // CF-Connecting-IP to the visitor and overwrites any value the visitor sends; the LAST X-Forwarded-For value is then a
+ // Cloudflare server that many visitors share. Use CF-Connecting-IP when it is a plain address, else the last
+ // X-Forwarded-For value (anything to the left of it came from the client and is ignored).
  const limitHits=new Map();
+ const IP_RE=/^[0-9A-Fa-f.:]{2,45}$/;
  const clientAddress=req=>{
   if(!hosted)return req.socket.remoteAddress||'?';
+  const cf=String(req.headers['cf-connecting-ip']||'').trim();
+  if(IP_RE.test(cf))return cf;
   const parts=String(req.headers['x-forwarded-for']||'').split(',').map(v=>v.trim()).filter(Boolean);
   return parts.at(-1)||req.socket.remoteAddress||'?';
  };
