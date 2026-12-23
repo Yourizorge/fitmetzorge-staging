@@ -220,5 +220,7 @@ const queueAct=act;act=async function(action,data={}){
  }catch(err){if(sessionEpoch===queueSessionEpoch)queueError(err);}
  finally{if(sessionEpoch===queueSessionEpoch){busy=false;await showQueue();}}
 };
-window.addEventListener('pageshow',event=>{if(event.persisted){lockQueueSession();message(queueWords.binding[language],true);}});
+// A restored page (iPhone: app away and back) never reuses the old session in memory: it is locked and reloaded,
+// so the server checks the login cookie again. Before, the member screen stayed up without csrf and every save failed.
+window.addEventListener('pageshow',event=>{if(event.persisted){lockQueueSession();message(queueWords.binding[language],true);window.location?.reload?.();}});
 void showQueue();

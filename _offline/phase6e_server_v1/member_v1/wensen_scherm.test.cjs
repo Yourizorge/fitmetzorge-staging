@@ -146,3 +146,11 @@ test('Bezig (testklanten 2026-12-22): the exercise is fixed once open, no automa
  out=S.bezig(c);assert.equal(c.route.b,'2');assert.ok(text(out).includes('Alle sets afgevinkt'));
  const fin=find(out,n=>n.tagName==='BUTTON'&&n.textContent.includes('Training afronden'))[0];assert.match(fin.className,/vol/);
 });
+test('Bezig: the estimated max says plainly it is no weight to train with (Youri 2026-12-23)',()=>{
+ const log={'2026-12-10':{sets:{'own:old:wed:0:1':{load:60,reps:10,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
+ const {c}=ctx({log,route:{a:'own:own-a:wed',b:'0'}});
+ const t=text(S.bezig(c));
+ assert.ok(!t.includes('Geschat max per week'),t);
+ assert.ok(t.includes('Geschat: zoveel kun je 1 keer tillen'),t);
+ assert.ok(t.includes('Dit is geen gewicht om mee te trainen'),t);
+});

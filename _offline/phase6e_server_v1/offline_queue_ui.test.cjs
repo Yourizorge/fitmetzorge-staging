@@ -149,3 +149,9 @@ for(const outcome of ['resolve','reject'])test(`old API acknowledgement remove $
 test('session invalidation releases the old busy operation immediately',()=>{
  const ctx=setup();ctx.busy=true;ctx.events.pageshow({persisted:true});assert.equal(ctx.busy,false);assert.equal(ctx.current,null);
 });
+test('page restoration reloads, so the server checks the session again and saving works (iPhone 2026-12-23)',()=>{
+ // Testklant: app weg en terug midden in een training gaf bij elke set "Niet opgeslagen" (lock wiste csrf, scherm bleef staan).
+ const ctx=setup();let reloads=0;ctx.window.location={reload(){reloads++;}};
+ ctx.events.pageshow({persisted:true});assert.equal(reloads,1);assert.equal(ctx.current,null);
+ ctx.events.pageshow({persisted:false});assert.equal(reloads,1);
+});

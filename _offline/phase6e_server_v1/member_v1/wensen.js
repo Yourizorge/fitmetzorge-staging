@@ -28,7 +28,7 @@
   catchUp:['Inhalen','Catch up','Nachholen'],skip:['Overslaan','Skip','Überspringen'],caught:['Vandaag ingehaald','Caught up today','Heute nachgeholt'],
   weekAvg:['Weekgemiddelde','Weekly average','Wochendurchschnitt'],weekNote:['Dagwaarden schommelen, het weekgemiddelde telt.','Daily values go up and down, the weekly average is what counts.','Tageswerte schwanken, der Wochendurchschnitt zählt.'],
   weekOf:['week van','week of','Woche vom'],days:['dagwaarden','daily values','Tageswerte'],avgLine:['weekgemiddelde','weekly average','Wochendurchschnitt'],
-  strength:['Sterker worden','Getting stronger','Stärker werden'],estMax:['Geschat max per week','Estimated max per week','Geschätztes Max pro Woche'],
+  strength:['Sterker worden','Getting stronger','Stärker werden'],estMax:['Geschat: zoveel kun je 1 keer tillen (per week)','Estimate: what you could lift once (per week)','Schätzung: so viel könntest du 1 Mal heben (pro Woche)'],estNote:['Dit is geen gewicht om mee te trainen. Gaat het omhoog, dan word je sterker.','This is not a weight to train with. When it goes up, you are getting stronger.','Das ist kein Trainingsgewicht. Steigt es, wirst du stärker.'],
   bestReps:['Meeste herhalingen per week','Most reps per week','Meiste Wiederholungen pro Woche'],
   nextTime:['Tip voor volgende keer','Tip for next time','Tipp fürs nächste Mal'],
   tip:{up:['Volgende keer +2,5 kg','Next time +2.5 kg','Nächstes Mal +2,5 kg'],bw:['Volgende keer +1-2 herhalingen','Next time +1-2 reps','Nächstes Mal +1-2 Wiederholungen'],
@@ -199,6 +199,7 @@
    weeks.length?h('ul',{class:'sterker-lijst'},...weeks.map(w=>h('li',null,h('span','label',K.shortDate(w.week,L)),
     h('span',{class:'sterker-balk','aria-hidden':'true'},h('i',{style:'width:'+Math.max(8,Math.round(w.value/top*100))+'%'})),
     h('b',null,w.bw?String(w.value):K.decimal(w.value,1,L)+' kg')))):null,
+   weeks.length&&!isBw?h('p',{class:'notitie'},c.icon('info'),tx(T.estNote,L)):null,
    k?h('p',{class:'notitie tip'},c.icon('lijn'),h('span',null,h('b',null,tx(T.nextTime,L)+': '),tipText(k,L))):null);
  }
  // Profiel: text size choice (three buttons, aria-pressed).
