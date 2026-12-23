@@ -54,6 +54,9 @@ const intakeBase=r=>(exact(r,INTAKE_KEYS)||exact(r,[...INTAKE_KEYS,'weekdays'])&
 
 // log: the member's own daily diary {day:{sets:{recordId:{load,reps,rpe}},done:[workoutId],meals:{itemId:{state,grams}}}}.
 // The local server keeps plan records read-only (full_day21 off), and a plan row has one slot, not one per day.
+// AVG log (owner document): who was deleted, when, by whom, and which steps still have to be done (never names or e-mail).
+const PRIVACY_LOG=300,PRIVACY_BY=Object.freeze(['lid','eigenaar','automatisch']),PRIVACY_STEPS=Object.freeze(['stripe','database','login','fotos','app','meldingen']);
+const privacyLogOk=r=>exact(r,['at','actor','by','missing'])&&ms(r.at)&&KEY.test(r.actor)&&PRIVACY_BY.includes(r.by)&&Array.isArray(r.missing)&&r.missing.length<=PRIVACY_STEPS.length&&r.missing.every(x=>PRIVACY_STEPS.includes(x));
 function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{water:2000,steps:8000},messages:[],log:{},
  ai:{consent:null,chat:[],proposals:[],used:{month:null,training:0,nutrition:0}},plans:{training:null,nutrition:null,history:[]},profile:{sex:null,age:null,height:null,excluded:[]}};}
 // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): shape checks only; the safety rules
@@ -217,6 +220,11 @@ function check(m){
   case 'verzet_put':return exact(m,['op','record'])&&verzetOk(r);
   case 'verzet_state':return exact(m,['op','id','to','reason','chosen','at'])&&id(m.id)&&['accepted','rejected','withdrawn'].includes(m.to)&&ms(m.at)
    &&(m.to==='accepted'?int(m.chosen,[0,VERZET.options-1])&&m.reason===null:m.chosen===null&&(m.to==='withdrawn'?m.reason===null:typeof m.reason==='string'&&m.reason.trim().length>0&&m.reason.length<=VERZET.reason));
+  // AVG (R7 wissen, 2026-12-23): privacy_wipe empties the whole document (account deleted); privacy_seen/privacy_warned keep
+  // the last app day and the 14-day notice for the automatic clean-up; privacy_log is the owner's own list of executed requests.
+  case 'privacy_wipe':return exact(m,['op']);
+  case 'privacy_seen':case 'privacy_warned':return exact(m,['op','day'])&&day(m.day);
+  case 'privacy_log':return exact(m,['op','record'])&&privacyLogOk(r);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -361,6 +369,10 @@ function apply(doc,key,mutations){
    case 'eigenaar_state':s.eigenaar=structuredClone(m.record);break;
    case 'push_devices':if(m.list.length)s.push=structuredClone(m.list);else delete s.push;break;
    case 'melding_prefs':s.meldingen={...(s.meldingen||{}),prefs:{...m.prefs}};break;
+   case 'privacy_wipe':for(const k of Object.keys(s))delete s[k];Object.assign(s,empty());break;
+   case 'privacy_seen':s.privacy={seen:m.day,warned:null};break; // a new app day clears an earlier clean-up notice
+   case 'privacy_warned':s.privacy={seen:s.privacy?.seen??null,warned:m.day};break;
+   case 'privacy_log':{const l=s.privacyLog||=[];l.push({...m.record,missing:[...m.record.missing]});if(l.length>PRIVACY_LOG)l.splice(0,l.length-PRIVACY_LOG);break;}
    case 'melding_sent':{s.meldingen||={};const l=s.meldingen.sent||=[];if(l.some(x=>x.key===m.key))fail('store_conflict');
     l.push({kind:m.kind,key:m.key,at:m.at});if(l.length>MELDING.sentMax)l.splice(0,l.length-MELDING.sentMax);break;}
    case 'verzet_put':{const r=m.record,l=s.verzet||=[];if(l.some(x=>x.id===r.id||x.appt===r.appt&&x.status==='open'))fail('store_conflict');
@@ -396,4 +408,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({recordTotal,samenvoegen,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({PRIVACY_STEPS,recordTotal,samenvoegen,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

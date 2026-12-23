@@ -110,7 +110,7 @@ test('coach: owner ops dispatched; a member gets owner_only',async t=>{
 });
 test('pipe: every store tag routes its reply (coach included)',()=>{
  const {replyTag}=require('./durable_local_front.cjs');
- for(const t of ['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck'])assert.equal(replyTag({[t]:1,id:1}),t);
+ for(const t of ['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory','privacy'])assert.equal(replyTag({[t]:1,id:1}),t);
  assert.equal(replyTag({other:1}),null);assert.equal(replyTag(null),null);
 });
 test('the Python backend always speaks UTF-8 over the pipe (Windows defaults to cp1252: "·" became "Â·")',()=>{
@@ -241,4 +241,30 @@ test('login inputs are bound to their labels by id',()=>{
 test('account_v1 forms bind each label to its input',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'account_v1/ui.js'),'utf8');
  assert.match(src,/el\('label',\{htmlFor:id\}/);
+});
+
+// R7 wissen (AVG, 2026-12-23): export and delete go through the same CSRF-checked /api/extensions route, only for the
+// logged-in actor; opening the app records the last app day; owner tools stay owner only.
+test('privacy: export/delete need the session CSRF, act only on the own account, and the owner tools are owner only',async t=>{
+ const ACT='16000000-0000-4000-8000-0000000000c7';
+ const m=fakeBackend(ACT),mport=await listen(m.server);t.after(()=>m.server.close());
+ const mf=createServer({backendPort:mport}),mfp=await listen(mf);t.after(()=>mf.close());
+ const ask=async(op,input={},csrf)=>{const r=await post(mfp,'/api/extensions',{operation:op,input,workspace:'w1'},'fmz_local=ok',csrf);return {status:r.status,body:JSON.parse(r.raw)};};
+ assert.equal((await ask('privacy_export',{},'x'.repeat(16))).status,403,'wrong csrf');
+ await mf.fmz.member.store.apply(ACT,0,[{op:'water',day:'2026-12-22',ml:700}]);
+ const e=(await ask('privacy_export')).body;assert.equal(e.ok,true);assert.equal(e.data.account.id,ACT);assert.equal(e.data.app.water['2026-12-22'],700);
+ assert.equal((await ask('owner_privacy_export',{member:ACT})).body.code,'owner_only');
+ assert.equal((await ask('privacy_delete',{confirm:'nee'})).body.code,'confirm_needed');
+ const d=(await ask('privacy_delete',{confirm:'VERWIJDER'})).body;
+ assert.equal(d.ok,true);assert.equal(d.loggedOut,true);assert.deepEqual(d.missing,['database','login'],'no backend pipe in this test: said, not hidden');
+ assert.deepEqual(Object.keys((await mf.fmz.member.store.load(ACT)).water),[]);
+ // /api/today (app open) keeps the last app day for the clean-up.
+ await new Promise((ok,no)=>http.get({host:'127.0.0.1',port:mfp,path:'/api/today',headers:{Host:'127.0.0.1:'+mfp,Cookie:'fmz_local=ok'}},res=>{res.resume();res.on('end',ok);}).on('error',no));
+ for(let i=0;i<20&&!(await mf.fmz.member.store.load(ACT)).privacy;i++)await new Promise(ok=>setTimeout(ok,25));
+ assert.match((await mf.fmz.member.store.load(ACT)).privacy.seen,/^\d{4}-\d{2}-\d{2}$/);
+ const o=fakeBackend(require('./billing_v1/front.cjs').OWNER_ACTOR),oport=await listen(o.server);t.after(()=>o.server.close());
+ const of=createServer({backendPort:oport}),ofp=await listen(of);t.after(()=>of.close());
+ const oask=async(op,input={})=>JSON.parse((await post(ofp,'/api/extensions',{operation:op,input,workspace:'w1'})).raw);
+ assert.deepEqual(await oask('owner_privacy_log'),{ok:true,rows:[]});
+ assert.equal((await oask('privacy_delete',{confirm:'VERWIJDER'})).code,'owner_protected');
 });

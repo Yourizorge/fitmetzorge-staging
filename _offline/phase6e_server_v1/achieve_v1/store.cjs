@@ -42,6 +42,7 @@ function check(m){
   case 'done_add':return exact(m,['op','key'])&&id(m.key);
   case 'latch':return exact(m,['op','on'])&&typeof m.on==='boolean';
   case 'sim_shift':return exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
+  case 'privacy_wipe':return exact(m,['op']); // AVG: account deleted (privacy_v1)
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -58,6 +59,7 @@ function apply(doc,key,mutations){
   check(m);const r=m.record?structuredClone(m.record):null;
   switch(m.op){
    case 'start':s.started=true;break;
+   case 'privacy_wipe':for(const k of Object.keys(s))delete s[k];Object.assign(s,empty());break;
    case 'latch':s.latch=m.on;break;
    case 'achievement_put':if(s.achievements.some(x=>x.id===r.id))fail('store_conflict');if(s.achievements.length>=LIMITS.achievements)fail('store_capacity');s.achievements.push(r);break;
    case 'pause_add':addSorted(s.pauses,m.week,LIMITS.weeks);break;

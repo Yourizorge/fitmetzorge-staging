@@ -851,3 +851,12 @@ body[data-theme=dark] .lm .rust .pil{color:#F7F8F6}body[data-theme=dark] .lm .ru
 .lm .herinneringen .label.fout{color:var(--let);border-left:3px solid var(--let);padding-left:10px;font-weight:600}
 .lm .herinneringen .uitleg{background:var(--zacht);border-left:3px solid var(--fjord);border-radius:0 12px 12px 0;padding:10px 12px;color:var(--inkt);line-height:1.5}
 .lm .herinneringen #hr-test:empty{display:none}
+/* Mijn gegevens (AVG, R7 wissen 2026-12-23): download + account verwijderen. Rode rand en knop alleen voor het onomkeerbare deel. */
+.lm .gegevens .kaart{display:grid;gap:12px}
+.lm .gegevens .kaart p{margin:0}
+.lm .kaart.gevaar{border:1.5px solid var(--let)}
+.lm .gg-lijst{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.lm .gg-knoppen{display:grid;gap:10px;margin-top:4px}
+.lm .knop.gg-weg{background:var(--let);color:#fff}
+body[data-theme=dark] .lm .knop.gg-weg{color:#121C21}
+.lm .knop.gg-weg:focus-visible,.lm .gegevens .veld:focus-visible{outline:3px solid var(--nevel);outline-offset:2px}

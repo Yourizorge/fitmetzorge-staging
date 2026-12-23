@@ -1,0 +1,156 @@
+'use strict';
+// privacy_v1 (R7 wissen): export, account deletion (member + owner) and the daily clean-up. Memory stores only;
+// Stripe is a fake billing.handle, the database/login step a fake privacy pipe. No real Stripe or Claude calls.
+const test=require('node:test'),assert=require('node:assert/strict');
+const P=require('./service.cjs');
+const MS=require('../member_v1/store.cjs'),AS=require('../achieve_v1/store.cjs'),GS=require('../growth_v1/store.cjs'),CS=require('../coach_v1/store.cjs'),BS=require('../billing_v1/store.cjs');
+const FS=require('../fotocheck_v1/store.cjs'),FC=require('../fotocheck_v1/crypto.cjs'),Push=require('../pwa_v1/push_hook.cjs');
+const OWNER='18000000-0000-4000-8000-0000000000ff',A='18000000-0000-4000-8000-0000000000a1',B='18000000-0000-4000-8000-0000000000b2';
+const at=(day,hhmm='12:00')=>Date.parse(day+'T'+hhmm+':00+01:00');
+const KEYF=Buffer.alloc(32,7);
+const sub={endpoint:'https://push.example.invalid/a1-secret-endpoint',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
+
+async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false}={}){
+ const clock={t};
+ const stores={member:MS.memory(),achieve:AS.memory(),growth:GS.memory(),coach:CS.memory(),billing:BS.memory()};
+ const fstore=FS.memory(),calls=[],sqlCalls=[],notices=[],wiped=[];
+ const push=Push.create({now:()=>clock.t});push.subscribe(A,sub);
+ // Member A: own data in every store; B: someone else, must never show up.
+ await stores.member.apply(A,0,[{op:'water',day:'2026-12-22',ml:1500},{op:'ai_msg',record:{id:'m1',from:'lid',text:'Hoi Youri AI',at:at('2026-12-22')}},
+  {op:'intake_put',record:{goal:'fitter',level:'beginner',days:3,place:'thuis_niets',minutes:30,food:'alles',meals:3,wish:'Rug sparen',at:at('2026-12-20'),
+   health:{bp:true,heart:false,diabetes:false,meds:false,pregnant:false}}}]);
+ await stores.member.apply(B,0,[{op:'water',day:'2026-12-22',ml:999}]);
+ await stores.achieve.apply(A,0,[{op:'start'}]);
+ await stores.growth.apply(A,0,[{op:'day_add',day:'2026-12-21'},{op:'invite_put',by:B,at:at('2026-12-01')}]);
+ await stores.coach.apply(OWNER,0,[{op:'relation_sync',member:A,active:true,at:at('2026-12-01')},{op:'consent',member:A,on:true,at:at('2026-12-02')},
+  {op:'note_put',member:A,note:{id:'n1',at:at('2026-12-03'),edited_at:null,text:'Knie links voorzichtig'}},
+  {op:'relation_sync',member:B,active:true,at:at('2026-12-01')},{op:'note_put',member:B,note:{id:'n2',at:at('2026-12-03'),edited_at:null,text:'Notitie over B'}}]);
+ await stores.billing.apply(A,0,[{op:'customer_put',customer:'cus_SECRET123'},
+  {op:'consent_put',record:{id:'c1',kind:'immediate_start',text_version:'v1',at:at('2026-12-01'),session:'cs_SECRET'}},
+  {op:'mail_put',record:{id:'ml1',kind:'welcome',to:'member',subject:'Welkom',body:'Hoi',at:at('2026-12-01')}}]);
+ await fstore.call({op:'consent_set',member:A,version:'f1',at:at('2026-12-01')});
+ const jpeg=Buffer.concat([Buffer.from([0xff,0xd8,0xff]),Buffer.alloc(40,1)]);
+ await fstore.call({op:'set_put',member:A,set:'fs-000001',at:at('2026-12-05'),photos:['front','side','back'].map(pose=>({pose,mime:'image/jpeg',blob:FC.seal(KEYF,A,jpeg).toString('base64')}))});
+ const billing={handle:async(actor,body)=>{calls.push([actor,body.operation]);
+  if(body.operation==='billing_read')return {ok:true,subscription:paid?{plan:'ai',interval:'month',cancelAtPeriodEnd:false}:null,canWithdraw:paid==='fresh'};
+  if(stripeFails)return {ok:false,code:'request_invalid'};
+  return {ok:true};}};
+ const sql=async r=>{sqlCalls.push(r);if(!sqlOk)return {ok:false,code:'store_unavailable'};
+  if(r.op==='export')return {ok:true,workspaces:[{state:{intake:{age:33}},csrf:'nope'}],appointments:[{date:'2026-12-30',time:'10:00',note:'Benen'}],coach_photos:[],notifications:[]};
+  return {ok:true,login:true};};
+ const svc=P.create({ownerActor:OWNER,now:()=>clock.t,stores,billing,fotocheck:r=>fstore.call(r),sql,push,
+  unseal:(m,b)=>FC.open(KEYF,m,Buffer.from(b,'base64')).toString('base64'),
+  profile:async a=>a===A?{name:'Anna Test',email:'anna@example.invalid',username:'anna'}:{},
+  notice:async(a,n)=>{notices.push([a,n]);},knownActors:()=>[A,B,OWNER],activeFor:async a=>a===B,afterWipe:async a=>{wiped.push(a);}});
+ return {svc,clock,stores,fstore,calls,sqlCalls,notices,wiped,push};
+}
+const exp=(svc,actor)=>svc.handle(actor,{operation:'privacy_export',input:{}});
+const del=(svc,actor,confirm='VERWIJDER')=>svc.handle(actor,{operation:'privacy_delete',input:{confirm}});
+
+test('export holds the member\'s own data and nothing secret or from others',async()=>{
+ const {svc}=await rig();
+ const r=await exp(svc,A);assert.equal(r.ok,true);assert.match(r.file,/^fitmetzorge-gegevens-2026-12-23-00a1\.json$/);
+ const d=r.data,text=JSON.stringify(d);
+ assert.equal(d.account.email,'anna@example.invalid');assert.equal(d.app.water['2026-12-22'],1500);
+ assert.equal(d.app.intake.health.bp,true);assert.equal(d.app.ai.chat[0].text,'Hoi Youri AI');
+ assert.equal(d.personal_coaching.notes[0].text,'Knie links voorzichtig');assert.equal(d.consents.data_sharing_with_youri.on,true);
+ assert.equal(d.photo_check.sets[0].photos.length,3);assert.ok(d.photo_check.sets[0].photos[0].data_base64.length>20);
+ assert.equal(d.classic_app[0].state.intake.age,33);assert.equal(d.appointments[0].note,'Benen');
+ assert.equal(d.subscription.consents[0].text_version,'v1');assert.equal(d.subscription.mails[0].subject,'Welkom');
+ assert.ok(d.notification_settings.settings);
+ for(const bad of ['cus_SECRET123','cs_SECRET','secret-endpoint','p256dh','csrf','Notitie over B',B,'"blob"'])assert.ok(!text.includes(bad),'leaks '+bad);
+ assert.ok(!text.includes('999'),'no water of member B');
+});
+test('export is rate-limited per member',async()=>{
+ const {svc}=await rig();
+ for(let i=0;i<3;i++)assert.equal((await exp(svc,A)).ok,true);
+ assert.deepEqual(await exp(svc,A),{ok:false,code:'rate_limited'});
+ assert.equal((await exp(svc,B)).ok,true);
+});
+test('delete needs the typed word; a wrong word deletes nothing',async()=>{
+ const {svc,stores,calls}=await rig();
+ assert.deepEqual(await del(svc,A,'ja'),{ok:false,code:'confirm_needed'});
+ assert.deepEqual(await del(svc,A,''),{ok:false,code:'confirm_needed'});
+ assert.equal((await stores.member.load(A)).water['2026-12-22'],1500);assert.equal(calls.length,0);
+ assert.equal(P.confirmed(' verwijder '),true);assert.equal(P.confirmed('Löschen'),true);assert.equal(P.confirmed('DELETE'),true);
+});
+test('delete wipes every store, keeps payments anonymous, logs it and signs out',async()=>{
+ const {svc,stores,fstore,sqlCalls,wiped,push}=await rig();
+ const r=await del(svc,A);
+ assert.deepEqual(r,{ok:true,paid:'none',complete:true,missing:[],loggedOut:true});
+ const m=await stores.member.load(A);assert.deepEqual(Object.keys(m.water),[]);assert.equal(m.intake,undefined);assert.equal(m.ai.chat.length,0);assert.equal(m.push,undefined);
+ assert.equal((await stores.achieve.load(A)).started,false);
+ const g=await stores.growth.load(A);assert.deepEqual(g.days,[]);assert.equal(g.invited_by,null);
+ const c=await stores.coach.load(OWNER);assert.equal(c.relations[A],undefined);assert.ok(c.relations[B],'other member stays');
+ const b=await stores.billing.load(A);assert.equal(b.customer,'cus_SECRET123');assert.equal(b.consents.length,1);assert.equal(b.mails.length,0);
+ assert.equal((await fstore.call({op:'set_list',member:A})).sets.length,0);assert.equal((await fstore.call({op:'consent_get',member:A})).consent,null);
+ assert.deepEqual(sqlCalls.map(x=>x.op),['wipe']);assert.equal(sqlCalls[0].actor,A);
+ assert.equal(push.devices(A),0);assert.deepEqual(wiped,[A]);
+ assert.equal((await stores.member.load(B)).water['2026-12-22'],999,'B untouched');
+ const log=await svc.handle(OWNER,{operation:'owner_privacy_log',input:{}});
+ assert.equal(log.rows.length,1);assert.equal(log.rows[0].actor,A);assert.equal(log.rows[0].by,'lid');assert.deepEqual(log.rows[0].missing,[]);
+});
+test('a running subscription is stopped first: withdrawal inside the period, else cancel',async()=>{
+ let x=await rig({paid:'fresh'});assert.equal((await del(x.svc,A)).paid,'withdrawn');
+ assert.deepEqual(x.calls.map(c=>c[1]),['billing_read','billing_withdraw']);
+ x=await rig({paid:'old'});assert.equal((await del(x.svc,A)).paid,'cancelled');
+ assert.deepEqual(x.calls.map(c=>c[1]),['billing_read','billing_cancel']);
+});
+test('when Stripe fails nothing is deleted',async()=>{
+ const {svc,stores,sqlCalls}=await rig({paid:'old',stripeFails:true});
+ assert.deepEqual(await del(svc,A),{ok:false,code:'stripe_failed'});
+ assert.equal((await stores.member.load(A)).water['2026-12-22'],1500);assert.equal(sqlCalls.length,0);
+});
+test('a failed database step is reported and logged as still to do',async()=>{
+ const {svc}=await rig({sqlOk:false});
+ const r=await del(svc,A);assert.equal(r.ok,true);assert.equal(r.complete,false);assert.deepEqual(r.missing,['database','login']);
+ const log=await svc.handle(OWNER,{operation:'owner_privacy_log',input:{}});assert.deepEqual(log.rows[0].missing,['database','login']);
+});
+test('the owner account is never exported or deleted this way',async()=>{
+ const {svc}=await rig();
+ assert.deepEqual(await del(svc,OWNER),{ok:false,code:'owner_protected'});
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:OWNER,confirm:'VERWIJDER',request:true}}),{ok:false,code:'owner_protected'});
+ await assert.rejects(svc.wipe(OWNER,'automatisch'),/owner_protected/);
+});
+test('owner tools: owner only, export of a member, delete with extra confirmation',async()=>{
+ const {svc,stores}=await rig();
+ assert.deepEqual(await svc.handle(A,{operation:'owner_privacy_export',input:{member:B}}),{ok:false,code:'owner_only'});
+ assert.deepEqual(await svc.handle(A,{operation:'owner_privacy_log',input:{}}),{ok:false,code:'owner_only'});
+ const e=await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A}});assert.equal(e.ok,true);assert.equal(e.data.account.id,A);
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'VERWIJDER'}}),{ok:false,code:'confirm_needed'});
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'nee',request:true}}),{ok:false,code:'confirm_needed'});
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:'x',confirm:'VERWIJDER',request:true}}),{ok:false,code:'request_invalid'});
+ const r=await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'VERWIJDER',request:true}});
+ assert.equal(r.ok,true);assert.equal(r.loggedOut,undefined);
+ assert.deepEqual(Object.keys((await stores.member.load(A)).water),[]);
+ assert.equal((await svc.handle(OWNER,{operation:'owner_privacy_log',input:{}})).rows[0].by,'eigenaar');
+});
+test('seen() keeps the last app day, once per day',async()=>{
+ const {svc,stores,clock}=await rig();
+ await svc.seen(A);const r1=(await stores.member.load(A)).revision;assert.equal((await stores.member.load(A)).privacy.seen,'2026-12-23');
+ await svc.seen(A);assert.equal((await stores.member.load(A)).revision,r1);
+ await svc.seen(OWNER);assert.equal((await stores.member.load(OWNER)).privacy,undefined);
+ clock.t=at('2026-12-24');await svc.seen(A);assert.equal((await stores.member.load(A)).privacy.seen,'2026-12-24');
+});
+test('daily clean-up: clock starts, notice 14 days ahead, then the account goes; active accounts and the owner stay',async()=>{
+ const {svc,stores,clock,notices,wiped}=await rig();
+ let r=await svc.tick();assert.equal(r.started,2,'A and B get a start day; never the owner');
+ assert.deepEqual(await svc.tick(),{skipped:true},'once a day');
+ clock.t=at('2027-03-09');r=await svc.tick(); // 76 days later
+ assert.deepEqual(r.warned,[A]);assert.equal(notices[0][0],A);assert.match(notices[0][1].title,/14 dagen/);assert.equal(notices[0][1].category,'abonnement');
+ clock.t=at('2027-03-22');r=await svc.tick();assert.deepEqual(r.wiped,[],'13 days after the notice: not yet');
+ clock.t=at('2027-03-23');r=await svc.tick();assert.deepEqual(r.wiped,[A]);assert.deepEqual(wiped,[A]);
+ assert.equal((await stores.member.load(B)).water['2026-12-22'],999,'B has access: stays');
+ const log=(await svc.handle(OWNER,{operation:'owner_privacy_log',input:{}})).rows;assert.equal(log[0].by,'automatisch');
+});
+test('opening the app after the notice cancels the clean-up',async()=>{
+ const {svc,stores,clock}=await rig();
+ await svc.tick();clock.t=at('2027-03-09');await svc.tick();
+ assert.equal((await stores.member.load(A)).privacy.warned,'2027-03-09');
+ clock.t=at('2027-03-10');await svc.seen(A);
+ assert.deepEqual((await stores.member.load(A)).privacy,{seen:'2027-03-10',warned:null});
+ clock.t=at('2027-03-24');assert.deepEqual((await svc.tick()).wiped,[]);
+});
+test('scrub drops secrets at any depth',()=>{
+ assert.deepEqual(P.scrub({a:1,keys:{x:1},list:[{endpoint:'e',ok:2}],deep:{csrf:'c',token:'t',stripe_id:'s',fine:'y'}}),{a:1,list:[{ok:2}],deep:{fine:'y'}});
+});

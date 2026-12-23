@@ -94,7 +94,12 @@ def grant_plan(database):
            sql.SQL('drop policy if exists app_primary_lookup on {}.workspaces').format(q(INTEGRATION_SCHEMA))),
           ('',sql.SQL('create policy app_primary_lookup on {}.workspaces for select to {} using (true)').format(q(INTEGRATION_SCHEMA),q(APP_ROLE))),
           ('execute on '+INTEGRATION_SCHEMA+'.provision_member to fmz_app',
-           sql.SQL('grant execute on function {}.provision_member to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE)))]
+           sql.SQL('grant execute on function {}.provision_member to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE))),
+          # AVG (R7): export and wipe of one member (privacy_v1/privacy_store.py; migration 20261223120000_privacy_wipe.sql).
+          ('execute on '+INTEGRATION_SCHEMA+'.member_export to fmz_app',
+           sql.SQL('grant execute on function {}.member_export(uuid) to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE))),
+          ('execute on '+INTEGRATION_SCHEMA+'.member_wipe to fmz_app',
+           sql.SQL('grant execute on function {}.member_wipe(uuid) to {}').format(q(INTEGRATION_SCHEMA),q(APP_ROLE)))]
     return out
 
 

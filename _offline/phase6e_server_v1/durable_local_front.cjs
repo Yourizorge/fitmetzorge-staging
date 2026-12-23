@@ -56,13 +56,14 @@ function oefeningAssets(){
 const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + test message (members and owner)
  'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/recepten_data_1.js','member_v1/recepten_data_2.js','member_v1/recepten_data_3.js','member_v1/recepten_data_4.js','member_v1/recepten_data_5.js','member_v1/recepten.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/maaltijd.js',
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/wensen.js', // wensen testklanten: tekstgrootte, thuis, inhalen, gewicht per week, sterker worden
  'member_v1/herinneringen.js','member_v1/verzetten.js', // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
+ 'member_v1/privacy.js', // Mijn gegevens: downloaden en account verwijderen (AVG, R7 wissen)
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).
@@ -204,7 +205,7 @@ function readBodyWith(req,ownerUpload){
   req.on('error',()=>{if(!refused)refuse();});
  });
 }
-function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,privacyStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -481,6 +482,21 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const meldTimer=setInterval(()=>{meldingen.tick().catch(()=>{});eigenaarMeldingen.tick().catch(()=>{});},300000);meldTimer.unref();
  setTimeout(()=>{eigenaarMeldingen.tick().catch(()=>{});},20000).unref();
  billing.afterAge(async()=>{await meldingen.tick();await eigenaarMeldingen.tick();});
+ // AVG (R7 wissen, 2026-12-23, privacy_v1/service.cjs): Mijn gegevens downloaden, Account verwijderen, the owner's AVG tools
+ // and the daily clean-up of accounts without access and without an app day for 90 days (privacy statement h. 13).
+ // One server logic for all three; Stripe is stopped first through billing_v1's own routes.
+ const privacy=require('./privacy_v1/service.cjs').create({ownerActor:OWNER,now:()=>billing.now(),
+  stores:{member:member.store,achieve:achieve.store,growth:growth.store,coach:coach.store,billing:billing.store},
+  billing:{handle:(a,b)=>billing.handle(a,b)},fotocheck:r=>fotocheck.store.call(r),sql:privacyStore,push:pushHook,
+  unseal:fotoKey?(a,b)=>FotoCrypto.open(fotoKey,a,Buffer.from(b,'base64')).toString('base64'):null,
+  profile:async a=>{const email=emailFor(a);return {name:email?nameFor(a):null,email};},
+  notice:(a,n)=>achieve.notice(a,n),knownActors:()=>knownMembers(),
+  // Never cleaned up while there is access: paid, trial, free access from Youri, or PT client (unsure = keep).
+  activeFor:async a=>{if(await ptOf(a))return true;const s=require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now());return s.tier!=='free'||!!s.subscription||!!s.trial;},
+  afterWipe:async a=>{model.cache.delete(a);sharedToday.clear();if(directory)directory.refresh().catch(()=>{});},
+  log:line=>console.log('[fmz] '+line)});
+ setInterval(()=>{privacy.tick().catch(()=>{});},3600000).unref();setTimeout(()=>{privacy.tick().catch(()=>{});},25000).unref(); // once a day (own guard)
+ billing.afterAge(async()=>{await privacy.tick();}); // owner 'Testen' (time forward) also runs it
  // 9C appointment reminders (1 hour / 1 day before): checked every 5 minutes.
  const agendaTimer=setInterval(()=>{coach.agendaTick().catch(()=>{});},300000);agendaTimer.unref();
  const backend=(method,url,headers,body)=>new Promise((resolve,reject)=>{
@@ -609,7 +625,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      for(const v of result.json.views)if(v?.capabilities&&!Object.hasOwn(v.capabilities,'registration12'))v.capabilities.registration12=false;
      // achieve_v1: every app open records a health week and places due notifications (never blocks).
      const member=result.json.views.find(v=>v?.role==='member');
-     if(member?.actor){model.cache.set(member.actor,result.json.views);achieve.touch(member.actor).catch(()=>{});cijfers.track(member.actor,'open');}
+     if(member?.actor){model.cache.set(member.actor,result.json.views);achieve.touch(member.actor).catch(()=>{});cijfers.track(member.actor,'open');privacy.seen(member.actor).catch(()=>{});} // privacy: last app day
      return reply(result.status,result.json,out);
     }
     return reply(result.status,result.raw,out);
@@ -627,6 +643,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     await billing.refresh(actor); // sync entitlement cache for this request
     // One operation through the normal handler; `reply` here returns {status,value} instead of writing.
     const run=async(body,reply)=>{
+     if(typeof body?.operation==='string'&&privacy.OPS.includes(body.operation)){ // AVG: export / delete (privacy_v1)
+      const r=await privacy.handle(actor,body);if(r?.ok&&/delete$/.test(body.operation))sharedToday.clear();return reply(200,r);}
      if(typeof body?.operation==='string'&&geld.OPS.includes(body.operation))return reply(200,await geld.handle(actor,body)); // geld_v1 (owner only)
      if(typeof body?.operation==='string'&&cijfers.OPS.includes(body.operation))return reply(200,await cijfers.handle(actor,body)); // cijfers_v1 (owner only)
      if(typeof body?.operation==='string'&&ledenWeek.OPS.includes(body.operation))return reply(200,await ledenWeek.handle(actor,body)); // owner_v1 maandag-overzicht (owner only)
@@ -717,6 +735,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  });
  server.fmz=Object.freeze({growth,achieve,coach,member,nameFor,knownMembers}); // for tests
  server.fmzDuwtjes=duwtjes; // for tests (Youri AI duwtjes)
+ server.fmzPrivacy=privacy; // for tests (AVG, privacy_v1)
  server.fmzPt=ptOf;server.fmzBilling=billing;server.fmzAssistent=assistent; // for tests (PT-assistent, review 2026-12-22)
  return server;
 }
@@ -749,12 +768,12 @@ function startBackend({python=process.env.FMZ_PYTHON,database=process.env.FMZ_PG
   const id=nextId++,key=tag+':'+id,timer=setTimeout(()=>{pending.delete(key);reject(Error('store_unavailable'));},30000);
   pending.set(key,{resolve,reject,timer});child.stdin.write(JSON.stringify({[tag]:1,id,...request})+'\n');
  });
- const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach'),memberStore=pipe('member'),cijfersStore=pipe('cijfers'),fotocheckStore=pipe('fotocheck'),directoryStore=pipe('directory');
- return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore};
+ const youriStore=pipe('youri'),billingStore=pipe('billing'),geldStore=pipe('geld'),growthStore=pipe('growth'),achieveStore=pipe('achieve'),coachStore=pipe('coach'),memberStore=pipe('member'),cijfersStore=pipe('cijfers'),fotocheckStore=pipe('fotocheck'),directoryStore=pipe('directory'),privacyStore=pipe('privacy');
+ return {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,privacyStore};
 }
 
 // Store tags on the private pipe; a reply is routed back by its tag (a tag missing here = every request times out).
-const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory']);
+const STORE_TAGS=Object.freeze(['youri','billing','geld','growth','achieve','coach','member','cijfers','fotocheck','directory','privacy']);
 function replyTag(reply){return STORE_TAGS.find(t=>reply?.[t]===1)||null;}
 module.exports={confirmPage,CONFIRM_CSP,countedSets,readBodyWith,createServer,startBackend,backendEnv,html,replyTag,newAccountRule,MAIL_TOTAL_CAP};
 if(require.main===module){
@@ -767,11 +786,11 @@ if(require.main===module){
  const publicOrigin=hosted?hosted.publicOrigin:'http://127.0.0.1:'+port;
  const stripe=hosted?require('./billing_v1/stripe_test.cjs').createStripeTest({secretKey:hosted.stripeKey,live:hosted.stripeLive,portalReturnUrl:publicOrigin+'/'}):null;
  const fotoKey=hosted?FotoCrypto.parseKey(hosted.fotoKey):FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null);
- const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore}=startBackend();
+ const {child,ready,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,privacyStore}=startBackend();
  const stop=()=>{try{child.stdin.end();}catch{}try{child.kill();}catch{}};
  process.once('exit',stop);
  ready.then(info=>{
-  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,
+  const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,privacyStore,
    fotoKey,publicOrigin,hosted,stripe});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
   server.listen(port,bind,()=>console.log(JSON.stringify(hosted?{url:publicOrigin,durable:true,auth:'supabase',hosted:true,proef:hosted.proef}

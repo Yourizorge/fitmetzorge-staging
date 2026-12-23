@@ -434,7 +434,11 @@ def sidecar_stores(dsn,primary,connect=None,pool=(8,None)):
     sys.path.append(str(HERE/'directory_v1'))
     import directory_store
     directory=directory_store.DirectoryStore(dsn)
-    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck,directory)
+    # AVG export/wipe of one member: workspaces, login, sessions, member list, coach photos (privacy_v1/privacy_store.py): "privacy":1.
+    sys.path.append(str(HERE/'privacy_v1'))
+    import privacy_store
+    privacy=privacy_store.PrivacyStore(dsn)
+    stores=(youri,billing,geld,growth,achieve,coach,member,cijfers,fotocheck,directory,privacy)
     for s in stores:s.connect=store_conns.connect
     return stores
 

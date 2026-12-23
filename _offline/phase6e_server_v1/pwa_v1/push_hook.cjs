@@ -127,6 +127,8 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   persist(actor);
   return {ok:true,devices:rest.length};
  }
+ // AVG (privacy_v1): account deleted, every device of this member goes (also from the member document).
+ function forget(actor){for(const d of [...(devices.get(actor)||[])])unsubscribe(actor,d.endpoint);return {ok:true};}
  function deliver(actor,notice={}){
   const list=devices.get(actor)||[];
   if(!list.length)return {ok:false,code:'no_device'};
@@ -168,7 +170,7 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   say('pushmeldingen: testmelding naar '+list.length+' apparaat/apparaten, '+(list.length-failed.length)+' gelukt'+(failed.length?' (status '+failed.map(f=>f.status).join(', ')+')':''));
   return {ok:true,devices:list.length,delivered:list.length-failed.length,failed,removed};
  }
- return Object.freeze({subscribe,unsubscribe,deliver,test,publicKey:real?real.publicKey:null,ready,settled:()=>Promise.allSettled([...pending]),
+ return Object.freeze({subscribe,unsubscribe,forget,deliver,test,publicKey:real?real.publicKey:null,ready,settled:()=>Promise.allSettled([...pending]),
   devices:actor=>(devices.get(actor)||[]).length,outbox:()=>box.map(m=>({endpoint:m.endpoint,payload:{...m.payload}}))});
 }
 // Real push only when BOTH keys are in the environment (Youri sets them on the server; nothing is generated here).

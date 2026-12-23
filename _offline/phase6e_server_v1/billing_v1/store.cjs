@@ -85,6 +85,9 @@ function check(m){
   case 'pt_code_revoke':return exact(m,['op','id'])&&id(m.id);
   // A wrong PT-code try by this member (the last 10 are kept; 5 within an hour locks).
   case 'pt_attempt':return exact(m,['op','at'])&&ms(m.at);
+  // AVG (privacy_v1): account deleted. Payments, subscriptions, grants and consent proof stay (7-year administration),
+  // linked only to the anonymous account number; mails, PT requests, checkout links and invitations go.
+  case 'privacy_strip':return exact(m,['op']);
   default:return false;
  }})();
  if(!ok)fail('mutation_invalid');
@@ -112,6 +115,7 @@ function apply(state,mutations){
    case 'customer_put':if(s.customer&&s.customer!==m.customer)fail('store_conflict');if(!s.customer){s.customer=m.customer;customers.push(m.customer);}break;
    case 'customer_replace':if(s.customer!==m.previous)fail('store_conflict');s.customer=m.customer;customers.push(m.customer);
     for(const x of s.subscriptions)if(x.customer===m.previous&&x.status!=='canceled')x.status='canceled';break;
+   case 'privacy_strip':s.mails=[];s.requests=[];s.sessions=[];s.pt_invites=[];s.pt_attempts=[];break;
    case 'trial_put':if(s.trial)fail('store_conflict');s.trial={start:m.start};break;
    case 'subscription_put':{const i=s.subscriptions.findIndex(x=>x.stripe_id===r.stripe_id);if(i>=0)s.subscriptions[i]=r;else{cap(s.subscriptions,'subscriptions');s.subscriptions.push(r);}break;}
    case 'grant_put':if(s.grants.some(g=>g.id===r.id))fail('store_conflict');cap(s.grants,'grants');s.grants.push(r);break;
