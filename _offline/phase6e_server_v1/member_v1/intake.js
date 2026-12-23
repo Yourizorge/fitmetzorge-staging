@@ -375,7 +375,11 @@
     if(ai){
      const needConsent=!c.d.coach?.consent;
      body.append(h('section','kaart fjord intake-ai',h('img',{src:c.img.ai,alt:'',width:'56',height:'56',class:'intake-foto'}),
-      needConsent?check('iv-ai',a.aiConsent,ev=>{a.aiConsent=ev.target.checked;c.rerender();},tx(c,T.aiConsent),'toestemming licht'):null,
+      // Testronde 4: the full consent (what goes to Claude/Anthropic, 18+, privacy statement) in this route too, as in the chat.
+      ...(needConsent?(()=>{const CC=root.FMZMemberCoach||(typeof require==='function'?require('./coach.js'):null);
+       if(!CC)return [check('iv-ai',a.aiConsent,ev=>{a.aiConsent=ev.target.checked;c.rerender();},tx(c,T.aiConsent),'toestemming licht')];
+       return [h('p',{class:'label intake-toestemming'},tx(c,CC.T.consentText)),check('iv-ai',a.aiConsent,ev=>{a.aiConsent=ev.target.checked;c.rerender();},tx(c,CC.T.consentMain),'toestemming licht'),
+        h('p',{class:'label'},h('a',{href:CC.PRIVACY,target:'_blank',rel:'noopener'},tx(c,CC.T.privacyLink)))];})():[]),
       h('button',{type:'button',class:'knop licht',disabled:needConsent&&!a.aiConsent,on:{click:()=>save(c,{ai:true})}},c.icon('ster'),tx(c,T.make)),
       h('p',{class:'label',style:'margin-top:8px'},tx(c,T.costs))));
     }else if(tier==='free'||tier==='pro'){

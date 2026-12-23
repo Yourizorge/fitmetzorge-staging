@@ -49,13 +49,20 @@ const MEAT=['vlees','kip','kipfilet','kippen','kipsat','kipdij','rund','varken',
  'fleisch','hähnchen','hühnchen','huhn','rind','schwein','schinken','speck','pute','wurst','hackfleisch'];
 const FISH=['vis','visfilet','vissticks','vissoep','viskoek','vispan','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius','forel','tilapia','koolvis',
  'fish','salmon','tuna','cod','mackerel','herring','trout','fisch','lachs','thunfisch','kabeljau','makrele','hering','forelle'];
+const CHICKEN=['kip','kipfilet','kippen','kipsat','kipdij','chicken','hähnchen','hühnchen','huhn'];
 const DAIRY=['melk','kaas','yoghurt','kwark','room','skyr','karnemelk','milk','cheese','yogurt','yoghurt','quark','cream','milch','käse','joghurt','sahne'];
 const GROUPS=Object.freeze({noten:['noot','noten','amandel','walnoot','cashew','hazelnoot','pecan','pistache','macadamia','paranoot','nuts','almond','walnut','hazelnut','nüsse','nuss','mandel','walnuss','haselnuss'],
  pinda:['pinda','peanut','erdnuss'],melk:[...DAIRY,'boter','butter'],lactose:DAIRY,
  zuivel:[...DAIRY,'boter','butter'],gluten:['brood','pasta','tarwe','couscous','bulgur','spelt','rogge','gerst','beschuit','cracker','wrap','bread','wheat','rye','barley','brot','nudeln','weizen','roggen','gerste'],
  ei:['ei','eieren','omelet','roerei','spiegelei','eiersalade','egg','eggs','omelette','eier','rührei','spiegelei'],vis:FISH,
  schaaldieren:['garnaal','garnalen','kreeft','krab','shrimp','prawn','prawns','lobster','crab','garnele','garnelen','hummer','krabbe'],soja:['soja','tofu','tempeh','edamame','soy','soya'],sesam:['sesam','tahin','hummus','sesame','tahini'],
- vlees:MEAT,kip:['kip','kipfilet','kippen','kipsat','kipdij','chicken','hähnchen','hühnchen','huhn'],meat:MEAT,fish:FISH,fleisch:MEAT,fisch:FISH});
+ vlees:MEAT,kip:CHICKEN,meat:MEAT,fish:FISH,fleisch:MEAT,fisch:FISH,
+ // Testronde 4: an English or German word also blocks the Dutch food name ("without chicken" kept "Kipfilet").
+ chicken:CHICKEN,hähnchen:CHICKEN,hühnchen:CHICKEN,huhn:CHICKEN,salmon:['zalm','salmon','lachs'],lachs:['zalm','salmon','lachs'],zalm:['zalm','salmon','lachs'],
+ tuna:['tonijn','tuna','thunfisch'],thunfisch:['tonijn','tuna','thunfisch'],tonijn:['tonijn','tuna','thunfisch'],cod:['kabeljauw','cod','kabeljau'],kabeljau:['kabeljauw','cod','kabeljau'],
+ egg:['ei','eieren','omelet','roerei','spiegelei','eiersalade','egg','eggs','omelette','eier','rührei'],eggs:['ei','eieren','omelet','roerei','spiegelei','eiersalade','egg','eggs','omelette','eier','rührei'],
+ eier:['ei','eieren','omelet','roerei','spiegelei','eiersalade','egg','eggs','omelette','eier','rührei'],dairy:[...DAIRY,'boter','butter'],milchprodukte:[...DAIRY,'boter','butter'],
+ pork:['varken','ham','spek','pork','bacon','schwein','schinken','speck'],beef:['rund','beef','steak','rind'],mince:['gehakt','mince','hackfleisch'],hackfleisch:['gehakt','mince','hackfleisch'],gehakt:['gehakt','mince','hackfleisch']});
 // Words that contain an allergen word but are not that food (pindakaas has no milk, kokosnoot is no tree nut).
 const EXCEPT=Object.freeze({kaas:['pindakaas'],noot:['kokosnoot','nootmuskaat'],noten:['kokosnoten'],room:['roomboter'],boter:['pindaboter','notenboter','cacaoboter'],
  butter:['peanut butter','nut butter','cocoa butter','erdnussbutter','nussbutter','kakaobutter'],milk:['soy milk','oat milk','almond milk','coconut milk','rice milk'],
@@ -66,8 +73,18 @@ function matcher(w){
  const tests=words.map(x=>x.length<=3?(n=>new RegExp('(^|[^\\p{L}])'+esc(x)+'($|[^\\p{L}])','u').test(n)):(n=>{let m=n;for(const e of EXCEPT[x]||[])m=m.split(e).join(' ');return m.includes(x);}));
  return n=>tests.some(t=>t(n));
 }
+// Testronde 4: a sentence as food words ("without chicken and fish" -> chicken, fish; "geen kip en geen vis"; "ohne Hähnchen und Fisch").
+const NEG=/^(?:(?:zonder|geen|niet|without|no|not|any|ohne|keine?[nms]?|nicht|please|graag|bitte|liever|rather|met|with|mit|my|mijn|meine?)\s+)+/i;
+// Words after the food that are no food ("zonder kip en vis maken", "no fish in my lunch please").
+const TAIL=/(?:\s+(?:in|op|bij|at|for|im|zum|beim|bei)\s+.*|\s+(?:maken|make|machen|doen|do|please|graag|bitte|alsjeblieft|pls|meer|more|mehr|erin|drin|eten|eat|essen|voortaan|anymore|svp))+$/i;
+const foodWords=text=>[...new Set(String(text||'').toLowerCase().split(/[,;\/\n.!?]|\s+(?:en|and|und|of|or|oder|&)\s+/)
+ .map(x=>x.trim().replace(NEG,'').replace(TAIL,'').trim()).filter(x=>x.length>=2&&x.length<=40))];
+const wordsOf=list=>[...new Set((list||[]).flatMap(w=>foodWords(w)))];
 // protein ({min}, optional, Youri AI's NEW schemas for a member): the day may not be clearly below the protein target.
-function checkNutrition(plan,person,{low=false,protein=null}={}){
+// Testronde 4 (Ingrid 67: 29 g fat at 1727 kcal): fat at least about 0.8 g/kg or 25% of the energy, the lower of the two.
+const fatMin=(p,kcal)=>known(p)&&Number.isFinite(kcal)&&kcal>0?Math.round(Math.min(0.8*p.weight,kcal*0.25/9)):null;
+const fatOf=plan=>(plan?.meals||[]).reduce((s,m)=>s+(m.items||[]).reduce((t,i)=>t+(Number(i.fat)||0),0),0);
+function checkNutrition(plan,person,{low=false,protein=null,fat=false}={}){
  if(!S.planOf('nutrition',plan))return {ok:false,problems:['shape']};
  const problems=[];
  if(!known(person))problems.push('body_unknown');
@@ -81,7 +98,8 @@ function checkNutrition(plan,person,{low=false,protein=null}={}){
  const total=plan.meals.reduce((s,m)=>s+m.items.reduce((t,i)=>t+i.kcal,0),0);
  if(Math.abs(total-plan.kcal)>Math.max(100,plan.kcal*0.1))problems.push('kcal_total');
  if(protein&&Number.isFinite(protein.min)&&proteinOf(plan)<Math.round(protein.min*0.9))problems.push('protein_low');
- for(const word of person?.excluded||[]){const w=String(word).trim().toLowerCase();if(!w)continue;
+ if(fat&&known(person)&&fatOf(plan)<fatMin(person,plan.kcal)*0.9)problems.push('fat_low');
+ for(const w of wordsOf(person?.excluded)){
   const hit=matcher(w),names=plan.meals.flatMap(m=>[m.name,...m.items.map(i=>i.name)]);
   if(names.some(n=>hit(String(n).toLowerCase())))problems.push('excluded:'+w);}
  return problems.length?{ok:false,problems}:{ok:true,plan:structuredClone(plan),low:known(person)&&plan.kcal<floorKcal(person)};
@@ -135,10 +153,10 @@ const postnatalNo=s=>CRUNCH.test(s)||HOLD.test(s)||PRONE.test(s)||isJump(s)||POS
 const strainNo=s=>DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)||STRAIN_NO.has(s);
 // Testronde 3 (Ingrid 67): balance work means standing balance (on one leg, on your toes, a balance board); a single-leg
 // glute bridge lies on the floor and lunges are no beginner balance exercise, so they no longer count.
-const BALANCE=new Set(['balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift',
+const BALANCE=new Set(['single-leg-balance','balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift',
  'standing-calf-raises','standing-dumbbell-calf-raise','standing-barbell-calf-raise','rocking-standing-calf-raise','calf-raises-with-bands','balance-trainer-squat']);
 // Exercises you hold (seconds, not repetitions): reps.min/max are SECONDS for these (testronde 3: "plank 4x8-12", "Balansbord 3x10-15").
-const TIMED=new Set(['plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
 const isTimed=slug=>TIMED.has(String(slug));
 // A beginner from 65, or 65+ with high blood pressure/heart/medication: push-ups against the wall or the kitchen counter
 // (incline-push-up), no lunges, split squats or single-leg floor work yet (testronde 3, Ingrid 67).
@@ -182,7 +200,7 @@ function slugProblems(s,{prefs=null,injury=null,health=null,age=null,goal=null,p
  if(isStretch(s))out.push('stretch:'+s);
  if(hs.strain&&strainNo(s))out.push('strain:'+s);
  if(hs.mother&&postnatalNo(s))out.push('postnatal:'+s);
- if(Number.isFinite(age)&&age>=65&&(beginnerLevel(lv)||hs.strain)&&((FLOOR_PUSH.test(s)&&!/^incline-push-up/.test(s))||GENTLE_NO.test(s)))out.push('gentle:'+s);
+ if(Number.isFinite(age)&&age>=65&&(beginnerLevel(lv)||hs.strain)&&((FLOOR_PUSH.test(s)&&!/^(incline|wall)-push-up/.test(s))||GENTLE_NO.test(s)&&s!=='single-leg-balance'))out.push('gentle:'+s);
  return out;
 }
 // Review r4 (2026-12-22): an ADJUSTMENT of the current training schema skips the weekday, number-of-days and minutes checks,
@@ -201,6 +219,21 @@ function adjustProblems(plan,current,{prefs=null,injury=null,health=null,age=nul
  }
  return [...new Set(out)];
 }
+// Testronde 4 (Kees 67, home without equipment): "Omgekeerd roeien" needs a bar and "Opdrukken met handen verhoogd" a bench.
+// Where the member trains decides what may be in a NEW schema: at home or outside without equipment only exercises with
+// nothing at all (a wall, a door and a towel are fine: wall-push-up, towel-door-row), at home with dumbbells also dumbbells.
+// The catalog says "Body Only" for some exercises that do need a bar, bench, step or ball: NEEDS_GEAR catches those.
+const NEEDS_GEAR=/(^|-)(chin-ups?|inverted-row|pull-?ups?|pullups?|decline|dips?|incline|feet-elevated|exercise-ball|bench|hanging|step-ups?|glute-ham-raise|off-of-a-dumbbell|body-tricep-press|hyperextensions?)(-|$)/;
+const gearOf=place=>{const p=String(place||'').toLowerCase();if(!p)return null;
+ if(/sportschool|gym|fitness/.test(p))return null;
+ if(/dumbbell|spullen|kurzhantel|hantel/.test(p))return 'dumbbell';
+ if(/thuis|home|zuhause|zu hause|buiten|outdoor|drau(ß|ss)en|niets|zonder|without|ohne|no equipment/.test(p))return 'none';
+ return null;};
+function gearProblems(slugs,{prefs=null,place=null}={}){
+ const g=gearOf(prefs?.training?.place)||gearOf(place);if(!g)return [];
+ const ok=s=>{const e=CATALOG.get(s)?.equipment;return !NEEDS_GEAR.test(s)&&(e==='Body Only'||g==='dumbbell'&&e==='Dumbbell');};
+ return [...new Set((slugs||[]).map(String).filter(s=>CATALOG.has(s)&&!ok(s)).map(s=>'gear:'+s))];
+}
 function fitsChoices(kind,plan,{prefs=null,injury=null,health=null,age=null,goal=null,minutes=null,postpartum=null,level=null,place=null}={}){
  const out=[];
  if(kind==='training'&&Array.isArray(plan?.days)){
@@ -209,6 +242,7 @@ function fitsChoices(kind,plan,{prefs=null,injury=null,health=null,age=null,goal
   else if(Number.isSafeInteger(t.days)&&got.length!==t.days)out.push('days');
   const slugs=plan.days.flatMap(d=>(d.exercises||[]).map(e=>e.slug)),hs=healthOf({health,age,goal:goal??t.goal,postpartum});
   for(const s of slugs)out.push(...slugProblems(s,{prefs,injury,health,age,goal,postpartum,level}));
+  out.push(...gearProblems(slugs,{prefs,place}));
   // An exercise you hold is given in seconds (at least 10), never as 8-12 repetitions.
   for(const d of plan.days)for(const e of d.exercises||[])if(isTimed(e.slug)&&!(e.reps?.min>=10))out.push('timed:'+e.slug);
   if(hs.balance)for(const d of plan.days)if(!(d.exercises||[]).some(e=>isBalance(e.slug)))out.push('balance:'+d.day);
@@ -239,7 +273,7 @@ function proteinTarget(p,{goal=null,veg=false}={}){
 }
 const proteinOf=plan=>Math.round((plan?.meals||[]).reduce((s,m)=>s+(m.items||[]).reduce((t,i)=>t+(Number(i.protein)||0),0),0));
 // Is this food name blocked by one of the excluded words (allergy, diet, dislike)? Same matcher as checkNutrition.
-const blockedBy=(name,words)=>(words||[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean).find(w=>matcher(w)(String(name).toLowerCase()))||null;
+const blockedBy=(name,words)=>wordsOf(words).find(w=>matcher(w)(String(name).toLowerCase()))||null;
 const AMS=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit'});
 const monthKey=ms=>AMS.format(new Date(ms)).slice(0,7);
 function left(doc,now){
@@ -254,4 +288,4 @@ const ALLERGEN_WORDS=Object.freeze({peanut:['pinda'],peanuts:['pinda'],soy:['soj
  fish:['vis','zalm','tonijn','kabeljauw','makreel','haring','sardine','pangasius'],shellfish:['garnaal','garnalen','kreeft','krab','mossel','oester'],
  crustaceans:['garnaal','garnalen','kreeft','krab'],molluscs:['mossel','oester','inktvis'],sesame:['sesam','tahin','hummus'],celery:['selderij'],mustard:['mosterd'],lupin:['lupine']});
 function allergyWords(codes){return [...new Set((Array.isArray(codes)?codes:[]).flatMap(c=>ALLERGEN_WORDS[String(c).toLowerCase()]||[String(c).toLowerCase()]))];}
-module.exports=Object.freeze({fitsChoices,adjustProblems,slugProblems,POSTNATAL_NO,STRAIN_NO,JUMP_NO,isTimed,TIMED,maxRpe,cutText,advancedLevel,gymPlace,fullBodyDay,isBarbell,nextTo,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,blockedBy,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
+module.exports=Object.freeze({gearProblems,gearOf,NEEDS_GEAR,fitsChoices,adjustProblems,slugProblems,POSTNATAL_NO,STRAIN_NO,JUMP_NO,isTimed,TIMED,maxRpe,cutText,advancedLevel,gymPlace,fullBodyDay,isBarbell,nextTo,isJump,isAdvanced,isStretch,isBalance,healthOf,sessionMinutes,proteinTarget,proteinOf,fatMin,fatOf,blockedBy,foodWords,ALLERGEN_WORDS,allergyWords,LIMIT,COST,T,FLOOR,STANDARD,checkTraining,checkNutrition,bmr,floorKcal,hardFloorKcal,firmCutMinKcal,monthKey,left,known});
