@@ -56,7 +56,7 @@ function oefeningAssets(){
 const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + test message (members and owner)
  'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/instroom.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/recepten_data_1.js','member_v1/recepten_data_2.js','member_v1/recepten_data_3.js','member_v1/recepten_data_4.js','member_v1/recepten_data_5.js','member_v1/recepten.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/maaltijd.js',
@@ -72,6 +72,8 @@ const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + tes
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
  // pwa_v1: "Open in Safari / Chrome" banner when the app is opened inside Instagram/Facebook (in-app browser).
  'pwa_v1/openbrowser.js',
+ // instroom_v1: anonymous counter (visit / Open-button tap / first home-screen open), only {stap, bron} to /api/teller.
+ 'instroom_v1/teller.js',
  // skin_v1: the classic screens (login, account, intake, history, settings) in the app style.
  'skin_v1/app.css','skin_v1/app.js',
  // speed_v1: start-up reads in one request (before product_extensions_ui.js).
@@ -426,6 +428,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // contact_v1: the website forms (www.fitmetzorge.com) to info@ via Brevo; replaces FormSubmit. Stores nothing.
  const contact=require('./contact_v1/service.cjs').create({send:contactSend});
  console.log('websitecontact: '+(contact.mode==='brevo'?'echt (Brevo)':'uit (geen Brevo-sleutel of afzender)'));
+ // instroom_v1 (r10 meting): anonymous daily counters (website + app) in the cijfers store under their own key, plus trials
+ // and first payments read from billing; owner page Instroom. No IP, no ids, no user agent are kept.
+ const IS=require('./instroom_v1/store.cjs');
+ const instroom=require('./instroom_v1/service.cjs').create({store:cijfersStore?IS.remote(cijfersStore):IS.memory(),billing:{list:()=>billing.store.list()},
+  ownerActor:BillingFront.OWNER_ACTOR,now:()=>billing.now(),log:line=>console.log(line)});
+ setInterval(()=>{instroom.tick();},60000).unref();
  const weekupdate=(()=>{
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
@@ -582,6 +590,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
     res.writeHead(308,{Location:'http://'+host+req.url,'Cache-Control':'no-store','Content-Length':'0'});return res.end();}
    // contact_v1: the website's own Origin (checked there, with CORS); the Host check stays.
    if(route==='/api/website-contact'){if(req.headers.host!==host)return reply(403,{code:'origin'});return await contact.serve(req,res,clientAddress(req));}
+   // instroom_v1: the anonymous counter takes the website's Origin (CORS there) or the app's own; the Host check stays.
+   if(route==='/api/teller'){if(req.headers.host!==host)return reply(403,{code:'origin'});return await instroom.serve(req,res,clientAddress(req),origin);}
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
@@ -667,6 +677,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&ledenWeek.OPS.includes(body.operation))return reply(200,await ledenWeek.handle(actor,body)); // owner_v1 maandag-overzicht (owner only)
      if(typeof body?.operation==='string'&&assistent.OPS.includes(body.operation))return reply(200,await assistent.handle(actor,body)); // PT-assistent (owner only)
      if(typeof body?.operation==='string'&&afhakers.OPS.includes(body.operation))return reply(200,await afhakers.handle(actor,body)); // wie haakt af (owner only)
+     if(typeof body?.operation==='string'&&instroom.OPS.includes(body.operation))return reply(200,await instroom.handle(actor,body)); // instroom: van link tot betaling (owner only)
      if(typeof body?.operation==='string'&&eigenaarMeldingen.OPS.includes(body.operation))return reply(200,await eigenaarMeldingen.handle(actor,body)); // eigenaar-meldingen (owner only)
      if(typeof body?.operation==='string'&&verzet.OPS.includes(body.operation))return reply(200,await verzet.handle(actor,body)); // afspraak verzetten
      if(typeof body?.operation==='string'&&meldingen.OPS.includes(body.operation))return reply(200,await meldingen.handle(actor,body)); // herinneringen

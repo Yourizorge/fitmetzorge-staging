@@ -915,3 +915,40 @@ body[data-theme=dark] .ow-shell .fmz-geld .fg-tabon{border-bottom-color:var(--ow
 .op-log{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
 .op-log .op-open{color:var(--ow-alert)}
 body[data-theme=dark] .ow-shell .op-weg{color:#121C21}
+/* owner_v1/instroom.js (r10 meting): van link tot betaling. Bars are decoration; every number is also text. */
+.ins-periods{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.ins-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}
+.ins-funnel{grid-column:span 4}.ins-sources{grid-column:span 2}.ins-days{grid-column:span 6}
+.ins-drop{margin:4px 0 20px;padding:14px 16px;border-left:4px solid var(--ow-fjord);border-radius:8px;background:var(--ow-tint);color:var(--ow-head);font-size:19px;line-height:1.35;font-weight:700}
+.ins-drop.ins-none{font-weight:600;font-size:16px;color:var(--ow-muted)}
+.ins-steps{list-style:none;margin:0;padding:0}
+.ins-row{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr) 64px;gap:14px;align-items:center}
+.ins-label b{display:block;color:var(--ow-head);font-size:16px}
+.ins-help{display:block;font-size:13px;line-height:1.35;color:var(--ow-muted)}
+.ins-track{height:30px;border-radius:8px;background:var(--ow-tint2);overflow:hidden}
+.ins-bar{display:block;height:100%;width:var(--w,0);border-radius:8px;background:var(--ow-deep)}
+.ins-bar-2{background:var(--ow-fjord)}.ins-bar-3{background:#56798A}.ins-bar-4{background:#7FA3B3}
+.ins-n{font-size:26px;line-height:1;text-align:right;color:var(--ow-head);font-variant-numeric:tabular-nums}
+.ins-on{margin:6px 0 12px;padding-left:calc(min(210px,100%) + 14px);font-size:14px;font-weight:600;color:var(--ow-muted)}
+.ins-on::before{content:"↓ ";color:var(--ow-fjord)}
+.ins-on-drop{color:var(--ow-alert)}.ins-on-drop::before{color:var(--ow-alert)}
+.ins-small{font-size:13px;color:var(--ow-muted);margin:10px 0 0}
+.ow-shell .ins-src{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.ow-shell .ins-srcrow{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.ins-srcrow dt{font-weight:600;color:var(--ow-head)}
+.ow-shell .ins-srcrow dd{margin:0;display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.ins-srcrow strong{font-size:22px;color:var(--ow-head)}
+.ins-meter{display:block;height:10px;border-radius:5px;background:var(--ow-tint2);overflow:hidden}
+.ins-meter span{display:block;height:100%;width:var(--w,0);border-radius:5px;background:var(--ow-fjord)}
+.ins-src-instagram .ins-meter span{background:var(--ow-deep)}.ins-src-overig .ins-meter span{background:#7FA3B3}
+.ins-pct{font-size:14px;color:var(--ow-muted);text-align:right}
+.ins-knop{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--ow-line);font-weight:700;color:var(--ow-head)}
+.ins-tablewrap{max-height:380px;overflow:auto}
+.ins-table td,.ins-table th{font-variant-numeric:tabular-nums}
+.ins-privacy{margin-top:18px}
+@media (max-width:1023px){.ins-funnel,.ins-sources{grid-column:span 6}}
+@media (max-width:767px){
+ .ins-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+ .ins-track{grid-column:1 / -1;grid-row:2;height:24px}
+ .ins-on{padding-left:0}
+ .ins-drop{font-size:17px}
+}
