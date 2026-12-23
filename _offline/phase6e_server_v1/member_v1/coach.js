@@ -43,6 +43,10 @@
   limit:['Je hebt deze maand al 3 van dit soort schema\'s gebruikt. Volgende maand kan het weer; aanpassen kan wel.','You already used 3 of these plans this month. Next month again; adjusting is fine.','Du hast diesen Monat schon 3 solcher Pläne genutzt. Nächsten Monat wieder; Anpassen geht.'],
   invalid:['Dit voorstel past niet meer bij je gegevens. Vraag Youri AI om een nieuw voorstel.','This proposal no longer fits your data. Ask Youri AI for a new one.','Dieser Vorschlag passt nicht mehr zu deinen Daten. Bitte Youri AI um einen neuen.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
+  // Review r7: an age under 18 stored before the 18+ rule (server code age_under_18).
+  age18:['De app is voor 18 jaar en ouder, en in je profiel staat een leeftijd onder de 18. Pas je leeftijd aan bij "Over jou" of mail info@fitmetzorge.com.',
+   'The app is for people aged 18 or older, and your profile shows an age under 18. Change your age under "About you" or e-mail info@fitmetzorge.com.',
+   'Die App ist für Menschen ab 18 Jahren, und in deinem Profil steht ein Alter unter 18. Ändere dein Alter bei "Über dich" oder schreib an info@fitmetzorge.com.'],
   agreeAdvice:['Klinkt goed, maak het maar','Sounds good, make it','Klingt gut, mach es'],
   agreeCost:['Dit kost 5 AI-acties per schema (training en voeding samen 10).','This uses 5 AI actions per plan (training and nutrition together 10).','Das kostet 5 KI-Aktionen pro Plan (Training und Ernährung zusammen 10).'],
   thinking:['Youri AI denkt even na…','Youri AI is thinking…','Youri AI denkt nach…'],
@@ -107,6 +111,7 @@
   withdrawYes:['Ja, intrekken en wissen','Yes, withdraw and delete','Ja, widerrufen und löschen'],withdrawNo:['Toch niet','Cancel','Abbrechen']
  };
  const t=(c,k,vars)=>{let s=T[k][c.lang]??T[k][0];for(const [a,b] of Object.entries(vars||{}))s=s.split('{'+a+'}').join(String(b));return s;};
+ const failText=(c,code)=>t(c,code==='age_under_18'?'age18':'fail');
  // The question form before a new schema: tap what fits, type allergies and likes; "Weet ik niet" = safe default.
  const F={
   title:{training:['Je trainingsschema','Your training plan','Dein Trainingsplan'],nutrition:['Je voedingsschema','Your nutrition plan','Dein Ernährungsplan']},
@@ -333,7 +338,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    if(fresh)mem.popup=fresh.id; // a new schema: show it in a pop-up
    if(r?.code==='pain_refer')c.toast(F.painStop[c.lang],true);
    if(r?.ok&&r.gift)globalThis.FMZMemberGift?.trigger(); // Youri's gift started on this answer: pop-up
-   if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(t(c,'fail'),true);}
+   if(!r?.ok){co.chat=co.chat.filter(m=>m.id!=='tmp');if(r?.code==='ai_credit_empty'){co.credit={ok:false,code:'ai_credit_empty'};globalThis.FMZMemberGift?.empty();}else c.toast(failText(c,r?.code),true);}
    mem.busy=false;c.rerender(true);
   };
   const tools=h('div',{class:'rijtje',style:'justify-content:space-between;margin:0 0 6px;flex-wrap:wrap;gap:6px'},
@@ -633,7 +638,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    h('button',{type:'button',class:'knop rand',on:{click:async()=>{
     const r=await call(c,'coach_profile',{sex:f.sex||null,age:f.age===''?null:num(f.age,18,120),height:f.height===''?null:num(f.height,100,250),
      excluded:f.excluded.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20).map(x=>x.slice(0,40))});
-    if(r?.ok){mem.f=null;c.toast(t(c,'profileSaved'));}else c.toast(t(c,'fail'),true);c.rerender();}}},t(c,'saveProfile')));
+    if(r?.ok){mem.f=null;c.toast(t(c,'profileSaved'));}else c.toast(failText(c,r?.code),true);c.rerender();}}},t(c,'saveProfile')));
  }
  function consentStatus(c){
   const {h}=c,co=c.d.coach,on=!!co.consent,mem=c.mem('coachWithdraw');
@@ -648,5 +653,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({PRIVACY,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });
