@@ -53,7 +53,8 @@ function oefeningAssets(){
  const dir=path.join(__dirname,'oefeningen_v1'),groups=fs.existsSync(path.join(dir,'poses'))?fs.readdirSync(path.join(dir,'poses')).filter(f=>f.endsWith('.js')&&fs.existsSync(path.join(dir,'text',f))).sort():[];
  return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/dubbel.js','oefeningen_v1/namen_nl_de.js','oefeningen_v1/naam.js','oefeningen_v1/bekendheid.js','oefeningen_v1/zoek.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
 }
-const BILLING_ASSETS=['billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
+const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + test message (members and owner)
+ 'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
  'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
@@ -413,7 +414,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const pushKeep={load:async()=>(await member.store.list()).filter(r=>Array.isArray(r.doc?.push)).map(r=>({actor:r.key,list:r.doc.push})),
   save:async(actor,list)=>{for(let i=0;i<5;i++){const d=await member.store.load(actor);if(JSON.stringify(d.push||[])===JSON.stringify(list))return;
    try{await member.store.apply(actor,d.revision,[{op:'push_devices',list}]);return;}catch(e){if(e?.message!=='store_conflict')throw e;}}}};
- const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep});
+ // R6 push: one line in the Render log at start (never a key), and the hook logs only status numbers.
+ const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep,log:line=>console.log(line)});
+ console.log(Push.describe());
  const weekupdate=(()=>{
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;

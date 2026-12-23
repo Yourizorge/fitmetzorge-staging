@@ -97,3 +97,13 @@ test('texts exist in nl, en and de',()=>{
  for(const k of ['eten','training','afspraak'])for(const f of ['title','body'])assert.equal(M.T[k][f].length,3);
  assert.equal(M.afspraakText(appt(),'de',at('2026-12-22','12:00')).body,'Morgen um 10:00 · Hoogerheide. Bis dann!');
 });
+
+// R6 push (2026-12-23): "aan" only when this member really has a device on the server. The setting alone (switched on
+// while the subscription never arrived) showed "Je krijgt ze ook als pushbericht" while nothing could reach the phone.
+test('meldingen_read: push.on needs the setting AND a stored device',async()=>{
+ const C='17000000-0000-4000-8000-0000000000c1';
+ const s=await setup({t:at('2026-12-22','12:00'),pushOn:true});
+ assert.equal((await s.svc.handle(A,{operation:'meldingen_read',input:{}})).push.on,true,'A has a device');
+ const r=await s.svc.handle(C,{operation:'meldingen_read',input:{}});
+ assert.equal(r.push.on,false,'setting on, no device: not "aan"');assert.equal(r.push.devices,0);
+});

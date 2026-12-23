@@ -18,9 +18,13 @@
 //   Subscriptions (testklanten 2026-12-22): kept in process memory AND, with `keep`, in durable storage (the member
 //   document, the owner's own document for the owner), so a server restart no longer switches push off for members and
 //   for Youri. keep={load:async()=>[{actor,list}],save:async(actor,list)=>{}}; signing out removes the device as before.
+// R6 push (2026-12-23): real push is ON online (Render has FMZ_VAPID_*). test(actor) = 'Stuur testmelding' (all devices of
+// only that actor, max 5 a day, also at night; answer = counts + push service HTTP statuses, never endpoints/keys);
+// describe(env) = the start-up log line; a private key that does not belong to the public key keeps real push off
+// (it would only give 403s). encryptBody/vapidAuth checked against RFC 8291/8292 in push_rfc.test.cjs.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
-const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar']);
+const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar','test']);
 // Wens-meldingen (2026-12-22, youri_coach_v1/meldingen.cjs): eten, training and afspraak; an appointment reminder is a
 // service message: it does not count for, and is not stopped by, the daily cap.
 // 'eigenaar' (owner_v1/eigenaar_meldingen.cjs): only to the owner's own phone, with one short line of counts and a first
@@ -29,6 +33,36 @@ const SERVICE=new Set(['afspraak','eigenaar']);
 const ownerText=t=>typeof t==='string'&&t.trim()&&!t.includes('@')?t.trim().slice(0,180):null;
 const crypto=require('node:crypto');
 const MAX_DEVICES=5,DAILY_CAP=3,QUIET_FROM=22,QUIET_TO=7;
+// R6 push (2026-12-23): "Stuur testmelding" (test()): at most TEST_CAP a day per actor, own counter, also at night.
+const TEST_CAP=5;
+const b64u=x=>Buffer.from(String(x),'base64url');
+// The VAPID key pair as Youri pasted it on the server: public = 65 bytes uncompressed P-256, private = 32 bytes, and the
+// private key must belong to the public key (else every push service answers 403). Standard base64 or = padding is fine.
+function keyPair(vapid){
+ try{const pub=b64u(vapid.publicKey),priv=b64u(vapid.privateKey);
+  if(pub.length!==65||pub[0]!==4||priv.length!==32)return {code:'format'};
+  const e=crypto.createECDH('prime256v1');e.setPrivateKey(priv);
+  if(!e.getPublicKey().equals(pub))return {code:'mismatch'};
+  return {pub,priv};}catch{return {code:'format'};}
+}
+// RFC 8291 (aes128gcm, one record, delimiter 0x02, no padding). opts.senderPrivate/salt only for the RFC test vector.
+function encryptBody(plain,keys,opts={}){
+ const ua=b64u(keys.p256dh),auth=b64u(keys.auth);
+ const ecdh=crypto.createECDH('prime256v1');if(opts.senderPrivate)ecdh.setPrivateKey(opts.senderPrivate);else ecdh.generateKeys();
+ const as=ecdh.getPublicKey(),shared=ecdh.computeSecret(ua);
+ const hmac=(k,x)=>crypto.createHmac('sha256',k).update(x).digest(),salt=opts.salt||crypto.randomBytes(16);
+ const ikm=hmac(hmac(auth,shared),Buffer.concat([Buffer.from('WebPush: info\0'),ua,as,Buffer.from([1])]));
+ const prk=hmac(salt,ikm),cek=hmac(prk,Buffer.from('Content-Encoding: aes128gcm\0\x01')).subarray(0,16),nonce=hmac(prk,Buffer.from('Content-Encoding: nonce\0\x01')).subarray(0,12);
+ const c=crypto.createCipheriv('aes-128-gcm',cek,nonce),ct=Buffer.concat([c.update(Buffer.concat([Buffer.from(plain),Buffer.from([2])])),c.final(),c.getAuthTag()]);
+ const rs=Buffer.alloc(4);rs.writeUInt32BE(4096);
+ return Buffer.concat([salt,rs,Buffer.from([as.length]),as,ct]);
+}
+// RFC 8292: Authorization: vapid t=<ES256 JWT: aud = origin of the endpoint, exp 12 h, sub = subject>, k=<public key>.
+function vapidAuth(endpoint,{pub,priv,subject},nowMs){
+ const key=crypto.createPrivateKey({key:{kty:'EC',crv:'P-256',d:priv.toString('base64url'),x:pub.subarray(1,33).toString('base64url'),y:pub.subarray(33).toString('base64url')},format:'jwk'});
+ const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),head=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:new URL(endpoint).origin,exp:Math.floor(nowMs/1000)+12*3600,sub:subject});
+ return 'vapid t='+head+'.'+crypto.sign('sha256',Buffer.from(head),{key,dsaEncoding:'ieee-p1363'}).toString('base64url')+', k='+pub.toString('base64url');
+}
 // VAPID subject (RFC 8292): a mailto: or https: contact; without one real push stays off (review 2026-12-22).
 const subjectOk=s=>typeof s==='string'&&(/^mailto:[^\s@]+@[^\s@]+$/.test(s)||/^https:\/\/[^\s]+$/.test(s));
 
@@ -47,10 +81,13 @@ function validSubscription(s){
  return null;
 }
 
-function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init),keep=null}={}){
+function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init),keep=null,log=()=>{}}={}){
  if(mode!=='mock'&&mode!=='real')throw Error('push_mode');
- const devices=new Map(),sent=new Map(),box=[],pending=new Set();
- const real=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&subjectOk(vapid.subject)?vapid:null;
+ const devices=new Map(),sent=new Map(),tests=new Map(),box=[],pending=new Set();
+ const pair=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&subjectOk(vapid.subject)?keyPair(vapid):null;
+ const real=pair&&pair.pub?{pub:pair.pub,priv:pair.priv,subject:vapid.subject,publicKey:pair.pub.toString('base64url')}:null;
+ // Only the status number is ever logged: never the endpoint, a key or an error text (it may hold the endpoint).
+ const say=line=>{try{log(line);}catch{}};
  // Durable copy: loaded once at start and merged with what changed meanwhile (a device signed out before the load stays
  // out; a phone that moved to another member stays with that member); saved per member, in order, after the load.
  let loaded=!keep;const early=new Map(); // actor -> endpoints removed before the load
@@ -102,27 +139,36 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{}),
    ...(notice.topic==='eigenaar'&&ownerText(notice.text)?{text:ownerText(notice.text)}:{})}; // nothing else, by design
   if(real){
-   for(const d of list){const job=webPush(d,payload).then(r=>{if(r.status===404||r.status===410)unsubscribe(actor,d.endpoint);}).catch(()=>{}).finally(()=>pending.delete(job));pending.add(job);}
+   for(const d of list){const job=webPush(d,payload).then(r=>{const st=Number(r?.status)||0;if(st===404||st===410)unsubscribe(actor,d.endpoint);if(st<200||st>299)say('pushmeldingen: bericht niet afgeleverd (status '+st+')');}).catch(()=>say('pushmeldingen: pushdienst niet bereikbaar')).finally(()=>pending.delete(job));pending.add(job);}
   }else for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
   if(!service)sent.set(key,count+1);
   return {ok:true,sent:list.length,mode};
  }
  // One Web Push message: VAPID JWT (ES256) + aes128gcm body. Only {lang,topic} is ever encrypted and sent.
  async function webPush(d,payload){
-  const b=x=>Buffer.from(x,'base64url'),pub=b(real.publicKey),ua=b(d.keys.p256dh),auth=b(d.keys.auth);
-  const key=crypto.createPrivateKey({key:{kty:'EC',crv:'P-256',d:real.privateKey,x:pub.subarray(1,33).toString('base64url'),y:pub.subarray(33).toString('base64url')},format:'jwk'});
-  const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),head=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:new URL(d.endpoint).origin,exp:Math.floor(now()/1000)+12*3600,sub:real.subject});
-  const jwt=head+'.'+crypto.sign('sha256',Buffer.from(head),{key,dsaEncoding:'ieee-p1363'}).toString('base64url');
-  const ecdh=crypto.createECDH('prime256v1');ecdh.generateKeys();const as=ecdh.getPublicKey(),shared=ecdh.computeSecret(ua);
-  const hmac=(k,x)=>crypto.createHmac('sha256',k).update(x).digest(),salt=crypto.randomBytes(16);
-  const ikm=hmac(hmac(auth,shared),Buffer.concat([Buffer.from('WebPush: info\0'),ua,as,Buffer.from([1])]));
-  const prk=hmac(salt,ikm),cek=hmac(prk,Buffer.from('Content-Encoding: aes128gcm\0\x01')).subarray(0,16),nonce=hmac(prk,Buffer.from('Content-Encoding: nonce\0\x01')).subarray(0,12);
-  const c=crypto.createCipheriv('aes-128-gcm',cek,nonce),ct=Buffer.concat([c.update(Buffer.concat([Buffer.from(JSON.stringify(payload)),Buffer.from([2])])),c.final(),c.getAuthTag()]);
-  const rs=Buffer.alloc(4);rs.writeUInt32BE(4096);
-  const body=Buffer.concat([salt,rs,Buffer.from([as.length]),as,ct]);
-  return send(d.endpoint,{method:'POST',headers:{Authorization:'vapid t='+jwt+', k='+real.publicKey,'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
+  const body=encryptBody(Buffer.from(JSON.stringify(payload)),d.keys);
+  return send(d.endpoint,{method:'POST',headers:{Authorization:vapidAuth(d.endpoint,real,now()),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
  }
- return Object.freeze({subscribe,unsubscribe,deliver,publicKey:real?real.publicKey:null,ready,settled:()=>Promise.allSettled([...pending]),
+ // "Stuur testmelding": all devices of only this actor, now (also in quiet hours), max TEST_CAP a day. Answer: counts and
+ // per failure only the push service's HTTP status (0 = not reachable). 404/410: the expired subscription is removed.
+ async function test(actor,o={}){
+  if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
+  const list=[...(devices.get(actor)||[])];
+  if(!list.length)return {ok:false,code:'no_device'};
+  if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
+  const key=actor+'|'+amsterdam(now()).day,count=tests.get(key)||0;
+  if(count>=TEST_CAP)return {ok:false,code:'test_limit'};
+  tests.set(key,count+1);
+  const payload={lang:LANGS.has(o.lang)?o.lang:'nl',topic:'test'};
+  if(!real){for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});return {ok:true,devices:list.length,delivered:list.length,failed:[],removed:0,mock:true};}
+  const statuses=await Promise.all(list.map(d=>webPush(d,payload).then(r=>Number(r?.status)||0,()=>0)));
+  let removed=0;
+  statuses.forEach((st,i)=>{if(st===404||st===410){unsubscribe(actor,list[i].endpoint);removed++;}});
+  const failed=statuses.filter(st=>st<200||st>299).map(status=>({status}));
+  say('pushmeldingen: testmelding naar '+list.length+' apparaat/apparaten, '+(list.length-failed.length)+' gelukt'+(failed.length?' (status '+failed.map(f=>f.status).join(', ')+')':''));
+  return {ok:true,devices:list.length,delivered:list.length-failed.length,failed,removed};
+ }
+ return Object.freeze({subscribe,unsubscribe,deliver,test,publicKey:real?real.publicKey:null,ready,settled:()=>Promise.allSettled([...pending]),
   devices:actor=>(devices.get(actor)||[]).length,outbox:()=>box.map(m=>({endpoint:m.endpoint,payload:{...m.payload}}))});
 }
 // Real push only when BOTH keys are in the environment (Youri sets them on the server; nothing is generated here).
@@ -132,4 +178,13 @@ function fromEnv(env=process.env){
  if(!subjectOk(subject))return {mode:'mock',vapid:null};
  return {mode:'real',vapid:{publicKey:String(env.FMZ_VAPID_PUBLIC),privateKey:String(env.FMZ_VAPID_PRIVATE),subject}};
 }
-module.exports=Object.freeze({create,fromEnv,MAX_DEVICES,DAILY_CAP});
+// One line for the server log at start (Render logs), never a key: is real push on, and if not, why.
+function describe(env=process.env){
+ if(!env?.FMZ_VAPID_PUBLIC||!env?.FMZ_VAPID_PRIVATE)return 'pushmeldingen: uit (geen sleutels)';
+ const c=fromEnv(env);if(c.mode!=='real')return 'pushmeldingen: uit (geen geldig FMZ_VAPID_SUBJECT)';
+ const k=keyPair(c.vapid);
+ if(k.code==='mismatch')return 'pushmeldingen: uit (VAPID-sleutels passen niet bij elkaar)';
+ if(k.code)return 'pushmeldingen: uit (VAPID-sleutels hebben een verkeerd formaat)';
+ return 'pushmeldingen: echt (VAPID)';
+}
+module.exports=Object.freeze({create,fromEnv,describe,encryptBody,MAX_DEVICES,DAILY_CAP,TEST_CAP});

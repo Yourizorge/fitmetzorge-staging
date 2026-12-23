@@ -14,8 +14,10 @@
  const when=ms=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
   const wd={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[p.weekday];return `${DAYS[wd]} ${p.day} ${MONTHS[Number(p.month)-1]} ${p.hour}:${p.minute}`;};
  const eventText=e=>e.label+(e.name?': '+e.name:'');
- const keyBytes=k=>{const s=atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,ch=>ch.charCodeAt(0));};
- function create({doc,call,errText}){
+ // R6 push (2026-12-23): turning push on via pwa_v1/push_client.js (worker on scope '/', permission first in the tap, a
+ // clear reason when it fails, prefs.push only after the server stored this phone) and "Stuur testmelding".
+ function create({doc,call,errText,win:winIn=null,pushClient=null}){
+  const PC=()=>pushClient||globalThis.FMZPushClient||(typeof require==='function'?require('../pwa_v1/push_client.js'):null);
   const el=(tag,text,cls,parent)=>{const n=doc.createElement(tag);if(text!==null&&text!==undefined)n.textContent=text;if(cls)n.className=cls;if(parent)parent.append(n);return n;};
   let alive=true;
   async function render(host,said){
@@ -33,16 +35,26 @@
    if(r.prefs.mode==='dag'){const l2=el('label',null,'ow-field',f);el('span',T.tijd,null,l2);const s2=el('select',null,null,l2);
     for(const t of r.times){const o=el('option',t,null,s2);o.value=t;o.selected=r.prefs.tijd===t;}s2.addEventListener('change',()=>save({tijd:s2.value}));}
    // Push on this phone: his own permission, then the device subscription (same route as the members' weekupdate push).
-   const win=doc.defaultView||globalThis,canPush=!!r.push.key&&typeof win.Notification==='function'&&'serviceWorker' in (win.navigator||{});
+   const win=winIn||doc.defaultView||globalThis,P=PC();
+   const fail=text=>{msg.textContent=text;msg.classList?.add('ow-error');};let tmsg=null;
    if(!r.push.key)el('p',T.noKey,'ow-sub',sec);
-   else if(r.prefs.push&&r.push.devices>0){el('p',T.pushOn,'ow-sub',sec);const b=el('button',T.pushStop,'ow-ghost ow-small',sec);b.type='button';b.addEventListener('click',()=>save({push:false}));}
-   else if(canPush){const b=el('button',T.pushOff,'ow-primary ow-small',sec);b.type='button';
-    b.addEventListener('click',async()=>{b.disabled=true;let p='denied';try{p=await win.Notification.requestPermission();}catch{}
-     if(p!=='granted'){msg.textContent=T.denied;b.disabled=false;return;}
-     try{const reg=await win.navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
-      if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(r.push.key)});
-      const j=sub.toJSON();await call('weekupdate_push',{subscription:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}}});}catch{}
-     await save({push:true});});}
+   else if(r.prefs.push&&r.push.devices>0){el('p',T.pushOn,'ow-sub',sec);
+    const row=el('div',null,'om-knoppen',sec);
+    const t=el('button',P.W.button[0],'ow-primary ow-small',row);t.type='button';
+    t.addEventListener('click',async()=>{const msg=tmsg;t.disabled=true;msg.classList?.remove('ow-error');msg.textContent=P.W.sending[0];
+     let res;try{res=await call('push_test',{lang:'nl'});}catch(e){res={ok:false,code:e?.code||'server'};}
+     if(!alive)return;t.disabled=false;
+     if(res?.ok){msg.textContent=P.testText(res,0);if(!P.testOk(res))msg.classList?.add('ow-error');if(res.removed)await again(msg.textContent);}
+     else{msg.textContent=P.errorText(res?.code,0);msg.classList?.add('ow-error');}});
+    const b=el('button',T.pushStop,'ow-ghost ow-small',row);b.type='button';b.addEventListener('click',()=>save({push:false}));
+    tmsg=el('p',null,'ow-msg om-test',sec);tmsg.setAttribute('role','status');tmsg.setAttribute('aria-live','polite');}
+   else{const why=P.check(win);
+    if(why)el('p',P.errorText(why,0),'ow-sub om-uitleg',sec).setAttribute('role','note');
+    else{const b=el('button',T.pushOff,'ow-primary ow-small',sec);b.type='button';
+     b.addEventListener('click',()=>{
+      const job=P.enable({win,key:r.push.key,save:sub=>call('weekupdate_push',{subscription:sub}).catch(e=>({ok:false,code:e?.code}))}); // inside the tap (iOS)
+      b.disabled=true;msg.classList?.remove('ow-error');msg.textContent='';
+      return job.then(async res=>{if(!alive)return;if(res.ok)await save({push:true});else{fail(P.errorText(res.code,0));b.disabled=false;}});});}}
    el('p',T.today(r.today),'om-vandaag',sec);
    el('p',r.stats.line,'ow-sub',sec);
    el('h3',T.recent,null,sec);

@@ -891,3 +891,6 @@ body[data-theme=dark] .ow-shell .fmz-geld .fg-tabon{border-bottom-color:var(--ow
 @media (min-width:768px) and (max-width:1279px){
  .ow-table.ow-wide :is(th,td):nth-child(3){display:none}
 }
+/* R6 push (2026-12-23): "Stuur testmelding" next to "uitzetten"; the iPhone home screen steps as a calm note. */
+.om-knoppen{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.om-uitleg{border-left:3px solid var(--ow-fjord);padding:10px 12px;line-height:1.5}

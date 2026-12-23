@@ -1,0 +1,123 @@
+'use strict';
+// R6 push (2026-12-23): turning push on in the browser, one way for the members (Herinneringen, weekupdate) and the
+// owner (Meldingen). Before this, online nothing registered a service worker (offline_shell.js only does that on
+// 127.0.0.1), so serviceWorker.ready never resolved, the subscription never reached the server and the errors were
+// swallowed: "aan" on screen, nothing on the phone.
+// - check(win): why push cannot work here (iPhone in a Safari tab, old iOS, no support, blocked) or null.
+// - enable({win,key,save}): asks permission FIRST and synchronously inside the tap (iOS refuses a later ask), registers
+//   /offline_sw.js on scope '/' when there is no worker, subscribes with userVisibleOnly (iOS shows every push), replaces a
+//   subscription made for another server key, and is {ok:true} only after save() (the server) said ok.
+// - sync({win,key,save}): on app start, re-send an existing subscription; never asks and never registers.
+// - errorText(code,lang) / testText(result,lang): the NL/EN/DE texts (lang = 0 nl, 1 en, 2 de).
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZPushClient=api;})(globalThis,()=>{
+ const SW_URL='/offline_sw.js',SCOPE='/';
+ const E={
+  ios_home:['Op een iPhone werken pushberichten alleen vanuit de app op je beginscherm. Open deze pagina in Safari, tik op Deel (het vierkantje met de pijl) → Zet op beginscherm, open Fit Met Zorge daarna vanaf het icoon en zet het hier aan.',
+   'On an iPhone, push messages only work from the app on your home screen. Open this page in Safari, tap Share (the square with the arrow) → Add to Home Screen, then open Fit Met Zorge from the icon and turn it on here.',
+   'Auf dem iPhone funktionieren Push-Mitteilungen nur aus der App auf deinem Home-Bildschirm. Öffne diese Seite in Safari, tippe auf Teilen (das Quadrat mit dem Pfeil) → Zum Home-Bildschirm, öffne Fit Met Zorge danach über das Symbol und schalte es hier ein.'],
+  ios_old:['Je iPhone heeft iOS 16.4 of nieuwer nodig voor pushberichten. Werk hem bij via Instellingen → Algemeen → Software-update.',
+   'Your iPhone needs iOS 16.4 or newer for push messages. Update it in Settings → General → Software Update.',
+   'Dein iPhone braucht iOS 16.4 oder neuer für Push-Mitteilungen. Aktualisiere es unter Einstellungen → Allgemein → Softwareupdate.'],
+  unsupported:['Deze browser ondersteunt geen pushberichten. Probeer Chrome, Edge, Firefox of Safari (iPhone: vanaf het beginscherm).',
+   'This browser does not support push messages. Try Chrome, Edge, Firefox or Safari (iPhone: from the home screen).',
+   'Dieser Browser unterstützt keine Push-Mitteilungen. Versuch Chrome, Edge, Firefox oder Safari (iPhone: vom Home-Bildschirm).'],
+  denied:['Meldingen voor deze app staan uit. Zet ze aan in de instellingen van je telefoon (iPhone: Instellingen → Meldingen → Fit Met Zorge) en probeer het opnieuw.',
+   'Notifications for this app are off. Turn them on in your phone\'s settings (iPhone: Settings → Notifications → Fit Met Zorge) and try again.',
+   'Mitteilungen für diese App sind aus. Schalte sie in den Einstellungen deines Handys ein (iPhone: Einstellungen → Mitteilungen → Fit Met Zorge) und versuch es noch einmal.'],
+  no_key:['Pushberichten zijn nog niet ingesteld op de server. Je ziet je meldingen wel in de app.',
+   'Push messages are not set up on the server yet. You still see your notifications in the app.',
+   'Push-Mitteilungen sind auf dem Server noch nicht eingerichtet. In der App siehst du deine Mitteilungen trotzdem.'],
+  sw:['De app kon de meldingenhulp op je telefoon niet starten. Sluit de app helemaal af, open hem opnieuw en probeer het nog eens.',
+   'The app could not start the notification helper on your phone. Close the app completely, open it again and try once more.',
+   'Die App konnte den Mitteilungs-Helfer auf deinem Handy nicht starten. Schließ die App ganz, öffne sie neu und versuch es noch einmal.'],
+  subscribe:['Je telefoon gaf geen pushadres. Controleer je internet, sluit de app af en probeer het opnieuw.',
+   'Your phone did not give a push address. Check your internet, close the app and try again.',
+   'Dein Handy hat keine Push-Adresse geliefert. Prüf dein Internet, schließ die App und versuch es noch einmal.'],
+  server:['Opslaan op de server lukte niet, dus pushberichten staan nog uit. Probeer het opnieuw.',
+   'Saving on the server did not work, so push messages are still off. Try again.',
+   'Speichern auf dem Server hat nicht geklappt, Push-Mitteilungen sind also noch aus. Versuch es noch einmal.'],
+  too_many_devices:['Je hebt al 5 apparaten met pushberichten. Log eerst uit op een apparaat dat je niet meer gebruikt.',
+   'You already have 5 devices with push messages. First sign out on a device you no longer use.',
+   'Du hast schon 5 Geräte mit Push-Mitteilungen. Melde dich zuerst auf einem Gerät ab, das du nicht mehr nutzt.'],
+  test_limit:['Je hebt vandaag al 5 testmeldingen gestuurd. Morgen kan het weer.',
+   'You already sent 5 test notifications today. You can again tomorrow.',
+   'Du hast heute schon 5 Testmitteilungen geschickt. Morgen geht es wieder.'],
+  no_device:['Er staat nog geen apparaat aangemeld voor pushberichten. Zet ze eerst aan op deze telefoon.',
+   'No device is signed up for push messages yet. First turn them on on this phone.',
+   'Noch kein Gerät ist für Push-Mitteilungen angemeldet. Schalte sie zuerst auf diesem Handy ein.']};
+ E.provider_not_configured=E.no_key;E.push_unavailable=E.no_key;
+ const STATUS={0:['pushdienst niet bereikbaar','push service not reachable','Push-Dienst nicht erreichbar'],
+  400:['ongeldig verzoek','invalid request','ungültige Anfrage'],
+  403:['sleutel klopt niet','key does not match','Schlüssel passt nicht'],
+  410:['abonnement verlopen, opgeruimd: zet push opnieuw aan','subscription expired, removed: turn push on again','Abo abgelaufen, entfernt: Push neu einschalten'],
+  413:['bericht te groot','message too large','Nachricht zu groß'],
+  429:['te veel berichten, probeer het later','too many messages, try later','zu viele Nachrichten, versuch es später'],
+  500:['storing bij de pushdienst','push service outage','Störung beim Push-Dienst'],
+  1:['onbekende fout','unknown error','unbekannter Fehler']};
+ const statusWord=(s,l)=>(STATUS[s===401?403:s===404?410:s>=500&&s<600?500:s]||STATUS[1])[l];
+ const W={sent:['Testmelding verstuurd naar','Test notification sent to','Testmitteilung geschickt an'],
+  dev:[['apparaat','apparaten'],['device','devices'],['Gerät','Geräte']],ok:['gelukt','worked','geklappt'],
+  bad:['Niet gelukt','Failed','Nicht geklappt'],
+  look:['Zie je niets? Kijk of meldingen aan staan in de instellingen van je telefoon en of Niet storen uit staat.',
+   'Nothing showing? Check that notifications are on in your phone\'s settings and that Do Not Disturb is off.',
+   'Nichts zu sehen? Prüf, ob Mitteilungen in den Einstellungen deines Handys an sind und Nicht stören aus ist.'],
+  button:['Stuur testmelding','Send test notification','Testmitteilung senden'],
+  sending:['Testmelding wordt verstuurd…','Sending test notification…','Testmitteilung wird geschickt…']};
+ const li=l=>[0,1,2].includes(l)?l:0;
+ const errorText=(code,l)=>(E[code]||E.server)[li(l)];
+ const testOk=r=>!!r?.ok&&r.devices>0&&(r.failed||[]).length===0;
+ function testText(r,l){
+  l=li(l);const n=r.devices,f=r.failed||[];
+  let s=W.sent[l]+' '+n+' '+W.dev[l][n===1?0:1]+': '+r.delivered+' '+W.ok[l]+'.';
+  if(f.length)s+=' '+W.bad[l]+': '+f.map(x=>x.status+' ('+statusWord(x.status,l)+')').join(', ')+'.';
+  else s+=' '+W.look[l];
+  return s;
+ }
+ const isIos=nav=>/iPhone|iPad|iPod/.test(String(nav.userAgent||''))||(/Macintosh/.test(String(nav.userAgent||''))&&nav.maxTouchPoints>1);
+ function standalone(win){try{return win.navigator.standalone===true||!!win.matchMedia?.('(display-mode: standalone)').matches;}catch{return false;}}
+ function check(win){
+  const nav=win?.navigator||{},ios=isIos(nav),home=standalone(win);
+  if(ios&&!home)return 'ios_home';
+  const can=typeof win?.Notification==='function'&&!!nav.serviceWorker&&typeof win.PushManager==='function';
+  if(!can)return ios?'ios_old':'unsupported';
+  if(win.Notification.permission==='denied')return 'denied';
+  return null;
+ }
+ const keyBytes=(win,k)=>{const s=(win.atob||globalThis.atob)(k.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-k.length%4)%4));return Uint8Array.from(s,ch=>ch.charCodeAt(0));};
+ const sameKey=(buf,bytes)=>{if(!buf)return true;const a=new Uint8Array(buf);return a.length===bytes.length&&a.every((x,i)=>x===bytes[i]);};
+ function within(win,p,ms){return new Promise((ok,no)=>{const t=(win.setTimeout||setTimeout)(()=>no(Error('timeout')),ms);p.then(v=>{(win.clearTimeout||clearTimeout)(t);ok(v);},e=>{(win.clearTimeout||clearTimeout)(t);no(e);});});}
+ // Permission: the modern promise form and the old Safari callback form.
+ function ask(win){try{return new Promise(res=>{const r=win.Notification.requestPermission(res);if(r&&typeof r.then==='function')r.then(res,()=>res('denied'));});}catch{return Promise.resolve('denied');}}
+ async function worker(win,ms){
+  const sw=win.navigator.serviceWorker;
+  let reg=await sw.getRegistration(SCOPE);
+  if(!reg)reg=await sw.register(SW_URL,{scope:SCOPE,updateViaCache:'none'});
+  return await within(win,sw.ready,ms);
+ }
+ const toSave=sub=>{const j=sub.toJSON();return {endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}};};
+ async function stored(save,sub){let r=null;try{r=await save(toSave(sub));}catch{return 'server';}return r?.ok?null:(r?.code==='too_many_devices'?'too_many_devices':'server');}
+ // Not async on purpose: requestPermission runs inside the tap, before any await.
+ function enable({win=globalThis,key,save,timeout=15000}){
+  const bad=check(win);if(bad)return Promise.resolve({ok:false,code:bad});
+  if(!key)return Promise.resolve({ok:false,code:'no_key'});
+  const asked=ask(win);
+  return (async()=>{
+   if(await asked!=='granted')return {ok:false,code:'denied'};
+   let reg;try{reg=await worker(win,timeout);}catch{return {ok:false,code:'sw'};}
+   let sub;
+   try{const want=keyBytes(win,key);sub=await reg.pushManager.getSubscription();
+    if(sub&&!sameKey(sub.options?.applicationServerKey,want)){await sub.unsubscribe();sub=null;}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});}
+   catch{return {ok:false,code:'subscribe'};}
+   const code=await stored(save,sub);
+   return code?{ok:false,code}:{ok:true};
+  })();
+ }
+ async function sync({win=globalThis,key,save}){
+  try{if(!key||check(win)||win.Notification.permission!=='granted')return false;
+   const reg=await win.navigator.serviceWorker.getRegistration(SCOPE);if(!reg?.pushManager)return false;
+   const sub=await reg.pushManager.getSubscription();if(!sub||!sameKey(sub.options?.applicationServerKey,keyBytes(win,key)))return false;
+   return !(await stored(save,sub));}catch{return false;}
+ }
+ return Object.freeze({check,enable,sync,errorText,testText,testOk,statusWord,W,E,SW_URL,SCOPE});
+});

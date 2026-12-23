@@ -118,7 +118,7 @@ function create({store,notice=async()=>null,push=null,pushOn=async()=>false,appo
  async function read(actor){
   const d=await store.load(actor);
   return {ok:true,prefs:prefsOf(d),times:TIMES,quiet:{from:QUIET_FROM,to:QUIET_TO},
-   push:{on:await pushOn(actor).catch(()=>false)===true,key:push?.publicKey||null}};
+   push:{on:await pushOn(actor).catch(()=>false)===true&&(push?.devices?.(actor)||0)>0,devices:push?.devices?.(actor)||0,key:push?.publicKey||null}}; // R6: 'aan' only with a stored device
  }
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};
