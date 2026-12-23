@@ -205,7 +205,7 @@ function readBodyWith(req,ownerUpload){
   req.on('error',()=>{if(!refused)refuse();});
  });
 }
-function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,privacyStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null}){
+function createServer({backendPort,youriStore=null,billingStore=null,geldStore=null,growthStore=null,achieveStore=null,coachStore=null,memberStore=null,cijfersStore=null,fotocheckStore=null,directoryStore=null,privacyStore=null,fotoKey=FotoCrypto.loadKey(process.env.FMZ_FOTO_KEY_FILE||null),publicOrigin="",hosted=null,stripe=null,contactSend=require('./billing_v1/mailer.cjs').rawSenderFromEnv()}){
  if(!Number.isSafeInteger(backendPort))throw Error('backend_port');
  const served=assets(),model=snapshotModel(),rewards=require('./product_rewards.cjs').create(model);
  // Youri AI slice 1: the durable backend identifies actors by user UUID; the
@@ -421,6 +421,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep,log:line=>console.log(line)});
  console.log(Push.describe());
  console.log(require('./billing_v1/mailer.cjs').describe()); // 'billingmails: echt (Brevo)' or 'uit (...)'; never the key
+ // contact_v1: the website forms (www.fitmetzorge.com) to info@ via Brevo; replaces FormSubmit. Stores nothing.
+ const contact=require('./contact_v1/service.cjs').create({send:contactSend});
+ console.log('websitecontact: '+(contact.mode==='brevo'?'echt (Brevo)':'uit (geen Brevo-sleutel of afzender)'));
  const weekupdate=(()=>{
   const WT=require('./youri_coach_v1/weekupdate_text.cjs');
   const writer=aiMeter.mode==='sim'?WT.sim():aiMeter.mode==='claude'&&coachLlm?WT.create(coachLlm):null;
@@ -568,6 +571,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    // under localhost itself; every other Host and every POST stays refused.
    if((!hosted||hosted.proef)&&(req.method==='GET'||req.method==='HEAD')&&req.url.startsWith('/')&&req.headers.host==='localhost:'+host.split(':')[1]){
     res.writeHead(308,{Location:'http://'+host+req.url,'Cache-Control':'no-store','Content-Length':'0'});return res.end();}
+   // contact_v1: the website's own Origin (checked there, with CORS); the Host check stays.
+   if(route==='/api/website-contact'){if(req.headers.host!==host)return reply(403,{code:'origin'});return await contact.serve(req,res,clientAddress(req));}
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.

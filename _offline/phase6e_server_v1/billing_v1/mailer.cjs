@@ -90,6 +90,21 @@ function senderFromEnv(env=process.env,request){
  const c=config(env);return c.mode==='brevo'?brevo({apiKey:c.apiKey,from:c.from,company:c.company,...(request?{request}:{})}):null;
 }
 
+// A plain Brevo sender for our own mails to ourselves (contact_v1: website forms to info@). Needs only the key and
+// the sender (no company footer: the mail goes to FitMetZorge itself). replyTo: the person who filled in the form.
+function rawSenderFromEnv(env=process.env,request=(url,init)=>fetch(url,init)){
+ const apiKey=String(env.FMZ_BREVO_API_KEY||'').trim(),from=parseFrom(env.FMZ_MAIL_FROM);
+ if(!apiKey||!from)return null;
+ return async function send({to,subject,text,html,replyTo,tag}){
+  const res=await request(BREVO_URL,{method:'POST',headers:{'api-key':apiKey,'content-type':'application/json',accept:'application/json'},
+   body:JSON.stringify({sender:from,to:[{email:to}],...(replyTo?{replyTo}:{}),subject,textContent:text,htmlContent:html,...(tag?{tags:[tag]}:{})}),
+   signal:AbortSignal.timeout(15000)});
+  // The answer may echo an address: it is never put in the error.
+  if(!res||res.status<200||res.status>=300)throw Error('brevo_'+(res?.status||'geen_antwoord'));
+  return {ok:true};
+ };
+}
+
 // Sends the stored member mails of the billing documents. send=null: off (outbox only).
 // company: the footer details (default from the environment at start-up).
 function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),log=line=>console.log(line),company=COMPANY}){
@@ -134,4 +149,4 @@ function createDelivery({store,send=null,emailFor=()=>null,now=()=>Date.now(),lo
  return Object.freeze({mode:send?'brevo':'off',deliver,deliverAll,kick,idle});
 }
 
-module.exports=Object.freeze({COMPANY,companyFrom,BREVO_URL,MAX_AGE_MS,MAX_TRIES,config,describe,mask,render,brevo,senderFromEnv,createDelivery});
+module.exports=Object.freeze({COMPANY,companyFrom,BREVO_URL,MAX_AGE_MS,MAX_TRIES,config,describe,mask,render,brevo,senderFromEnv,rawSenderFromEnv,createDelivery});
