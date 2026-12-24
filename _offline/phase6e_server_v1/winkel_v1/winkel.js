@@ -8,9 +8,8 @@
  const productFor=(plan,interval)=>'fmz_'+plan+'_'+(interval==='year'?'jaar':'maand');
  const money=(value,currency,locale)=>{try{return new Intl.NumberFormat(locale||'nl-NL',{style:'currency',currency}).format(Number(value));}catch{return currency+' '+value;}};
 
- // iPhone-app: de native plugin (zie _winkel/ios/App/App/FmzWinkelPlugin.swift).
- function apple(win){
-  const P=win.Capacitor.Plugins.FmzWinkel;
+ // iPhone-app: de native plugin (zie _winkel/ios/ios/App/App/CapacitorView.swift).
+ function apple(win,P){
   return {kind:'apple',
    async prices(locale){const r=await P.products({ids:IDS});const out={};for(const p of r?.products||[])out[p.id]=p.displayPrice;return out;},
    async buy({product,request}){
@@ -49,7 +48,11 @@
  function detect(win){
   try{
    const C=win&&win.Capacitor;
-   if(C&&typeof C.isNativePlatform==='function'&&C.isNativePlatform()&&C.getPlatform?.()==='ios'&&C.Plugins?.FmzWinkel)return apple(win);
+   // Eigen plugin in de iPhone-app (CapacitorView.swift): via Capacitor.Plugins of registerPlugin (pagina van appfmz.nl zonder @capacitor/core).
+   if(C&&typeof C.isNativePlatform==='function'&&C.isNativePlatform()&&C.getPlatform?.()==='ios'){
+    const P=C.Plugins?.FmzWinkel||(C.isPluginAvailable?.('FmzWinkel')&&typeof C.registerPlugin==='function'?C.registerPlugin('FmzWinkel'):null);
+    if(P)return apple(win,P);
+   }
    if(win&&typeof win.getDigitalGoodsService==='function'&&typeof win.PaymentRequest==='function')return google(win);
   }catch{}
   return null;

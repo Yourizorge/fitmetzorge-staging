@@ -1,10 +1,113 @@
 import SwiftUI
 import Capacitor
+import StoreKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
-        CAPBridgeViewController()
+        FmzBridgeViewController()
     }
 
     public func updateUIViewController(_ vc: CAPBridgeViewController, context: Context) {}
+}
+
+// Registreert de eigen plugin FmzWinkel (kopen via de App Store) bij de Capacitor-brug.
+// De plugin staat in dit bestand zodat het Xcode-project niet aangepast hoeft te worden.
+class FmzBridgeViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(FmzWinkelPlugin())
+    }
+}
+
+// FmzWinkel: abonnementen kopen met StoreKit 2. De app (winkel_v1/winkel.js) roept dit aan; de server
+// controleert elke aankoop zelf (handtekening van Apple + appAccountToken = koppel-ID van het lid).
+@objc(FmzWinkelPlugin)
+public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "FmzWinkelPlugin"
+    public let jsName = "FmzWinkel"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise)
+    ]
+    private var updates: Task<Void, Never>?
+
+    override public func load() {
+        // Verlengingen en goedgekeurde "Vraag om te kopen" komen hier binnen; de server hoort het via Apple's meldingen.
+        updates = Task.detached {
+            for await result in Transaction.updates {
+                if case .verified(let transaction) = result { await transaction.finish() }
+            }
+        }
+    }
+
+    deinit { updates?.cancel() }
+
+    @objc func products(_ call: CAPPluginCall) {
+        let ids = call.getArray("ids", String.self) ?? []
+        Task {
+            do {
+                let list = try await Product.products(for: ids)
+                call.resolve(["products": list.map { ["id": $0.id, "displayPrice": $0.displayPrice] }])
+            } catch {
+                call.reject("store_unavailable")
+            }
+        }
+    }
+
+    @objc func purchase(_ call: CAPPluginCall) {
+        guard let id = call.getString("productId"),
+              let tokenText = call.getString("appAccountToken"),
+              let token = UUID(uuidString: tokenText) else {
+            call.reject("request_invalid")
+            return
+        }
+        Task {
+            do {
+                guard let product = try await Product.products(for: [id]).first else {
+                    call.reject("store_unavailable")
+                    return
+                }
+                let result = try await product.purchase(options: [.appAccountToken(token)])
+                switch result {
+                case .success(let verification):
+                    switch verification {
+                    case .verified(let transaction):
+                        await transaction.finish()
+                        call.resolve(["jws": verification.jwsRepresentation])
+                    case .unverified:
+                        call.reject("store_unverified")
+                    }
+                case .userCancelled:
+                    call.resolve(["cancelled": true])
+                case .pending:
+                    call.resolve(["pending": true])
+                @unknown default:
+                    call.reject("store_unavailable")
+                }
+            } catch {
+                call.reject("store_unavailable")
+            }
+        }
+    }
+
+    // Aankopen herstellen: alle lopende abonnementen van dit Apple-account (de server kiest wat bij het lid hoort).
+    @objc func current(_ call: CAPPluginCall) {
+        Task {
+            var jws: [String] = []
+            for await result in Transaction.currentEntitlements { jws.append(result.jwsRepresentation) }
+            call.resolve(["jws": jws])
+        }
+    }
+
+    @objc func manage(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                try? await AppStore.showManageSubscriptions(in: scene)
+            } else if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+                await UIApplication.shared.open(url)
+            }
+            call.resolve()
+        }
+    }
 }

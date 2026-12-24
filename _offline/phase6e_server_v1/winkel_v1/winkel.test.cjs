@@ -36,6 +36,12 @@ test('Android-app: Google Play via Payment Request; token naar de server, daarna
  const r=await s.restore({request:srv.request});assert.equal(r.hersteld,1);
  await s.manage('fmz_pro_maand');assert.match(opened[0],/play\.google\.com\/store\/account\/subscriptions\?package=nl\.fitmetzorge\.app&sku=fmz_pro_maand/);
 });
+test('iPhone-app zonder Plugins-lijst: plugin via registerPlugin',async()=>{
+ const plugin={products:async()=>({products:[{id:'fmz_pro_maand',displayPrice:'€ 9,99'}]})};
+ const s=W.detect({Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios',Plugins:{},isPluginAvailable:n=>n==='FmzWinkel',registerPlugin:n=>n==='FmzWinkel'?plugin:null}});
+ assert.equal(s.kind,'apple');assert.equal((await s.prices()).fmz_pro_maand,'€ 9,99');
+ assert.equal(W.detect({Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios',Plugins:{},isPluginAvailable:()=>false,registerPlugin:()=>({})}}),null);
+});
 test('Android-app: geweigerd door de server -> aankoop afronden als mislukt',async()=>{
  const done=[];
  class PaymentRequest{async show(){return {details:{purchaseToken:'tok.abcdefghijk'},complete:async s=>done.push(s)};}}
