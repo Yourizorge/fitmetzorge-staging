@@ -302,3 +302,11 @@ test('owner export: at most 10 an hour',async()=>{
  assert.deepEqual(await go(),{ok:false,code:'rate_limited'});
  clock.t+=3600001;assert.equal((await go()).ok,true);
 });
+
+// Winkelbetalingen (2026-12-24): een abonnement via Apple/Google kunnen wij niet stoppen; Stripe niet aanroepen en eerlijk melden.
+test('account verwijderen met een winkelabonnement: geen Stripe-opzegging, resultaat paid=store',async()=>{
+ const x=await rig({read:()=>({ok:true,subscription:{store:'apple',product:'fmz_pro_maand',plan:'pro',interval:'month',status:'active'},canWithdraw:false})});
+ const r=await del(x.svc,A);
+ assert.equal(r.ok,true);assert.equal(r.paid,'store');
+ assert.deepEqual(x.calls.map(c=>c[1]),['billing_read']);
+});

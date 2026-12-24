@@ -120,6 +120,8 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
   // has no route to cancel or expire those safely, so stop and wipe nothing; the member can try again once it settled.
   if(r.pendingPayment===true||r.openCheckout===true)fail('payment_open');
   const sub=r.subscription;if(!sub)return 'none';
+ // Via de App Store / Google Play: dat abonnement kunnen alleen het lid (en Apple/Google) stoppen; niets bij Stripe opzeggen.
+ if(sub.store)return 'store';
   if(r.canWithdraw){const w=await billing.handle(actor,{operation:'billing_withdraw',input:{}});if(w?.ok)return 'withdrawn';if(w?.code!=='withdraw_expired')fail('stripe');}
   if(sub.cancelAtPeriodEnd)return 'already';
   const c=await billing.handle(actor,{operation:'billing_cancel',input:{}});

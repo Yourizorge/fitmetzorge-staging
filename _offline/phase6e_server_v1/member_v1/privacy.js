@@ -16,16 +16,20 @@
   delWarn:['Dit kun je niet ongedaan maken.','This cannot be undone.','Das kann nicht rückgängig gemacht werden.'],
   delList:[['Je profiel, intake, schema\'s, trainingen, voeding, metingen, foto\'s en je gesprekken met Youri AI worden gewist.',
     'Loopt er een abonnement, dan zeggen we dat eerst op. Ben je nog binnen 14 dagen na de eerste betaling, dan krijg je het deel terug dat je niet gebruikt hebt; anders stopt het zonder terugbetaling.',
+    'Betaal je via de App Store of Google Play? Dat abonnement kunnen wij niet stoppen. Zeg het zelf op in je telefoon (iPhone: Instellingen → je naam → Abonnementen; Android: Google Play → Betalingen en abonnementen), anders blijft Apple of Google afschrijven.',
     'Je pushmeldingen stoppen en je login wordt verwijderd. Daarna word je uitgelogd.',
     'Wat de wet ons verplicht te bewaren blijft: betalingen en facturen (7 jaar, voor de belastingdienst) en het bewijs van je toestemming. Die staan alleen nog onder een anoniem accountnummer, zonder je naam of e-mail.'],
    ['Your profile, intake, plans, workouts, nutrition, measurements, photos and your chats with Youri AI are erased.',
     'If a subscription is running, we cancel it first. Within 14 days of the first payment you get back the part you did not use; otherwise it stops without a refund.',
+    'Paying through the App Store or Google Play? We cannot stop that subscription. Cancel it yourself on your phone (iPhone: Settings → your name → Subscriptions; Android: Google Play → Payments & subscriptions), or Apple or Google will keep charging you.',
     'Your push notifications stop and your login is deleted. Then you are signed out.',
     'What the law requires us to keep stays: payments and invoices (7 years, for the tax office) and the proof of your consent. They remain only under an anonymous account number, without your name or e-mail.'],
    ['Dein Profil, Intake, Pläne, Trainings, Ernährung, Messungen, Fotos und deine Gespräche mit Youri AI werden gelöscht.',
     'Läuft ein Abo, kündigen wir es zuerst. Innerhalb von 14 Tagen nach der ersten Zahlung bekommst du den ungenutzten Teil zurück; sonst endet es ohne Erstattung.',
+    'Zahlst du über den App Store oder Google Play? Dieses Abo können wir nicht beenden. Kündige es selbst auf deinem Handy (iPhone: Einstellungen → dein Name → Abonnements; Android: Google Play → Zahlungen und Abos), sonst bucht Apple oder Google weiter ab.',
     'Deine Push-Mitteilungen enden und dein Login wird gelöscht. Danach wirst du abgemeldet.',
     'Was wir gesetzlich aufbewahren müssen, bleibt: Zahlungen und Rechnungen (7 Jahre, für das Finanzamt) und der Nachweis deiner Einwilligung. Sie stehen nur noch unter einer anonymen Kontonummer, ohne Namen oder E-Mail.']],
+  paidStore:['Let op: je abonnement via de App Store of Google Play loopt nog. Zeg het zelf op in je telefoon, anders blijft Apple of Google afschrijven.','Note: your App Store or Google Play subscription is still running. Cancel it yourself on your phone, or Apple or Google will keep charging you.','Achtung: dein Abo über den App Store oder Google Play läuft noch. Kündige es selbst auf deinem Handy, sonst bucht Apple oder Google weiter ab.'],
   tip:['Tip: download eerst je gegevens als je ze wilt bewaren.','Tip: download your data first if you want to keep it.','Tipp: Lade zuerst deine Daten herunter, wenn du sie behalten willst.'],
   word:['VERWIJDER','DELETE','LÖSCHEN'],
   typeLabel:['Typ {w} om te bevestigen','Type {w} to confirm','Tippe {w} zur Bestätigung'],
@@ -73,7 +77,7 @@
   m.delBusy=true;m.delErr=null;c.rerender();
   let r;try{r=await c.req('privacy_delete',{confirm:m.word});}catch{r=null;}
   m.delBusy=false;
-  if(r?.ok){m.gone=true;m.partly=r.complete===false;m.out=r.loggedOut!==false;c.rerender();if(!m.out)return r;(leave||(()=>{const w=c.win||globalThis;w.setTimeout(()=>{try{w.location.replace('/');}catch{w.location.reload();}},2500);}))();return r;}
+  if(r?.ok){m.gone=true;m.partly=r.complete===false;m.out=r.loggedOut!==false;m.store=r.paid==='store';c.rerender();if(!m.out)return r;(leave||(()=>{const w=c.win||globalThis;w.setTimeout(()=>{try{w.location.replace('/');}catch{w.location.reload();}},m.store?12000:2500);}))();return r;}
   m.delErr=errText(r?.code,c.lang);c.rerender();return r;
  }
  // Row on Profiel.
@@ -85,7 +89,7 @@
  function screen(c,{kop}){
   const {h}=c,l=c.lang,m=c.mem('gegevens');
   const head=kop(c,{title:pick(T.title,l),back:c.K.href('profiel')});
-  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,m.partly?pick(T.partly,l)+(m.out?' '+pick(T.out,l):''):pick(T.done,l))))];
+  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,m.partly?pick(T.partly,l)+(m.out?' '+pick(T.out,l):''):pick(T.done,l)),m.store?h('p',{class:'notitie rood'},h('b',null,pick(T.paidStore,l))):null))];
   const dl=(h('section',{class:'kaart','aria-labelledby':'gg-dl'},
    h('h2',{class:'vraag',id:'gg-dl'},pick(T.dlTitle,l)),h('p','label',pick(T.dlText,l)),
    h('button',{type:'button',class:'knop vol',disabled:m.dlBusy?'':null,'aria-busy':m.dlBusy?'true':null,on:{click:()=>download(c,m)}},c.icon('lijst'),pick(m.dlBusy?T.dlBusy:T.dlBtn,l)),

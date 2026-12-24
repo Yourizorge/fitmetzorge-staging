@@ -72,3 +72,9 @@ test('delete not fully finished: honest text (Youri finishes it within a month),
  await find(P.screen(s.c,{kop}),x=>x.tag==='button'&&/gg-weg/.test(x.attrs.class))[0].attrs.on.click();
  assert.match(text(P.screen(s.c,{kop})),/nog niet helemaal klaar/);assert.deepEqual(s.moved,['/']);
 });
+
+test('account verwijderen zegt dat een abonnement via Apple of Google zelf opgezegd moet worden (App Review 5.1.1(v))',()=>{
+ const P=require('./privacy.js');
+ for(const l of [0,1,2])assert.ok(P.T.delList[l].some(x=>/App Store/.test(x)&&/Google Play/.test(x)),'taal '+l);
+ assert.match(P.T.paidStore[0],/zelf op/);
+});
