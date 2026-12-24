@@ -7,10 +7,10 @@ const M=require('./maaltijd_lezen.cjs'),T=require('../ai_tegoed_v1/rules.cjs');
 const A='16000000-0000-4000-8000-000000000001',O='00000000-0000-4000-8000-00000000000f';
 const JPEG=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(200,7)]).toString('base64');
 const GOOD={items:[{name:'Volkorenbrood',grams:70,kcal:240,protein:10,carbs:40,fat:3},{name:'Kaas 30+',grams:40,kcal:290,protein:32,carbs:0,fat:17},{name:'Appel',grams:150,kcal:55,protein:0.3,carbs:12,fat:0.2}],note:'Twee boterhammen met kaas en een appel.'};
-function make({mode='sim',allowed=true,credit=true,provider=null,spendOk=true}={}){
+function make({mode='sim',allowed=true,credit=true,provider=null,spendOk=true,consented=true}={}){
  const log={check:[],spend:[],reads:[]};
  const prov=provider||{kind:'test',async read(x){log.reads.push(x);return GOOD;}};
- const svc=M.create({mode,provider:prov,ownerActor:O,allowed:async()=>allowed,
+ const svc=M.create({mode,provider:prov,ownerActor:O,allowed:async()=>allowed,consented:async()=>consented,
   check:async(a,op)=>{log.check.push(op);return credit?{ok:true,cost:1}:{ok:false,code:'ai_credit_empty'};},
   spend:async(a,op)=>{log.spend.push(op);return spendOk?{ok:true,cost:1,left:41}:{ok:false,code:'ai_credit_empty'};}});
  return {log,call:(actor,operation,input={})=>svc.handle(actor,{operation,input})};
@@ -19,9 +19,9 @@ function make({mode='sim',allowed=true,credit=true,provider=null,spendOk=true}={
 test('costs 1 AI action (ai_tegoed_v1)',()=>{assert.equal(T.costFor('meal_read'),1);});
 
 test('status: available, access and the cost, shown before the member confirms',async()=>{
- assert.deepEqual(await make().call(A,'meal_read_status'),{ok:true,available:true,access:true,cost:1,credit:{ok:true}});
- assert.deepEqual(await make({credit:false}).call(A,'meal_read_status'),{ok:true,available:true,access:true,cost:1,credit:{ok:false,code:'ai_credit_empty'}});
- assert.deepEqual(await make({allowed:false}).call(A,'meal_read_status'),{ok:true,available:true,access:false,cost:1,credit:{ok:false,code:'ai_no_access'}});
+ assert.deepEqual(await make().call(A,'meal_read_status'),{ok:true,available:true,access:true,consent:true,cost:1,credit:{ok:true}});
+ assert.deepEqual(await make({credit:false}).call(A,'meal_read_status'),{ok:true,available:true,access:true,consent:true,cost:1,credit:{ok:false,code:'ai_credit_empty'}});
+ assert.deepEqual(await make({allowed:false}).call(A,'meal_read_status'),{ok:true,available:true,access:false,consent:false,cost:1,credit:{ok:false,code:'ai_no_access'}});
  assert.equal((await make({mode:'off'}).call(A,'meal_read_status')).available,false);
 });
 
@@ -105,4 +105,27 @@ test('Claude adapter: Haiku with the JSON schema, photo as image block, usage co
  assert.equal(calls[1].messages[0].content.some(b=>b.type==='image'),false);assert.match(JSON.stringify(calls[1].messages[0].content),/een appel/);
  const no=M.claude({client:{messages:{create:async()=>({stop_reason:'refusal',content:[],usage:{input_tokens:5,output_tokens:0}})}},model:'claude-haiku-5-5'});
  await assert.rejects(no.read({kind:'text',text:'x',image:null,lang:'nl'}));
+});
+
+// App Store 5.1.2 / AVG: eten uitlezen stuurt tekst of een foto naar Claude, dus alleen met de toestemming van Youri AI.
+test('zonder Youri AI-toestemming: niets naar Claude, niets van het tegoed, status zegt het',async()=>{
+ const t=make({consented:false});
+ const st=await t.call(A,'meal_read_status');
+ assert.equal(st.access,true);assert.equal(st.consent,false);
+ const r=await t.call(A,'meal_read',{kind:'text',text:'twee boterhammen met kaas',lang:'nl'});
+ assert.equal(r.ok,false);assert.equal(r.code,'consent_required');
+ assert.equal(t.log.reads.length,0);assert.equal(t.log.spend.length,0);
+});
+test('met toestemming: status consent true en uitlezen werkt',async()=>{
+ const t=make();
+ assert.equal((await t.call(A,'meal_read_status')).consent,true);
+ assert.equal((await t.call(A,'meal_read',{kind:'text',text:'appel',lang:'nl'})).ok,true);
+});
+test('standaard (geen consented meegegeven) is er geen toestemming',async()=>{
+ const svc=M.create({mode:'sim',provider:{kind:'t',async read(){return GOOD;}},ownerActor:O,allowed:async()=>true,check:async()=>({ok:true}),spend:async()=>({ok:true})});
+ assert.equal((await svc.handle(A,{operation:'meal_read',input:{kind:'text',text:'appel',lang:'nl'}})).code,'consent_required');
+});
+test('scherm: zonder toestemming een knop naar Youri AI en een eigen foutmelding',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'maaltijd.js'),'utf8');
+ assert.match(src,/if\(!st\.consent\)/);assert.match(src,/e_consent_required:/);assert.match(src,/href\('ai'\)/);
 });

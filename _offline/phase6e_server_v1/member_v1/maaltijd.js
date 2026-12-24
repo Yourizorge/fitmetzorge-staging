@@ -22,6 +22,9 @@
   partly:['Een deel is toegevoegd. Probeer de rest opnieuw.','Part was added. Try the rest again.','Ein Teil wurde hinzugefügt. Versuch den Rest noch einmal.'],
   teaser:['Onderdeel van Youri AI: vertel wat je at of maak een foto, en Youri AI zet het voor je klaar.','Part of Youri AI: tell what you ate or take a photo, and Youri AI gets it ready for you.','Teil von Youri AI: sag, was du gegessen hast, oder mach ein Foto, und Youri AI bereitet es für dich vor.'],
   seeSubs:['Bekijk Youri AI','See Youri AI','Youri AI ansehen'],
+  consentNeeded:['Eten uitlezen gebruikt Youri AI (Claude van Anthropic). Zet eerst Youri AI aan en geef daar je toestemming.','Reading food uses Youri AI (Claude by Anthropic). First turn on Youri AI and give your consent there.','Essen auslesen nutzt Youri AI (Claude von Anthropic). Schalte zuerst Youri AI ein und gib dort deine Zustimmung.'],
+  toAi:['Naar Youri AI','Go to Youri AI','Zu Youri AI'],
+  e_consent_required:['Geef eerst toestemming bij Youri AI.','First give your consent in Youri AI.','Gib zuerst deine Zustimmung bei Youri AI.'],
   off:['Eten uitlezen is nu even niet beschikbaar. Zoeken en scannen werkt gewoon.','Reading food is not available right now. Search and scan still work.','Essen auslesen ist gerade nicht verfügbar. Suchen und Scannen funktionieren weiter.'],
   e_ai_credit_empty:['Je AI-tegoed is op. Kijk bij Profiel → Abonnement.','Your AI credit is used up. See Profile → Subscription.','Dein KI-Guthaben ist aufgebraucht. Sieh unter Profil → Abo nach.'],
   e_ai_no_access:['Dit hoort bij Youri AI.','This is part of Youri AI.','Das gehört zu Youri AI.'],
@@ -49,6 +52,7 @@
   const box=h('section',{class:'kaart maaltijd','aria-labelledby':'ml-titel'},h('h2',{class:'vraag',id:'ml-titel',style:'margin:0'},t(c,'title')));
   if(!st.available){box.append(h('p','label',t(c,'off')));return box;}
   if(!st.access){box.append(h('p','label',t(c,'teaser')),h('a',{class:'knop rand klein',href:c.K.href('abonnement'),style:'margin-top:10px'},t(c,'seeSubs')));return box;}
+  if(!st.consent){box.append(h('p','label',t(c,'consentNeeded')),h('a',{class:'knop rand klein',href:c.K.href('ai'),style:'margin-top:10px'},t(c,'toAi')));return box;}
   const status=h('p',{class:'label ml-status','aria-live':'polite'},m.busy?t(c,'reading'):'');
   // ---- the proposal: change, remove, confirm ----
   if(m.items){

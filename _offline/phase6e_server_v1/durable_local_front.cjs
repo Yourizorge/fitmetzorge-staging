@@ -410,7 +410,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const ML=require('./member_v1/maaltijd_lezen.cjs'),model=process.env.FMZ_CLAUDE_MEAL_MODEL||'claude-haiku-5-5';
   const provider=aiMeter.mode==='sim'?ML.sim():aiMeter.mode==='claude'&&coachLlm?ML.claude({client:coachLlm.client,model,onUsage:(a,u,m)=>billing.svc.trackAiCost(a,u,m)}):null;
   return ML.create({mode:provider?aiMeter.mode:'off',provider,ownerActor:BillingFront.OWNER_ACTOR,check:(a,op)=>billing.svc.aiCheck(a,op),spend:spendAi,
-   allowed:async a=>require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now()).tier==='ai'});
+   allowed:async a=>require('./billing_v1/rules.cjs').summary(await billing.store.load(a),billing.now()).tier==='ai',
+   consented:async a=>(await member.store.load(a))?.ai?.consent===true});
  })();
  // Weekupdate + wekelijkse check-in van Youri AI (youri_coach_v1/weekupdate.cjs): Sunday 19:00 check-in, Tuesday 12:00
  // update from the numbers; free for the member (only the read-only access check), tokens counted for Youri.

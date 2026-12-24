@@ -68,10 +68,12 @@ function claude({client,model,effort='low',onUsage=async()=>{}}){
  return Object.freeze({kind:'claude',model,read});
 }
 
-function create({mode='off',provider=null,check,spend,allowed=async()=>false,ownerActor}){
+function create({mode='off',provider=null,check,spend,allowed=async()=>false,consented=async()=>false,ownerActor}){
  const busy=new Set();
  const refused=code=>({ok:false,code});
  const access=async actor=>actor===ownerActor||await allowed(actor).catch(()=>false)===true;
+ // Text or a photo goes to Claude: only with the member's Youri AI consent (AVG; App Store 5.1.2).
+ const consent=async actor=>actor===ownerActor||await consented(actor).catch(()=>false)===true;
  function input(b){
   const l=['nl','en','de'].includes(b?.lang)?b.lang:null;if(!l)return null;
   if(b.kind==='text'){if(!exact(b,['kind','text','lang'])||typeof b.text!=='string')return null;const t=b.text.trim();if(!t||b.text.length>LIMITS.text)return null;return {kind:'text',text:t,image:null,lang:l};}
@@ -84,12 +86,13 @@ function create({mode='off',provider=null,check,spend,allowed=async()=>false,own
  const ops={
   async meal_read_status(actor){
    const ok=await access(actor),credit=!ok?{ok:false,code:'ai_no_access'}:await check(actor,'meal_read').catch(()=>({ok:false,code:'store_unavailable'}));
-   return {ok:true,available:mode!=='off'&&!!provider,access:ok,cost:1,credit:credit.ok?{ok:true}:{ok:false,code:credit.code}};
+   return {ok:true,available:mode!=='off'&&!!provider,access:ok,consent:ok&&await consent(actor),cost:1,credit:credit.ok?{ok:true}:{ok:false,code:credit.code}};
   },
   async meal_read(actor,b){
    const x=input(b);if(x==='photo')return refused('photo_invalid');if(!x)return refused('request_invalid');
    if(mode==='off'||!provider)return refused('meal_read_off');
    if(!await access(actor))return refused('ai_no_access');
+   if(!await consent(actor))return refused('consent_required');
    const pre=await check(actor,'meal_read').catch(()=>({ok:false,code:'store_unavailable'}));if(!pre.ok)return refused(pre.code||'ai_credit_empty');
    let reply;try{reply=await provider.read({...x,actor});}catch{return refused('read_unavailable');}
    const c=checkReply(reply);if(!c.ok)return refused('read_unavailable');

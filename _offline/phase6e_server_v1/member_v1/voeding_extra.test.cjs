@@ -90,8 +90,9 @@ test('a recipe: macros per portion, add to today logs one portion, shopping list
 test('meal reading: teaser without Youri AI, cost shown before reading, proposal can be changed before it is logged',async()=>{
  {const {c}=ctx({d:{maaltijd:{ok:true,available:true,access:false,cost:1,credit:{ok:false,code:'ai_no_access'}}}});assert.match(text(ML.card(c)),/Onderdeel van Youri AI/);}
  {const {c}=ctx({d:{maaltijd:{ok:true,available:false,access:true,cost:1,credit:{ok:true}}}});assert.match(text(ML.card(c)),/niet beschikbaar/);}
+ {const {c}=ctx({d:{maaltijd:{ok:true,available:true,access:true,consent:false,cost:1,credit:{ok:true}}}});const k=ML.card(c);assert.match(text(k),/Zet eerst Youri AI aan/);assert.equal(button(k,/Beschrijf je maaltijd/),undefined);}
  const reply=(op)=>op==='meal_read'?{ok:true,items:[{name:'Volkorenbrood',grams:70,kcal:240,protein:10,carbs:40,fat:3},{name:'Appel',grams:150,kcal:55,protein:0.3,carbs:12,fat:0.2}],note:'Twee boterhammen en een appel.',ai:{cost:1,left:41}}:{ok:true};
- const {c,store,calls,added}=ctx({d:{maaltijd:{ok:true,available:true,access:true,cost:1,credit:{ok:true}}},reply});
+ const {c,store,calls,added}=ctx({d:{maaltijd:{ok:true,available:true,access:true,consent:true,cost:1,credit:{ok:true}}},reply});
  await button(ML.card(c),/Beschrijf je maaltijd/).fire('click');
  const card=ML.card(c);
  assert.match(text(card),/Uitlezen kost 1 AI-actie\. Je hebt er nog 42\./);
@@ -112,7 +113,7 @@ test('meal reading: teaser without Youri AI, cost shown before reading, proposal
 });
 
 test('meal reading: the server code becomes a clear message',async()=>{
- const {c,store,calls}=ctx({d:{maaltijd:{ok:true,available:true,access:true,cost:1,credit:{ok:true}}},reply:()=>({ok:false,code:'ai_credit_empty'})});
+ const {c,store,calls}=ctx({d:{maaltijd:{ok:true,available:true,access:true,consent:true,cost:1,credit:{ok:true}}},reply:()=>({ok:false,code:'ai_credit_empty'})});
  store.maaltijd={mode:'text',text:'appel'};
  await button(ML.card(c),/Lees uit/).fire('click');
  assert.match(calls.at(-1)[1],/AI-tegoed is op/);assert.equal(calls.at(-1)[2],true);
