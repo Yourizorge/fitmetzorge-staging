@@ -19,7 +19,9 @@ Het project is gemaakt met Google's Bubblewrap en is een Trusted Web Activity. P
 1. Youri: D-U-N-S-nummer en een Google Play Console-account ($25 eenmalig).
 2. In de Play Console: een app maken, de `.aab` uploaden onder interne test, en de teksten uit `winkelteksten.md` plakken.
 3. Na de eerste upload: kopieer de SHA-256 bij "App-integriteit → App signing" en zet die erbij in `assetlinks.json`. Daarna live zetten, anders zie je een adresbalk in de app.
-4. Testaccount voor de keurder aanmaken, plus schermafbeeldingen.
+4. Testaccount voor de keurder aanmaken.
+
+**Afbeeldingen:** `py -3.13 _winkel\beelden\maak.py` maakt 5 schermafbeeldingen per winkel (Play 1080×1920, Apple 1320×2868) en de Play-banner (1024×500) in `Documents\FitMetZorge\_winkel-uploads\beelden`. Ze gebruiken echte app-schermen van synthetische testaccounts.
 
 ## iPhone (App Store): `ios/`
 
