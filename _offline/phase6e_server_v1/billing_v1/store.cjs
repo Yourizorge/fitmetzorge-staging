@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10,pt_invites:20});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10,pt_invites:20,store_subs:50});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -27,12 +27,14 @@ const KEYS={
  // PT-code (owner doc): only sha256 of the normalised code is stored; 30 days valid, used once.
  pt_code:['id','hash','label','package','created','expires','used_by','used_at','revoked'],
  // PT-uitnodiging (member doc): Youri invites, only the member's own yes makes him a PT client.
- pt_invite:['id','at','status','answered_at']
+ pt_invite:['id','at','status','answered_at'],
+ // Winkelabonnement (winkel_v1): alleen na controle bij Apple/Google op de server. id = 'apple:<originalTransactionId>' of 'google:<sha256 van purchaseToken>'.
+ store_sub:['id','store','product','plan','interval','status','period_end','auto_renew','first_at','environment']
 };
 const ptPackage=p=>p===null||exact(p,['text','price','cycle'])&&typeof p.text==='string'&&p.text.trim().length>=1&&p.text.length<=120
  &&Number.isSafeInteger(p.price)&&p.price>=1&&p.price<=100000000&&['4w','month'].includes(p.cycle);
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[],pt_invites:[]};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[],pt_invites:[],store_subs:[]};}
 const MONTH=/^\d{4}-(0[1-9]|1[0-2])$/,count=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 
 function check(m){
@@ -43,6 +45,9 @@ function check(m){
   // Stripe sandbox: replace a customer the payment provider does not know (simulator left-over).
   case 'customer_replace':return exact(m,['op','customer','previous'])&&id(m.customer)&&id(m.previous)&&m.customer!==m.previous;
   case 'trial_put':return exact(m,['op','start'])&&ms(m.start);
+  case 'store_sub_put':return exact(m,['op','record'])&&exact(r,KEYS.store_sub)&&/^(apple|google):[A-Za-z0-9._-]{1,120}$/.test(r.id)&&['apple','google'].includes(r.store)&&r.id.startsWith(r.store+':')
+   &&/^[a-z0-9_.]{1,64}$/.test(r.product)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)&&['active','grace','expired','revoked'].includes(r.status)
+   &&ms(r.period_end)&&typeof r.auto_renew==='boolean'&&ms(r.first_at)&&['production','sandbox'].includes(r.environment);
   case 'subscription_put':return exact(m,['op','record'])&&exact(r,KEYS.subscription)&&id(r.stripe_id)&&id(r.customer)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)
    &&STATUSES.includes(r.status)&&ms(r.period_start)&&ms(r.period_end)&&typeof r.cancel_at_period_end==='boolean'&&(r.cancel_at===null||ms(r.cancel_at))&&(r.first_paid_at===null||ms(r.first_paid_at))&&(r.promo===null||/^[A-Z0-9]{3,20}$/.test(r.promo))&&(r.amount_paid===null||Number.isSafeInteger(r.amount_paid)&&r.amount_paid>=0);
   // LOCAL test only (owner 'Testen'): age every stored time by ms, so the real clock moves 'forward'.
@@ -120,6 +125,7 @@ function apply(state,mutations){
     for(const x of s.subscriptions)if(x.customer===m.previous&&x.status!=='canceled')x.status='canceled';break;
    case 'privacy_strip':s.mails=[];s.requests=[];s.sessions=[];s.pt_invites=[];s.pt_attempts=[];break;
    case 'trial_put':if(s.trial)fail('store_conflict');s.trial={start:m.start};break;
+   case 'store_sub_put':{s.store_subs||=[];const i=s.store_subs.findIndex(x=>x.id===r.id);if(i>=0)s.store_subs[i]=r;else{cap(s.store_subs,'store_subs');s.store_subs.push(r);}break;}
    case 'subscription_put':{const i=s.subscriptions.findIndex(x=>x.stripe_id===r.stripe_id);if(i>=0)s.subscriptions[i]=r;else{cap(s.subscriptions,'subscriptions');s.subscriptions.push(r);}break;}
    case 'grant_put':if(s.grants.some(g=>g.id===r.id))fail('store_conflict');cap(s.grants,'grants');s.grants.push(r);break;
    case 'grant_revoke':{const g=s.grants.find(x=>x.id===m.id);if(!g||g.revoked)fail('store_conflict');g.revoked=true;g.end=g.end===null?m.at:Math.min(g.end,Math.max(m.at,g.start+1));break;}

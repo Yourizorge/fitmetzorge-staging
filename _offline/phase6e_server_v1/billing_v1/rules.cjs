@@ -10,6 +10,7 @@ const PRICES=Object.freeze({pro:Object.freeze({month:999,year:9990}),ai:Object.f
 const VAT_PERCENT=21;
 const RANK={free:0,pro:1,ai:2};
 const GRANTING=new Set(['active','trialing','past_due']);
+const STORE_GRANTING=new Set(['active','grace']);
 
 function emptyState(){return {revision:0,customer:null,trial:null,subscriptions:[],grants:[],consents:[],requests:[],mails:[]};}
 
@@ -25,11 +26,18 @@ function grantsFor(state){
  const out=[];
  if(state.trial)out.push({id:'trial',kind:'trial',tier:'ai',start:state.trial.start,end:state.trial.start+TRIAL_MS,revoked:false});
  for(const s of state.subscriptions){const g=subscriptionGrant(s);if(g)out.push(g);}
+ // Winkelabonnement (App Store / Play Store): toegang tot period_end zolang de winkel het actief of in grace meldt.
+ for(const s of state.store_subs||[])if(STORE_GRANTING.has(s.status))out.push({id:'store-'+s.id,kind:'subscription',tier:s.plan,start:Math.min(s.first_at,s.period_end-1),end:s.period_end,revoked:false});
  for(const g of state.grants)out.push({id:'grant-'+g.id,kind:g.kind,tier:g.tier,start:g.start,end:g.end===null?FAR_END:g.end,revoked:g.revoked===true});
  return out;
 }
 
 const live=(g,now)=>!g.revoked&&g.start<=now&&now<g.end;
+// Het winkelabonnement met toegang op dit moment, in dezelfde vorm als een Stripe-abonnement (+ store).
+function storeCurrent(state,now){
+ const s=[...(state.store_subs||[])].filter(x=>STORE_GRANTING.has(x.status)&&now<x.period_end).sort((a,b)=>b.period_end-a.period_end)[0];
+ return s?{id:s.id,plan:s.plan,interval:s.interval,status:s.status,store:s.store,periodEnd:s.period_end,cancelAtPeriodEnd:!s.auto_renew,accessUntil:s.period_end,firstPaidAt:s.first_at}:null;
+}
 
 function summary(state,now){
  const grants=grantsFor(state).filter(g=>live(g,now));
@@ -41,7 +49,8 @@ function summary(state,now){
  const trial=state.trial&&now<state.trial.start+TRIAL_MS?{end:state.trial.start+TRIAL_MS,daysLeft:Math.ceil((state.trial.start+TRIAL_MS-now)/DAY)}:null;
  const current=[...state.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status))||null;
  const subscription=current?{id:current.stripe_id,plan:current.plan,interval:current.interval,status:current.status,periodEnd:current.period_end,
-  cancelAtPeriodEnd:current.cancel_at_period_end===true||!!current.cancel_at,accessUntil:current.cancel_at||current.period_end,firstPaidAt:current.first_paid_at}:null;
+  cancelAtPeriodEnd:current.cancel_at_period_end===true||!!current.cancel_at,accessUntil:current.cancel_at||current.period_end,firstPaidAt:current.first_paid_at}
+  :storeCurrent(state,now);
  const flags=[];
  const paid=grants.some(g=>g.kind==='subscription');
  if(paid&&grants.some(g=>g.kind==='complimentary'||g.kind==='personal_coaching'))flags.push('paying_and_free');
