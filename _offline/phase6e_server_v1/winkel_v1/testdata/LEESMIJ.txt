@@ -1,0 +1,1 @@
+Alleen voor tests: zelfgemaakte certificaten die Apples keten nabootsen. Geen echte sleutels.

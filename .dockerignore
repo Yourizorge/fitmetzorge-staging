@@ -17,3 +17,4 @@ supabase
 **/receipts
 **/.playwright-mcp
 _winkel
+**/testdata
