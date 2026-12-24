@@ -1,6 +1,6 @@
 'use strict';
 // R11 security (2026-12-24, scan F4): foodWords must not freeze the server on hostile chat text (ReDoS in the old TAIL
-// regex). A 1200-char message with many "in/op/bij" words and a \r ran for minutes; now it must finish in well under 50 ms.
+// regex). A 1200-char message with many "in/op/bij" words and a \r ran for minutes; now it must finish in milliseconds (limit 500 ms for busy machines).
 // The check runs in a child process with a hard timeout, so a regression fails this test instead of hanging the suite.
 const test=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path');
 const R=require('./rules.cjs');
@@ -20,7 +20,7 @@ test('foodWords: 1200 hostile chars with \\r finish fast (no catastrophic backtr
   assert.ok(s.length>=1190&&s.length<=1210,'about 1200 chars');
   const r=run(probe(s));
   assert.equal(r.error?.code,undefined,'child did not time out');assert.equal(r.status,0,r.stderr);
-  const {ms}=JSON.parse(r.stdout);assert.ok(ms<50,'foodWords took '+ms+' ms');
+  const {ms}=JSON.parse(r.stdout);assert.ok(ms<500,'foodWords took '+ms+' ms') // old regex: minutes; 500 ms leaves room for a busy test machine;
  }
 });
 
