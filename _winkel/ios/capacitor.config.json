@@ -1,0 +1,13 @@
+{
+  "appId": "nl.fitmetzorge.app",
+  "appName": "FitMetZorge",
+  "webDir": "www",
+  "server": {
+    "url": "https://appfmz.nl/?bron=ios",
+    "allowNavigation": ["appfmz.nl"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F7F8F6"
+  }
+}

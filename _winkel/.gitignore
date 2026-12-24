@@ -10,3 +10,4 @@
 ios/App/Pods/
 ios/node_modules/
 ios/App/App/public/
+ios/App/CapApp-SPM/symlinks/

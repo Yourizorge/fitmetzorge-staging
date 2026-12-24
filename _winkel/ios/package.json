@@ -1,0 +1,14 @@
+{
+  "name": "fitmetzorge-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPhone-versie van appfmz.nl (Capacitor). Bouwen kan alleen op een Mac of een Mac-bouwdienst.",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}
