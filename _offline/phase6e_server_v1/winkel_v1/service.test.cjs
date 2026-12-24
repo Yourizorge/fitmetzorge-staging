@@ -1,0 +1,90 @@
+'use strict';
+// Het hele pad: lid koopt in de app -> server controleert -> abonnementsdocument -> toegang. Plus meldingen van de winkels.
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const W=require('./service.cjs'),S=require('../billing_v1/store.cjs'),R=require('../billing_v1/rules.cjs'),G=require('./google.cjs');
+const D=n=>fs.readFileSync(path.join(__dirname,'testdata',n));
+const cert=n=>new crypto.X509Certificate(D(n+'.pem'));
+const b64u=b=>Buffer.from(b).toString('base64url');
+function jws(payload,{leaf='leaf',inter='inter',root='root'}={}){
+ const h=b64u(JSON.stringify({alg:'ES256',x5c:[leaf,inter,root].map(n=>cert(n).raw.toString('base64'))})),p=b64u(JSON.stringify(payload));
+ return h+'.'+p+'.'+b64u(crypto.sign('sha256',Buffer.from(h+'.'+p),{key:crypto.createPrivateKey(D(leaf+'.key')),dsaEncoding:'ieee-p1363'}));
+}
+const NOW=Date.UTC(2027,1,10),DAY=86400000,SECRET='test-geheim-0123456789abcdef';
+const koppel=W.koppelFor(SECRET);
+const tx=(actor,x={})=>({originalTransactionId:'2000000000000001',bundleId:'nl.fitmetzorge.app',productId:'fmz_ai_maand',purchaseDate:NOW-DAY,originalPurchaseDate:NOW-DAY,
+ expiresDate:NOW+29*DAY,appAccountToken:koppel(actor),environment:'Production',...x});
+function fakeGoogle(answers){
+ const acks=[];
+ return {acks,environments:['production'],async check(token,{account=null}={}){const s=answers[token];if(!s)throw Error('google_purchase');
+  return G.toRecord(s,{token,account,now:NOW,environments:['production']});},async acknowledge(p,t){acks.push([p,t]);}};
+}
+const gsub=(actor,x={})=>({startTime:new Date(NOW-DAY).toISOString(),subscriptionState:'SUBSCRIPTION_STATE_ACTIVE',acknowledgementState:'ACKNOWLEDGEMENT_STATE_PENDING',
+ externalAccountIdentifiers:{obfuscatedExternalAccountId:koppel(actor)},lineItems:[{productId:'fmz_pro_maand',expiryTime:new Date(NOW+30*DAY).toISOString()}],...x});
+function setup(googleAnswers={},leden=[]){
+ const store=S.memory(),google=fakeGoogle(googleAnswers);
+ const w=W.create({store,secret:SECRET,now:()=>NOW,ownerActor:'eigenaar',actors:async()=>leden,apple:{roots:[cert('root')],environments:['production']},google,googleKey:'meldsleutel-123'});
+ const tier=async a=>R.summary(await store.load(a),NOW).tier;
+ return {store,google,w,tier};
+}
+const post=(url,body)=>({req:{method:'POST',url},raw:JSON.stringify(body)});
+
+test('koppel-ID is een vaste UUID per lid en verschilt per lid',()=>{
+ assert.match(koppel('lid-1'),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+ assert.equal(koppel('lid-1'),koppel('lid-1'));assert.notEqual(koppel('lid-1'),koppel('lid-2'));
+});
+test('Apple: lid koopt Youri AI en krijgt direct toegang; dezelfde aankoop van een ander lid telt niet',async()=>{
+ const {w,tier}=setup();
+ const r=await w.handle('lid-1',{operation:'winkel_apple',jws:jws(tx('lid-1'))});
+ assert.equal(r.ok,true);assert.equal(r.abonnement.store,'apple');assert.equal(await tier('lid-1'),'ai');
+ // Lid 2 stuurt de JWS van lid 1 in: verkeerd koppel-ID.
+ assert.deepEqual(await w.handle('lid-2',{operation:'winkel_apple',jws:jws(tx('lid-1'))}),{ok:false,code:'apple_account'});
+ assert.equal(await tier('lid-2'),'free');
+ // Nep-keten: geweigerd.
+ assert.equal((await w.handle('lid-2',{operation:'winkel_apple',jws:jws(tx('lid-2'),{leaf:'nep-leaf',inter:'nep-inter',root:'nep-root'})})).code,'apple_chain');
+ // Eigenaar koopt niets.
+ assert.equal((await w.handle('eigenaar',{operation:'winkel_apple',jws:jws(tx('eigenaar'))})).code,'store_owner');
+});
+test('Apple-melding: verlenging verlengt, terugbetaling trekt in, oude melding draait niets terug, nep geeft 400',async()=>{
+ const {w,store,tier}=setup();
+ await w.handle('lid-1',{operation:'winkel_apple',jws:jws(tx('lid-1'))});
+ const melding=(type,t)=>post('/api/winkel/apple',{signedPayload:jws({notificationType:type,notificationUUID:crypto.randomUUID(),data:{signedTransactionInfo:jws(t)}})});
+ let m=melding('DID_RENEW',tx('lid-1',{expiresDate:NOW+59*DAY}));
+ assert.equal((await w.route(m.req,m.raw)).status,200);
+ assert.equal((await store.load('lid-1')).store_subs[0].period_end,NOW+59*DAY);
+ m=melding('DID_RENEW',tx('lid-1',{expiresDate:NOW+29*DAY}));await w.route(m.req,m.raw); // oud, te laat binnen
+ assert.equal((await store.load('lid-1')).store_subs[0].period_end,NOW+59*DAY);
+ m=melding('REFUND',tx('lid-1',{expiresDate:NOW+59*DAY,revocationDate:NOW}));await w.route(m.req,m.raw);
+ assert.equal(await tier('lid-1'),'free');
+ const nep=post('/api/winkel/apple',{signedPayload:jws({notificationType:'DID_RENEW',data:{signedTransactionInfo:jws(tx('lid-1'))}},{leaf:'nep-leaf',inter:'nep-inter',root:'nep-root'})});
+ assert.equal((await w.route(nep.req,nep.raw)).status,400);
+ const onbekend=melding('SUBSCRIBED',tx('niemand',{originalTransactionId:'2000000000000999'}));
+ assert.deepEqual((await w.route(onbekend.req,onbekend.raw)).json,{ok:true,ignored:true});
+});
+test('Apple herstellen: alleen aankopen met het eigen koppel-ID',async()=>{
+ const {w,tier}=setup();
+ const r=await w.handle('lid-3',{operation:'winkel_herstel',jws:[jws(tx('lid-3',{originalTransactionId:'2000000000000003'})),jws(tx('lid-4',{originalTransactionId:'2000000000000004'})),'onzin']});
+ assert.equal(r.hersteld,1);assert.equal(await tier('lid-3'),'ai');
+});
+test('Google: aankoop controleren, bevestigen, en melding van terugbetaling',async()=>{
+ const T='tok.lid1-abcdefghij';
+ const {w,google,tier}=setup({[T]:gsub('lid-1')});
+ const r=await w.handle('lid-1',{operation:'winkel_google',product:'fmz_pro_maand',token:T});
+ assert.equal(r.ok,true);assert.equal(await tier('lid-1'),'pro');assert.deepEqual(google.acks,[['fmz_pro_maand',T]]);
+ assert.equal((await w.handle('lid-2',{operation:'winkel_google',product:'fmz_pro_maand',token:T})).code,'google_account');
+ assert.equal((await w.handle('lid-1',{operation:'winkel_google',product:'fmz_ai_maand',token:T})).code,'request_invalid');
+ const data=Buffer.from(JSON.stringify({packageName:'nl.fitmetzorge.app',subscriptionNotification:{notificationType:12,purchaseToken:T}})).toString('base64');
+ const fout=post('/api/winkel/google?k=fout',{message:{data}});assert.equal((await w.route(fout.req,fout.raw)).status,403);
+ const goed=post('/api/winkel/google?k=meldsleutel-123',{message:{data}});assert.equal((await w.route(goed.req,goed.raw)).status,200);
+ assert.equal(await tier('lid-1'),'free');
+});
+test('Google-melding van een nieuwe aankoop die de app nog niet meldde: lid via koppel-ID',async()=>{
+ const T='tok.lid5-abcdefghij';
+ const {w,tier,google}=setup({[T]:gsub('lid-5',{lineItems:[{productId:'fmz_ai_jaar',expiryTime:new Date(NOW+365*DAY).toISOString()}]})},['lid-4','lid-5']);
+ const data=Buffer.from(JSON.stringify({subscriptionNotification:{notificationType:4,purchaseToken:T}})).toString('base64');
+ const m=post('/api/winkel/google?k=meldsleutel-123',{message:{data}});
+ assert.equal((await w.route(m.req,m.raw)).status,200);assert.equal(await tier('lid-5'),'ai');assert.equal(google.acks.length,1);
+});
+test('winkel_info geeft het koppel-ID en de producten',async()=>{
+ const {w}=setup();const r=await w.handle('lid-1',{operation:'winkel_info'});
+ assert.equal(r.koppelId,koppel('lid-1'));assert.deepEqual(r.products.map(p=>p.id),['fmz_pro_maand','fmz_pro_jaar','fmz_ai_maand','fmz_ai_jaar']);
+});

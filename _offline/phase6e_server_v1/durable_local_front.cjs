@@ -255,6 +255,21 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   aiModeFor:()=>{try{return aiMeter.mode;}catch{return 'off';}}});
  let coachRef=null;
  geld.useBilling(billing);
+ // winkel_v1: abonnementen uit de App Store / Play Store (alleen na controle bij Apple/Google) in het abonnementsdocument.
+ // FMZ_BETALEN=winkels: Stripe verkoopt niets meer (website: "download de app"); standaard (stripe) verandert er niets.
+ // Google staat pas aan met FMZ_GOOGLE_SERVICEACCOUNT (JSON-sleutel van het Play-serviceaccount) + FMZ_GOOGLE_MELDING_SLEUTEL.
+ const betalen=process.env.FMZ_BETALEN==='winkels'?'winkels':'stripe';
+ const winkel=(()=>{
+  const secret=process.env.FMZ_WINKEL_GEHEIM||process.env.FMZ_SESSION_KEY||(hosted?null:'lokaal-alleen-winkel-geheim');
+  if(!secret)return null;
+  const envs=process.env.FMZ_WINKEL_ALLEEN_PRODUCTIE==='1'?['production']:['production','sandbox']; // sandbox: App Review, TestFlight, testers
+  let sa=null;try{const raw=process.env.FMZ_GOOGLE_SERVICEACCOUNT||'';sa=raw?JSON.parse(raw.trim().startsWith('{')?raw:Buffer.from(raw,'base64').toString('utf8')):null;}catch{sa=null;}
+  const G=require('./winkel_v1/google.cjs').create({serviceAccount:sa,pakket:process.env.FMZ_GOOGLE_PAKKET||'nl.fitmetzorge.app'});
+  const google=G?{...G,environments:envs}:null;
+  return require('./winkel_v1/service.cjs').create({store:billing.store,now:()=>billing.now(),secret,ownerActor:BillingFront.OWNER_ACTOR,
+   apple:{bundle:process.env.FMZ_APPLE_BUNDLE||'nl.fitmetzorge.app',environments:envs},google,googleKey:process.env.FMZ_GOOGLE_MELDING_SLEUTEL||null,
+   actors:async()=>{try{return await knownMembers();}catch{return [];}}});
+ })();
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
  setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();
  // growth_v1: training log, loyalty discount, invite a friend (rewards through billing).
@@ -603,6 +618,12 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      const actor=c.json?.views?.[0]?.actor;if(!actor||actor===BillingFront.OWNER_ACTOR)return false;
      return require('./instroom_v1/rules.cjs').recentAccount(await billing.store.load(actor),billing.now());};
     return await instroom.serve(req,res,clientAddress(req),origin,{recent});}
+   // winkel_v1: meldingen van Apple en Google (server tot server, zonder Origin); de Host-controle blijft.
+   if(route==='/api/winkel/apple'||route==='/api/winkel/google'){if(req.headers.host!==host)return reply(403,{code:'origin'});
+    if(!winkel)return reply(503,{ok:false});
+    if(req.method!=='POST')return reply(405,{ok:false});
+    const raw=await readBody(req);if(raw===null)return reply(413,{ok:false},{Connection:'close'});
+    const r=await winkel.route(req,raw).catch(()=>({status:500,json:{ok:false}}));return reply(r?r.status:404,r?r.json:{code:'route'});}
    if(req.headers.host!==host||req.method==='POST'&&req.headers.origin!==origin)return reply(403,{code:'origin'});
    if(hosted&&LIMITED.has(route)&&!allow(route,clientAddress(req)))return reply(429,{code:'rate_limited'});
    // Mail link (sign-up confirmation, password reset): the backend makes the session, we pass its cookie on.
@@ -694,6 +715,11 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&meldingen.OPS.includes(body.operation))return reply(200,await meldingen.handle(actor,body)); // herinneringen
      // Fase 11: a successful member operation counts once per feature per week, without who (never blocks).
      const counted=r=>{if(r&&r.ok!==false&&!r.code)cijfers.track(actor,body.operation);return reply(200,r);};
+     if(typeof body?.operation==='string'&&require('./winkel_v1/service.cjs').OPS.includes(body.operation)){ // winkel_v1 (App Store / Play Store)
+      if(!winkel)return reply(200,{ok:false,code:'store_unavailable'});
+      const r=await winkel.handle(actor,body);if(body.operation==='winkel_info')r.betalen=betalen;return reply(200,r);}
+     // Winkelmodus: kopen gaat alleen nog in de app (Apple/Google); Stripe slaapt.
+     if(betalen==='winkels'&&['billing_checkout_start','billing_ai_pack_checkout'].includes(body?.operation))return reply(200,{ok:false,code:'store_only'});
      if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
       const r=await billing.handle(actor,body);
       if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
