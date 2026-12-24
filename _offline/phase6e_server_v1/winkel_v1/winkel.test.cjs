@@ -49,3 +49,17 @@ test('Android-app: geweigerd door de server -> aankoop afronden als mislukt',asy
  const r=await s.buy({product:'fmz_ai_jaar',request:async()=>({ok:false,code:'google_account'})});
  assert.equal(r.code,'google_account');assert.deepEqual(done,['fail']);
 });
+
+test('iPhone-app: lukt de servercontrole na het betalen niet (netwerk), dan meteen herstellen; afgewezen aankoop niet',async()=>{
+ const plugin={products:async()=>({products:[]}),purchase:async()=>({jws:'h.p.s'}),current:async()=>({jws:['h.p.s']}),manage:async()=>{}};
+ const s=W.detect({Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios',Plugins:{FmzWinkel:plugin}}});
+ const calls=[];let first=true;
+ const request=async(op,input)=>{calls.push(op);if(op==='winkel_info')return {ok:true,koppelId:koppel};
+  if(op==='winkel_apple'){if(first){first=false;throw Error('offline');}return {ok:true};}return {ok:true,abonnement:{store:'apple'}};};
+ assert.equal((await s.buy({product:'fmz_pro_maand',request})).ok,true);
+ assert.deepEqual(calls,['winkel_info','winkel_apple','winkel_herstel']);
+ const calls2=[];
+ const no=async(op)=>{calls2.push(op);return op==='winkel_info'?{ok:true,koppelId:koppel}:{ok:false,code:'apple_account'};};
+ assert.equal((await s.buy({product:'fmz_pro_maand',request:no})).code,'apple_account');
+ assert.deepEqual(calls2,['winkel_info','winkel_apple']);
+});

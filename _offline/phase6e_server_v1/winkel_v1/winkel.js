@@ -18,7 +18,9 @@
     if(r?.cancelled)return {ok:false,code:'cancelled'};
     if(r?.pending)return {ok:false,code:'pending'}; // bijv. "Vraag om te kopen": Apple meldt het later (server-melding)
     if(typeof r?.jws!=='string')return {ok:false,code:'store_unavailable'};
-    return request('winkel_apple',{jws:r.jws});
+    // Betaald bij Apple, maar de server niet bereikt (netwerk)? Meteen herstellen: Apple geeft de aankoop opnieuw.
+    try{return await request('winkel_apple',{jws:r.jws});}
+    catch{const c=await P.current();return request('winkel_herstel',{jws:Array.isArray(c?.jws)?c.jws:[r.jws]});}
    },
    async restore({request}){const r=await P.current();return request('winkel_herstel',{jws:Array.isArray(r?.jws)?r.jws:[]});},
    async manage(){await P.manage();}};
