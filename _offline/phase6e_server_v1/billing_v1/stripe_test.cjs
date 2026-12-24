@@ -8,6 +8,7 @@
 // - There is no inbound webhook on localhost: events are READ from GET /v1/events
 //   (pollEvents) and handed to webhooks.handleEvent, which is idempotent per event.
 const fs=require('node:fs');
+const {PRICES}=require('./rules.cjs');
 const API='https://api.stripe.com',VERSION='2024-06-20',DAY_S=86400;
 const EVENT_TYPES=[/^checkout\.session\./,/^customer\.subscription\./,/^invoice\.paid$/,/^invoice\.payment_failed$/];
 const TRANSIENT=new Set(['stripe_request_failed','store_unavailable','store_conflict']);
@@ -56,7 +57,10 @@ function createStripeTest({secretKey,live=false,fetch=globalThis.fetch,now=()=>D
  const prices=new Map();
  async function priceFor(plan,interval){
   const key='fmz_'+plan+'_'+interval;
-  if(!prices.has(key)){const p=(await request('GET','/v1/prices',{'lookup_keys[]':key,active:'true',limit:1})).data?.[0];if(!p)fail('price_invalid');prices.set(key,p);}
+  if(!prices.has(key)){const p=(await request('GET','/v1/prices',{'lookup_keys[]':key,active:'true',limit:1})).data?.[0];if(!p)fail('price_invalid');
+   // Live safety: the Stripe price must be exactly the app's price (cents, euro), else no checkout.
+   if(p.unit_amount!==PRICES[plan]?.[interval]||String(p.currency||'eur').toLowerCase()!=='eur')fail('price_invalid');
+   prices.set(key,p);}
   return prices.get(key);
  }
  const sessionView=cs=>({id:cs.id,object:'checkout.session',customer:cs.customer,status:cs.status,payment_status:cs.payment_status,url:cs.url||'',

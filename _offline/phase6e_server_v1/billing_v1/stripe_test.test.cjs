@@ -233,3 +233,18 @@ test('live keys: only with live:true; the key file stays test-only',()=>{
  assert.ok(createStripeTest({secretKey:L,live:true,fetch:async()=>{}}).live);
  assert.equal(createStripeTest({secretKey:KEY,fetch:async()=>{}}).live,false);
 });
+
+test('checkout: a subscription price in Stripe that differs from the app is refused (live safety)',async()=>{
+ const mk=(amount,currency='eur')=>fake((m,p,q)=>{
+  if(p==='/v1/prices')return {data:[{id:'price_pro_m',unit_amount:amount,currency,lookup_key:q.get('lookup_keys[]')}]};
+  if(p==='/v1/checkout/sessions')return {id:'cs_2',url:'https://checkout.stripe.com/c/pay/cs_2',status:'open',payment_status:'unpaid',customer:'cus_1',
+   subscription:null,amount_total:amount,amount_subtotal:amount,metadata:{fmz_plan:'pro',fmz_interval:'month'}};
+ });
+ const args={customer:'cus_1',plan:'pro',interval:'month',idempotencyKey:'co-9',successUrl:'http://a/',cancelUrl:'http://a/'};
+ const wrong=mk(1099);
+ await assert.rejects(createStripeTest({secretKey:KEY,fetch:wrong.fetch}).createCheckoutSession(args),/price_invalid/,'wrong amount');
+ assert.ok(!wrong.calls.some(c=>c.path==='/v1/checkout/sessions'),'no checkout made with a wrong price');
+ await assert.rejects(createStripeTest({secretKey:KEY,fetch:mk(999,'usd').fetch}).createCheckoutSession(args),/price_invalid/,'wrong currency');
+ const ok=await createStripeTest({secretKey:KEY,fetch:mk(999).fetch}).createCheckoutSession(args);
+ assert.equal(ok.amount_total,999);
+});
