@@ -34,6 +34,12 @@ test('vervalste ketens en handtekeningen worden geweigerd',()=>{
  assert.throws(()=>A.verifyJws(h+'.'+b64u(JSON.stringify(tx({productId:'fmz_ai_jaar'})))+'.'+s,{roots:ROOTS,now:NOW}),/apple_signature/);
  for(const bad of ['', 'a.b', 'x.y.z', null])assert.throws(()=>A.verifyJws(bad,{roots:ROOTS,now:NOW}));
 });
+test('review: eindcertificaat met een RSA-sleutel (geen ES256) wordt geweigerd; OID-extensies worden echt gelezen',()=>{
+ assert.throws(()=>A.verifyJws(jws(tx(),{leaf:'leaf-rsa'}),{roots:ROOTS,now:NOW}),/apple_chain/);
+ assert.deepEqual(A.extensionOids(cert('leaf').raw).includes('1.2.840.113635.100.6.11.1'),true);
+ assert.deepEqual(A.extensionOids(cert('leaf-zonder-oid').raw).includes('1.2.840.113635.100.6.11.1'),false);
+ assert.deepEqual(A.extensionOids(cert('inter').raw).includes('1.2.840.113635.100.6.2.1'),true);
+});
 test('andere app, ander lid, onbekend product of verkeerde omgeving: geweigerd',()=>{
  const v=t=>A.fromTransaction(A.verifyJws(jws(t),{roots:ROOTS,now:NOW}),OPTS);
  assert.throws(()=>v(tx({bundleId:'com.ander.app'})),/apple_bundle/);

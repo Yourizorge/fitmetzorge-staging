@@ -18,11 +18,13 @@ function koppelFor(secret){
   return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20,32)}`;};
 }
 
-// Nieuwere informatie wint: een oudere melding (kortere periode) overschrijft niets, behalve een intrekking.
-function newer(old,rec){
+// Nieuwere informatie wint; een oudere melding (kortere periode) overschrijft niets.
+// Intrekking (terugbetaling) telt alleen voor de huidige of een nieuwere periode; daarna opnieuw betalen
+// (langere periode) geeft weer toegang, en REFUND_REVERSED (reversal) herstelt dezelfde periode.
+function newer(old,rec,reversal=false){
  if(!old)return true;
- if(rec.status==='revoked')return old.status!=='revoked'||old.period_end!==rec.period_end;
- if(old.status==='revoked')return false;
+ if(rec.status==='revoked')return rec.period_end>=old.period_end&&!(old.status==='revoked'&&old.period_end===rec.period_end);
+ if(old.status==='revoked')return rec.period_end>old.period_end||(reversal&&rec.period_end===old.period_end);
  if(rec.period_end<old.period_end)return false;
  return JSON.stringify(old)!==JSON.stringify(rec);
 }
@@ -34,10 +36,10 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
  const googleEnv=google?.environments||['production'];
 
  // Schrijf records in het abonnementsdocument van het lid (met herhaling bij een gelijktijdige wijziging).
- async function save(actor,records){
+ async function save(actor,records,{reversal=false,force=false}={}){
   for(let i=0;i<5;i++){
    const st=await store.load(actor),subs=st.store_subs||[];
-   const muts=records.filter(r=>newer(subs.find(x=>x.id===r.id),r)).map(record=>({op:'store_sub_put',record}));
+   const muts=records.filter(r=>force||newer(subs.find(x=>x.id===r.id),r,reversal)).map(record=>({op:'store_sub_put',record}));
    if(!muts.length)return st;
    try{await store.apply(actor,st.revision,muts);onChange(actor);return await store.load(actor);}
    catch(e){if(e.message!=='store_conflict')throw e;}
@@ -57,6 +59,13 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
   return s?{store:s.store,product:s.product,plan:s.plan,interval:s.interval,status:s.status,periodEnd:s.period_end,autoRenew:s.auto_renew}:null;};
  // Een aankoop hoort bij precies één lid: al bij een ander lid bekend = niet nog eens geven.
  async function guardOwner(actor,id){const other=await findActor({id});if(other&&other!==actor)fail('store_owned');}
+ // Apple: het (door Apple ondertekende) koppel-ID bepaalt van wie het abonnement is. Kocht iemand anders op hetzelfde
+ // Apple-account opnieuw, dan gaat het abonnement over: bij het vorige lid stopt het.
+ async function handOver(actor,id){
+  const other=await findActor({id});if(!other||other===actor)return;
+  const old=((await store.load(other)).store_subs||[]).find(x=>x.id===id);
+  if(old&&(old.status==='active'||old.status==='grace'))await save(other,[{...old,status:'expired',period_end:Math.max(old.first_at,Math.min(old.period_end,now()))}],{force:true});
+ }
 
  const member={
   async winkel_info(actor){
@@ -65,7 +74,7 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
   async winkel_apple(actor,b){
    if(typeof b.jws!=='string')fail('request_invalid');
    const rec=A.fromTransaction(A.verifyJws(b.jws,{roots:appleOpts.roots,now:now()}),{...appleOpts,token:koppel(actor),now:now()});
-   await guardOwner(actor,rec.id);
+   await handOver(actor,rec.id);
    return {ok:true,abonnement:view(await save(actor,[rec]))};
   },
   async winkel_herstel(actor,b){
@@ -73,7 +82,7 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
    const recs=[];
    for(const j of b.jws){
     try{const r=A.fromTransaction(A.verifyJws(j,{roots:appleOpts.roots,now:now()}),{...appleOpts,token:koppel(actor),now:now()});
-     const other=await findActor({id:r.id});if(!other||other===actor)recs.push(r);}catch{} // van een ander Apple-account of ongeldig: overslaan
+     await handOver(actor,r.id);recs.push(r);}catch{} // koppel-ID van een ander lid of ongeldig: overslaan
    }
    const st=recs.length?await save(actor,recs):await store.load(actor);
    return {ok:true,hersteld:recs.length,abonnement:view(st)};
@@ -88,7 +97,8 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
    // Overstap (bijv. Pro -> Youri AI): Google beëindigt het oude abonnement; wij ook.
    if(r.linked){const old=(await store.load(actor)).store_subs?.find(x=>x.id===r.linked);if(old&&old.status!=='expired'&&old.status!=='revoked')recs.push({...old,status:'expired',period_end:Math.min(old.period_end,now())});}
    const st=await save(actor,recs);
-   if(!r.acknowledged&&['active','grace'].includes(r.record.status))await google.acknowledge(b.product,b.token);
+   // Bevestigen mislukt? Toegang staat al; de volgende melding van Google probeert het opnieuw.
+   if(!r.acknowledged&&['active','grace'].includes(r.record.status))await google.acknowledge(b.product,b.token).catch(()=>{});
    return {ok:true,abonnement:view(st)};
   }
  };
@@ -112,11 +122,14 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
   if(url.pathname==='/api/winkel/apple'){
    let body;try{body=JSON.parse(raw);}catch{return {status:400,json:{ok:false}};}
    let n;try{n=A.fromNotification(body?.signedPayload,{roots:appleOpts.roots,now:now(),bundle:appleOpts.bundle,environments:appleOpts.environments});}
-   catch{return {status:400,json:{ok:false}};}
+   catch(e){ // echt maar niet voor ons (ander pakket/product/omgeving): 200, anders blijft Apple het dagenlang opnieuw sturen
+    return ['apple_bundle','apple_product','apple_environment','apple_transaction'].includes(e.message)?{status:200,json:{ok:true,ignored:true}}:{status:400,json:{ok:false}};}
    if(!n.record)return {status:200,json:{ok:true}};
-   const actor=await findActor({id:n.record.id,token:n.token});
+   // Het koppel-ID in de (ondertekende) transactie gaat voor; anders het lid dat dit abonnement al heeft.
+   const actor=(n.token?await findActor({token:n.token}):null)||await findActor({id:n.record.id});
    if(!actor||actor===ownerActor)return {status:200,json:{ok:true,ignored:true}};
-   await save(actor,[n.record]);
+   await handOver(actor,n.record.id);
+   await save(actor,[n.record],{reversal:n.type==='REFUND_REVERSED'});
    return {status:200,json:{ok:true}};
   }
   if(url.pathname==='/api/winkel/google'){

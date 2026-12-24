@@ -129,6 +129,8 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
    const promo=typeof b.promo==='string'&&b.promo.trim()?b.promo.trim().toUpperCase():null;
    const s0=await store.load(actor),t=now();
    if(current(s0))fail('already_subscribed');
+   // Al een abonnement via de App Store / Google Play: niet nog eens via Stripe.
+   if(R.summary(s0,t).subscription?.store)fail('already_subscribed');
    // A payment still being confirmed (iDEAL -> SEPA) blocks a second one.
    if(s0.subscriptions.some(x=>x.status==='incomplete'))fail('payment_pending');
    const reuse=s0.sessions.find(x=>x.status==='open'&&x.plan===plan&&x.interval===interval&&t-x.at<SESSION_REUSE_MS);

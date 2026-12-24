@@ -32,3 +32,20 @@ test('opgezegd (auto_renew uit) toont "loopt af", toegang blijft tot period_end'
  const sub=R.summary(put(S.empty(),rec({auto_renew:false})),NOW).subscription;
  assert.equal(sub.cancelAtPeriodEnd,true);assert.equal(sub.accessUntil,NOW+20*DAY);
 });
+
+// Review 2026-12-24: niet dubbel betalen (Stripe én winkel).
+test('met een actief winkelabonnement start Stripe-betalen niet (already_subscribed)',async()=>{
+ const C=require('./copy.cjs'),{createStripe}=require('./stripe.cjs'),Svc=require('./service.cjs');
+ const T0=Date.UTC(2027,1,10),store=S.memory();
+ const stripe=createStripe({driver:'sim',now:()=>T0,secret:'whsec_test_winkel',baseUrl:'http://h',onEvent:async()=>{}});
+ await store.apply('m1',0,[{op:'store_sub_put',record:rec({period_end:T0+20*DAY,first_at:T0-DAY})}]);
+ const svc=Svc.create({store,stripe,now:()=>T0,ownerActor:'o',origin:'http://h',nameFor:a=>a});
+ const r=await svc.handle('m1',{operation:'billing_checkout_start',plan:'pro',interval:'month',consent:{immediateStart:true,textVersion:C.CONSENT_VERSION},language:'nl'});
+ assert.equal(r.code,'already_subscribed');
+});
+test('Stripe-abonnement én winkelabonnement tegelijk: waarschuwing paying_twice',()=>{
+ const st=put(S.empty(),rec());
+ st.subscriptions.push({stripe_id:'sub_1',customer:'cus_1',plan:'pro',interval:'month',status:'active',period_start:NOW-DAY,period_end:NOW+29*DAY,cancel_at_period_end:false,cancel_at:null,first_paid_at:NOW-DAY,promo:null,amount_paid:999});
+ assert.ok(R.summary(st,NOW).flags.includes('paying_twice'));
+ assert.ok(!R.summary(put(S.empty(),rec()),NOW).flags.includes('paying_twice'));
+});

@@ -55,6 +55,8 @@ function summary(state,now){
  const paid=grants.some(g=>g.kind==='subscription');
  if(paid&&grants.some(g=>g.kind==='complimentary'||g.kind==='personal_coaching'))flags.push('paying_and_free');
  if(current&&current.status==='past_due')flags.push('past_due');
+ // Betaalt via Stripe én via de App Store / Google Play (review winkelbetalingen): het lid zegt er één op.
+ if(current&&storeCurrent(state,now))flags.push('paying_twice');
  if(state.trial&&now>=state.trial.start+TRIAL_MS&&tier!=='ai')flags.push('trial_ended');
  return {tier,source,trial,subscription,flags};
 }

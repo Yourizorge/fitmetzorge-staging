@@ -13,6 +13,7 @@
   renews:['Wordt verlengd op {date}.','Renews on {date}.','Verlängert sich am {date}.'],
   ends:['Opgezegd. Je houdt toegang tot {date}.','Cancelled. You keep access until {date}.','Gekündigt. Zugang bis {date}.'],
   pastDue:['Je laatste betaling is niet gelukt. We proberen het opnieuw; lukt het binnen 7 dagen niet, dan ga je terug naar Gratis.','Your last payment failed. We will retry; if it does not succeed within 7 days, you go back to Free.','Deine letzte Zahlung ist fehlgeschlagen. Wir versuchen es erneut; klappt es nicht innerhalb von 7 Tagen, wechselst du zu Gratis.'],
+  payingTwice:['Je betaalt nu twee keer: via de website én via de App Store of Google Play. Zeg er één op, dan betaal je niet dubbel.','You are paying twice: on the website and via the App Store or Google Play. Cancel one so you do not pay double.','Du bezahlst doppelt: über die Website und über den App Store oder Google Play. Kündige eins davon.'],
   payingAndFree:['Je hebt gratis toegang van Youri én een betaald abonnement. Youri zet het betaalde abonnement voor je stop.','You have free access from Youri and a paid subscription. Youri will stop the paid one for you.','Du hast gratis Zugang von Youri und ein bezahltes Abo. Youri beendet das bezahlte Abo für dich.'],
   trialBtn:['Probeer Youri AI 30 dagen gratis','Try Youri AI free for 30 days','Youri AI 30 Tage gratis testen'],
   trialNote:['Je krijgt 30 AI-acties voor je hele proef van 30 dagen om Youri AI uit te proberen. Geen betaalgegevens nodig; na 30 dagen stopt het vanzelf. Neem je daarna een abonnement, dan krijg je elke maand 300 AI-acties.','You get 30 AI actions for your whole 30-day trial to try Youri AI. No payment details needed; it stops by itself after 30 days. If you then take a subscription, you get 300 AI actions every month.','Du bekommst 30 KI-Aktionen für deine ganze 30-tägige Testphase zum Ausprobieren von Youri AI. Keine Zahlungsdaten nötig; nach 30 Tagen endet es von selbst. Nimmst du danach ein Abo, bekommst du jeden Monat 300 KI-Aktionen.'],
@@ -172,6 +173,7 @@
    }
    if(d.flags.includes('past_due'))el('p',t('pastDue'),'fb-warn',s).dataset.fbFlag='past_due';
    if(d.flags.includes('paying_and_free'))el('p',t('payingAndFree'),'fb-warn',s).dataset.fbFlag='paying_and_free';
+   if(d.flags.includes('paying_twice'))el('p',t('payingTwice'),'fb-warn',s).dataset.fbFlag='paying_twice';
   }
   // In de app: abonneren via de App Store / Google Play (prijs van de winkel), herstellen, voorwaarden.
   function storeOffers(d,parent){

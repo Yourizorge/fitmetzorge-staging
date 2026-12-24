@@ -60,6 +60,44 @@ test('Apple-melding: verlenging verlengt, terugbetaling trekt in, oude melding d
  const onbekend=melding('SUBSCRIBED',tx('niemand',{originalTransactionId:'2000000000000999'}));
  assert.deepEqual((await w.route(onbekend.req,onbekend.raw)).json,{ok:true,ignored:true});
 });
+test('review: na een terugbetaling opnieuw betalen geeft weer toegang; terugbetaling van een oudere periode raakt de huidige niet; REFUND_REVERSED herstelt',async()=>{
+ const {w,store,tier}=setup();
+ const melding=(type,t)=>post('/api/winkel/apple',{signedPayload:jws({notificationType:type,notificationUUID:crypto.randomUUID(),data:{signedTransactionInfo:jws(t)}})});
+ const run=async m=>w.route(m.req,m.raw);
+ await w.handle('lid-1',{operation:'winkel_apple',jws:jws(tx('lid-1',{expiresDate:NOW+29*DAY}))});
+ await run(melding('DID_RENEW',tx('lid-1',{expiresDate:NOW+59*DAY})));
+ await run(melding('REFUND',tx('lid-1',{expiresDate:NOW+29*DAY,revocationDate:NOW}))); // oudere periode terugbetaald
+ assert.equal(await tier('lid-1'),'ai','huidige periode blijft');
+ await run(melding('REFUND',tx('lid-1',{expiresDate:NOW+59*DAY,revocationDate:NOW})));
+ assert.equal(await tier('lid-1'),'free');
+ await run(melding('REFUND_REVERSED',tx('lid-1',{expiresDate:NOW+59*DAY})));
+ assert.equal(await tier('lid-1'),'ai','terugbetaling teruggedraaid');
+ await run(melding('REFUND',tx('lid-1',{expiresDate:NOW+59*DAY,revocationDate:NOW})));
+ assert.equal(await tier('lid-1'),'free');
+ await run(melding('SUBSCRIBED',tx('lid-1',{expiresDate:NOW+89*DAY}))); // opnieuw abonnement, zelfde originalTransactionId
+ assert.equal(await tier('lid-1'),'ai','opnieuw betaald = weer toegang');
+ assert.equal((await store.load('lid-1')).store_subs.length,1);
+});
+test('review: gedeeld Apple-account: de nieuwe koper (eigen koppel-ID) krijgt het abonnement, het oude lid niet meer',async()=>{
+ const {w,tier}=setup();
+ await w.handle('lid-1',{operation:'winkel_apple',jws:jws(tx('lid-1',{expiresDate:NOW-DAY}))}); // verlopen bij lid 1
+ const r=await w.handle('lid-2',{operation:'winkel_apple',jws:jws(tx('lid-2',{expiresDate:NOW+29*DAY}))});
+ assert.equal(r.ok,true);assert.equal(await tier('lid-2'),'ai');assert.equal(await tier('lid-1'),'free');
+ const m=post('/api/winkel/apple',{signedPayload:jws({notificationType:'DID_RENEW',notificationUUID:'r',data:{signedTransactionInfo:jws(tx('lid-2',{expiresDate:NOW+59*DAY}))}})});
+ await w.route(m.req,m.raw);assert.equal(await tier('lid-2'),'ai');assert.equal(await tier('lid-1'),'free');
+});
+test('review: Apple-melding met een ander pakket of product: 200 genegeerd (geen eindeloze herhaling); nep blijft 400',async()=>{
+ const {w}=setup();
+ const m=post('/api/winkel/apple',{signedPayload:jws({notificationType:'DID_RENEW',notificationUUID:'x',data:{signedTransactionInfo:jws(tx('lid-1',{bundleId:'com.ander'}))}})});
+ assert.deepEqual(await w.route(m.req,m.raw),{status:200,json:{ok:true,ignored:true}});
+});
+test('review: Google bevestigen mislukt na opslaan: lid krijgt toch "gelukt" (melding probeert later opnieuw)',async()=>{
+ const T='tok.ackfout-1234567';
+ const {w,google,tier}=setup({[T]:gsub('lid-9')});
+ google.acknowledge=async()=>{throw Error('google_unavailable');};
+ assert.equal((await w.handle('lid-9',{operation:'winkel_google',product:'fmz_pro_maand',token:T})).ok,true);
+ assert.equal(await tier('lid-9'),'pro');
+});
 test('Apple herstellen: alleen aankopen met het eigen koppel-ID',async()=>{
  const {w,tier}=setup();
  const r=await w.handle('lid-3',{operation:'winkel_herstel',jws:[jws(tx('lid-3',{originalTransactionId:'2000000000000003'})),jws(tx('lid-4',{originalTransactionId:'2000000000000004'})),'onzin']});
