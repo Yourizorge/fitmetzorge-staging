@@ -5,7 +5,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const Push=require('./push_hook.cjs'),St=require('../member_v1/store.cjs');
 const A='16000000-0000-4000-8000-000000000002',B='16000000-0000-4000-8000-000000000004',OWNER='00000000-0000-4000-8000-00000000000f';
-const sub=(n=1)=>({endpoint:'https://push.example.invalid/device-'+n,keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
+const sub=(n=1)=>({endpoint:'https://fcm.googleapis.com/fcm/send/device-'+n,keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
 const noon=Date.parse('2026-12-18T11:00:00Z');
 
 // The same keep as durable_local_front.cjs, on the process-memory member store.

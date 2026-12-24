@@ -8,7 +8,7 @@ const FS=require('../fotocheck_v1/store.cjs'),FC=require('../fotocheck_v1/crypto
 const OWNER='18000000-0000-4000-8000-0000000000ff',A='18000000-0000-4000-8000-0000000000a1',B='18000000-0000-4000-8000-0000000000b2';
 const at=(day,hhmm='12:00')=>Date.parse(day+'T'+hhmm+':00+01:00');
 const KEYF=Buffer.alloc(32,7);
-const sub={endpoint:'https://push.example.invalid/a1-secret-endpoint',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
+const sub={endpoint:'https://fcm.googleapis.com/fcm/send/a1-secret-endpoint',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 
 async function rig({t=at('2026-12-23'),paid=null,sqlOk=true,stripeFails=false,read=null,sqlAnswer=null,extra={}}={}){
  const clock={t};
@@ -193,8 +193,8 @@ test('account delete removes the push subscriptions of ALL the member\'s phones 
  const saved=new Map();
  const keep={load:async()=>[],save:async(actor,list)=>{saved.set(actor,list);}};
  const push=Push.create({keep});await push.ready;
- const phone=n=>({endpoint:'https://push.example.invalid/a1-phone-'+n,keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}});
- for(const n of [1,2,3])push.subscribe(A,phone(n));push.subscribe(B,{...phone(9),endpoint:'https://push.example.invalid/b2'});await push.settled();
+ const phone=n=>({endpoint:'https://fcm.googleapis.com/fcm/send/a1-phone-'+n,keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}});
+ for(const n of [1,2,3])push.subscribe(A,phone(n));push.subscribe(B,{...phone(9),endpoint:'https://fcm.googleapis.com/fcm/send/b2'});await push.settled();
  const {svc}=await rig({extra:{push}});
  assert.equal(push.devices(A),3);
  const r=await del(svc,A);assert.equal(r.ok,true);

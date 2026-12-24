@@ -25,7 +25,7 @@ test('the phone shows "Je weekupdate staat klaar" for topic weekupdate, still wi
  assert.equal(w.shown[0].options.body,'Je hebt een nieuwe melding.');
 });
 test('the payload carries only {lang} and a known topic',()=>{
- const p=Push.create({now:()=>noon});p.subscribe(A,{endpoint:'https://push.example.invalid/1',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
+ const p=Push.create({now:()=>noon});p.subscribe(A,{endpoint:'https://fcm.googleapis.com/fcm/send/1',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
  p.deliver(A,{lang:'en',topic:'weekupdate',title:'3 van 4 trainingen',body:'82 kg'});p.deliver(A,{lang:'nl',topic:'<script>'});
  assert.deepEqual(p.outbox().map(m=>m.payload),[{lang:'en',topic:'weekupdate'},{lang:'nl'}]);
 });
@@ -56,7 +56,7 @@ test('real mode (keys from env): VAPID-signed, aes128gcm-encrypted {lang,topic};
  const p=Push.create({mode:'real',now:()=>noon,vapid:{publicKey:b64(server.getPublicKey()),privateKey:b64(server.getPrivateKey()),subject:'https://app.example.invalid'},
   send:async(url,init)=>{sent.push({url,init});return {status};}});
  assert.equal(p.publicKey,b64(server.getPublicKey()));
- const endpoint='https://push.example.invalid/send/abc';
+ const endpoint='https://fcm.googleapis.com/fcm/send/send/abc';
  assert.equal(p.subscribe(A,{endpoint,keys:{p256dh:b64(browser.getPublicKey()),auth:b64(auth)}}).ok,true);
  const r=p.deliver(A,{lang:'de',topic:'weekupdate'});
  assert.deepEqual(r,{ok:true,sent:1,mode:'real'});await p.settled();
@@ -66,7 +66,7 @@ test('real mode (keys from env): VAPID-signed, aes128gcm-encrypted {lang,topic};
  const m=/^vapid t=([^,]+), k=(.+)$/.exec(init.headers.Authorization);assert.ok(m);assert.equal(m[2],b64(server.getPublicKey()));
  const [h,c,sig]=m[1].split('.');const claims=JSON.parse(Buffer.from(c,'base64url'));
  assert.deepEqual(JSON.parse(Buffer.from(h,'base64url')),{typ:'JWT',alg:'ES256'});
- assert.equal(claims.aud,'https://push.example.invalid');assert.equal(claims.sub,'https://app.example.invalid');assert.ok(claims.exp>noon/1000&&claims.exp<=noon/1000+86400);
+ assert.equal(claims.aud,'https://fcm.googleapis.com');assert.equal(claims.sub,'https://app.example.invalid');assert.ok(claims.exp>noon/1000&&claims.exp<=noon/1000+86400);
  const pub=server.getPublicKey(),jwk={kty:'EC',crv:'P-256',x:b64(pub.subarray(1,33)),y:b64(pub.subarray(33))};
  assert.ok(crypto.verify('sha256',Buffer.from(h+'.'+c),{key:crypto.createPublicKey({key:jwk,format:'jwk'}),dsaEncoding:'ieee-p1363'},Buffer.from(sig,'base64url')));
  status=410;p.deliver(A,{lang:'nl',topic:'weekupdate'});await p.settled();
@@ -76,7 +76,7 @@ test('real mode (keys from env): VAPID-signed, aes128gcm-encrypted {lang,topic};
 // Review 2026-12-22
 test('one phone = one member: subscribing an endpoint removes it from every other member',()=>{
  const p=Push.create({mode:'mock'}),A='1c000000-0000-4000-8000-000000000001',B='1c000000-0000-4000-8000-000000000002';
- const sub={endpoint:'https://push.example.invalid/phone',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}};
+ const sub={endpoint:'https://fcm.googleapis.com/fcm/send/phone',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}};
  assert.equal(p.subscribe(A,sub).ok,true);assert.equal(p.devices(A),1);
  assert.equal(p.subscribe(B,sub).ok,true);
  assert.equal(p.devices(A),0,'A no longer gets pushes on B\'s phone');assert.equal(p.devices(B),1);

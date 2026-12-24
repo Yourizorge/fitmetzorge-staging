@@ -53,10 +53,10 @@ test('PT texts follow data sharing; a stored (late or unshared) check-in gets it
 });
 test('sign-out: this phone\'s push subscription is removed on the server and in the browser',async()=>{
  const calls=[];let gone=false;
- const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{gone=true;return true;}};
+ const sub={endpoint:'https://fcm.googleapis.com/fcm/send/x',unsubscribe:async()=>{gone=true;return true;}};
  const nav={serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}};
  assert.equal(await W.pushOff(async(op,input)=>{calls.push([op,input]);return {ok:true};},nav),true);
- assert.deepEqual(calls,[['weekupdate_push_off',{endpoint:'https://push.example.invalid/x'}]]);assert.equal(gone,true);
+ assert.deepEqual(calls,[['weekupdate_push_off',{endpoint:'https://fcm.googleapis.com/fcm/send/x'}]]);assert.equal(gone,true);
  assert.equal(await W.pushOff(async()=>({ok:true}),{}),false,'no service worker: nothing to do');
  assert.equal(await W.pushOff(async()=>{throw Error('x');},nav),true,'the browser subscription goes even when the server call fails');
 });

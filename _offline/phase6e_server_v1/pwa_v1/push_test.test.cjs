@@ -16,16 +16,16 @@ function setup({statuses={},clock={t:night}}={}){
   send:async(url,init)=>{sent.push({url,init});const s=statuses[url];if(s==='throw')throw Error('netwerk weg '+url);return {status:s??201};}});
  const subs=[];
  const add=(actor,name)=>{const b=crypto.createECDH('prime256v1');b.generateKeys();
-  const sub={endpoint:'https://push.example.invalid/'+name,keys:{p256dh:b64(b.getPublicKey()),auth:b64(crypto.randomBytes(16))}};subs.push(sub);assert.equal(p.subscribe(actor,sub).ok,true);return sub;};
+  const sub={endpoint:'https://fcm.googleapis.com/fcm/send/'+name,keys:{p256dh:b64(b.getPublicKey()),auth:b64(crypto.randomBytes(16))}};subs.push(sub);assert.equal(p.subscribe(actor,sub).ok,true);return sub;};
  return {p,sent,log,add,subs,clock};
 }
 
 test('test(): every device of only this actor, at night too; result with counts and statuses, no endpoints or keys',async()=>{
- const s=setup({statuses:{'https://push.example.invalid/a2':403,'https://push.example.invalid/a3':410}});
+ const s=setup({statuses:{'https://fcm.googleapis.com/fcm/send/a2':403,'https://fcm.googleapis.com/fcm/send/a3':410}});
  s.add(A,'a1');s.add(A,'a2');s.add(A,'a3');s.add(B,'b1');
  const r=await s.p.test(A,{lang:'de'});
  assert.deepEqual(r,{ok:true,devices:3,delivered:1,failed:[{status:403},{status:410}],removed:1});
- assert.deepEqual(s.sent.map(x=>x.url).sort(),['https://push.example.invalid/a1','https://push.example.invalid/a2','https://push.example.invalid/a3']);
+ assert.deepEqual(s.sent.map(x=>x.url).sort(),['https://fcm.googleapis.com/fcm/send/a1','https://fcm.googleapis.com/fcm/send/a2','https://fcm.googleapis.com/fcm/send/a3']);
  assert.equal(s.p.devices(A),2,'410: the expired subscription is removed');assert.equal(s.p.devices(B),1);
  const all=JSON.stringify(r)+s.log.join('\n');
  for(const sub of s.subs){assert.ok(!all.includes(sub.endpoint));assert.ok(!all.includes(sub.keys.p256dh));assert.ok(!all.includes(sub.keys.auth));}
@@ -50,15 +50,15 @@ test('test(): max 5 a day per actor, not counted in the normal daily cap; again 
 });
 
 test('test(): no device, a network error (status 0) and mock mode',async()=>{
- const s=setup({statuses:{'https://push.example.invalid/n':'throw'}});
+ const s=setup({statuses:{'https://fcm.googleapis.com/fcm/send/n':'throw'}});
  assert.deepEqual(await s.p.test(A,{}),{ok:false,code:'no_device'});
  s.add(A,'n');
  assert.deepEqual(await s.p.test(A,{}),{ok:true,devices:1,delivered:0,failed:[{status:0}],removed:0});
  assert.ok(!s.log.join('\n').includes('netwerk weg'),'the error text (it may hold the endpoint) is not logged');
- const m=Push.create({mode:'mock',now:()=>noon});m.subscribe(A,{endpoint:'https://push.example.invalid/m',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
+ const m=Push.create({mode:'mock',now:()=>noon});m.subscribe(A,{endpoint:'https://fcm.googleapis.com/fcm/send/m',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
  assert.deepEqual(await m.test(A,{lang:'nl'}),{ok:true,devices:1,delivered:1,failed:[],removed:0,mock:true});
  assert.deepEqual(m.outbox().at(-1).payload,{lang:'nl',topic:'test'});
- const off=Push.create({mode:'real',now:()=>noon});off.subscribe(A,{endpoint:'https://push.example.invalid/m',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
+ const off=Push.create({mode:'real',now:()=>noon});off.subscribe(A,{endpoint:'https://fcm.googleapis.com/fcm/send/m',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
  assert.deepEqual(await off.test(A,{}),{ok:false,code:'provider_not_configured'});
 });
 
@@ -68,7 +68,7 @@ test('weekupdate route: push_test asks the hook for the asking actor only, input
  const calls=[];const push={publicKey:'k',subscribe:()=>({ok:true,devices:1}),unsubscribe:()=>({ok:true,devices:0}),
   test:async(actor,o)=>{calls.push([actor,o]);return {ok:true,devices:1,delivered:1,failed:[],removed:0};}};
  const w=WU.create({store:S.memory(),ownerActor:B,check:async()=>({ok:true}),push});
- assert.deepEqual(await w.handle(A,{operation:'push_test',input:{lang:'en'}}),{ok:true,devices:1,delivered:1,failed:[],removed:0});
+ assert.deepEqual(await w.handle(A,{operation:'push_test',input:{lang:'en'}}),{ok:true,devices:1,delivered:1,failed:0,removed:0},'R11: a member gets only counts');
  assert.deepEqual(calls,[[A,{lang:'en'}]]);
  assert.equal((await w.handle(A,{operation:'push_test',input:{actor:B}})).ok,false,'no other actor can be named');
  const lim={...push,test:async()=>({ok:false,code:'test_limit'})};

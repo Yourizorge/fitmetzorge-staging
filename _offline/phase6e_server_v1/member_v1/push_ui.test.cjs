@@ -55,7 +55,7 @@ test('turning on: errors are shown (not swallowed); "aan" (push setting) only af
  assert.match(text(H.card(d.c)),/Meldingen voor deze app staan uit/);
  // Works: then the setting goes on and a success toast.
  let saved=null;
- const ok=ctx({win:androidWin(),enable:({save})=>save({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>{saved=r;return {ok:true};}),
+ const ok=ctx({win:androidWin(),enable:({save})=>save({endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>{saved=r;return {ok:true};}),
   answers:{achieve_read:{settings:{push:false,weekupdate:true}},weekupdate_push:{ok:true,devices:1}}});
  await pushSwitch(H.card(ok.c)).attrs.on.click();
  assert.deepEqual(saved,{ok:true,devices:1});
@@ -77,7 +77,7 @@ test('weekupdate "Ja, stuur een seintje": the same flow; a failure is a clear (b
  const bad=mk(()=>{started=true;return Promise.resolve({ok:false,code:'ios_home'});});
  const job=W.pushYes(bad.c);assert.equal(started,true,'enable starts inside the tap');await job;
  assert.equal(bad.toasts.length,1);assert.equal(bad.toasts[0].bad,true);assert.match(bad.toasts[0].t,/Zet op beginscherm/);
- const ok=mk(({save})=>save({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(()=>({ok:true})),
+ const ok=mk(({save})=>save({endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(()=>({ok:true})),
   {achieve_read:{settings:{push:false}},weekupdate_push:{ok:true,devices:1}});
  await W.pushYes(ok.c);
  assert.deepEqual(ok.calls.map(x=>x[0]),['weekupdate_push','achieve_read','achieve_settings']);
@@ -99,7 +99,7 @@ test('no push keys on the server: no switch, only the in-app line',()=>{
 });
 
 test('switching push off: removes this phone on the server and in the browser',async()=>{
- let unsub=0;const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{unsub++;return true;}};
+ let unsub=0;const sub={endpoint:'https://fcm.googleapis.com/fcm/send/x',unsubscribe:async()=>{unsub++;return true;}};
  const win=androidWin({navigator:{userAgent:'Android',serviceWorker:{getRegistration:async()=>({pushManager:{getSubscription:async()=>sub}})}}});
  const s=ctx({on:true,win,answers:{weekupdate_push_off:{ok:true}}});
  await pushSwitch(H.card(s.c)).attrs.on.click();
@@ -122,13 +122,13 @@ test('push on at another phone, not at this one: the switch shows off here and t
  assert.ok(!s.calls.some(([op])=>op==='weekupdate_push_off'));
 });
 test('push on at this phone: the switch is on and says so',async()=>{
- const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>true};
+ const sub={endpoint:'https://fcm.googleapis.com/fcm/send/x',unsubscribe:async()=>true};
  const s=ctx({on:true,win:phoneWin(sub)});s.c.d.meldingen.push.devices=2;
  H.card(s.c);await settle();
  const card=H.card(s.c);assert.equal(pushSwitch(card).attrs['aria-checked'],'true');assert.match(text(card),/Staan aan op deze telefoon/);
 });
 test('"Uit op al mijn apparaten": removes every phone on the server and this one in the browser',async()=>{
- let unsub=0;const sub={endpoint:'https://push.example.invalid/x',unsubscribe:async()=>{unsub++;return true;}};
+ let unsub=0;const sub={endpoint:'https://fcm.googleapis.com/fcm/send/x',unsubscribe:async()=>{unsub++;return true;}};
  const s=ctx({on:true,win:phoneWin(sub),answers:{weekupdate_push_off_all:{ok:true,devices:0}}});s.c.d.meldingen.push.devices=3;
  const b=button(H.card(s.c),/Uit op al mijn apparaten/);assert.ok(b,'visible while a phone has push on');
  await b.attrs.on.click();

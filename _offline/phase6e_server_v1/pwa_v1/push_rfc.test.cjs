@@ -57,7 +57,7 @@ test('real push: body decrypts in the browser to only {lang,topic}; JWT and sign
  const server=crypto.createECDH('prime256v1');server.generateKeys();
  const browser=crypto.createECDH('prime256v1');browser.generateKeys();const auth=crypto.randomBytes(16);
  const sent=[];
- const subject='mailto:info@example.invalid',endpoint='https://fcm.example.invalid:8443/wp/abc?x=1';
+ const subject='mailto:info@example.invalid',endpoint='https://wns2-par02p.notify.windows.com/w/?token=abc';
  const p=Push.create({mode:'real',now:()=>noon,vapid:{publicKey:b64(server.getPublicKey()),privateKey:b64(server.getPrivateKey()),subject},
   send:async(url,init)=>{sent.push({url,init});return {status:201};}});
  assert.equal(p.subscribe(A,{endpoint,keys:{p256dh:b64(browser.getPublicKey()),auth:b64(auth)}}).ok,true);

@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const S=require('../member_v1/store.cjs'),EM=require('./eigenaar_meldingen.cjs'),Push=require('../pwa_v1/push_hook.cjs');
 const OWNER='17000000-0000-4000-8000-0000000000ff',A='17000000-0000-4000-8000-0000000000e1',B='17000000-0000-4000-8000-0000000000e2',C='17000000-0000-4000-8000-0000000000e3';
 const at=(day,hhmm)=>Date.parse(day+'T'+hhmm+':00+01:00');
-const sub={endpoint:'https://push.example.invalid/owner',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
+const sub={endpoint:'https://fcm.googleapis.com/fcm/send/owner',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 const empty=()=>({revision:0,customer:null,trial:null,subscriptions:[],grants:[],consents:[],requests:[],mails:[]});
 
 function rig({t=at('2026-12-22','12:00'),cap=150e6}={}){

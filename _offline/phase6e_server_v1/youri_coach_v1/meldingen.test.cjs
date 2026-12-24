@@ -7,12 +7,12 @@ const A='17000000-0000-4000-8000-0000000000b1',B='17000000-0000-4000-8000-000000
 // 2026-12-22 is a Tuesday; Amsterdam is UTC+1 in December.
 const at=(day,hhmm)=>Date.parse(day+'T'+hhmm+':00+01:00');
 const plan={id:'t1',name:'Schema',days:[{day:'tue',exercises:[{slug:'push-up',sets:3,reps:{min:8,max:12},rest:90,load:null}]}]};
-const sub={endpoint:'https://push.example.invalid/1',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
+const sub={endpoint:'https://fcm.googleapis.com/fcm/send/1',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 
 async function setup({t,docs={},rows=[],pushOn=false}){
  const store=S.memory(),notices=[],clock={t};
  for(const [actor,muts] of Object.entries(docs))await store.apply(actor,0,muts);
- const push=Push.create({now:()=>clock.t});push.subscribe(A,sub);push.subscribe(B,{...sub,endpoint:'https://push.example.invalid/2'});
+ const push=Push.create({now:()=>clock.t});push.subscribe(A,sub);push.subscribe(B,{...sub,endpoint:'https://fcm.googleapis.com/fcm/send/2'});
  const svc=M.create({store,push,pushOn:async()=>pushOn,ownerActor:OWNER,now:()=>clock.t,appointments:async()=>rows,
   notice:async(a,n)=>{notices.push({actor:a,...n});return {notifications:[{key:n.category+'-x-'+n.key}]};},langFor:()=>'nl'});
  return {store,svc,notices,push,clock};
