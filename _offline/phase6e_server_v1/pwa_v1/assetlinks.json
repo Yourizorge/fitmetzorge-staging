@@ -1,10 +1,14 @@
 [
  {
-  "relation": ["delegate_permission/common.handle_all_urls"],
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
   "target": {
    "namespace": "android_app",
    "package_name": "nl.fitmetzorge.app",
-   "sha256_cert_fingerprints": []
+   "sha256_cert_fingerprints": [
+    "0C:C4:1A:31:F7:A9:DB:56:45:93:E0:35:D5:1F:5B:0A:E8:6F:A3:5C:D4:88:DF:F1:5A:45:F5:62:82:05:17:7B"
+   ]
   }
  }
 ]

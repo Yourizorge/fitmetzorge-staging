@@ -150,8 +150,21 @@ android {
 
         
     }
+    // Ondertekenen met de uploadsleutel uit _lokaal (geheim, nooit in git). Zonder die variabelen bouwt
+    // alleen een niet-ondertekende versie. Zie _winkel/bouw-android.ps1.
+    signingConfigs {
+        upload {
+            if (System.getenv('FMZ_ANDROID_KEYSTORE')) {
+                storeFile file(System.getenv('FMZ_ANDROID_KEYSTORE'))
+                storePassword System.getenv('FMZ_ANDROID_PASSWORD')
+                keyAlias System.getenv('FMZ_ANDROID_ALIAS')
+                keyPassword System.getenv('FMZ_ANDROID_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv('FMZ_ANDROID_KEYSTORE')) signingConfig signingConfigs.upload
             minifyEnabled true
         }
     }

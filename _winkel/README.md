@@ -10,26 +10,16 @@ Het project is gemaakt met Google's Bubblewrap en is een Trusted Web Activity. P
 
 **Al klaar**
 - Project en iconen (`twa-manifest.json`, opent `/?bron=android`).
-- De site biedt `/.well-known/assetlinks.json` aan, uit `_offline/phase6e_server_v1/pwa_v1/assetlinks.json`.
+- Uploadsleutel: `_lokaal/fmz-android-upload.keystore`, met een reservekopie ernaast. Het wachtwoord staat in `_lokaal/android-upload.env`. Alles is geheim en komt nooit in git. **Raak je de sleutel kwijt, dan moet je bij Google een nieuwe aanvragen.** Zet daarom een kopie op een USB-stick of in een wachtwoordkluis.
+- Vingerafdruk uploadsleutel: SHA-256 `0C:C4:1A:31:F7:A9:DB:56:45:93:E0:35:D5:1F:5B:0A:E8:6F:A3:5C:D4:88:DF:F1:5A:45:F5:62:82:05:17:7B`. Die staat in `assetlinks.json`.
+- Bouwen: `powershell -File _winkel\bouw-android.ps1`. Dat maakt `app-release.aab` (voor de Play Store) en een `.apk` (om zelf te testen).
+- Winkelteksten en privacy-antwoorden: `winkelteksten.md`.
 
 **Wat nog moet**
-
-Youri:
-1. D-U-N-S-nummer, nodig voor een organisatie-account bij Google.
-2. Google Play Console-account, $25 eenmalig.
-
-Claude:
-3. Uploadsleutel maken in `_lokaal/fmz-android-upload.keystore`. Die is geheim en komt nooit in git.
-4. De app bouwen: `gradlew bundleRelease` geeft `app-release.aab`. Daarvoor zijn de Java 17 JDK en de Android SDK nodig.
-
-Youri en Claude samen:
-5. De vingerafdrukken in `assetlinks.json` zetten: die van de uploadsleutel én die van "App signing" in de Play Console.
-6. In de Play Console invullen:
-   - de winkeltekst en schermafbeeldingen
-   - het privacybeleid (https://www.fitmetzorge.com/privacy)
-   - de gegevensveiligheid
-   - de gezondheidsverklaring
-   - een testaccount voor de keurder
+1. Youri: D-U-N-S-nummer en een Google Play Console-account ($25 eenmalig).
+2. In de Play Console: een app maken, de `.aab` uploaden onder interne test, en de teksten uit `winkelteksten.md` plakken.
+3. Na de eerste upload: kopieer de SHA-256 bij "App-integriteit → App signing" en zet die erbij in `assetlinks.json`. Daarna live zetten, anders zie je een adresbalk in de app.
+4. Testaccount voor de keurder aanmaken, plus schermafbeeldingen.
 
 ## iPhone (App Store): `ios/`
 
