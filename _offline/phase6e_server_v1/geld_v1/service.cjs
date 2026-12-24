@@ -153,8 +153,17 @@ function create({store,now=()=>Date.now(),today,ownerActor,nameFor=()=>null,ptCl
   const email=String(r.email||(actor&&nameFor(actor))||'').trim(),name=String(r.name||email||'').trim();
   let pkg=null;
   if(r.package){const p=r.package;date(p.next);pkg={text:String(p.text||'').trim(),price:p.price,cycle:p.cycle,anchor:Number(p.next.slice(8,10)),next:p.next};}
-  const record={id:typeof r.id==='string'?r.id:rid('c'),actor,name,address:String(r.address||'').trim(),email,package:pkg};
-  await change('settings',()=>[{op:'client_put',record}]);
+  // With an id this edits an existing client: the member link stays, and open drafts take the new name, address and e-mail
+  // (a sent invoice keeps what was sent).
+  const editing=typeof r.id==='string';let record=null;
+  await change('settings',doc=>{
+   const old=editing?doc.clients.find(c=>c.id===r.id):null;if(editing&&!old)fail('not_found');
+   // Same date and rhythm: keep the original invoice day (a month anchor of 31 shows as 28 in February).
+   const op=old&&old.package,keep=pkg&&op&&op.next===pkg.next&&op.cycle===pkg.cycle;
+   record={id:editing?r.id:rid('c'),actor:actor||(old?old.actor:null),name,address:String(r.address||'').trim(),email,package:keep?{...pkg,anchor:op.anchor}:pkg};
+   const muts=[{op:'client_put',record}];
+   if(editing)for(const d of doc.drafts)if(d.client===record.id)muts.push({op:'draft_put',record:{...d,client_snapshot:snapshot(record)}});
+   return muts;});
   return {ok:true,id:record.id};
  }
  async function rowsFor(period,side,st=store){

@@ -21,6 +21,8 @@
   client:'Klant',newClient:'Nieuwe klant…',member:'lid',name:'Naam',address:'Adres',email:'E-mail',
   pkg:'Vast pakket (er staat dan vanzelf een nieuwe factuur klaar)',pkgText:'Omschrijving pakket',pkgPrice:'Bedrag per keer (incl. btw)',pkgCycle:'Hoe vaak',
   cycles:[['4w','Elke 4 weken'],['month','Elke maand']],pkgNext:'Eerste factuur op',
+  clientsTitle:'Klanten',editClient:'Aanpassen',clientsNone:'Nog geen klanten. Een klant maak je aan bij Factuur maken.',noEmail:'geen e-mailadres',pkgNextEdit:'Volgende factuur op',
+  clientSaved:'Klant opgeslagen. Open concepten zijn bijgewerkt.',
   line:'Regel',qty:'Aantal',price:'Prijs per stuk (incl. btw)',addLine:'Regel toevoegen',removeLine:'Regel weghalen',edit:'Aanpassen',editTitle:'Concept aanpassen',discount:'Korting',addDiscount:'Korting toevoegen',discKind:'Soort korting',discKinds:[['eur','Vast bedrag (€)'],['pct','Percentage (%)']],discValue:'Korting',discTooBig:'Vul een korting in die kleiner is dan het totaal van de factuur.',saveDraft:'Opslaan als concept',saveSend:'Opslaan en definitief maken',
   trips:'Kilometers',from:'Van',to:'Naar',kmField:'Aantal km',noTrips:'Nog geen ritten in deze periode.',
   vatHelp:'Btw-hulp',vatIntro:'Zo vul je de btw-aangifte in (hele euro\'s, afgerond in jouw voordeel):',
@@ -262,6 +264,32 @@
     if(!pr.ok||!rs.ok){say(T.badAmount,'error');return;}if(pr.cents<45000){say(T.assetSmall,'error');return;}
     const p=get();if(!p)return;
     call('geld_asset_save',{record:{id:a.id,name:name.value,date:dt.value,price:pr.cents,years:Number(yrs.value),rest:rs.cents,gone:gone.value||null,...p}});};
+  }
+  // Klanten: naam, adres, e-mail en vast pakket aanpassen. Open concepten nemen het mee; verstuurde facturen niet.
+  function clientsView(){
+   const sec=el('section',null,'fb-block fg-clients',box);el('h3',T.clientsTitle,null,sec);
+   if(!d.clients.length){el('p',T.clientsNone,'fb-note',sec);return;}
+   const cyc=v=>(T.cycles.find(x=>x[0]===v)||[v,v])[1];
+   const ul=el('ul',null,'fg-rows',sec);
+   for(const c of d.clients){const li=el('li',null,'fg-row',ul);li.dataset.fgClient=c.id;
+    const main=el('div',null,'fg-rowmain fg-assetrow',li),t=el('span',null,'fg-text',main);el('strong',c.name,null,t);
+    el('small',[c.email||T.noEmail,c.package?`${c.package.text} · ${M.euro(c.package.price)} · ${cyc(c.package.cycle)}`:''].filter(Boolean).join(' · '),null,t);
+    if(!(panel==='client'&&editing&&editing.id===c.id)){const act=el('div',null,'fg-rowact',li);
+     btn(T.editClient,'fb-small',act,()=>{panel='client';editing=c;render();box.querySelector('[data-fg-clientform]')?.scrollIntoView({block:'center'});}).dataset.fgClientEdit='';continue;}
+    const f=el('form',null,'fb-form fg-form fb-grid',li);f.dataset.fgClientform='';
+    const name=field(f,T.name,'text',c.name),addr=field(f,T.address,'text',c.address),mail=field(f,T.email,'email',c.email);
+    name.maxLength=80;name.required=true;addr.maxLength=200;mail.maxLength=120;
+    const pk=el('label',null,'fb-check',f),pkOn=el('input',null,null,pk);pkOn.type='checkbox';pkOn.checked=!!c.package;el('span',T.pkg,null,pk);
+    const pkBox=el('div',null,'fg-sub',f),p=c.package||{};
+    const pText=field(pkBox,T.pkgText,'text',p.text||'Personal training'),pPrice=field(pkBox,T.pkgPrice,'text',p.price?editAmount(p.price):'');pPrice.inputMode='decimal';pPrice.placeholder='242,00';
+    const pCycle=field(pkBox,T.pkgCycle,'select');for(const [v,l] of T.cycles)opt(pCycle,v,l,v===(p.cycle||'4w'));
+    const pNext=field(pkBox,c.package?T.pkgNextEdit:T.pkgNext,'date',p.next||M.today());
+    const sync=()=>{pkBox.hidden=!pkOn.checked;};pkOn.onchange=sync;sync();
+    const row=el('div',null,'fb-actions',f);const sv=el('button',T.save,'fb-primary',row);sv.type='submit';btn(T.cancel,null,row,()=>{panel=null;editing=null;render();});
+    f.onsubmit=async ev=>{ev.preventDefault();if(!name.value.trim()){name.focus();return;}
+     let pkg=null;if(pkOn.checked){const pp=M.parseEuro(pPrice.value);if(!pp.ok){say(T.badAmount,'error');pPrice.focus();return;}pkg={text:pText.value,price:pp.cents,cycle:pCycle.value,next:pNext.value};}
+     if(await call('geld_client_save',{record:{id:c.id,name:name.value,address:addr.value,email:mail.value.trim(),package:pkg}}))say(T.clientSaved,'ok');};
+   }
   }
   function yearView(){
    const sec=el('section',null,'fb-block fg-year',box);const year=period.year;
@@ -540,7 +568,7 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
     if(d.aiEstimate)el('p',fill(T.ai,{amount:M.euro(d.aiEstimate)}),'fb-note',box);rows();downloads();}
    else if(view==='bank')bankView();
    else if(view==='facturen'){const row=el('div',null,'fb-actions fg-add',box);btn(T.addInvoice,panel==='invoice'?'fb-primary':'',row,()=>{panel=panel==='invoice'?null:'invoice';render();}).dataset.fgAdd='invoice';
-    if(panel==='invoice')invoiceForm(editing?.kind==='draft'?editing.inv:null);invoices();}
+    if(panel==='invoice')invoiceForm(editing?.kind==='draft'?editing.inv:null);invoices();clientsView();}
    else if(view==='bezittingen')assetsView();
    else if(view==='jaar')yearView();
    else if(view==='btw'){if(period.kind!=='quarter'){period=M.periodSwitch(period,'quarter',M.today());load();return;}vatHelp();}
