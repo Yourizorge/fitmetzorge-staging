@@ -54,14 +54,15 @@ test('only http(s) addresses are turned into links (no javascript: or other sche
   {assert.equal(O.chromeIntent(bad),null,bad);assert.equal(O.safariUrl(bad),null,bad);}
 });
 
-test('plan: what the banner shows per phone',()=>{
+test('plan: what the banner shows per phone (the address gets ob=1 so the counter does not count twice)',()=>{
  const ios=O.plan(UA.igIos,'https://appfmz.nl/#lid/vandaag');
- assert.deepEqual(ios,{app:'instagram',os:'ios',browser:'Safari',open:'x-safari-https://appfmz.nl/#lid/vandaag',copy:'https://appfmz.nl/#lid/vandaag'});
+ assert.deepEqual(ios,{app:'instagram',os:'ios',browser:'Safari',open:'x-safari-https://appfmz.nl/?ob=1#lid/vandaag',copy:'https://appfmz.nl/?ob=1#lid/vandaag'});
+ assert.equal(O.plan(UA.igIos,'https://appfmz.nl/?bron=instagram&ob=1').copy,'https://appfmz.nl/?bron=instagram&ob=1');
  const and=O.plan(UA.fbAndroid,'https://appfmz.nl/');
- assert.equal(and.browser,'Chrome');assert.equal(and.open,O.chromeIntent('https://appfmz.nl/'));assert.equal(and.app,'facebook');
+ assert.equal(and.browser,'Chrome');assert.equal(and.open,O.chromeIntent('https://appfmz.nl/?ob=1'));assert.equal(and.app,'facebook');
  assert.equal(O.plan(UA.safari,'https://appfmz.nl/'),null);
  // Website: the button opens the app, not the website page.
- assert.equal(O.plan(UA.igIos,'https://www.fitmetzorge.com/app.html','https://appfmz.nl/').open,'x-safari-https://appfmz.nl/');
+ assert.equal(O.plan(UA.igIos,'https://www.fitmetzorge.com/app.html','https://appfmz.nl/').open,'x-safari-https://appfmz.nl/?ob=1');
  // An in-app browser on something else than iPhone/Android: only copy link and steps.
  const other=O.plan('Mozilla/5.0 (Windows NT 10.0) Instagram 300','https://appfmz.nl/');
  assert.equal(other.open,null);assert.equal(other.browser,null);
@@ -110,14 +111,17 @@ test('mount shows a banner with a real button and link in Instagram on iPhone, n
  assert.ok(m);const banner=doc.body.children[0];
  assert.equal(banner.getAttribute('role'),'region');assert.equal(banner.getAttribute('aria-label'),'Open in Safari');
  const nodes=all(banner),open=nodes.find(n=>n.tagName==='A');
- assert.equal(open.attrs.href,'x-safari-https://appfmz.nl/#lid/vandaag');assert.equal(open.textContent,'Open in Safari');
+ assert.equal(open.attrs.href,'x-safari-https://appfmz.nl/?ob=1#lid/vandaag');assert.equal(open.textContent,'Open in Safari');
+ // a tap on Open fires one page event for the anonymous counter (instroom_v1/teller.js); the helper itself sends nothing
+ const fired=[];doc.dispatchEvent=e=>fired.push(e);win.CustomEvent=class{constructor(type,init){this.type=type;this.detail=init.detail;}};
+ open.listeners.click[0]();assert.deepEqual(fired.map(e=>[e.type,e.detail]),[['fmz-openbrowser',{app:'instagram'}]]);
  const buttons=nodes.filter(n=>n.tagName==='BUTTON');
  assert.deepEqual(buttons.map(b=>b.textContent),['Kopieer link','Hier verdergaan']);
  for(const b of buttons)assert.equal(b.type,'button');
  assert.ok(nodes.some(n=>n.textContent==='Tik rechtsboven op de drie puntjes (···)'));
  // copy link: clipboard + visible confirmation
  await buttons[0].listeners.click[0]();
- assert.equal(fakeWin.copied,'https://appfmz.nl/#lid/vandaag');
+ assert.equal(fakeWin.copied,'https://appfmz.nl/?ob=1#lid/vandaag');
  assert.ok(nodes.some(n=>n.getAttribute('role')==='status'&&n.textContent==='Gekopieerd! Plak de link in Safari.'));
  // continue here: banner gone, remembered for this visit only
  buttons[1].listeners.click[0]();
@@ -132,8 +136,8 @@ test('mount on Android uses the Chrome intent and can rewrite links to the app (
  const b=doc.createElement('a');b.attrs.href='coaching.html';doc.body.append(b);
  O.mount({document:doc,window:fakeWin(UA.igAndroid,'https://www.fitmetzorge.com/app.html'),target:'https://appfmz.nl/',rewrite:'https://appfmz.nl'});
  const open=all(doc.body.children[0]).find(n=>n.tagName==='A');
- assert.equal(open.attrs.href,O.chromeIntent('https://appfmz.nl/'));
- assert.equal(a.attrs.href,O.chromeIntent('https://appfmz.nl/'));
+ assert.equal(open.attrs.href,O.chromeIntent('https://appfmz.nl/?ob=1'));
+ assert.equal(a.attrs.href,O.chromeIntent('https://appfmz.nl/?ob=1'));
  assert.equal(b.attrs.href,'coaching.html');
 });
 

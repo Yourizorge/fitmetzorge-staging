@@ -14,6 +14,7 @@
   {id:'leden',label:'App-leden',icon:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21v-1a7 7 0 0 1 14 0v1M16 3.5a4 4 0 0 1 0 7M23 21v-1a7 7 0 0 0-5-6.7'},
   {id:'geld',label:'Geld',icon:'M18 6.5A7 7 0 1 0 18 17.5M3 10h10M3 14h10'},
   {id:'cijfers',label:'Cijfers',icon:'M4 20V11M10 20V5M16 20v-7M21 20H3'},
+  {id:'instroom',label:'Instroom',icon:'M3 4h18l-7 8.5V19l-4 2v-8.5z'}, // owner_v1/instroom.js: van link tot betaling (r10 meting)
   {id:'abonnementen',label:'Abonnementen',icon:'M2 5h20v14H2zM2 10h20M6 15h4'},
   {id:'groei',label:'Groei',icon:'M3 17l6-6 4 4 8-8M15 7h6v6'},
   {id:'instellingen',label:'Instellingen',icon:'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4'}]);
@@ -103,7 +104,7 @@
  // short pause. Only reads from this list: a write is never repeated automatically (it could happen twice).
  const READS=Object.freeze(new Set(['agenda_types','agenda_people','agenda_list','coach_members','coach_pt_list','owner_overview',
   'owner_week_overview','owner_afhakers','owner_coach_waiting','owner_coach_plans','verzet_lijst','assistent_read',
-  'eigenaar_meldingen_read','member_chat_list','member_chat_thread','coach_plan_read','coach_spar_read','billing_read','owner_mode','owner_pt_codes']));
+  'eigenaar_meldingen_read','instroom_read','member_chat_list','member_chat_thread','coach_plan_read','coach_spar_read','billing_read','owner_mode','owner_pt_codes']));
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  async function ask(request,op,input={},wait=pause){
   let r;
@@ -179,6 +180,7 @@
     else if(r.page==='agenda'){const a=agenda();if(a)await a.page(page);else{head(page,'Agenda',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='berichten'){const b=chat();if(b)await b.page(page);else{head(page,'Berichten',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='cijfers'){const c=cijfers();if(c)await c.page(page);else{head(page,'Cijfers',null);el('p',T.failed,'ow-error',page);}}
+    else if(r.page==='instroom'){const n=instroom();if(n)await n.page(page);else{head(page,'Instroom',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='week'){const w=week();if(w)await w.page(page);else{head(page,'Leden deze week',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
@@ -210,6 +212,8 @@
   const chat=()=>{if(typeof FMZOwnerChat!=='object')return null;const b=FMZOwnerChat.create({doc,call,errText,head});child.push(b);return b;};
   // Fase 11: Cijfers (owner_v1/cijfers.js, cijfers_v1).
   const cijfers=()=>{if(typeof FMZOwnerCijfers!=='object')return null;const c=FMZOwnerCijfers.create({doc,call,errText,head,href:()=>href('pt')});child.push(c);return c;};
+  // Instroom: van link tot betaling (owner_v1/instroom.js, instroom_v1).
+  const instroom=()=>{if(typeof FMZOwnerInstroom!=='object')return null;const n=FMZOwnerInstroom.create({doc,call,errText,head});child.push(n);return n;};
   // Maandag-overzicht van de PT-klanten (owner_v1/ledenweek.js, owner_v1/ledenoverzicht.cjs).
   const week=()=>{if(typeof FMZOwnerLedenWeek!=='object')return null;const w=FMZOwnerLedenWeek.create({doc,call,errText,head});child.push(w);return w;};
   // Fase 10: Youri AI-inbox (owner_v1/inbox.js).

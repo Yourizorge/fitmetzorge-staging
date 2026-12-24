@@ -4,7 +4,9 @@
 // and a login there is separate from Safari/Chrome. This banner sits on top of the page (not blocking) with one big
 // button that opens the same address in the phone's real browser, plus "Kopieer link" and two short steps as fallback.
 // After that, the normal install help (billing_v1/install_ui.js) takes over in Safari/Chrome.
-// Nothing is sent or tracked; only "Hier verdergaan" is remembered for this visit (sessionStorage).
+// This file sends nothing itself; only "Hier verdergaan" is remembered for this visit (sessionStorage).
+// The address it opens gets ?ob=1, so the counter (instroom_v1/teller.js) does not count the same person twice, and a tap on
+// the Open button fires the page event 'fmz-openbrowser' (detail: {app}) that the counter turns into one anonymous count.
 // The same file runs on www.fitmetzorge.com (openbrowser.js there): keep both copies identical.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;
  else{root.FMZOpenBrowser=api;const s=root.document&&root.document.currentScript,opt={document:root.document,window:root};
@@ -40,6 +42,8 @@
   return {app,os};
  }
  function web(href){try{const u=new URL(String(href));return u.protocol==='https:'||u.protocol==='http:'?u:null;}catch{return null;}}
+ // Marks an address as opened from this banner (ob=1): already counted in the in-app browser.
+ function marked(u){const m=new URL(u.href);m.searchParams.set('ob','1');return m;}
  // Android: Chrome's intent link. The fallback (no Chrome installed) is the same page in the current browser.
  function chromeIntent(href){
   const u=web(href);if(!u)return null;
@@ -49,7 +53,7 @@
  function safariUrl(href){const u=web(href);return u?'x-safari-'+u.href:null;}
  function plan(ua,href,target){
   const d=detect(ua);if(!d)return null;
-  const url=web(target||href);if(!url)return null;
+  const raw=web(target||href);if(!raw)return null;const url=marked(raw);
   const browser=d.os==='ios'?'Safari':d.os==='android'?'Chrome':null;
   const open=d.os==='ios'?safariUrl(url.href):d.os==='android'?chromeIntent(url.href):null;
   return {app:d.app,os:d.os,browser,open,copy:url.href};
@@ -80,7 +84,7 @@
   // Website: the "Open de app" links open the app in Chrome straight away (Android only; iPhone keeps the normal link).
   if(rewrite&&p.os==='android'){const o=web(rewrite);
    if(o&&doc.querySelectorAll)for(const a of doc.querySelectorAll('a[href]')){const u=(()=>{try{return new URL(a.getAttribute('href'),win.location.href);}catch{return null;}})();
-    if(u&&u.origin===o.origin){const i=chromeIntent(u.href);if(i)a.setAttribute('href',i);}}}
+    if(u&&u.origin===o.origin){const i=chromeIntent(marked(u).href);if(i)a.setAttribute('href',i);}}}
   if(doc.head&&!doc.getElementById('fmz-ob-style')){const st=doc.createElement('style');st.id='fmz-ob-style';st.textContent=CSS;doc.head.append(st);}
   const lang=()=>{const l=['nl','en','de'].indexOf(String(doc.documentElement&&doc.documentElement.getAttribute&&doc.documentElement.getAttribute('lang')||'nl').slice(0,2));return l<0?0:l;};
   const t=k=>text(k,lang(),p);
@@ -89,7 +93,8 @@
   const inner=el('div','fmz-ob-in',box);
   const title=el('p','fmz-ob-title',inner),why=el('p','',inner);
   let open=null;
-  if(p.open){open=el('a','fmz-ob-open',inner);open.setAttribute('href',p.open);}
+  if(p.open){open=el('a','fmz-ob-open',inner);open.setAttribute('href',p.open);
+   open.addEventListener('click',()=>{try{doc.dispatchEvent(new win.CustomEvent('fmz-openbrowser',{detail:{app:p.app}}));}catch{}});}
   const row=el('div','fmz-ob-row',inner);
   const copy=el('button',p.open?'':'fmz-ob-main',row);copy.type='button';
   const stay=el('button','',row);stay.type='button';
