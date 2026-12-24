@@ -12,7 +12,7 @@ const ANDROID='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like G
 
 function fakeWin({ua=ANDROID,standalone=false,permission='default',answer='granted',push=true,sw=true,registered=false,readyNever=false,oldSub=null,subscribeFails=false}={}){
  const log=[];let reg=null;
- const sub=(key)=>({endpoint:'https://push.example.invalid/x',options:{applicationServerKey:key},toJSON:()=>({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}),
+ const sub=(key)=>({endpoint:'https://fcm.googleapis.com/fcm/send/x',options:{applicationServerKey:key},toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}),
   unsubscribe:async()=>{log.push('unsubscribe');current=null;return true;}});
  let current=oldSub?sub(oldSub):null;
  const pushManager={getSubscription:async()=>current,subscribe:async o=>{log.push('subscribe:'+o.userVisibleOnly);if(subscribeFails)throw Error('AbortError');current=sub(o.applicationServerKey.buffer);return current;}};
@@ -51,7 +51,7 @@ test('enable(): registers /offline_sw.js on scope / when there is no worker yet,
  saved.length=0;const {win,log}=fakeWin();
  assert.deepEqual(await P.enable({win,key:KEY,save}),{ok:true});
  assert.ok(log.includes('register:/offline_sw.js:/'));assert.ok(log.includes('subscribe:true'),'userVisibleOnly');
- assert.deepEqual(saved,[{endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}]);
+ assert.deepEqual(saved,[{endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}]);
  const again=fakeWin({registered:true});assert.deepEqual(await P.enable({win:again.win,key:KEY,save}),{ok:true});
  assert.ok(!again.log.some(x=>x.startsWith('register:')),'an existing worker is reused');
 });

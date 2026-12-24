@@ -44,7 +44,11 @@
    'Du hast heute schon 5 Testmitteilungen geschickt. Morgen geht es wieder.'],
   no_device:['Er staat nog geen apparaat aangemeld voor pushberichten. Zet ze eerst aan op deze telefoon.',
    'No device is signed up for push messages yet. First turn them on on this phone.',
-   'Noch kein Gerät ist für Push-Mitteilungen angemeldet. Schalte sie zuerst auf diesem Handy ein.']};
+   'Noch kein Gerät ist für Push-Mitteilungen angemeldet. Schalte sie zuerst auf diesem Handy ein.'],
+  // R11 security: the server only accepts the push services of the big browsers.
+  endpoint:['Deze browser gebruikt een pushdienst die de app niet kent. Probeer Chrome, Edge, Firefox of Safari (iPhone: vanaf het beginscherm).',
+   'This browser uses a push service the app does not know. Try Chrome, Edge, Firefox or Safari (iPhone: from the home screen).',
+   'Dieser Browser nutzt einen Push-Dienst, den die App nicht kennt. Versuch Chrome, Edge, Firefox oder Safari (iPhone: vom Home-Bildschirm).']};
  E.provider_not_configured=E.no_key;E.push_unavailable=E.no_key;
  const STATUS={0:['pushdienst niet bereikbaar','push service not reachable','Push-Dienst nicht erreichbar'],
   400:['ongeldig verzoek','invalid request','ungültige Anfrage'],
@@ -65,11 +69,14 @@
   sending:['Testmelding wordt verstuurd…','Sending test notification…','Testmitteilung wird geschickt…']};
  const li=l=>[0,1,2].includes(l)?l:0;
  const errorText=(code,l)=>(E[code]||E.server)[li(l)];
- const testOk=r=>!!r?.ok&&r.devices>0&&(r.failed||[]).length===0;
+ // failed: a list with statuses (owner) or only a number (member, R11 security).
+ const failCount=r=>Array.isArray(r?.failed)?r.failed.length:Number(r?.failed)||0;
+ const testOk=r=>!!r?.ok&&r.devices>0&&failCount(r)===0;
  function testText(r,l){
-  l=li(l);const n=r.devices,f=r.failed||[];
+  l=li(l);const n=r.devices,f=r.failed||[],k=failCount(r);
   let s=W.sent[l]+' '+n+' '+W.dev[l][n===1?0:1]+': '+r.delivered+' '+W.ok[l]+'.';
-  if(f.length)s+=' '+W.bad[l]+': '+f.map(x=>x.status+' ('+statusWord(x.status,l)+')').join(', ')+'.';
+  if(Array.isArray(f)&&f.length)s+=' '+W.bad[l]+': '+f.map(x=>x.status+' ('+statusWord(x.status,l)+')').join(', ')+'.';
+  else if(k)s+=' '+W.bad[l]+': '+k+' '+W.dev[l][k===1?0:1]+'.';
   else s+=' '+W.look[l];
   return s;
  }

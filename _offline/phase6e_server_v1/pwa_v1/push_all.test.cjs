@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const Push=require('./push_hook.cjs'),S=require('../member_v1/store.cjs'),WU=require('../youri_coach_v1/weekupdate.cjs');
 const A='16000000-0000-4000-8000-0000000000a1',B='16000000-0000-4000-8000-0000000000b2',OWNER='16000000-0000-4000-8000-0000000000ff';
-const sub=n=>({endpoint:'https://push.example.invalid/phone-'+n,keys:{p256dh:'B'+String(n).repeat(86).slice(0,86),auth:'A'.repeat(22)}});
+const sub=n=>({endpoint:'https://fcm.googleapis.com/fcm/send/phone-'+n,keys:{p256dh:'B'+String(n).repeat(86).slice(0,86),auth:'A'.repeat(22)}});
 function rig(){
  const push=Push.create({now:()=>Date.parse('2026-12-23T12:00:00+01:00')});
  const svc=WU.create({store:S.memory(),writer:null,ownerActor:OWNER,env:{},practice:false,now:()=>Date.now(),check:async()=>({ok:true}),

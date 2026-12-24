@@ -8,6 +8,10 @@
 //   sessions end. Payments, subscriptions and consent proof stay in billing_v1 for the 7-year administration, linked
 //   only to the anonymous account number.
 // - owner_privacy_*: Youri handles an e-mailed request with the same logic (extra confirmation).
+// - R11 security (2026-12-24, scan F2+F3): the owner's export never holds fotocheck photos (promised to the member:
+//   "Alleen jij ziet ze. Youri en andere mensen niet"): only counts and dates, no photo is read or decrypted on that path.
+//   The photos are only in the member's own export (actor from the session). Like delete, the owner export needs
+//   request:true (the tick "Dit lid heeft hier zelf om gevraagd"), and at most 10 an hour.
 // - tick(): daily clean-up of accounts without access and without an app day for INACTIVE_DAYS (privacy statement
 //   h. 13: "binnen drie maanden"), with an in-app notice WARN_DAYS before. The owner account is never touched.
 // - R8 klein (2026-12-23): the same warning also by e-mail: a member mail in the billing_v1 outbox (fixed id per cycle,
@@ -21,7 +25,7 @@ const OWNER_OPS=Object.freeze(['owner_privacy_export','owner_privacy_delete','ow
 const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
 // The confirmation word, per app language; any of the three is accepted (a member may switch language halfway).
 const WORDS=Object.freeze(['VERWIJDER','DELETE','LÖSCHEN']);
-const LIMITS=Object.freeze({export:3,delete:5,owner:30}); // per actor per hour
+const LIMITS=Object.freeze({export:3,delete:5,owner:30,owner_export:10}); // per actor per hour
 const STEPS=Object.freeze(['stripe','database','login','fotos','app','meldingen']);
 // Keys that never leave in an export, wherever they sit: secrets, Stripe numbers, push addresses, session links.
 const SECRET=new Set(['endpoint','keys','p256dh','auth','csrf','token','access_token','refresh_token','secret','stripe_id','customer','session','url','hash','blob']);
@@ -53,11 +57,12 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
  const sqlCall=async r=>{if(!sql)return null;const x=await sql(r);if(!x||x.ok!==true)fail(x?.code||'store_unavailable');return x;};
 
  // ---------- export (AVG art. 15 + 20) ----------
- async function exportFor(actor){
+ // photos: true only for the member's own export; the owner's export gets counts and dates (photoSummary).
+ async function exportFor(actor,{photos=false}={}){
   const safe=async f=>{try{return await f();}catch{return null;}};
   const [m,a,g,b,acct,db,coachDoc,fc]=await Promise.all([
    stores.member.load(actor),safe(()=>stores.achieve?.load(actor)),safe(()=>stores.growth?.load(actor)),safe(()=>stores.billing?.load(actor)),
-   safe(()=>profile(actor)),safe(()=>sqlCall({op:'export',actor})),safe(()=>stores.coach?.load(ownerActor)),safe(()=>photosFor(actor))]);
+   safe(()=>profile(actor)),safe(()=>sqlCall({op:'export',actor})),safe(()=>stores.coach?.load(ownerActor)),safe(()=>photos?photosFor(actor):photoSummary(actor))]);
   // Member document: the owner's own lists, Youri's cost and the PT-assistent's concepts for Youri are not the member's.
   const {push:_p,privacyLog:_l,eigenaar:_e,youriCost:_c,assistent:_a,revision:_r,...own}=m||{};
   const rel=coachDoc?.relations?.[actor]||null;
@@ -94,6 +99,15 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
     let data=null;try{data=p?.ok&&unseal?unseal(actor,p.blob):null;}catch{data=null;}photos.push({pose,mime:p?.mime||null,data_base64:data});}
    out.push({id:s.id,at:s.at,photos});}
   return {consent:c?.consent||null,sets:out,reviews:scrub(reviews?.reviews||[])};
+ }
+
+ // Owner path: what exists, never the photos themselves (no photo_get, no unseal) and no review texts.
+ async function photoSummary(actor){
+  if(!fotocheck)return null;
+  const c=await fotocheck({op:'consent_get',member:actor}),sets=(await fotocheck({op:'set_list',member:actor}))?.sets||[],reviews=await fotocheck({op:'review_list',member:actor});
+  return {consent:c?.consent||null,sets:sets.length,photos:sets.reduce((n,s)=>n+(s.poses||[]).length,0),dates:sets.map(s=>s.at),
+   reviews:(reviews?.reviews||[]).length,
+   note:'De foto\'s van de fotocheck zitten niet in dit bestand: die kan alleen het lid zelf downloaden (Profiel → Mijn gegevens).'};
  }
 
  // ---------- delete (AVG art. 17) ----------
@@ -141,7 +155,7 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
   try{
    if(MEMBER_OPS.includes(op)){
     if(actor===ownerActor)fail('owner_protected'); // the owner account is never exported/deleted from the member screen
-    if(op==='privacy_export'){if(!allow('export',actor))fail('rate_limited');return {ok:true,file:fileName(actor),data:await exportFor(actor)};}
+    if(op==='privacy_export'){if(!allow('export',actor))fail('rate_limited');return {ok:true,file:fileName(actor),data:await exportFor(actor,{photos:true})};}
     if(!allow('delete',actor))fail('rate_limited');
     if(!confirmed(input.confirm))fail('confirm_needed');
     // Signed out only when the login and its sessions are really gone (the database step removes both).
@@ -150,10 +164,11 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
    if(OWNER_OPS.includes(op)){
     if(actor!==ownerActor)fail('owner_only');
     if(op==='owner_privacy_log'){const d=await stores.member.load(ownerActor);return {ok:true,rows:[...(d.privacyLog||[])].reverse()};}
-    if(!allow('owner',actor))fail('rate_limited');
+    if(!allow(op==='owner_privacy_export'?'owner_export':'owner',actor))fail('rate_limited');
     const member=input.member;if(typeof member!=='string'||!KEY.test(member))fail('request_invalid');
     if(member===ownerActor)fail('owner_protected');
-    if(op==='owner_privacy_export')return {ok:true,file:fileName(member),data:await exportFor(member)};
+    // R11: only when the member asked for it himself (the tick), and never with the fotocheck photos.
+    if(op==='owner_privacy_export'){if(input.request!==true)fail('confirm_needed');return {ok:true,file:fileName(member),data:await exportFor(member,{photos:false})};}
     // Extra for the owner: the confirmation word AND the tick that the member asked for it himself.
     if(!confirmed(input.confirm)||input.request!==true)fail('confirm_needed');
     return await wipe(member,'eigenaar');

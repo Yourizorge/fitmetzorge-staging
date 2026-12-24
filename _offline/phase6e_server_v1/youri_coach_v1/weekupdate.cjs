@@ -286,7 +286,9 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
    if(!push)return refused('push_unavailable');
    // R6 push (2026-12-23): "Stuur testmelding" to the asking actor's own devices only (the hook limits it to 5 a day).
    if(op==='push_test'){if(!(exact(input,[])||exact(input,['lang'])))return refused('request_invalid');const r=await push.test(actor,{lang:LANGS.includes(input.lang)?input.lang:'nl'});
-    return r.ok?{ok:true,devices:r.devices,delivered:r.delivered,failed:r.failed.map(f=>({status:f.status})),removed:r.removed}:refused(r.code);}
+    // R11 security (scan F1): the push services' HTTP statuses only for the owner (his own phones); a member gets counts.
+    if(!r.ok)return refused(r.code);
+    return {ok:true,devices:r.devices,delivered:r.delivered,failed:actor===ownerActor&&ownerActor?r.failed.map(f=>({status:f.status})):r.failed.length,removed:r.removed};}
    if(op==='weekupdate_push'){if(!exact(input,['subscription']))return refused('request_invalid');const r=push.subscribe(actor,input.subscription);return r.ok?{ok:true,devices:r.devices}:refused(r.code);}
    // R8 klein (2026-12-23): "Uit op al mijn apparaten": every phone of only this member (also the durable copy).
    if(op==='weekupdate_push_off_all'){if(!exact(input,[]))return refused('request_invalid');push.forget(actor);return {ok:true,devices:push.devices(actor)};}

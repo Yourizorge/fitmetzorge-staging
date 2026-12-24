@@ -59,7 +59,7 @@ test('turning on: enable inside the tap; failure shown and prefs.push stays off;
  const bad=setup({enable:()=>{started=true;return Promise.resolve({ok:false,code:'denied'});}});await bad.ui.render(bad.host);
  const b=sw(bad.host);const p=b.fire('click');assert.equal(started,true);await p;await new Promise(r=>setImmediate(r));
  assert.match(bad.host.textContent,/Meldingen voor deze app staan uit/);assert.ok(!bad.calls.some(([op])=>op==='eigenaar_meldingen_set'));
- const ok=setup({enable:({save})=>save({endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>r.ok?{ok:true}:{ok:false,code:'server'}),answers:{weekupdate_push:{ok:true,devices:1}}});
+ const ok=setup({enable:({save})=>save({endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}).then(r=>r.ok?{ok:true}:{ok:false,code:'server'}),answers:{weekupdate_push:{ok:true,devices:1}}});
  await ok.ui.render(ok.host);await sw(ok.host).fire('click');await new Promise(r=>setImmediate(r));
  assert.deepEqual(ok.calls.filter(([op])=>op!=='eigenaar_meldingen_read').map(x=>x[0]),['weekupdate_push','eigenaar_meldingen_set']);
  assert.equal(ok.calls.find(([op])=>op==='eigenaar_meldingen_set')[1].push,true);

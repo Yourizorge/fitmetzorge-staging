@@ -22,6 +22,10 @@
 // only that actor, max 5 a day, also at night; answer = counts + push service HTTP statuses, never endpoints/keys);
 // describe(env) = the start-up log line; a private key that does not belong to the public key keeps real push off
 // (it would only give 403s). encryptBody/vapidAuth checked against RFC 8291/8292 in push_rfc.test.cjs.
+// R11 security (2026-12-24, scan F1, SSRF): an endpoint must be on a known Web Push service (endpointOk: Chrome and other
+// Chromium browsers via FCM, Firefox, Safari, Edge via WNS), else it is refused at subscribe time, dropped from the durable
+// copy and skipped at send time. Sending never follows a redirect (redirect:'manual', a 3xx is a failure). test() still
+// returns the statuses, but the weekupdate route passes them on only to the owner; a member gets counts.
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
 const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar','test']);
@@ -71,10 +75,21 @@ function amsterdam(ms){
  const get=t=>parts.find(p=>p.type===t).value;
  return {day:get('year')+'-'+get('month')+'-'+get('day'),hour:Number(get('hour'))};
 }
+// The push services real browsers hand out (PushSubscription.endpoint): Chrome/Opera/Samsung = fcm.googleapis.com,
+// Firefox = updates.push.services.mozilla.com, Safari = web.push.apple.com (*.push.apple.com), Edge = wns2-*.notify.windows.com.
+const PUSH_HOSTS=new Set(['fcm.googleapis.com','updates.push.services.mozilla.com']),PUSH_SUFFIXES=['.push.apple.com','.notify.windows.com'];
+const LABEL=/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+function endpointOk(endpoint){
+ if(typeof endpoint!=='string'||endpoint.length>1000)return false;
+ let url;try{url=new URL(endpoint);}catch{return false;}
+ if(url.protocol!=='https:'||url.username||url.password||url.port)return false;
+ const host=url.hostname;
+ if(PUSH_HOSTS.has(host))return true;
+ return PUSH_SUFFIXES.some(sfx=>host.endsWith(sfx)&&host.slice(0,-sfx.length).split('.').every(l=>LABEL.test(l)));
+}
 function validSubscription(s){
  if(!s||typeof s!=='object')return 'endpoint';
- let url;try{url=new URL(String(s.endpoint));}catch{return 'endpoint';}
- if(url.protocol!=='https:'||String(s.endpoint).length>1000)return 'endpoint';
+ if(!endpointOk(s.endpoint))return 'endpoint';
  const k=s.keys||{};
  if(typeof k.p256dh!=='string'||!B64URL.test(k.p256dh)||k.p256dh.length<80||k.p256dh.length>100)return 'keys';
  if(typeof k.auth!=='string'||!B64URL.test(k.auth)||k.auth.length<16||k.auth.length>32)return 'keys';
@@ -130,7 +145,7 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
  // AVG (privacy_v1): account deleted, every device of this member goes (also from the member document).
  function forget(actor){for(const d of [...(devices.get(actor)||[])])unsubscribe(actor,d.endpoint);return {ok:true};}
  function deliver(actor,notice={}){
-  const list=devices.get(actor)||[];
+  const list=(devices.get(actor)||[]).filter(d=>endpointOk(d.endpoint)); // R11: only real push services, also at send time
   if(!list.length)return {ok:false,code:'no_device'};
   const at=amsterdam(now());
   if(at.hour>=QUIET_FROM||at.hour<QUIET_TO)return {ok:false,code:'quiet_hours'};
@@ -149,13 +164,13 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
  // One Web Push message: VAPID JWT (ES256) + aes128gcm body. Only {lang,topic} is ever encrypted and sent.
  async function webPush(d,payload){
   const body=encryptBody(Buffer.from(JSON.stringify(payload)),d.keys);
-  return send(d.endpoint,{method:'POST',headers:{Authorization:vapidAuth(d.endpoint,real,now()),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
+  return send(d.endpoint,{method:'POST',redirect:'manual',headers:{Authorization:vapidAuth(d.endpoint,real,now()),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'86400',Urgency:'normal'},body});
  }
  // "Stuur testmelding": all devices of only this actor, now (also in quiet hours), max TEST_CAP a day. Answer: counts and
  // per failure only the push service's HTTP status (0 = not reachable). 404/410: the expired subscription is removed.
  async function test(actor,o={}){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
-  const list=[...(devices.get(actor)||[])];
+  const list=(devices.get(actor)||[]).filter(d=>endpointOk(d.endpoint)); // R11: only real push services
   if(!list.length)return {ok:false,code:'no_device'};
   if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
   const key=actor+'|'+amsterdam(now()).day,count=tests.get(key)||0;
@@ -189,4 +204,4 @@ function describe(env=process.env){
  if(k.code)return 'pushmeldingen: uit (VAPID-sleutels hebben een verkeerd formaat)';
  return 'pushmeldingen: echt (VAPID)';
 }
-module.exports=Object.freeze({create,fromEnv,describe,encryptBody,MAX_DEVICES,DAILY_CAP,TEST_CAP});
+module.exports=Object.freeze({create,fromEnv,describe,encryptBody,endpointOk,MAX_DEVICES,DAILY_CAP,TEST_CAP});

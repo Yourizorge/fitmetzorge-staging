@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const Push=require('./push_hook.cjs');
 const A='16000000-0000-4000-8000-000000000002';
 const noon=Date.parse('2026-12-20T11:00:00Z');
-const sub={endpoint:'https://push.example.invalid/abc',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
+const sub={endpoint:'https://fcm.googleapis.com/fcm/send/abc',keys:{p256dh:'B'+'A'.repeat(86),auth:'A'.repeat(22)}};
 
 function worker(){
  const handlers={},shown=[];

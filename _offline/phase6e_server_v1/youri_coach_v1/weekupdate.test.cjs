@@ -132,7 +132,7 @@ test('member operations: read the update (not the restart), practice button only
  const r=await svc.handle(A,{operation:'weekupdate_read',input:{language:'en'}});
  assert.equal(r.update.kind,'week');assert.equal(r.update.week,'2026-W51');assert.equal(r.update.cost,undefined,'Youri\'s cost is not shown to the member');
  assert.equal((await svc.handle(A,{operation:'weekupdate_now',input:{kind:'week'}})).code,'practice_only');
- const sub={endpoint:'https://push.example.invalid/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}};
+ const sub={endpoint:'https://fcm.googleapis.com/fcm/send/x',keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}};
  assert.equal((await svc.handle(A,{operation:'weekupdate_push',input:{subscription:sub}})).ok,true);
  assert.equal((await svc.handle(A,{operation:'weekupdate_push',input:{subscription:sub,x:1}})).code,'request_invalid');
  assert.equal((await svc.handle('nope',{operation:'weekupdate_read',input:{}})).code,'request_invalid');

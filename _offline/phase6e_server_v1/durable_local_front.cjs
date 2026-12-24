@@ -504,6 +504,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const privacy=require('./privacy_v1/service.cjs').create({ownerActor:OWNER,now:()=>billing.now(),
   stores:{member:member.store,achieve:achieve.store,growth:growth.store,coach:coach.store,billing:billing.store},
   billing:{handle:(a,b)=>billing.handle(a,b)},fotocheck:r=>fotocheck.store.call(r),sql:privacyStore,push:pushHook,
+  // R11 security (scan F2): unseal is used only for the member's OWN export (privacy_export, actor from the session);
+  // owner_privacy_export never reads or decrypts a fotocheck photo (privacy_v1/service.cjs photoSummary).
   unseal:fotoKey?(a,b)=>FotoCrypto.open(fotoKey,a,Buffer.from(b,'base64')).toString('base64'):null,
   profile:async a=>{const email=emailFor(a);return {name:email?nameFor(a):null,email};},
   notice:(a,n)=>achieve.notice(a,n),knownActors:()=>knownMembers(),

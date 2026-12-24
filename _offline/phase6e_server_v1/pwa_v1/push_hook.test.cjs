@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const Push=require('./push_hook.cjs');
 const A='16000000-0000-4000-8000-000000000002',B='16000000-0000-4000-8000-000000000004';
-const sub=(n=1)=>({endpoint:'https://push.example.invalid/device-'+n,keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
+const sub=(n=1)=>({endpoint:'https://fcm.googleapis.com/fcm/send/device-'+n,keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}});
 const noon=Date.parse('2026-12-18T11:00:00Z'); // 12:00 in Amsterdam
 
 test('subscribe accepts only https endpoints with plausible keys; one entry per device',()=>{
