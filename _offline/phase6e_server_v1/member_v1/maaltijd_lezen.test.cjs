@@ -129,3 +129,12 @@ test('scherm: zonder toestemming een knop naar Youri AI en een eigen foutmelding
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'maaltijd.js'),'utf8');
  assert.match(src,/if\(!st\.consent\)/);assert.match(src,/e_consent_required:/);assert.match(src,/href\('ai'\)/);
 });
+test('echte ledenopslag: toestemming (een object met versie) telt, ingetrokken (null) niet',async()=>{
+ const S=require('./store.cjs'),store=S.memory(),has=M.consentFrom(store);
+ assert.equal(await has(A),false);
+ let d=await store.load(A);await store.apply(A,d.revision,[{op:'ai_consent',consent:{version:'2026-12-23',at:Date.UTC(2026,11,24),photos:false}}]);
+ assert.equal(await has(A),true);
+ d=await store.load(A);await store.apply(A,d.revision,[{op:'ai_consent',consent:null}]);
+ assert.equal(await has(A),false);
+ assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname,'../durable_local_front.cjs'),'utf8'),/consented:ML\.consentFrom\(member\.store\)/);
+});

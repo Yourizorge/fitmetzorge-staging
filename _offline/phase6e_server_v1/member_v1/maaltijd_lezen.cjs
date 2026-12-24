@@ -111,4 +111,6 @@ function create({mode='off',provider=null,check,spend,allowed=async()=>false,con
  }
  return Object.freeze({OPS,handle,mode});
 }
-module.exports=Object.freeze({OPS,LIMITS,SCHEMA,SYSTEM,checkReply,sim,claude,create});
+// The Youri AI consent as youri_coach_v1 stores it: {version,at,photos} while given, null after withdrawing.
+const consentFrom=store=>async actor=>!!(await store.load(actor))?.ai?.consent;
+module.exports=Object.freeze({OPS,LIMITS,SCHEMA,SYSTEM,checkReply,sim,claude,create,consentFrom});
