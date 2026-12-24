@@ -62,7 +62,7 @@ Google (IARC-vragenlijst) en Apple: geen geweld, geen gokken en geen open chat m
 | Gezondheid en fitness (blessures, gewicht, trainingen, voeding) | ja | app-functies, persoonlijk schema | nee |
 | Foto's (voortgang, maaltijd) | ja, alleen als het lid er zelf een kiest | app-functies | nee |
 | Berichten aan Youri AI | ja | app-functies | nee (verwerkt door Anthropic als verwerker) |
-| Aankopen | ja | betalen | nee (Stripe als verwerker) |
+| Aankopen | ja | betalen | nee (Apple of Google verwerkt de betaling) |
 | Apparaat-ID voor pushmeldingen | ja | meldingen | nee |
 
 - **Versleuteld onderweg:** ja (https).
