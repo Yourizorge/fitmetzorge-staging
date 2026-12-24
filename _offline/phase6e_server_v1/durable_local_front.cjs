@@ -56,7 +56,7 @@ function oefeningAssets(){
  return ['oefeningen_v1/gear.js','oefeningen_v1/rig.js','oefeningen_v1/names.js','oefeningen_v1/dubbel.js','oefeningen_v1/namen_nl_de.js','oefeningen_v1/naam.js','oefeningen_v1/bekendheid.js','oefeningen_v1/zoek.js','oefeningen_v1/aliases.js',...groups.flatMap(f=>['oefeningen_v1/poses/'+f,'oefeningen_v1/text/'+f]),'member_v1/oefening.js'];
 }
 const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + test message (members and owner)
- 'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','billing_v1/ui.js','billing_v1/owner_ui.js',
+ 'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','winkel_v1/winkel.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
  'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/instroom.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',

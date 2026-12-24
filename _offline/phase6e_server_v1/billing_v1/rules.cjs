@@ -36,7 +36,7 @@ const live=(g,now)=>!g.revoked&&g.start<=now&&now<g.end;
 // Het winkelabonnement met toegang op dit moment, in dezelfde vorm als een Stripe-abonnement (+ store).
 function storeCurrent(state,now){
  const s=[...(state.store_subs||[])].filter(x=>STORE_GRANTING.has(x.status)&&now<x.period_end).sort((a,b)=>b.period_end-a.period_end)[0];
- return s?{id:s.id,plan:s.plan,interval:s.interval,status:s.status,store:s.store,periodEnd:s.period_end,cancelAtPeriodEnd:!s.auto_renew,accessUntil:s.period_end,firstPaidAt:s.first_at}:null;
+ return s?{id:s.id,plan:s.plan,interval:s.interval,status:s.status,store:s.store,product:s.product,periodEnd:s.period_end,cancelAtPeriodEnd:!s.auto_renew,accessUntil:s.period_end,firstPaidAt:s.first_at}:null;
 }
 
 function summary(state,now){

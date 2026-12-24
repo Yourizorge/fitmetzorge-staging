@@ -61,7 +61,14 @@
    pt_code_locked:['Te vaak een verkeerde code. Probeer het over een uur opnieuw.','Too many wrong codes. Try again in an hour.','Zu oft ein falscher Code. Versuch es in einer Stunde noch einmal.'],
    already_pt:['Je hebt al Personal Coaching.','You already have Personal Coaching.','Du hast bereits Personal Coaching.'],
    pt_request_open:['Je hebt al een aanvraag openstaan.','You already have an open request.','Du hast schon eine offene Anfrage.'],contact_required:['Vink aan dat Youri contact met je mag opnemen.','Tick that Youri may contact you.','Bestätige, dass Youri dich kontaktieren darf.'],
-   request_invalid:['Vul je doel in.','Fill in your goal.','Gib dein Ziel ein.']},
+   request_invalid:['Vul je doel in.','Fill in your goal.','Gib dein Ziel ein.'],
+   store_only:['Abonneren kan alleen nog in de app (App Store of Google Play).','You can only subscribe in the app now (App Store or Google Play).','Abonnieren geht nur noch in der App (App Store oder Google Play).'],
+   store_owned:['Deze aankoop hoort bij een ander FitMetZorge-account.','This purchase belongs to another FitMetZorge account.','Dieser Kauf gehört zu einem anderen FitMetZorge-Konto.'],
+   apple_account:['Deze aankoop hoort bij een ander FitMetZorge-account.','This purchase belongs to another FitMetZorge account.','Dieser Kauf gehört zu einem anderen FitMetZorge-Konto.'],
+   google_account:['Deze aankoop hoort bij een ander FitMetZorge-account.','This purchase belongs to another FitMetZorge account.','Dieser Kauf gehört zu einem anderen FitMetZorge-Konto.'],
+   store_unavailable:['Betalen via de winkel lukt nu even niet. Probeer het later opnieuw.','Paying through the store does not work right now. Please try again later.','Bezahlen über den Store klappt gerade nicht. Versuche es später noch einmal.'],
+   google_unavailable:['Betalen via de winkel lukt nu even niet. Probeer het later opnieuw.','Paying through the store does not work right now. Please try again later.','Bezahlen über den Store klappt gerade nicht. Versuche es später noch einmal.'],
+   pending:['Je aankoop wacht nog op goedkeuring. Zodra hij rond is, krijg je toegang.','Your purchase is still waiting for approval. You get access as soon as it is done.','Dein Kauf wartet noch auf Freigabe. Sobald er durch ist, bekommst du Zugang.']},
   failed:['Dat lukte niet. Er is niets gewijzigd.','That did not work. Nothing was changed.','Das hat nicht geklappt. Es wurde nichts geändert.'],
   home:['Zet de app op je beginscherm','Add the app to your home screen','App auf den Home-Bildschirm'],
   loading:['Abonnement laden…','Loading subscription…','Abo wird geladen…'],
@@ -85,6 +92,16 @@
   aiPackBtn:['Extra pakket kopen: {n} AI-acties voor {price}','Buy an extra pack: {n} AI actions for {price}','Zusatzpaket kaufen: {n} KI-Aktionen für {price}'],
   aiPackNote:['Eenmalige betaling, nooit automatisch. {days} dagen geldig; wordt pas gebruikt als je maandtegoed op is.','One-off payment, never automatic. Valid {days} days; only used once your monthly credit is used up.','Einmalige Zahlung, nie automatisch. {days} Tage gültig; wird erst genutzt, wenn dein Monatsguthaben aufgebraucht ist.'],
   aiPackPay:['Naar betalen','Go to payment','Zur Zahlung'],
+  // Kopen in de app (winkel_v1): de winkel van het toestel regelt betalen en opzeggen.
+  storeName:{apple:['de App Store','the App Store','den App Store'],google:['Google Play','Google Play','Google Play']},
+  storeBuy:['Abonneren via {store}','Subscribe via {store}','Abonnieren über {store}'],
+  storeNote:['Je betaalt via {store}. Het abonnement verlengt automatisch; opzeggen kan altijd in {store}, je houdt toegang tot het einde van de periode.','You pay via {store}. The subscription renews automatically; you can cancel any time in {store} and keep access until the end of the period.','Du bezahlst über {store}. Das Abo verlängert sich automatisch; kündigen kannst du jederzeit über {store}, der Zugang bleibt bis zum Ende des Zeitraums.'],
+  storeRestore:['Aankopen herstellen','Restore purchases','Käufe wiederherstellen'],
+  storeRestoreNone:['Geen abonnement gevonden om te herstellen.','No subscription found to restore.','Kein Abo zum Wiederherstellen gefunden.'],
+  storeManage:['Beheren in {store}','Manage in {store}','Verwalten über {store}'],
+  storeManageElsewhere:['Je abonnement loopt via {store}. Opzeggen of wijzigen doe je daar, op je telefoon.','Your subscription runs via {store}. Cancel or change it there, on your phone.','Dein Abo läuft über {store}. Kündigen oder ändern kannst du dort, auf deinem Handy.'],
+  downloadTitle:['Abonneren gaat via de app','Subscribe in the app','Abonnieren in der App'],
+  downloadNote:['Download FitMetZorge in de App Store of Google Play en sluit daar je abonnement af. Je logt in met hetzelfde account.','Download FitMetZorge from the App Store or Google Play and subscribe there. You sign in with the same account.','Lade FitMetZorge im App Store oder bei Google Play herunter und schließe dort dein Abo ab. Du meldest dich mit demselben Konto an.'],
   packPaid:['Betaling gelukt! Je extra AI-pakket staat klaar.','Payment successful! Your extra AI pack is ready.','Zahlung erfolgreich! Dein KI-Zusatzpaket ist bereit.'],
   packPending:['Je betaling wordt nog verwerkt. Je pakket komt erbij zodra hij binnen is.','Your payment is still being processed. Your pack is added as soon as it arrives.','Deine Zahlung wird noch verarbeitet. Dein Paket kommt dazu, sobald sie da ist.']
  };
@@ -101,8 +118,10 @@
    hist.replaceState(null,'',loc.pathname+(p.toString()?'?'+p:'')+loc.hash);return ['pending','pack_paid','pack_pending'].includes(v)?v:'paid';}catch{return null;}
  }
 
- function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{}}){
-  let alive=true,busy=false,interval='month';const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
+ function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{},winkel}){
+  let alive=true,busy=false,interval='month';
+  // In de iPhone- of Android-app: kopen via de winkel van het toestel (winkel_v1/winkel.js); in de browser null.
+  let store=winkel!==undefined?winkel:(globalThis.FMZWinkel?globalThis.FMZWinkel.detect(globalThis):null),storePrices=null,pricesAsked=false;const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
   // Terms and privacy are shown before paying (legal duty to give them before the contract).
   const terms=parent=>{const p=el('p',null,'fb-note',parent);p.dataset.fbTerms='';const a=(txt,href)=>{const l=el('a',txt,null,p);l.href=href;l.target='_blank';l.rel='noopener';};
    p.append(t('termsA'));a(t('termsB'),'https://www.fitmetzorge.com/voorwaarden.html');p.append(t('termsC'));a(t('termsD'),'https://www.fitmetzorge.com/privacy.html');p.append('.');};
@@ -128,6 +147,17 @@
    catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(t('failed'),'error');}return null;}
    finally{busy=false;}
   }
+  // Zelfde gedrag als call(), voor acties die eerst door de winkel van het toestel gaan.
+  async function act(fn,done){
+   if(busy||!alive)return null;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);
+   try{const r=await fn();if(!alive)return null;
+    if(!r||r.ok===false){if(r?.code==='cancelled'){box.querySelectorAll('button').forEach(b=>b.disabled=false);return null;}
+     box.querySelectorAll('button').forEach(b=>b.disabled=false);say(errorText(r),'error');return null;}
+    if(done)await done(r);return r;}
+   catch{if(alive){box.querySelectorAll('button').forEach(b=>b.disabled=false);say(t('failed'),'error');}return null;}
+   finally{busy=false;}
+  }
+  const storeName=k=>W.storeName[k]?W.storeName[k][lang]:k;
   const offerInstall=(reason,force=false)=>{try{globalThis.FMZInstall?.offer({document,language,reason,force});}catch{}};
   const reload=async msg=>{const d=await request('billing_read',{language:code});if(!alive)return;paint(d);if(msg){say(msg,'ok');flash={text:msg,at:Date.now()};}onChanged(d);};
 
@@ -143,7 +173,34 @@
    if(d.flags.includes('past_due'))el('p',t('pastDue'),'fb-warn',s).dataset.fbFlag='past_due';
    if(d.flags.includes('paying_and_free'))el('p',t('payingAndFree'),'fb-warn',s).dataset.fbFlag='paying_and_free';
   }
+  // In de app: abonneren via de App Store / Google Play (prijs van de winkel), herstellen, voorwaarden.
+  function storeOffers(d,parent){
+   if(!pricesAsked){pricesAsked=true;store.prices(['nl-NL','en-GB','de-DE'][lang]).then(p=>{storePrices=p||{};if(alive)paint(d);},()=>{if(!alive)return;store=null;paint(d);});}
+   const wrap=el('div',null,'fb-offers',parent);el('h3',t('choose'),null,wrap);
+   const toggle=el('div',null,'fb-toggle',wrap);toggle.setAttribute('role','radiogroup');toggle.setAttribute('aria-label',t('choose'));
+   for(const iv of ['month','year']){const b=btn(t(iv),iv===interval?'fb-on':'',toggle,()=>{interval=iv;paint(d);});b.setAttribute('role','radio');b.setAttribute('aria-checked',String(iv===interval));b.dataset.fbInterval=iv;}
+   const form=el('div',null,'fb-form',wrap);let plan='ai';
+   const cards=el('div',null,'fb-cards',form);
+   for(const p of ['ai','pro']){
+    const o=d.offers.find(x=>x.plan===p&&x.interval===interval),id=globalThis.FMZWinkel?globalThis.FMZWinkel.productFor(p,interval):'fmz_'+p+'_'+(interval==='year'?'jaar':'maand');
+    const lab=el('label',null,'fb-card'+(p==='ai'?' fb-main':''),cards);const r=el('input',null,null,lab);r.type='radio';r.name='fb_plan';r.value=p;r.checked=p==='ai';r.dataset.fbPlan=p;
+    r.onchange=()=>{plan=p;};
+    const price=storePrices&&storePrices[id]?storePrices[id]:eur(o.amount,lang);
+    const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',price+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
+   }
+   el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',form).dataset.fbStoreNote='';
+   terms(form);
+   const product=()=>'fmz_'+plan+'_'+(interval==='year'?'jaar':'maand');
+   const go=btn(fill(t('storeBuy'),{store:storeName(store.kind)}),'fb-primary',form,()=>act(()=>store.buy({product:product(),request:(op,input)=>request(op,{...input,language:code})}),async()=>{await reload(t('paid'));onPaid();}));go.dataset.fbStoreBuy='';
+   const rs=btn(t('storeRestore'),null,form,()=>act(()=>store.restore({request:(op,input)=>request(op,{...input,language:code})}),async r=>{await reload(r.hersteld?t('paid'):t('storeRestoreNone'));}));rs.dataset.fbStoreRestore='';
+  }
+  // Website in winkelmodus: abonneren gaat alleen nog in de app.
+  function downloadApp(parent){
+   const w=el('div',null,'fb-offers',parent);w.dataset.fbDownload='';el('h3',t('downloadTitle'),null,w);el('p',t('downloadNote'),'fb-note',w);
+  }
   function offers(d,parent){
+   if(store)return storeOffers(d,parent);
+   if(d.betalen==='winkels')return downloadApp(parent);
    const wrap=el('div',null,'fb-offers',parent);el('h3',t('choose'),null,wrap);
    const toggle=el('div',null,'fb-toggle',wrap);toggle.setAttribute('role','radiogroup');toggle.setAttribute('aria-label',t('choose'));
    for(const iv of ['month','year']){const b=btn(t(iv),iv===interval?'fb-on':'',toggle,()=>{interval=iv;paint(d);});b.setAttribute('role','radio');b.setAttribute('aria-checked',String(iv===interval));b.dataset.fbInterval=iv;}
@@ -169,6 +226,12 @@
   }
   function manage(d,parent){
    const sub=d.subscription,row=el('div',null,'fb-actions',parent);
+   // Abonnement uit de App Store / Google Play: opzeggen, betaalmethode en herroepen regelt de winkel.
+   if(sub.store){
+    if(store&&store.kind===sub.store){const m=btn(fill(t('storeManage'),{store:storeName(sub.store)}),null,row,()=>{store.manage(sub.product);});m.dataset.fbStoreManage='';}
+    else el('p',fill(t('storeManageElsewhere'),{store:storeName(sub.store)}),'fb-note',row).dataset.fbStoreElsewhere='';
+    return;
+   }
    if(sub.cancelAtPeriodEnd)btn(t('resume'),'fb-primary',row,()=>call('billing_resume',{},()=>reload())).dataset.fbResume='';
    else{const c=btn(t('cancel'),null,row,()=>{
      row.replaceChildren();el('p',t('cancelSure'),'fb-note',row);
@@ -188,6 +251,7 @@
   // AI-tegoed: what is left this month, the extra pack, and buying one (one-off, own consent).
   function credit(d,parent){
    const c=d.aiCredit;if(!c||!c.access&&!c.packLeft)return;
+   const packSale=!store&&d.betalen!=='winkels'; // extra pakket gaat (nog) via Stripe: niet in de app of in winkelmodus
    const wrap=el('div',null,'fb-credit',parent);wrap.dataset.fbCredit='';el('h3',t('aiTitle'),null,wrap);
    if(c.monthly>0){
     const trialEnd=d.source==='trial'&&Number.isFinite(d.trial?.end)?d.trial.end:null;
@@ -202,7 +266,7 @@
    else if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
    else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
    el('p',t('aiWhatIs'),'fb-note fb-small',wrap);
-   if(!c.access)return;
+   if(!c.access||!packSale)return;
    const p=c.pack,open=btn(fill(t('aiPackBtn'),{n:p.actions,price:eur(p.amount,lang)}),c.total<=0?'fb-primary':'',wrap,()=>{
     open.remove();const f=el('form',null,'fb-form',wrap);
     el('p',fill(t('aiPackNote'),{days:p.validDays}),'fb-note',f);
