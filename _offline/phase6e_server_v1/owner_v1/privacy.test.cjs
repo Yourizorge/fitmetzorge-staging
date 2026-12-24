@@ -22,13 +22,22 @@ function rig(answers={}){
  const p=OP.create({doc,call,win,members:[{member:OWN,name:'Anna Test',plan:'Free'}]});
  return {doc,calls,saved,host,p};
 }
-test('download: owner_privacy_export for the chosen member, saved as a file',async()=>{
+// R11 security (scan F3): downloading also needs the tick that the member asked for it himself (request:true);
+// the file never holds the fotocheck photos, and the text says so.
+test('download: needs the tick; then owner_privacy_export with request:true, saved as a file',async()=>{
  const s=rig({owner_privacy_log:{ok:true,rows:[]},owner_privacy_export:{ok:true,file:'f.json',data:{format:'fitmetzorge-gegevens-v1'}}});
  const sec=await s.p.render(s.host);const sel=all(sec,x=>x.tag==='select')[0];
  assert.equal(btn(sec,/Gegevens downloaden/).disabled,true,'nothing chosen yet');
- sel.value=OWN;await fire(sel,'change');await fire(btn(sec,/Gegevens downloaden/));
- assert.deepEqual(s.calls.at(-1),['owner_privacy_export',{member:OWN}]);assert.equal(s.saved.length,1);
- assert.match(sec.textContent,/staat in je downloads/);assert.match(sec.textContent,/Nog geen verwijderingen/);
+ sel.value=OWN;await fire(sel,'change');
+ const tick=all(sec,x=>x.tag==='input'&&x.type==='checkbox'&&x.className==='op-dl-vink')[0];assert.ok(tick,'a tick for the download');
+ assert.match(all(sec,x=>x.className==='op-vink op-dl')[0].textContent,/Dit lid heeft hier zelf om gevraagd/);
+ await fire(btn(sec,/Gegevens downloaden/));
+ assert.ok(!s.calls.some(c=>c[0]==='owner_privacy_export'),'no tick: nothing sent');assert.equal(s.saved.length,0);
+ assert.match(sec.textContent,/Vink eerst aan/);
+ tick.checked=true;await fire(btn(sec,/Gegevens downloaden/));
+ assert.deepEqual(s.calls.at(-1),['owner_privacy_export',{member:OWN,request:true}]);assert.equal(s.saved.length,1);
+ assert.match(sec.textContent,/staat in je downloads/);assert.match(sec.textContent,/fotocheck/);assert.match(sec.textContent,/Nog geen verwijderingen/);
+ tick.checked=true;sel.value='';await fire(sel,'change');assert.equal(tick.checked,false,'another choice clears the tick');
 });
 test('delete: needs the tick and the word; then owner_privacy_delete with request:true',async()=>{
  const s=rig({owner_privacy_log:{ok:true,rows:[]},owner_privacy_delete:{ok:true,complete:true,missing:[]}});

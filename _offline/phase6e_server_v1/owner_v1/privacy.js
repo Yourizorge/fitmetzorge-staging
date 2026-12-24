@@ -3,10 +3,13 @@
 // mail: download a member's data as one JSON file, or delete the account (same server logic as the member's own button,
 // privacy_v1/service.cjs, plus a tick that the member asked for it). Also the list of executed deletions (no names).
 // Owner texts are Dutch; all text through textContent.
+// R11 security (2026-12-24, scan F2+F3): downloading also needs the tick "Dit lid heeft hier zelf om gevraagd" (request:true);
+// the file holds no fotocheck photos (only how many and when): those only the member can download himself.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZOwnerPrivacy=api;})(globalThis,()=>{
  const T={title:'Privacyverzoek (AVG)',
   lead:'Vraagt een lid per mail om zijn gegevens of om verwijdering? Kies het lid en handel het hier af. Dat moet binnen een maand. Leden kunnen het ook zelf, bij Profiel → Mijn gegevens.',
-  pick:'Lid',choose:'Kies een lid',dl:'Gegevens downloaden',dlDone:n=>`Het bestand van ${n} staat in je downloads. Stuur het beveiligd naar het lid (niet als gewone bijlage in een open mail).`,
+  pick:'Lid',choose:'Kies een lid',dl:'Gegevens downloaden',dlDone:n=>`Het bestand van ${n} staat in je downloads. Stuur het beveiligd naar het lid (niet als gewone bijlage in een open mail). De foto's van de fotocheck zitten er niet in: die kan alleen het lid zelf downloaden (Profiel → Mijn gegevens).`,
+  askedDl:'Dit lid heeft hier zelf om gevraagd (bijvoorbeeld per mail).',needDl:'Vink eerst aan dat het lid hier zelf om vroeg.',
   del:'Account verwijderen',delHead:n=>`Account van ${n} verwijderen`,
   delText:'Een lopend abonnement wordt eerst opgezegd (terugbetaling alleen binnen de herroepingstermijn). Daarna worden alle appgegevens, foto\'s, pushmeldingen en het login gewist. Betalingen en het bewijs van toestemming blijven 7 jaar bewaard onder een anoniem accountnummer. Dit kun je niet ongedaan maken.',
   asked:'Het lid heeft hier zelf om gevraagd (bijvoorbeeld per mail).',type:'Typ VERWIJDER om te bevestigen',
@@ -46,10 +49,13 @@
    const knoppen=el('div',null,'op-knoppen',row);
    const bDl=el('button',T.dl,'ow-primary',knoppen);bDl.type='button';
    const bDel=el('button',T.del,'op-weg',knoppen);bDel.type='button';
+   const dlLab=el('label',null,'op-vink op-dl',sec);const dlTick=el('input',null,'op-dl-vink',dlLab);dlTick.type='checkbox';el('span',T.askedDl,null,dlLab);
    const nameOf=id=>members.find(m=>m.member===id)?.name||'dit lid';
-   const sync=()=>{bDl.disabled=!sel.value;bDel.disabled=!sel.value;};sel.addEventListener('change',()=>{sync();box.hidden=true;});sync();
-   bDl.addEventListener('click',async()=>{const id=sel.value;if(!id)return;bDl.disabled=true;say(T.busy);
-    try{const r=await call('owner_privacy_export',{member:id});save(win,r.file,r.data);say(T.dlDone(nameOf(id)));}catch(e){say(codeText(e),true);}
+   const sync=()=>{bDl.disabled=!sel.value;bDel.disabled=!sel.value;};sel.addEventListener('change',()=>{sync();box.hidden=true;dlTick.checked=false;});sync();
+   bDl.addEventListener('click',async()=>{const id=sel.value;if(!id)return;
+    if(!dlTick.checked){say(T.needDl,true);return;}
+    bDl.disabled=true;say(T.busy);
+    try{const r=await call('owner_privacy_export',{member:id,request:true});save(win,r.file,r.data);say(T.dlDone(nameOf(id)));}catch(e){say(codeText(e),true);}
     if(alive)sync();});
    // The delete step: its own box with what happens, the tick, the word and two clear buttons.
    const box=el('div',null,'op-bevestig',sec);box.hidden=true;box.setAttribute('role','group');box.setAttribute('aria-labelledby','op-del-kop');

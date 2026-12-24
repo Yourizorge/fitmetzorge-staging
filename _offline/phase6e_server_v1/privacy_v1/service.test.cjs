@@ -117,7 +117,7 @@ test('owner tools: owner only, export of a member, delete with extra confirmatio
  const {svc,stores}=await rig();
  assert.deepEqual(await svc.handle(A,{operation:'owner_privacy_export',input:{member:B}}),{ok:false,code:'owner_only'});
  assert.deepEqual(await svc.handle(A,{operation:'owner_privacy_log',input:{}}),{ok:false,code:'owner_only'});
- const e=await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A}});assert.equal(e.ok,true);assert.equal(e.data.account.id,A);
+ const e=await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:true}});assert.equal(e.ok,true);assert.equal(e.data.account.id,A);
  assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'VERWIJDER'}}),{ok:false,code:'confirm_needed'});
  assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:A,confirm:'nee',request:true}}),{ok:false,code:'confirm_needed'});
  assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_delete',input:{member:'x',confirm:'VERWIJDER',request:true}}),{ok:false,code:'request_invalid'});
@@ -263,4 +263,42 @@ test('clean-up mail: owner log unreadable on the warning day -> no warning yet, 
  s.clock.t=at('2027-03-09');assert.deepEqual((await s.svc.tick()).warned,[],'not marked warned while the log cannot be read');
  broken=false;s.clock.t=at('2027-03-10');assert.deepEqual((await s.svc.tick()).warned,[A]);
  await s.mailer.idle();assert.equal((await cleanupMails(s.stores,A)).length,1);assert.equal(s.sent.length,1);
+});
+
+// R11 security (2026-12-24, scan F2+F3): the owner's export never holds the member's fotocheck photos (they are promised
+// "Alleen jij ziet ze. Youri en andere mensen niet"): only counts and dates. The photos themselves only in the member's
+// own export. And, like delete, the owner export needs the tick that the member asked for it (request:true); 10 an hour.
+test('owner export: only with request:true (the member asked for it himself)',async()=>{
+ const {svc}=await rig();
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A}}),{ok:false,code:'confirm_needed'});
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:'true'}}),{ok:false,code:'confirm_needed'});
+ assert.deepEqual(await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:1}}),{ok:false,code:'confirm_needed'});
+ assert.equal((await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:true}})).ok,true);
+});
+test('owner export: no fotocheck photos, never decrypted; only counts and dates',async()=>{
+ const {stores,fstore}=await rig();
+ const ops=[],opened=[];
+ const svc=P.create({ownerActor:OWNER,now:()=>at('2026-12-23'),stores,billing:{handle:async()=>({ok:true})},
+  fotocheck:r=>{ops.push(r.op);return fstore.call(r);},unseal:(m,b)=>{opened.push(m);return FC.open(KEYF,m,Buffer.from(b,'base64')).toString('base64');}});
+ const e=await svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:true}});
+ assert.equal(e.ok,true);
+ assert.deepEqual(opened,[],'the owner path never decrypts a photo');
+ assert.ok(!ops.includes('photo_get'),'the owner path never even reads a photo');
+ const fc=e.data.photo_check,text=JSON.stringify(e.data);
+ assert.equal(fc.sets,1);assert.equal(fc.photos,3);assert.deepEqual(fc.dates,[at('2026-12-05')]);assert.equal(fc.consent.version,'f1');
+ assert.match(fc.note,/alleen het lid zelf/);
+ assert.ok(!text.includes('data_base64'),'no photo data');
+ const sealed=(await fstore.call({op:'photo_get',member:A,set:'fs-000001',pose:'front'})).blob;
+ assert.ok(!text.includes(sealed.slice(0,40)),'no sealed blob either');
+ // The member's own export still has the photos.
+ const own=await svc.handle(A,{operation:'privacy_export',input:{}});
+ assert.equal(own.data.photo_check.sets[0].photos.length,3);assert.ok(own.data.photo_check.sets[0].photos[0].data_base64.length>20);
+ assert.deepEqual(opened,[A,A,A]);
+});
+test('owner export: at most 10 an hour',async()=>{
+ const {svc,clock}=await rig();
+ const go=()=>svc.handle(OWNER,{operation:'owner_privacy_export',input:{member:A,request:true}});
+ for(let i=0;i<10;i++)assert.equal((await go()).ok,true,'export '+(i+1));
+ assert.deepEqual(await go(),{ok:false,code:'rate_limited'});
+ clock.t+=3600001;assert.equal((await go()).ok,true);
 });
