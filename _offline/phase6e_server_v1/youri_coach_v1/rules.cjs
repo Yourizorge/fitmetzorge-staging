@@ -76,9 +76,26 @@ function matcher(w){
 // Testronde 4: a sentence as food words ("without chicken and fish" -> chicken, fish; "geen kip en geen vis"; "ohne Hähnchen und Fisch").
 const NEG=/^(?:(?:zonder|geen|niet|without|no|not|any|ohne|keine?[nms]?|nicht|please|graag|bitte|liever|rather|met|with|mit|my|mijn|meine?)\s+)+/i;
 // Words after the food that are no food ("zonder kip en vis maken", "no fish in my lunch please").
-const TAIL=/(?:\s+(?:in|op|bij|at|for|im|zum|beim|bei)\s+.*|\s+(?:maken|make|machen|doen|do|please|graag|bitte|alsjeblieft|pls|meer|more|mehr|erin|drin|eten|eat|essen|voortaan|anymore|svp))+$/i;
-const foodWords=text=>[...new Set(String(text||'').toLowerCase().split(/[,;\/\n.!?]|\s+(?:en|and|und|of|or|oder|&)\s+/)
- .map(x=>x.trim().replace(NEG,'').replace(TAIL,'').trim()).filter(x=>x.length>=2&&x.length<=40))];
+// R11 security (2026-12-24, scan F4): this used to be one regex with a repeated group holding `.*`, which backtracked
+// exponentially on hostile chat text with a \r (a frozen server). Now word by word, in linear time, with the same result:
+// from the first word on, the words up to the end that are all TAIL_WORDS, or TAIL_WORDS followed by a preposition that
+// still has a word after it (then everything after it goes too), are cut off. Each segment is first cut to SEG_MAX
+// characters; \r, U+2028 and U+2029 count as spaces.
+const TAIL_PREP=new Set(['in','op','bij','at','for','im','zum','beim','bei']);
+const TAIL_WORDS=new Set(['maken','make','machen','doen','do','please','graag','bitte','alsjeblieft','pls','meer','more','mehr','erin','drin','eten','eat','essen','voortaan','anymore','svp']);
+const SEG_MAX=60;
+function cutTail(s){
+ const words=[];for(const m of s.matchAll(/\S+/g))words.push({w:m[0],at:m.index});
+ const n=words.length;let good=true; // good = words[i..] are TAIL_WORDS up to the end, or up to a preposition with a word after it
+ let cut=-1;
+ for(let i=n-1;i>=1;i--){const w=words[i].w;good=(TAIL_WORDS.has(w)&&good)||(TAIL_PREP.has(w)&&i<n-1);if(good)cut=i;}
+ if(cut<0)return s;
+ const prev=words[cut-1];return s.slice(0,prev.at+prev.w.length);
+}
+// A hard cut: a half word at the end stays, so an over-long segment never turns into a short (false) food word.
+const capSeg=x=>x.length>SEG_MAX?x.slice(0,SEG_MAX):x;
+const foodWords=text=>[...new Set(String(text||'').toLowerCase().replace(/[\r\u2028\u2029]/g,' ').split(/[,;\/\n.!?]|\s+(?:en|and|und|of|or|oder|&)\s+/)
+ .map(x=>cutTail(capSeg(x.trim()).replace(NEG,'')).trim()).filter(x=>x.length>=2&&x.length<=40))];
 const wordsOf=list=>[...new Set((list||[]).flatMap(w=>foodWords(w)))];
 // protein ({min}, optional, Youri AI's NEW schemas for a member): the day may not be clearly below the protein target.
 // Testronde 4 (Ingrid 67: 29 g fat at 1727 kcal): fat at least about 0.8 g/kg or 25% of the energy, the lower of the two.
