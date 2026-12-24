@@ -45,7 +45,11 @@
   "generatorApp": "bubblewrap-core",
   "webManifestUrl": "https://appfmz.nl/manifest.webmanifest",
   "fallbackType": "customtabs",
-  "features": {},
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
   "alphaDependencies": {
     "enabled": false
   },

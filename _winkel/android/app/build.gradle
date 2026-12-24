@@ -222,5 +222,7 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+        // Google Play Billing in de app (Bubblewrap-functie playBilling; winkel_v1/winkel.js)
+        implementation 'com.google.androidbrowserhelper:billing:1.2.0'
     
 }
