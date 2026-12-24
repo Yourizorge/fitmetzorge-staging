@@ -100,9 +100,8 @@
    btn('▶','fb-small',per,()=>{period=M.shiftPeriod(period,1);load();}).setAttribute('aria-label',T.next);
    const kind=el('select',null,'fg-kind',per);kind.setAttribute('aria-label','Periode');
    for(const [v,l] of T.kinds)opt(kind,v,l,v===period.kind);
-   kind.onchange=()=>{period=M.periodFor(rangeFrom(period),kind.value);load();};
+   kind.onchange=()=>{view=M.viewForKind(view,kind.value);period=M.periodSwitch(period,kind.value,M.today());load();};
   }
-  const rangeFrom=p=>`${p.year}-${String(p.kind==='year'?1:p.kind==='quarter'?p.n*3-2:p.n).padStart(2,'0')}-01`;
   function numbers(){
    const s=d.summary,g=el('div',null,'fg-numbers',box);g.dataset.fgNumbers='';
    const n=(label,value,key,cls)=>{const c=el('div',null,'fg-number '+(cls||''),g);c.dataset.fgNumber=key;el('span',label,'fg-label',c);el('strong',M.euro(value),'fg-value',c);};
@@ -544,7 +543,7 @@ ${v&&side==='all'?`<h2>Btw-aangifte</h2><table><tr><td>1a omzet 21%</td><td clas
     if(panel==='invoice')invoiceForm(editing?.kind==='draft'?editing.inv:null);invoices();}
    else if(view==='bezittingen')assetsView();
    else if(view==='jaar')yearView();
-   else if(view==='btw'){if(period.kind!=='quarter'){period=M.periodFor(rangeFrom(period),'quarter');load();return;}vatHelp();}
+   else if(view==='btw'){if(period.kind!=='quarter'){period=M.periodSwitch(period,'quarter',M.today());load();return;}vatHelp();}
    else{settings();outbox();}
   }
   async function load(){

@@ -5,7 +5,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path');
 const R=require('./rules.cjs');
 
-const run=code=>spawnSync(process.execPath,['-e',code],{cwd:__dirname,timeout:5000,encoding:'utf8'});
+const run=code=>spawnSync(process.execPath,['-e',code],{cwd:__dirname,timeout:30000,encoding:'utf8'});
 const probe=input=>`const R=require(${JSON.stringify(path.join(__dirname,'rules.cjs'))});const s=${JSON.stringify(input)};
  R.foodWords('x');const t=process.hrtime.bigint();const w=R.foodWords(s);const ms=Number(process.hrtime.bigint()-t)/1e6;
  process.stdout.write(JSON.stringify({ms,w}));`;

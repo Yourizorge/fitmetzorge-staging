@@ -39,9 +39,17 @@
   const y=Number(date.slice(0,4)),m=Number(date.slice(5,7));
   return kind==='year'?{kind,year:y}:kind==='quarter'?{kind,year:y,n:Math.ceil(m/3)}:{kind,year:y,n:m};
  }
+ // Wissel van periodesoort: blijf bij vandaag als die in de getoonde periode valt, anders bij het dichtstbijzijnde eind.
+ function periodSwitch(p,kind,today){
+  const sm=p.kind==='year'?1:p.kind==='quarter'?p.n*3-2:p.n,em=p.kind==='year'?12:p.kind==='quarter'?p.n*3:p.n;
+  const pad=n=>String(n).padStart(2,'0'),from=`${p.year}-${pad(sm)}-01`,to=`${p.year}-${pad(em)}-31`;
+  return periodFor(today<from?from:today>to?to:today,kind);
+ }
+ // Btw gaat per kwartaal: kies je daar Jaar of Maand, dan ga je naar het scherm dat die periode toont.
+ const viewForKind=(view,kind)=>view==='btw'&&kind!=='quarter'?(kind==='year'?'jaar':'overzicht'):view;
  const longDate=d=>`${Number(d.slice(8,10))} ${MONTHS[Number(d.slice(5,7))-1]} ${d.slice(0,4)}`;
  const SHORT=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
  const shortDate=d=>`${Number(d.slice(8,10))} ${SHORT[Number(d.slice(5,7))-1]}`;
  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());
- return {parseEuro,euro,discountLine,periodLabel,shiftPeriod,periodFor,longDate,shortDate,today,MONTHS,SHORT};
+ return {parseEuro,euro,discountLine,periodLabel,shiftPeriod,periodFor,periodSwitch,viewForKind,longDate,shortDate,today,MONTHS,SHORT};
 });
