@@ -42,7 +42,7 @@ test('FMZ_BETALEN=winkels: Stripe verkoopt niets meer (abonnement en extra AI-te
  assert.equal((await ext(port,'billing_checkout_start',{plan:'pro',interval:'month'})).json.code,'store_only');
  assert.equal((await ext(port,'billing_ai_pack_checkout',{})).json.code,'store_only');
  assert.equal((await ext(port,'winkel_info')).json.betalen,'winkels');
- assert.equal((await ext(port,'billing_read')).json.ok,true); // lezen blijft
+ const rd=await ext(port,'billing_read');assert.equal(rd.json.ok,true);assert.equal(rd.json.betalen,'winkels'); // lezen blijft
 });
 test('meldingsroutes: zonder Origin bereikbaar, nep-melding 400, Google zonder sleutel 403, alleen POST',async t=>{
  const port=await boot(t,{FMZ_BETALEN:''});

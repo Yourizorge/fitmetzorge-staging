@@ -38,6 +38,11 @@ test('ander lid, onbekend product, test-aankoop in productie: geweigerd',async()
  await assert.rejects(run(503),/google_unavailable/);
  await assert.rejects(run(sub()).then(()=>G.create({serviceAccount:SA,fetch:fakeFetch(sub()),now:()=>NOW}).check('kort')),/request_invalid/);
 });
+test('zonder koppel-ID (Android-app kan het niet meegeven): geldig voor wie het token instuurt; een ander koppel-ID blijft geweigerd',()=>{
+ const r=G.toRecord(sub({externalAccountIdentifiers:undefined}),{token:TOKEN,account:ACC,now:NOW});
+ assert.equal(r.record.status,'active');assert.equal(r.account,null);
+ assert.throws(()=>G.toRecord(sub({externalAccountIdentifiers:{obfuscatedExternalAccountId:'ander'}}),{token:TOKEN,account:ACC,now:NOW}),/google_account/);
+});
 test('toestanden: opgezegd loopt af, grace, on hold en verlopen',()=>{
  const st=(state,li)=>G.toRecord(sub({subscriptionState:state},li),{token:TOKEN,now:NOW}).record;
  assert.deepEqual([st('SUBSCRIPTION_STATE_CANCELED').status,st('SUBSCRIPTION_STATE_CANCELED').auto_renew],['active',false]);

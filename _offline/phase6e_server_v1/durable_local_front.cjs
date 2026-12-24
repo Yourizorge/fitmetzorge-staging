@@ -722,6 +722,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(betalen==='winkels'&&['billing_checkout_start','billing_ai_pack_checkout'].includes(body?.operation))return reply(200,{ok:false,code:'store_only'});
      if(typeof body?.operation==='string'&&billing.OPS.includes(body.operation)){ // billing_v1
       const r=await billing.handle(actor,body);
+      if(body.operation==='billing_read'&&r&&r.ok!==false)r.betalen=betalen; // de app toont winkelknoppen of 'download de app'
       if(/^owner_(pt_|revoke)/.test(body.operation))coach.tick().catch(()=>{}); // PT start/stop: relation + consent notice now
       return reply(200,r);}
      if(typeof body?.operation==='string'&&fotocheck.OPS.includes(body.operation))return counted(await aiMeter.run(actor,body.operation,()=>fotocheck.handle(actor,body))); // fotocheck_v1 (member only)

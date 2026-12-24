@@ -20,7 +20,9 @@ function toRecord(s,{token,account=null,now=Date.now(),environments=['production
  if(!s||typeof s!=='object'||!Array.isArray(s.lineItems)||!s.lineItems.length)fail('google_purchase');
  const li=s.lineItems[0],p=PRODUCTS[li.productId];if(!p)fail('google_product');
  const acc=s.externalAccountIdentifiers?.obfuscatedExternalAccountId??null;
- if(account!==null&&String(acc||'').toLowerCase()!==account.toLowerCase())fail('google_account');
+ // Zonder koppel-ID (de Android-app kan het mogelijk niet meegeven) telt het token zelf; de service geeft het dan alleen
+ // aan het eerste lid dat het instuurt. Een ander koppel-ID dan dat van dit lid: geweigerd.
+ if(account!==null&&acc!==null&&String(acc).toLowerCase()!==account.toLowerCase())fail('google_account');
  const env=s.testPurchase?'sandbox':'production';if(!environments.includes(env))fail('google_environment');
  const end=Date.parse(li.expiryTime);if(!Number.isFinite(end))fail('google_purchase');
  let status=STATE[s.subscriptionState];if(!status)fail('google_purchase');

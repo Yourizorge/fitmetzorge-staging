@@ -8,7 +8,7 @@ const A=require('./apple.cjs'),G=require('./google.cjs');
 const fail=code=>{throw Object.assign(Error(code),{code});};
 const PRODUCT_LIST=Object.entries(A.PRODUCTS).map(([id,[plan,interval]])=>({id,plan,interval}));
 const OPS=Object.freeze(['winkel_info','winkel_apple','winkel_google','winkel_herstel']);
-const KNOWN=new Set(['request_invalid','store_unavailable','store_owner','apple_jws','apple_chain','apple_signature','apple_bundle','apple_environment',
+const KNOWN=new Set(['request_invalid','store_owned','store_unavailable','store_owner','apple_jws','apple_chain','apple_signature','apple_bundle','apple_environment',
  'apple_product','apple_account','apple_transaction','google_purchase','google_product','google_account','google_environment','google_unavailable','google_auth','store_conflict']);
 
 // Koppel-ID: een vaste UUID per lid (HMAC, niet terug te rekenen naar het lid). Apple: appAccountToken; Google: obfuscatedExternalAccountId.
@@ -56,7 +56,7 @@ function create({store,now=()=>Date.now(),secret,ownerActor=null,apple={},google
  const view=st=>{const s=[...(st.store_subs||[])].sort((a,b)=>b.period_end-a.period_end)[0]||null;
   return s?{store:s.store,product:s.product,plan:s.plan,interval:s.interval,status:s.status,periodEnd:s.period_end,autoRenew:s.auto_renew}:null;};
  // Een aankoop hoort bij precies één lid: al bij een ander lid bekend = niet nog eens geven.
- async function guardOwner(actor,id){const other=await findActor({id});if(other&&other!==actor)fail('apple_account');}
+ async function guardOwner(actor,id){const other=await findActor({id});if(other&&other!==actor)fail('store_owned');}
 
  const member={
   async winkel_info(actor){

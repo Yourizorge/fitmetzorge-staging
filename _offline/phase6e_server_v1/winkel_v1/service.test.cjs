@@ -77,6 +77,13 @@ test('Google: aankoop controleren, bevestigen, en melding van terugbetaling',asy
  const goed=post('/api/winkel/google?k=meldsleutel-123',{message:{data}});assert.equal((await w.route(goed.req,goed.raw)).status,200);
  assert.equal(await tier('lid-1'),'free');
 });
+test('Google zonder koppel-ID: het eerste lid dat het token instuurt krijgt het, een tweede niet',async()=>{
+ const T='tok.zonder-koppel-123';
+ const {w,tier}=setup({[T]:gsub('x',{externalAccountIdentifiers:undefined})});
+ assert.equal((await w.handle('lid-7',{operation:'winkel_google',product:'fmz_pro_maand',token:T})).ok,true);
+ assert.equal((await w.handle('lid-8',{operation:'winkel_google',product:'fmz_pro_maand',token:T})).code,'store_owned');
+ assert.equal(await tier('lid-7'),'pro');assert.equal(await tier('lid-8'),'free');
+});
 test('Google-melding van een nieuwe aankoop die de app nog niet meldde: lid via koppel-ID',async()=>{
  const T='tok.lid5-abcdefghij';
  const {w,tier,google}=setup({[T]:gsub('lid-5',{lineItems:[{productId:'fmz_ai_jaar',expiryTime:new Date(NOW+365*DAY).toISOString()}]})},['lid-4','lid-5']);
