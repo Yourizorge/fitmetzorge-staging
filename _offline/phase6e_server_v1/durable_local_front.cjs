@@ -42,6 +42,8 @@ function assets(){
  for(const s of [180,192,512])map.set('/icons/icon-'+s+'.png',path.join(__dirname,'pwa_v1/icons/icon-'+s+'.png'));
  for(const f of ['icon-192.png','icon-512.png','icon-512-maskable.png'])map.set('/pwa/icons/'+f,path.join(__dirname,'pwa_v1/icons/'+f));
  map.set('/favicon.ico',path.join(__dirname,'pwa_v1/icons/favicon-32.png'));
+ // App-winkels: the Android app (Trusted Web Activity) may open this site full screen (pwa_v1/winkel.test.cjs).
+ map.set('/.well-known/assetlinks.json',path.join(__dirname,'pwa_v1/assetlinks.json'));
  // account_v1 (online only, does nothing without data-fmz-hosted): sign-up and forgot password.
  for(const f of ['account_v1/ui.js','account_v1/ui.css'])map.set('/'+f,path.join(__dirname,f));
  // Barcode reader for phones without BarcodeDetector (iPhone): loaded only when a member taps scan.
@@ -754,7 +756,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
    if(req.method!=='GET')return reply(405,{code:'method'});
    const file=served.get(req.url.split('?')[0]);if(!file)return reply(404,{code:'route'});
    let data=fs.readFileSync(file);if(file===served.get('/'))data=Buffer.from(versionAssets(html(data.toString(),{hosted:!!hosted}),served));
-   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.wasm':'application/wasm'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
+   const headers={'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.json':'application/json','.wasm':'application/wasm'}[path.extname(file)],'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; frame-src 'none'"};
    // Fase 12 performance: revalidate static files by content hash (304) instead of re-sending them;
    // fonts/images for a week. The page itself, the manifest and the service worker stay no-store.
    const asked=/[?&]v=([0-9a-f]{12})(?:&|$)/.exec(req.url)?.[1];

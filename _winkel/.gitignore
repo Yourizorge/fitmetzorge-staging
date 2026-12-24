@@ -1,0 +1,12 @@
+# Bouwresten en lokale paden: nooit in git. De sleutel staat in _lokaal (geheim).
+**/build/
+**/.gradle/
+**/local.properties
+*.keystore
+*.jks
+*.aab
+*.apk
+*.idsig
+ios/App/Pods/
+ios/node_modules/
+ios/App/App/public/
