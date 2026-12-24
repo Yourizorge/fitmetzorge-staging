@@ -19,7 +19,11 @@ Wat jij zelf moet regelen, op volgorde. Claude heeft de app, de betalingen en de
 - [ ] **Betalingsprofiel** (Google Payments-verkopersaccount): je IBAN en bedrijfsgegevens.
 
 ### Overig
-- [ ] **Boekhouder**: vraag hoe het zit met btw en de commissie. Apple en Google verkopen namens jou en dragen de btw af. Jij krijgt het bedrag minus btw en commissie.
+- [ ] **Boekhouder**: laat dit btw-overzicht nakijken.
+  - **Winkels:** Apple en Google verkopen in eigen naam aan het lid (als "commissionair"). Zij rekenen de btw van het land van het lid (in NL 21%) en dragen die zelf af. Jij krijgt het bedrag zonder btw en zonder commissie. Voorbeeld: € 9,99 wordt € 8,26 zonder btw, en na 15% commissie hou je ongeveer **€ 7,02** over.
+  - **Jouw kant:** je "levert" aan Apple (Ierland) of Google (Ierland). Dat is waarschijnlijk btw verlegd: in je aangifte bij "leveringen naar landen binnen de EU", plus mogelijk een ICP-opgaaf. Dit moet de boekhouder bevestigen.
+  - **Stripe (website):** jij verkoopt zelf aan het lid en rekent dus zelf 21% btw. Kopen er samen meer dan € 10.000 per jaar mensen uit andere EU-landen, dan reken je hun btw via het OSS-loket. Voorbeeld: € 9,99 wordt € 8,26 zonder btw, en na de Stripe-kosten hou je ongeveer **€ 7,95** over.
+  - **Kleineondernemersregeling (KOR)**: vraag of je die gebruikt. Die verandert het plaatje.
 - [ ] **Bouwen voor iPhone**: de iPhone-app moet op een Mac gebouwd worden. Kies één van twee: een account bij een bouwdienst in de cloud zoals Codemagic (gratis basis), of één middag een Mac lenen. Claude zet het daarna voor je klaar.
 
 ## Week 1 tot 2: winkels invullen (Claude helpt per stap)
