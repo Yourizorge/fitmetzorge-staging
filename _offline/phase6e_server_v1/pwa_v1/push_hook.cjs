@@ -26,6 +26,9 @@
 // Chromium browsers via FCM, Firefox, Safari, Edge via WNS), else it is refused at subscribe time, dropped from the durable
 // copy and skipped at send time. Sending never follows a redirect (redirect:'manual', a 3xx is a failure). test() still
 // returns the statuses, but the weekupdate route passes them on only to the owner; a member gets counts.
+// iPhone-app (2026-12-26): a device may also be the App Store app: endpoint 'apns:<token>' with empty keys, sent through
+// apns.cjs. Same opt-in, quiet hours, caps and clean-up; without an Apple key on the server such a device is refused.
+const Apns=require('./apns.cjs');
 const KEY=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const B64URL=/^[A-Za-z0-9_-]+={0,2}$/;
 const LANGS=new Set(['nl','en','de']),TOPICS=new Set(['weekupdate','checkin','eten','training','afspraak','eigenaar','test']);
@@ -89,18 +92,22 @@ function endpointOk(endpoint){
 }
 function validSubscription(s){
  if(!s||typeof s!=='object')return 'endpoint';
- if(!endpointOk(s.endpoint))return 'endpoint';
  const k=s.keys||{};
+ if(Apns.tokenOf(s.endpoint))return k.p256dh===''&&k.auth===''?null:'keys';
+ if(!endpointOk(s.endpoint))return 'endpoint';
  if(typeof k.p256dh!=='string'||!B64URL.test(k.p256dh)||k.p256dh.length<80||k.p256dh.length>100)return 'keys';
  if(typeof k.auth!=='string'||!B64URL.test(k.auth)||k.auth.length<16||k.auth.length>32)return 'keys';
  return null;
 }
 
-function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init),keep=null,log=()=>{}}={}){
+function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetch(url,init),keep=null,log=()=>{},apns=null}={}){
  if(mode!=='mock'&&mode!=='real')throw Error('push_mode');
  const devices=new Map(),sent=new Map(),tests=new Map(),box=[],pending=new Set();
  const pair=mode==='real'&&vapid&&typeof vapid.publicKey==='string'&&typeof vapid.privateKey==='string'&&subjectOk(vapid.subject)?keyPair(vapid):null;
  const real=pair&&pair.pub?{pub:pair.pub,priv:pair.priv,subject:vapid.subject,publicKey:pair.pub.toString('base64url')}:null;
+ // R11: only real push services, also at send time; the iPhone app only when the Apple key is set.
+ const usable=d=>Apns.tokenOf(d.endpoint)?mode==='mock'||!!apns:endpointOk(d.endpoint);
+ const noKey=actor=>(devices.get(actor)||[]).some(d=>Apns.tokenOf(d.endpoint));
  // Only the status number is ever logged: never the endpoint, a key or an error text (it may hold the endpoint).
  const say=line=>{try{log(line);}catch{}};
  // Durable copy: loaded once at start and merged with what changed meanwhile (a device signed out before the load stays
@@ -125,6 +132,7 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
  function subscribe(actor,sub){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
   const bad=validSubscription(sub);if(bad)return {ok:false,code:bad};
+  if(!usable(sub))return {ok:false,code:'provider_not_configured'};
   // One phone belongs to one member at a time: the same endpoint goes away at every other member (review 2026-12-22).
   for(const [other,l] of devices)if(other!==actor&&l.some(d=>d.endpoint===sub.endpoint))unsubscribe(other,sub.endpoint);
   const list=devices.get(actor)||[];
@@ -145,8 +153,8 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
  // AVG (privacy_v1): account deleted, every device of this member goes (also from the member document).
  function forget(actor){for(const d of [...(devices.get(actor)||[])])unsubscribe(actor,d.endpoint);return {ok:true};}
  function deliver(actor,notice={}){
-  const list=(devices.get(actor)||[]).filter(d=>endpointOk(d.endpoint)); // R11: only real push services, also at send time
-  if(!list.length)return {ok:false,code:'no_device'};
+  const list=(devices.get(actor)||[]).filter(usable);
+  if(!list.length)return {ok:false,code:noKey(actor)?'provider_not_configured':'no_device'};
   const at=amsterdam(now());
   if(at.hour>=QUIET_FROM||at.hour<QUIET_TO)return {ok:false,code:'quiet_hours'};
   const key=actor+'|'+at.day,count=sent.get(key)||0;
@@ -156,11 +164,13 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
   const payload={lang:LANGS.has(notice.lang)?notice.lang:'nl',...(TOPICS.has(notice.topic)?{topic:notice.topic}:{}),
    ...(notice.topic==='eigenaar'&&ownerText(notice.text)?{text:ownerText(notice.text)}:{})}; // nothing else, by design
   if(real){
-   for(const d of list){const job=webPush(d,payload).then(r=>{const st=Number(r?.status)||0;if(st===404||st===410)unsubscribe(actor,d.endpoint);if(st<200||st>299)say('pushmeldingen: bericht niet afgeleverd (status '+st+')');}).catch(()=>say('pushmeldingen: pushdienst niet bereikbaar')).finally(()=>pending.delete(job));pending.add(job);}
+   for(const d of list){const job=post(d,payload).then(st=>{if(st===404||st===410)unsubscribe(actor,d.endpoint);if(st<200||st>299)say('pushmeldingen: bericht niet afgeleverd (status '+st+')');}).catch(()=>say('pushmeldingen: pushdienst niet bereikbaar')).finally(()=>pending.delete(job));pending.add(job);}
   }else for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});
   if(!service)sent.set(key,count+1);
   return {ok:true,sent:list.length,mode};
  }
+ // One message to one device: the HTTP status.
+ const post=async(d,payload)=>{const token=Apns.tokenOf(d.endpoint);return token?await apns.send(token,payload):Number((await webPush(d,payload))?.status)||0;};
  // One Web Push message: VAPID JWT (ES256) + aes128gcm body. Only {lang,topic} is ever encrypted and sent.
  async function webPush(d,payload){
   const body=encryptBody(Buffer.from(JSON.stringify(payload)),d.keys);
@@ -170,15 +180,15 @@ function create({mode='mock',now=()=>Date.now(),vapid=null,send=(url,init)=>fetc
  // per failure only the push service's HTTP status (0 = not reachable). 404/410: the expired subscription is removed.
  async function test(actor,o={}){
   if(!KEY.test(String(actor)))return {ok:false,code:'actor'};
-  const list=(devices.get(actor)||[]).filter(d=>endpointOk(d.endpoint)); // R11: only real push services
-  if(!list.length)return {ok:false,code:'no_device'};
+  const list=(devices.get(actor)||[]).filter(usable);
+  if(!list.length)return {ok:false,code:noKey(actor)?'provider_not_configured':'no_device'};
   if(mode==='real'&&!real)return {ok:false,code:'provider_not_configured'};
   const key=actor+'|'+amsterdam(now()).day,count=tests.get(key)||0;
   if(count>=TEST_CAP)return {ok:false,code:'test_limit'};
   tests.set(key,count+1);
   const payload={lang:LANGS.has(o.lang)?o.lang:'nl',topic:'test'};
   if(!real){for(const d of list)box.push({endpoint:d.endpoint,payload:{...payload}});return {ok:true,devices:list.length,delivered:list.length,failed:[],removed:0,mock:true};}
-  const statuses=await Promise.all(list.map(d=>webPush(d,payload).then(r=>Number(r?.status)||0,()=>0)));
+  const statuses=await Promise.all(list.map(d=>post(d,payload).catch(()=>0)));
   let removed=0;
   statuses.forEach((st,i)=>{if(st===404||st===410){unsubscribe(actor,list[i].endpoint);removed++;}});
   const failed=statuses.filter(st=>st<200||st>299).map(status=>({status}));

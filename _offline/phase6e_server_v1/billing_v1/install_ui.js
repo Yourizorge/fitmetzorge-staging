@@ -26,6 +26,7 @@
   root.addEventListener('appinstalled',()=>{installed=true;deferred=null;});
  }
  function platform(nav=root.navigator,win=root){
+  try{if(win?.Capacitor?.isNativePlatform?.())return 'installed';}catch{} // iPhone app from the store: nothing to install
   const ua=String(nav?.userAgent||'');
   const standalone=nav?.standalone===true||!!win?.matchMedia?.('(display-mode: standalone)').matches;
   if(standalone||installed)return 'installed';

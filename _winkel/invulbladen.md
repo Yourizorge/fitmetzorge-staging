@@ -117,6 +117,21 @@ Geen proefperiode bij de winkelabonnementen: de gratis proef van 30 dagen zit al
 4. **Add application** → repository `fitmetzorge-staging` → *codemagic.yaml* → workflow **FitMetZorge iPhone** → *Start new build*.
 5. Na ± 20 minuten staat de app in TestFlight op je iPhone.
 
+## Stap 9: Pushmeldingen in de iPhone-app
+1. **developer.apple.com → Identifiers → nl.fitmetzorge.app:** vink *Push Notifications* aan → *Save*.
+2. **Profiles → FitMetZorge App Store → Edit → Save** (opnieuw maken, anders mist het profiel de meldingen). Daarna in Codemagic het profiel `fmz_appstore` opnieuw ophalen.
+3. **Keys → +:** naam `FitMetZorge push`, vink *Apple Push Notifications service (APNs)* aan, omgeving *Production*. Download het .p8-bestand (kan maar één keer). **Niet in de chat zetten.**
+4. In **Render**, bij de app-server, zet je zelf:
+
+| Naam | Waarde |
+|---|---|
+| FMZ_APNS_KEY | de hele inhoud van het .p8-bestand uit punt 3 |
+| FMZ_APNS_KEY_ID | het Key ID (10 tekens) dat bij punt 3 staat |
+| FMZ_APNS_TEAM_ID | 6XMS44L8SJ |
+
+5. App op de server bijwerken, een nieuwe iPhone-bouw maken in Codemagic, bijwerken in TestFlight en in de app **Stuur testmelding** gebruiken.
+De Render-log zegt bij het starten: `iPhone-meldingen: echt (Apple)`.
+
 ## Privacylabels en "Data safety"
 De antwoorden staan al in `winkelteksten.md` (tabel *Gegevensveiligheid*). Aanvulling voor de winkelversie:
 - **Aankopen:** verzameld · voor app-functies (abonnement) · gedeeld met Apple of Google als verwerker van de betaling.

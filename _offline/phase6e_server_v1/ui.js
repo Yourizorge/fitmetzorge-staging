@@ -477,6 +477,9 @@ $('#logout').onclick=async()=>{
  if(authInFlight||busy)return;authInFlight=true;busy=true;paintAuthFormPending();clientFilter.clear();mealMoment.clear();
  let epoch=uiSessionEpoch(),settledEpoch=epoch;
  try{
+  // Push off for this phone first, while the session still works (product_extensions_ui.js): also for the owner.
+  const pushOff=globalThis.FMZPushSignOut?.();if(pushOff)try{await pushOff;}catch{}
+  checkUiSession(epoch);
   const request=api('logout',{});epoch=uiSessionEpoch();settledEpoch=epoch;busy=true;
   await request;checkUiSession(epoch);current=null;views=[];csrf='';pendingRequest=null;tab='today';for(const id of ['content','tabs','status','workspace'])$('#'+id).replaceChildren();$('#app').hidden=true;$('#logout').hidden=true;$('#login').hidden=false;$('#login').reset();message('');
  }catch(err){settledEpoch=uiFailureEpoch(err,epoch);if(settledEpoch!==null)error(err);}

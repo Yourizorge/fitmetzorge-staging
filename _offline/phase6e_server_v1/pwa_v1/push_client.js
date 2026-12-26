@@ -8,6 +8,10 @@
 //   /offline_sw.js on scope '/' when there is no worker, subscribes with userVisibleOnly (iOS shows every push), replaces a
 //   subscription made for another server key, and is {ok:true} only after save() (the server) said ok.
 // - sync({win,key,save}): on app start, re-send an existing subscription; never asks and never registers.
+// - iPhone app from the App Store / TestFlight (2026-12-26): no Web Push there, but the Capacitor plugin PushNotifications.
+//   check/enable/sync work the same; the device is {endpoint:'apns:<Apple token>',keys:{p256dh:'',auth:''}} (pwa_v1/apns.cjs).
+//   appSub(win): undefined outside that app, null when push is off on this phone, else {endpoint,unsubscribe()}.
+//   listen(win): a tap on a notification opens only our own two screens.
 // - errorText(code,lang) / testText(result,lang): the NL/EN/DE texts (lang = 0 nl, 1 en, 2 de).
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZPushClient=api;})(globalThis,()=>{
  const SW_URL='/offline_sw.js',SCOPE='/';
@@ -49,6 +53,9 @@
   endpoint:['Deze browser gebruikt een pushdienst die de app niet kent. Probeer Chrome, Edge, Firefox of Safari (iPhone: vanaf het beginscherm).',
    'This browser uses a push service the app does not know. Try Chrome, Edge, Firefox or Safari (iPhone: from the home screen).',
    'Dieser Browser nutzt einen Push-Dienst, den die App nicht kennt. Versuch Chrome, Edge, Firefox oder Safari (iPhone: vom Home-Bildschirm).']};
+ E.app_old=['Pushberichten werken vanaf de nieuwste versie van de app. Werk Fit Met Zorge bij en probeer het opnieuw.',
+  'Push messages work from the newest version of the app. Update Fit Met Zorge and try again.',
+  'Push-Mitteilungen funktionieren ab der neuesten Version der App. Aktualisiere Fit Met Zorge und versuch es noch einmal.'];
  E.provider_not_configured=E.no_key;E.push_unavailable=E.no_key;
  const STATUS={0:['pushdienst niet bereikbaar','push service not reachable','Push-Dienst nicht erreichbar'],
   400:['ongeldig verzoek','invalid request','ungültige Anfrage'],
@@ -82,7 +89,35 @@
  }
  const isIos=nav=>/iPhone|iPad|iPod/.test(String(nav.userAgent||''))||(/Macintosh/.test(String(nav.userAgent||''))&&nav.maxTouchPoints>1);
  function standalone(win){try{return win.navigator.standalone===true||!!win.matchMedia?.('(display-mode: standalone)').matches;}catch{return false;}}
+ // iPhone app: undefined = not that app, null = an app version without the push plugin.
+ function plugin(win){try{const C=win?.Capacitor;if(!C?.isNativePlatform?.()||C.getPlatform?.()!=='ios')return undefined;return C.Plugins?.PushNotifications||null;}catch{return undefined;}}
+ const APP_KEY='fmz-push-app',ROUTES=['#lid/meldingen','#eigenaar/instellingen'];
+ const remember=(win,v)=>{try{if(v)win.localStorage.setItem(APP_KEY,v);else win.localStorage.removeItem(APP_KEY);}catch{}};
+ function appSub(win){
+  const PN=plugin(win);if(PN===undefined)return undefined;
+  let endpoint=null;try{endpoint=win.localStorage.getItem(APP_KEY);}catch{}
+  return PN&&endpoint?{endpoint,unsubscribe:async()=>{remember(win,null);try{await within(win,PN.unregister(),3000);}catch{}return true;}}:null;
+ }
+ // Apple's token for this phone, as a device for the server.
+ async function appDevice(win,PN,ms){
+  const subs=[];
+  try{const token=await within(win,new Promise((ok,no)=>{
+    subs.push(PN.addListener('registration',t=>ok(t?.value)),PN.addListener('registrationError',()=>no(Error('apns'))));
+    PN.register().catch(no);}),ms);
+   if(!/^[0-9a-f]{64,200}$/i.test(String(token)))throw Error('token');
+   return {endpoint:'apns:'+token.toLowerCase(),keys:{p256dh:'',auth:''}};
+  }finally{for(const s of subs)Promise.resolve(s).then(x=>x?.remove?.()).catch(()=>{});}
+ }
+ async function appStore(win,PN,save,ms){
+  let d;try{d=await appDevice(win,PN,ms);}catch{return {ok:false,code:'subscribe'};}
+  const code=await answer(save,d);if(code)return {ok:false,code};
+  remember(win,d.endpoint);return {ok:true};
+ }
+ function listen(win){
+  try{plugin(win)?.addListener('pushNotificationActionPerformed',e=>{const r=e?.notification?.data?.route;if(ROUTES.includes(r))win.location.hash=r;});}catch{}
+ }
  function check(win){
+  const PN=plugin(win);if(PN!==undefined)return PN?null:'app_old';
   const nav=win?.navigator||{},ios=isIos(nav),home=standalone(win);
   if(ios&&!home)return 'ios_home';
   const can=typeof win?.Notification==='function'&&!!nav.serviceWorker&&typeof win.PushManager==='function';
@@ -102,10 +137,14 @@
   return await within(win,sw.ready,ms);
  }
  const toSave=sub=>{const j=sub.toJSON();return {endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}};};
- async function stored(save,sub){let r=null;try{r=await save(toSave(sub));}catch{return 'server';}return r?.ok?null:(r?.code==='too_many_devices'?'too_many_devices':'server');}
+ const SAID=['too_many_devices','provider_not_configured'];
+ async function answer(save,device){let r=null;try{r=await save(device);}catch(e){r=e;}return r?.ok?null:(SAID.includes(r?.code)?r.code:'server');}
+ const stored=(save,sub)=>answer(save,toSave(sub));
  // Not async on purpose: requestPermission runs inside the tap, before any await.
  function enable({win=globalThis,key,save,timeout=15000}){
   const bad=check(win);if(bad)return Promise.resolve({ok:false,code:bad});
+  const PN=plugin(win);
+  if(PN)return Promise.resolve(PN.requestPermissions()).then(p=>p?.receive==='granted'?appStore(win,PN,save,timeout):{ok:false,code:'denied'},()=>({ok:false,code:'denied'}));
   if(!key)return Promise.resolve({ok:false,code:'no_key'});
   const asked=ask(win);
   return (async()=>{
@@ -121,10 +160,17 @@
   })();
  }
  async function sync({win=globalThis,key,save}){
+  const PN=plugin(win);
+  if(PN)try{
+   if(!appSub(win))return false;
+   if((await PN.checkPermissions())?.receive!=='granted'){remember(win,null);return false;} // turned off in iOS Settings
+   const r=await appStore(win,PN,save,15000);if(SAID.includes(r.code))remember(win,null); // the server refused: not on
+   return r.ok;}catch{return false;}
   try{if(!key||check(win)||win.Notification.permission!=='granted')return false;
    const reg=await win.navigator.serviceWorker.getRegistration(SCOPE);if(!reg?.pushManager)return false;
    const sub=await reg.pushManager.getSubscription();if(!sub||!sameKey(sub.options?.applicationServerKey,keyBytes(win,key)))return false;
    return !(await stored(save,sub));}catch{return false;}
  }
- return Object.freeze({check,enable,sync,errorText,testText,testOk,statusWord,W,E,SW_URL,SCOPE});
+ listen(globalThis);
+ return Object.freeze({appSub,listen,check,enable,sync,errorText,testText,testOk,statusWord,W,E,SW_URL,SCOPE});
 });

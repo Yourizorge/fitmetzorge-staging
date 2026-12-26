@@ -440,8 +440,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   save:async(actor,list)=>{for(let i=0;i<5;i++){const d=await member.store.load(actor);if(JSON.stringify(d.push||[])===JSON.stringify(list))return;
    try{await member.store.apply(actor,d.revision,[{op:'push_devices',list}]);return;}catch(e){if(e?.message!=='store_conflict')throw e;}}}};
  // R6 push: one line in the Render log at start (never a key), and the hook logs only status numbers.
- const Push=require('./pwa_v1/push_hook.cjs'),pushHook=Push.create({...Push.fromEnv(),now:()=>billing.now(),keep:pushKeep,log:line=>console.log(line)});
- console.log(Push.describe());
+ const Push=require('./pwa_v1/push_hook.cjs'),Apns=require('./pwa_v1/apns.cjs'),apnsKey=Apns.fromEnv(),pushHook=Push.create({...Push.fromEnv(),apns:apnsKey?Apns.create(apnsKey):null,now:()=>billing.now(),keep:pushKeep,log:line=>console.log(line)});
+ console.log(Push.describe());console.log(Apns.describe()); // iPhone-app (2026-12-26)
  console.log(require('./billing_v1/mailer.cjs').describe()); // 'billingmails: echt (Brevo)' or 'uit (...)'; never the key
  // contact_v1: the website forms (www.fitmetzorge.com) to info@ via Brevo; replaces FormSubmit. Stores nothing.
  const contact=require('./contact_v1/service.cjs').create({send:contactSend});

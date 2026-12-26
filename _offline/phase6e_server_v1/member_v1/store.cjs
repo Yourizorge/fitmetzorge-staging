@@ -135,7 +135,9 @@ const verzetOk=r=>exact(r,VERZET.keys)&&id(r.id)&&typeof r.appt==='string'&&/^[A
 const PUSH_MAX=5,B64U=/^[A-Za-z0-9_-]+={0,2}$/;
 // R11 security (2026-12-24, scan F1): only an address on a known Web Push service (pwa_v1/push_hook.cjs endpointOk).
 const {endpointOk:pushEndpointOk}=require('../pwa_v1/push_hook.cjs');
-const pushDeviceOk=d=>exact(d,['endpoint','keys'])&&typeof d.endpoint==='string'&&d.endpoint.length<=1000&&pushEndpointOk(d.endpoint)
+// iPhone-app (2026-12-26): 'apns:<token>' with empty keys (pwa_v1/apns.cjs).
+const {tokenOf:apnsToken}=require('../pwa_v1/apns.cjs');
+const pushDeviceOk=d=>exact(d,['endpoint','keys'])&&apnsToken(d.endpoint)?exact(d.keys,['p256dh','auth'])&&d.keys.p256dh===''&&d.keys.auth==='':exact(d,['endpoint','keys'])&&typeof d.endpoint==='string'&&d.endpoint.length<=1000&&pushEndpointOk(d.endpoint)
  &&exact(d.keys,['p256dh','auth'])&&typeof d.keys.p256dh==='string'&&B64U.test(d.keys.p256dh)&&d.keys.p256dh.length<=100&&typeof d.keys.auth==='string'&&B64U.test(d.keys.auth)&&d.keys.auth.length<=32;
 const EIGENAAR=Object.freeze({modes:['uit','direct','dag'],keys:['prefs','seen','since','day','pending','steps','log','digest'],seen:5000,list:50});
 const evOk=e=>exact(e,['kind','name','at'])&&['account','proef','betaald'].includes(e.kind)&&typeof e.name==='string'&&e.name.length<=40&&!e.name.includes('@')&&ms(e.at);

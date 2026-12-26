@@ -54,7 +54,8 @@
  }
  // R8 klein (2026-12-23): a member can have push on several phones. The switch is about THIS phone: it is on only when
  // the server has a phone for this member AND this browser has a push subscription (unknown = the server's answer).
- const localSub=async c=>{const nav=(c.win||globalThis).navigator,sw=nav?.serviceWorker;
+ const localSub=async c=>{const app=pc(c)?.appSub?.(c.win||globalThis);if(app!==undefined)return app; // iPhone app
+  const nav=(c.win||globalThis).navigator,sw=nav?.serviceWorker;
   if(typeof sw?.getRegistration!=='function')return undefined;
   const reg=await sw.getRegistration('/');if(typeof reg?.pushManager?.getSubscription!=='function')return reg?null:undefined;
   return await reg.pushManager.getSubscription()||null;};
@@ -76,7 +77,7 @@
  async function pushDisable(c,m){
   if(m.pushBusy)return;m.pushBusy=true;m.pushErr=null;c.rerender();
   let ok=false;
-  try{const nav=(c.win||globalThis).navigator,reg=await nav?.serviceWorker?.getRegistration?.('/'),sub=await reg?.pushManager?.getSubscription?.();
+  try{const sub=await localSub(c);
    if(sub){const r=await c.req('weekupdate_push_off',{endpoint:sub.endpoint}).catch(()=>null);ok=!!r?.ok;try{await sub.unsubscribe();}catch{}}
    else{ok=true;}}catch{ok=false;}
   m.pushBusy=false;if(ok)m.here=false;

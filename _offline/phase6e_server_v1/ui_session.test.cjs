@@ -176,3 +176,14 @@ test('BFCache lock clears old busy and a late action cannot touch the next sessi
  h.run("message('B-saving');busy=true");const before=h.snapshot();
  h.requests[0].reject(new TypeError('Failed to fetch'));await submit;assert.deepEqual(h.snapshot(),before);
 });
+
+test('sign-out button: this phone is taken off push first, while the session still works',async()=>{
+ for(const fails of [false,true]){
+  const h=setup();h.seed('A');let done;const seen=[];
+  h.context.FMZPushSignOut=()=>{seen.push(h.snapshot().csrf);return new Promise((ok,no)=>{done=fails?no:ok;});};
+  const logout=h.get('#logout').onclick();
+  assert.deepEqual(seen,['csrf-A']);assert.equal(h.requests.length,0,'logout waits for push off');
+  done(Error('x'));await new Promise(r=>setTimeout(r,5));assert.equal(h.requests.length,1);
+  respond(h.requests[0],{});await logout;assert.equal(h.snapshot().busy,false);assert.equal(h.snapshot().loginHidden,false);
+ }
+});

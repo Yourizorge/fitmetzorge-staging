@@ -40,7 +40,8 @@
    if(!r.push.key)el('p',T.noKey,'ow-sub',sec);
    else{
     // 2026-12-23 Youri: a switch (like a phone setting) instead of a loose button that did not stand out.
-    const on=!!(r.prefs.push&&r.push.devices>0),why=on?null:P.check(win);
+    const on=!!(r.prefs.push&&r.push.devices>0)&&P.appSub?.(win)!==null, // iPhone app: on only when THIS phone is on
+     why=on?null:P.check(win);
     const rij=el('div',null,'om-push',sec),t0=el('span',null,'om-push-t',rij);
     const lab=el('b',T.pushRow,null,t0);lab.id='om-push';el('span',on?T.pushOn:T.pushRowSub,'ow-sub',t0);
     const k=el('button',null,'om-switch',rij);k.type='button';k.setAttribute('role','switch');k.setAttribute('aria-checked',String(on));k.setAttribute('aria-labelledby','om-push');

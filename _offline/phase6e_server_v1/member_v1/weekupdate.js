@@ -70,7 +70,9 @@
  }
  const store={get:k=>{try{return globalThis.localStorage?.getItem(k)??null;}catch{return null;}},set:(k,v)=>{try{globalThis.localStorage?.setItem(k,v);}catch{}}};
  const K_HIDE='fmz-wu-hidden',K_SEEN='fmz-wu-seen',K_ASKED='fmz-wu-push-asked';
- function env(){
+ function env(win=globalThis){
+  const P=pc({}),app=P?.appSub?.(win); // iPhone app: no home screen tip, push goes through Apple
+  if(app!==undefined)return {ios:true,standalone:true,permission:app?'granted':P.check(win)?'unsupported':'default'};
   const nav=globalThis.navigator||{},ua=String(nav.userAgent||'');
   const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&nav.maxTouchPoints>1);
   let standalone=false;try{standalone=nav.standalone===true||!!globalThis.matchMedia?.('(display-mode: standalone)').matches;}catch{}
@@ -103,8 +105,10 @@
  const sentKey=r=>r?.received==='youri'?'sentPt':r?.received==='stored'?'sentStored':'sentAi';
  // Sign-out: remove this phone's push subscription on the server and in the browser, so the next member on this
  // phone never gets a push meant for someone else.
- async function pushOff(req,nav=globalThis.navigator){
-  try{const reg=await nav?.serviceWorker?.getRegistration?.(),sub=await reg?.pushManager?.getSubscription?.();if(!sub)return false;
+ async function pushOff(req,nav=globalThis.navigator,win=globalThis){
+  try{let sub=pc({})?.appSub?.(win);
+   if(sub===undefined){const reg=await nav?.serviceWorker?.getRegistration?.();sub=await reg?.pushManager?.getSubscription?.();}
+   if(!sub)return false;
    try{await req('weekupdate_push_off',{endpoint:sub.endpoint});}catch{}
    try{await sub.unsubscribe();}catch{}
    return true;}catch{return false;}
@@ -159,5 +163,5 @@
     h('button',{type:'button',class:'pil',on:{click:()=>{store.set(K_ASKED,'1');c.rerender();}}},T.ok[l])):null,
    practice);
  }
- return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card,startAnswers,subKey,sentKey,pushOff,pushYes});
+ return Object.freeze({T,QUESTIONS,tiles,visible,hideKey,pushAsk,ready,payload,hidesEval,card,startAnswers,subKey,sentKey,env,pushOff,pushYes});
 });

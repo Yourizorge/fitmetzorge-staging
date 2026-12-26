@@ -71,7 +71,7 @@ test('real push: body decrypts in the browser to only {lang,topic}; JWT and sign
 });
 
 test('a private key that does not belong to the public key keeps real push off (it would only give 403s)',()=>{
- const a=crypto.createECDH('prime256v1');a.generateKeys();const b=crypto.createECDH('prime256v1');b.generateKeys();
+ const a=crypto.createECDH('prime256v1');a.generateKeys();const b=crypto.createECDH('prime256v1');do b.generateKeys();while(b.getPrivateKey().length!==32); // 1 in 256 is a byte shorter
  const p=Push.create({mode:'real',now:()=>noon,vapid:{publicKey:b64(a.getPublicKey()),privateKey:b64(b.getPrivateKey()),subject:'mailto:x@example.invalid'}});
  assert.equal(p.publicKey,null);
  assert.equal(Push.describe({FMZ_VAPID_PUBLIC:b64(a.getPublicKey()),FMZ_VAPID_PRIVATE:b64(b.getPrivateKey()),FMZ_VAPID_SUBJECT:'mailto:x@example.invalid'}),
@@ -94,5 +94,5 @@ test('start-up log line says real or off, never a key',()=>{
 test('the server writes the push line at start and passes a log to the hook (Render logs)',()=>{
  const front=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','durable_local_front.cjs'),'utf8');
  assert.match(front,/console\.log\(Push\.describe\(\)\)/);
- assert.match(front,/Push\.create\(\{\.\.\.Push\.fromEnv\(\),now:\(\)=>billing\.now\(\),keep:pushKeep,log:line=>console\.log\(line\)\}\)/);
+ assert.match(front,/Push\.create\(\{\.\.\.Push\.fromEnv\(\),apns:apnsKey\?Apns\.create\(apnsKey\):null,now:\(\)=>billing\.now\(\),keep:pushKeep,log:line=>console\.log\(line\)\}\)/);
 });

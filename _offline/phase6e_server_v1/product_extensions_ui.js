@@ -304,6 +304,11 @@
   }catch{rewards.clear();} // Optional feedback must never replace a committed result.
   return outcome;
  };
+ // Sign-out (ui.js #logout, every role): take this phone off push, at most 4 seconds.
+ globalThis.FMZPushSignOut=()=>{
+  const off=globalThis.FMZMemberWeekupdate?.pushOff,view=current,epoch=uiSessionEpoch();if(!off||!view)return null;
+  return Promise.race([off((operation,input)=>request(view,epoch,operation,input)),new Promise(r=>setTimeout(r,4000))]);
+ };
  // Loading while a valid preview session already exists is supported.
  if(current&&!$('#app').hidden)mount();
 })();
