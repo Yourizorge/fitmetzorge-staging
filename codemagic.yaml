@@ -37,7 +37,7 @@ workflows:
       - name: App bouwen
         script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
     artifacts:
-      - _winkel/ios/build/ios/ipa/*.ipa # paden gelden vanaf de hoofdmap van de repository
+      - build/ios/ipa/*.ipa # gezien vanaf working_directory (bouw 2 bewees dat)
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
