@@ -58,7 +58,7 @@
  const seenKey=k=>'fmz-uitleg-'+k;
  function firstTime(k){try{const s=root.localStorage;if(!s)return false;if(s.getItem(seenKey(k)))return false;s.setItem(seenKey(k),'1');return true;}catch{return false;}}
  const textOf=(c,k,max)=>{const x=CARDS[k];return max&&x.textMax?x.textMax[c.lang].replace('{max}',String(max)):x.text[c.lang];};
- function body(c,k,max){const x=CARDS[k];return c.h('div',{class:'uitleg-kaart',role:'note'},c.h('p',{class:'uitleg-titel'},x.title[c.lang]),c.h('p',null,textOf(c,k,max)));}
+ function body(c,k,max){const x=CARDS[k];return c.h('div',{class:'uitleg-kaart',role:'note'},c.h('p',{class:'uitleg-titel'},x.title[c.lang]),c.h('p',null,textOf(c,k,max)),root.FMZMemberBronnen?root.FMZMemberBronnen.link(c):null);}
  // An "Uitleg" link that opens the card in place. auto: open by itself the first time this card comes up.
  function link(c,k,{auto=false,max=null}={}){
   if(!CARDS[k])return null;
@@ -72,7 +72,7 @@
  function list(c){
   const {h}=c;
   return h('section',{class:'kaart uitleg-lijst','aria-label':W.list[c.lang]},h('p',{class:'vraag',style:'margin:0'},W.list[c.lang]),h('p','label',W.listSub[c.lang]),
-   ...ORDER.map(k=>h('details',null,h('summary',null,CARDS[k].title[c.lang]),h('p',null,CARDS[k].text[c.lang]))));
+   ...ORDER.map(k=>h('details',null,h('summary',null,CARDS[k].title[c.lang]),h('p',null,CARDS[k].text[c.lang]))),root.FMZMemberBronnen?root.FMZMemberBronnen.link(c):null);
  }
  return Object.freeze({CARDS,ORDER,W,words,forProposal,link,list});
 });

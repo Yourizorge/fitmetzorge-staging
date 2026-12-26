@@ -58,9 +58,9 @@
   closedDays:'Afgesloten dagen',dayCols:['Dag','Afgevinkt','Energie','Eiwit'],noDays:'Nog geen dag afgesloten.',noPlan:'Nog geen voedingsplan.',
   ledenTitle:'App-leden',ledenLead:'Wie welk pakket gebruikt. Youri AI = AI-toegang: betaald, in proef of gratis van jou; PT-klanten staan bij Personal Coaching. Gezondheidsgegevens staan hier nooit.',all:'Alle',search:'Zoek op naam',
   ledenCols:['Naam','Pakket','Sinds','Proef tot','Stopt op','Laatst getraind','Reeks','Prestaties','Beloningen'],noLeden:'Geen leden gevonden.',
-  geldLead:'Facturen, uitgaven en btw.',abboLead:'Abonnementen, proefperiodes, gratis toegang, PT-aanvragen en kortingscodes.',
+  geldLead:'Facturen, uitgaven en btw.',abboLead:'Abonnementen, proefperiodes, gratis toegang, PT-aanvragen en cadeaucodes.',
   groeiLead:'Loyaliteit, uitnodigingen, reeksen en prestaties.',
-  settingsLead:'Bedrijfsgegevens, btw-periode en factuurnummers stel je in bij Geld. Prijzen, PT-codes en kortingscodes staan bij Abonnementen.',
+  settingsLead:'Bedrijfsgegevens, btw-periode en factuurnummers stel je in bij Geld. Prijzen, PT-codes en cadeaucodes staan bij Abonnementen.',
   failed:'Dat lukte niet. Probeer het opnieuw.',loading:'Laden…'};
  const ERR={owner_only:'Alleen voor de eigenaar.',not_found:'Niet gevonden.',request_invalid:'Controleer wat je invulde.',store_capacity:'De lijst is vol.',
   store_conflict:'Dit is intussen gewijzigd. Probeer het opnieuw.'};
@@ -103,7 +103,7 @@
  // A read that fails in transport ('unavailable': no answer from the app itself) is asked once more after a
  // short pause. Only reads from this list: a write is never repeated automatically (it could happen twice).
  const READS=Object.freeze(new Set(['agenda_types','agenda_people','agenda_list','coach_members','coach_pt_list','owner_overview',
-  'owner_week_overview','owner_afhakers','owner_coach_waiting','owner_coach_plans','verzet_lijst','assistent_read',
+  'owner_week_overview','owner_afhakers','owner_ai_meldingen','owner_coach_waiting','owner_coach_plans','verzet_lijst','assistent_read',
   'eigenaar_meldingen_read','instroom_read','member_chat_list','member_chat_thread','coach_plan_read','coach_spar_read','billing_read','owner_mode','owner_pt_codes']));
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  async function ask(request,op,input={},wait=pause){
@@ -182,11 +182,13 @@
     else if(r.page==='cijfers'){const c=cijfers();if(c)await c.page(page);else{head(page,'Cijfers',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instroom'){const n=instroom();if(n)await n.page(page);else{head(page,'Instroom',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='week'){const w=week();if(w)await w.page(page);else{head(page,'Leden deze week',null);el('p',T.failed,'ow-error',page);}}
-    else if(r.page==='inbox'){const m=inbox();if(m)await m.page(page);else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
+    else if(r.page==='inbox'){const m=inbox();if(m){await m.page(page);
+      if(typeof FMZOwnerAiMeldingen==='object'){const am=FMZOwnerAiMeldingen.create({doc,call});child.push(am);const host=el('div',null);page.children[0]?page.children[0].after(host):page.append(host);await am.render(host);}} // gemelde AI-antwoorden, direct onder de kop
+     else{head(page,'Youri AI',null);el('p',T.failed,'ow-error',page);}}
     else if(r.page==='instellingen'){head(page,'Instellingen',T.settingsLead);
      // Settings live where they are used; give a clear way there.
      const box=el('div',null,'ow-card ow-settings',page);
-     for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, PT-codes, kortingscodes en test- of live-stand']]){
+     for(const [p,title,sub] of [['geld','Geld','Bedrijfsgegevens, btw-periode en factuurnummers'],['abonnementen','Abonnementen','Prijzen, PT-codes, cadeaucodes en test- of live-stand']]){
       const a=el('a',null,'ow-settings-row',box);a.href=href(p);el('b',title,null,a);el('span',sub,null,a);}
      // Melding bij nieuwe accounts (owner_v1/meldingen_ui.js, owner_v1/eigenaar_meldingen.cjs).
      if(typeof FMZOwnerMeldingen==='object'){const m=FMZOwnerMeldingen.create({doc,call,errText});child.push(m);await m.render(page);}}
@@ -258,6 +260,8 @@
    try{if(typeof FMZOwnerLedenWeek==='object'){const a=await call('assistent_read');if(my!==token)return;if(a?.on&&a.waiting)d.tasks=[{kind:'week',key:null,text:'Assistent: '+FMZOwnerLedenWeek.T.waiting(a.waiting)},...d.tasks];}}catch{}
    // Verzetverzoeken van PT-klanten wachten op Youri (owner_v1/verzet.js).
    try{if(typeof FMZOwnerVerzet==='object'){const tk=FMZOwnerVerzet.task(await call('verzet_lijst'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
+   // Gemelde AI-antwoorden (owner_v1/ai_meldingen.js, youri_coach_v1/melden.cjs).
+   try{if(typeof FMZOwnerAiMeldingen==='object'){const tk=FMZOwnerAiMeldingen.task(await call('owner_ai_meldingen'));if(my!==token)return;if(tk)d.tasks=[tk,...d.tasks];}}catch{}
    const who=new Set(d.attention.map(a=>a.member));
    head(page,'Dashboard',headline({tasks:d.tasks.length,attention:who.size}));
    const grid=el('div',null,'ow-grid',page);
@@ -265,8 +269,8 @@
    const t=card(grid,T.cards.tasks,'ow-tasks');
    if(!d.tasks.length)el('p',T.noTasks,'ow-empty',t.s);
    else{const ul=el('ul',null,'ow-list',t.s);
-    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='week'?href('week'):x.kind==='verzet'?href('pt'):x.kind==='ai_waiting'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
-     if(x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full'||x.kind==='week'||x.kind==='verzet')continue;
+    for(const x of d.tasks){const li=el('li',null,'ow-row',ul);li.dataset.kind=x.kind;const a=el('a',x.text,'ow-rowlink',li);a.href=x.kind==='week'?href('week'):x.kind==='verzet'?href('pt'):x.kind==='ai_waiting'||x.kind==='ai_melding'?href('inbox'):x.kind==='ai_limit'||x.kind==='db_full'?href('cijfers'):taskHref(x);
+     if(x.kind==='ai_melding'||x.kind==='ai_waiting'||x.kind==='ai_limit'||x.kind==='db_full'||x.kind==='week'||x.kind==='verzet')continue;
      const b=el('button',T.later,'ow-quiet',li);b.type='button';b.setAttribute('aria-label',T.laterFor+x.text);
      b.addEventListener('click',async()=>{b.disabled=true;try{await call('coach_snooze',{key:x.key});li.remove();if(!ul.children.length){ul.remove();el('p',T.noTasks,'ow-empty',t.s);}}catch(e){b.disabled=false;b.textContent=errText(e);}});}}
    // Aandacht

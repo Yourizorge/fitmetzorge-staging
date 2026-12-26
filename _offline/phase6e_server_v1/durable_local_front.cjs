@@ -58,13 +58,14 @@ function oefeningAssets(){
 const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + test message (members and owner)
  'billing_v1/ui.css','billing_v1/install.css','billing_v1/install_ui.js','winkel_v1/winkel.js','billing_v1/ui.js','billing_v1/owner_ui.js',
  'geld_v1/ui.css','geld_v1/model.js','geld_v1/ask.js','geld_v1/ui.js','growth_v1/ui.css','growth_v1/ui.js','achieve_v1/ui.css','achieve_v1/ui.js',
- 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/instroom.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
+ 'owner_v1/ui.css','owner_v1/work.js','owner_v1/agenda_say.js','owner_v1/agenda.js','owner_v1/inbox.js','owner_v1/appschema.js','owner_v1/berichten.js','owner_v1/cijfers.js','owner_v1/instroom.js','owner_v1/ledenweek.js','owner_v1/verzet.js','owner_v1/meldingen_ui.js','owner_v1/ai_meldingen.js','owner_v1/privacy.js','owner_v1/ui.js','coach_v1/ui.js',
  'owner_v1/fonts/figtree-latin.woff2','owner_v1/fonts/zilla-slab-600-latin.woff2','owner_v1/fonts/zilla-slab-700-latin.woff2','owner_v1/logo-sneeuw.png',
  // member_v1: the new member app (layer over the classic member UI).
  'member_v1/ui.css','member_v1/foods.js','member_v1/recepten_data_1.js','member_v1/recepten_data_2.js','member_v1/recepten_data_3.js','member_v1/recepten_data_4.js','member_v1/recepten_data_5.js','member_v1/recepten.js','member_v1/spieren.js','member_v1/kit.js',...oefeningAssets(),'member_v1/screens.js','member_v1/coach.js','member_v1/intake.js','member_v1/aikeuze.js','member_v1/tour.js','member_v1/cadeau.js','member_v1/records.js','member_v1/ai.js','member_v1/fotocheck.js','member_v1/maaltijd.js',
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/wensen.js', // wensen testklanten: tekstgrootte, thuis, inhalen, gewicht per week, sterker worden
  'member_v1/herinneringen.js','member_v1/verzetten.js', // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
+ 'member_v1/melden.js','member_v1/bronnen.js','member_v1/historie.js', // AI-antwoord melden, bronnen, historie en afspraken (2026-12-26)
  'member_v1/privacy.js', // Mijn gegevens: downloaden en account verwijderen (AVG, R7 wissen)
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
@@ -86,6 +87,16 @@ const BILLING_HEAD='<link rel="manifest" href="/manifest.webmanifest"><meta name
 // Fase 12: member-facing title (was developer text) and safe-area aware viewport.
 const HEAD_FIXES=[['<title>FitMetZorge | Lokale coachkandidaat</title>','<title>Fit Met Zorge</title>'],
  ['<meta name="viewport" content="width=device-width,initial-scale=1">','<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">']];
+// Startscherm (2026-12-26): covers the page until startup_access.js knows whether someone is signed in, so the login form
+// never flashes. Same look as the launch image of the iPhone app. Inline in the head: ready before the first paint.
+// The animation is the safety net: after 8 s it is gone, also when a script did not load.
+const START_STYLE='<style id="fmz-start-style">#fmz-start{display:none}'+
+ 'html[data-fmz-start] #fmz-start{display:grid;place-content:center;justify-items:center;gap:28px;position:fixed;inset:0;z-index:2147483000;background:#30566A;animation:fmz-start-weg 0s 8s forwards}'+
+ '#fmz-start img{display:block;width:min(56vw,240px);height:auto}'+
+ '#fmz-start i{width:26px;height:26px;border-radius:50%;border:3px solid rgba(247,248,246,.3);border-top-color:#F7F8F6;opacity:0;animation:fmz-start-draai 1s linear infinite,fmz-start-op .3s 1s forwards}'+
+ '@keyframes fmz-start-weg{to{visibility:hidden}}@keyframes fmz-start-draai{to{transform:rotate(1turn)}}@keyframes fmz-start-op{to{opacity:1}}'+
+ '@media (prefers-reduced-motion:reduce){#fmz-start i{animation:fmz-start-op .3s 1s forwards}}</style>';
+const START_BODY='<div id="fmz-start" aria-hidden="true"><img src="/member_v1/img/logo-sneeuw.png" width="240" height="64" alt=""><i></i></div>';
 const BANNER=[
  ['Synthetische preview — geen database, geen opslag.','Synthetische lokale app — opgeslagen in lokale PostgreSQL (alleen deze laptop).'],
  ['HTTP en aanmelden zijn gesimuleerd. Dit zijn geen echte ledengegevens.','Aanmelden is een lokale testlogin, geen echte Supabase Auth. Geen echte ledengegevens.'],
@@ -111,6 +122,8 @@ function html(raw,{hosted=false}={}){
  const css=BILLING_ASSETS.filter(x=>x.endsWith('.css')).map(x=>`<link rel="stylesheet" href="/${x}">`).join('');
  const js=BILLING_ASSETS.filter(x=>x.endsWith('.js')).map(x=>`<script src="/${x}"></script>`).join('');
  if(!out.includes('<script src="/product_extensions_ui.js">'))throw Error('durable_billing_template');
+ if(!out.includes('<html lang="nl"')||!out.includes('<body>'))throw Error('durable_start_template');
+ out=out.replace('<html lang="nl"','<html lang="nl" data-fmz-start="1"').replace('<body>','<body>'+START_BODY).replace('</head>',START_STYLE+'</head>');
  return out.replace('</head>',BILLING_HEAD+css+'</head>').replace('<script src="/product_extensions_ui.js">',js+'<script src="/product_extensions_ui.js">');
 }
 
@@ -242,7 +255,8 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  let cijfers=null; // fase 11 (created after billing; cancel reasons arrive through this hook)
  const knownMembers=directory?directory.actors:()=>[...Object.keys(YOURI_FIXTURE_NAMES),...Object.keys(LOCAL)];
  if(hosted&&!stripe)throw Error('hosted_stripe_required'); // online: only the Stripe sandbox driver, never the simulator
- const billing=BillingFront.create({billingStore,origin:publicOrigin,...(stripe?{stripe}:{}),onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
+ const betalen=process.env.FMZ_BETALEN==='winkels'?'winkels':'stripe'; // zie winkel_v1 hieronder
+ const billing=BillingFront.create({betalen,billingStore,origin:publicOrigin,...(stripe?{stripe}:{}),onCancelReason:r=>cijfers?cijfers.reason(r):undefined,
   fixtureEntitlement:(actor,view)=>{const name=YOURI_FIXTURE_NAMES[actor];return name?youriFixtures.entitlementFor(name,view):null;},
   nameFor,emailFor,knownActors:knownMembers,onMoney:geld.recordApp,
   // Billing mails by e-mail (mailer.cjs) in the member's own app language; memberView is ready once the app runs.
@@ -258,7 +272,6 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  // winkel_v1: abonnementen uit de App Store / Play Store (alleen na controle bij Apple/Google) in het abonnementsdocument.
  // FMZ_BETALEN=winkels: Stripe verkoopt niets meer (website: "download de app"); standaard (stripe) verandert er niets.
  // Google staat pas aan met FMZ_GOOGLE_SERVICEACCOUNT (JSON-sleutel van het Play-serviceaccount) + FMZ_GOOGLE_MELDING_SLEUTEL.
- const betalen=process.env.FMZ_BETALEN==='winkels'?'winkels':'stripe';
  const winkel=(()=>{
   const secret=process.env.FMZ_WINKEL_GEHEIM||process.env.FMZ_SESSION_KEY||(hosted?null:'lokaal-alleen-winkel-geheim');
   if(!secret)return null;
@@ -268,7 +281,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   const google=G?{...G,environments:envs}:null;
   return require('./winkel_v1/service.cjs').create({store:billing.store,now:()=>billing.now(),secret,ownerActor:BillingFront.OWNER_ACTOR,
    apple:{bundle:process.env.FMZ_APPLE_BUNDLE||'nl.fitmetzorge.app',environments:envs},google,googleKey:process.env.FMZ_GOOGLE_MELDING_SLEUTEL||null,
-   actors:async()=>{try{return await knownMembers();}catch{return [];}}});
+   actors:async()=>{try{return await knownMembers();}catch{return [];}},
+   // Winkelabonnement gestart, verlengd of gestopt: bewaarde gratis dagen gaan zo nodig in.
+   onChange:actor=>{setTimeout(()=>{billing.svc.startDays(actor).then(()=>billing.refresh(actor)).catch(()=>{});},0).unref?.();}});
  })();
  const geldTimer=setInterval(()=>{geld.tick().catch(()=>{});},3600000);geldTimer.unref();
  setTimeout(()=>{geld.tick().catch(()=>{});},5000).unref();
@@ -511,6 +526,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
  const afhakers=require('./owner_v1/afhakers.cjs').create({store:member.store,ownerActor:OWNER,now:()=>billing.now(),clients:ptClients,
   members:async()=>{const r=await coach.handle(OWNER,{operation:'coach_members'});return r?.ok?r.members:[];}});
  // Eigenaar-meldingen (owner_v1/eigenaar_meldingen.cjs): push on Youri's own phone for new accounts and AI costs.
+ const aiMelden=require('./youri_coach_v1/melden.cjs').create({store:member.store,ownerActor:OWNER,nameFor:nameOf,now:()=>billing.now()});
  const eigenaarMeldingen=require('./owner_v1/eigenaar_meldingen.cjs').create({store:member.store,push:pushHook,ownerActor:OWNER,now:()=>billing.now(),
   knownActors:()=>{try{return knownMembers();}catch{return [];}},nameFor,billing:{store:billing.store,aiTotal:()=>billing.svc.aiTotal()}});
  const meldTimer=setInterval(()=>{meldingen.tick().catch(()=>{});eigenaarMeldingen.tick().catch(()=>{});},300000);meldTimer.unref();
@@ -710,6 +726,7 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
      if(typeof body?.operation==='string'&&assistent.OPS.includes(body.operation))return reply(200,await assistent.handle(actor,body)); // PT-assistent (owner only)
      if(typeof body?.operation==='string'&&afhakers.OPS.includes(body.operation))return reply(200,await afhakers.handle(actor,body)); // wie haakt af (owner only)
      if(typeof body?.operation==='string'&&instroom.OPS.includes(body.operation))return reply(200,await instroom.handle(actor,body)); // instroom: van link tot betaling (owner only)
+     if(typeof body?.operation==='string'&&aiMelden.OPS.includes(body.operation))return reply(200,await aiMelden.handle(actor,body)); // AI-antwoord melden
      if(typeof body?.operation==='string'&&eigenaarMeldingen.OPS.includes(body.operation))return reply(200,await eigenaarMeldingen.handle(actor,body)); // eigenaar-meldingen (owner only)
      if(typeof body?.operation==='string'&&verzet.OPS.includes(body.operation))return reply(200,await verzet.handle(actor,body)); // afspraak verzetten
      if(typeof body?.operation==='string'&&meldingen.OPS.includes(body.operation))return reply(200,await meldingen.handle(actor,body)); // herinneringen

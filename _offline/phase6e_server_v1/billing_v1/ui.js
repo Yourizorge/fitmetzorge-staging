@@ -7,7 +7,7 @@
  const W={
   title:['Abonnement','Subscription','Abo'],
   plan:{free:['Gratis','Free','Gratis'],pro:['Pro','Pro','Pro'],ai:['Youri AI','Youri AI','Youri AI']},
-  source:{trial:['proefperiode','trial','Testphase'],subscription:['abonnement','subscription','Abo'],complimentary:['gratis van Youri','free from Youri','gratis von Youri'],personal_coaching:['Personal Coaching','Personal Coaching','Personal Coaching']},
+  source:{trial:['proefperiode','trial','Testphase'],subscription:['abonnement','subscription','Abo'],referral:['gratis dagen','free days','Gratistage'],complimentary:['gratis van Youri','free from Youri','gratis von Youri'],personal_coaching:['Personal Coaching','Personal Coaching','Personal Coaching']},
   now:['Je hebt nu','You now have','Du hast jetzt'],
   trialLeft:['Proefperiode: nog {n} dagen (tot {date}).','Trial: {n} days left (until {date}).','Testphase: noch {n} Tage (bis {date}).'],
   renews:['Wordt verlengd op {date}.','Renews on {date}.','Verlängert sich am {date}.'],
@@ -58,6 +58,7 @@
    payment_pending:['Je vorige betaling wordt nog verwerkt (iDEAL kan even duren). Wacht tot die klaar is.','Your previous payment is still being processed (iDEAL can take a moment). Please wait until it is done.','Deine vorige Zahlung wird noch verarbeitet (iDEAL kann dauern). Bitte warte, bis sie fertig ist.'],
    already_subscribed:['Je hebt al een abonnement.','You already have a subscription.','Du hast bereits ein Abo.'],trial_used:['Je hebt de proefperiode al gebruikt.','You already used the trial.','Du hast die Testphase schon genutzt.'],
    already_ai:['Je hebt Youri AI al.','You already have Youri AI.','Du hast Youri AI bereits.'],cancel_final:['Je opzegging is definitief: je hebt het geld voor de rest van het jaar al teruggekregen. Je kunt na de einddatum opnieuw een abonnement nemen.','Your cancellation is final: you already got the money back for the rest of the year. You can subscribe again after the end date.','Deine Kündigung ist endgültig: du hast das Geld für den Rest des Jahres bereits zurückbekommen. Nach dem Enddatum kannst du neu abschließen.'],already_cancelled:['Je abonnement is al opgezegd.','Your subscription is already cancelled.','Dein Abo ist bereits gekündigt.'],withdraw_expired:['De 14 dagen om te herroepen zijn voorbij. Je kunt wel opzeggen.','The 14 days to withdraw have passed. You can still cancel.','Die 14 Tage zum Widerruf sind vorbei. Kündigen geht weiterhin.'],
+   gift_invalid:['Deze code werkt niet (onbekend of verlopen).','This code does not work (unknown or expired).','Dieser Code funktioniert nicht (unbekannt oder abgelaufen).'],gift_used:['Deze code heb je al gebruikt.','You already used this code.','Diesen Code hast du schon verwendet.'],gift_full:['Deze code is al zo vaak gebruikt als mocht.','This code has already been used the maximum number of times.','Dieser Code wurde schon so oft wie erlaubt verwendet.'],
    pt_code_invalid:['Deze code werkt niet. Controleer hem, of vraag Youri om een nieuwe.','This code does not work. Check it, or ask Youri for a new one.','Dieser Code funktioniert nicht. Prüfe ihn oder frag Youri nach einem neuen.'],
    pt_code_locked:['Te vaak een verkeerde code. Probeer het over een uur opnieuw.','Too many wrong codes. Try again in an hour.','Zu oft ein falscher Code. Versuch es in einer Stunde noch einmal.'],
    already_pt:['Je hebt al Personal Coaching.','You already have Personal Coaching.','Du hast bereits Personal Coaching.'],
@@ -83,6 +84,7 @@
   aiPacks:['Plus {n} acties uit je extra pakket (geldig tot {date}).','Plus {n} actions from your extra pack (valid until {date}).','Plus {n} Aktionen aus deinem Zusatzpaket (gültig bis {date}).'],
   aiWarn:['Je tegoed is bijna op. Je coaching blijft gewoon werken; alleen de extra AI-hulp pauzeert als het op is.','Your credit is almost used up. Your coaching keeps working; only the extra AI help pauses when it runs out.','Dein Guthaben ist fast aufgebraucht. Dein Coaching läuft weiter; nur die zusätzliche KI-Hilfe pausiert, wenn es aufgebraucht ist.'],
   aiEmpty:['Je AI-tegoed is op. Je coaching werkt gewoon door. Wil je de extra AI-hulp nu al terug? Koop dan een extra pakket.','Your AI credit is used up. Your coaching keeps working. Want the extra AI help back now? Buy an extra pack.','Dein KI-Guthaben ist aufgebraucht. Dein Coaching läuft weiter. Willst du die zusätzliche KI-Hilfe jetzt zurück? Kauf ein Zusatzpaket.'],
+  aiEmptyPlain:['Je AI-tegoed is op. Je coaching werkt gewoon door.','Your AI credit is used up. Your coaching keeps working.','Dein KI-Guthaben ist aufgebraucht. Dein Coaching läuft weiter.'],
   aiWhatIs:['Een AI-actie is één keer dat Youri AI iets voor je doet. Een vraag of kleine aanpassing kost 1, het advies na je intake 2 (training en voeding), een nieuw trainings- of voedingsschema 5 en een fotocheck 5.','An AI action is one time Youri AI does something for you. A question or small adjustment costs 1, the advice after your intake 2 (training and nutrition), a new training or nutrition plan 5 and a photo check 5.','Eine KI-Aktion ist einmal, dass Youri AI etwas für dich erledigt. Eine Frage oder kleine Anpassung kostet 1, die Beratung nach deinem Intake 2 (Training und Ernährung), ein neuer Trainings- oder Ernährungsplan 5 und ein Fotocheck 5.'],
   aiCapped:['Je maandlimiet voor Youri AI is bereikt. Vanaf {date} kun je weer verder. Je coaching werkt gewoon door.','Your monthly limit for Youri AI has been reached. From {date} you can continue. Your coaching keeps working.','Dein Monatslimit für Youri AI ist erreicht. Ab {date} geht es weiter. Dein Coaching läuft normal weiter.'],
   aiCappedTotal:['Youri AI heeft deze maand even pauze: de maandgrens van de app is bereikt. Vanaf {date} kun je weer verder. Je coaching werkt gewoon door.','Youri AI is taking a short pause this month: the app\'s monthly limit has been reached. From {date} you can continue. Your coaching keeps working.','Youri AI macht diesen Monat eine kurze Pause: das Monatslimit der App ist erreicht. Ab {date} geht es weiter. Dein Coaching läuft normal weiter.'],
@@ -97,6 +99,16 @@
   storeName:{apple:['de App Store','the App Store','den App Store'],google:['Google Play','Google Play','Google Play']},
   storeBuy:['Abonneren via {store}','Subscribe via {store}','Abonnieren über {store}'],
   storeNote:['Je betaalt via {store}. Het abonnement verlengt automatisch; opzeggen kan altijd in {store}, je houdt toegang tot het einde van de periode.','You pay via {store}. The subscription renews automatically; you can cancel any time in {store} and keep access until the end of the period.','Du bezahlst über {store}. Das Abo verlängert sich automatisch; kündigen kannst du jederzeit über {store}, der Zugang bleibt bis zum Ende des Zeitraums.'],
+  storeLoading:['Prijzen laden…','Loading prices…','Preise werden geladen…'],
+  storeDown:['De winkel is nu even niet bereikbaar. Controleer je internet en probeer het opnieuw.','The store cannot be reached right now. Check your connection and try again.','Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.'],
+  storeRetry:['Opnieuw proberen','Try again','Erneut versuchen'],
+  storeUpgrade:['Overstappen naar Youri AI: {price} {per}','Switch to Youri AI: {price} {per}','Zu Youri AI wechseln: {price} {per}'],
+  // Gratis dagen (billing_v1/dagen.cjs): cadeaucode, loyaliteit of een uitgenodigde vriend.
+  savedDays:['Er staan {n} gratis dagen {plan} voor je klaar. Ze gaan vanzelf in als je abonnement of andere gratis toegang stopt.','You have {n} free days of {plan} saved. They start by themselves when your subscription or other free access ends.','{n} Gratistage {plan} liegen für dich bereit. Sie starten von selbst, wenn dein Abo oder anderer Gratiszugang endet.'],
+  giftTitle:['Cadeaucode','Gift code','Geschenkcode'],giftIntro:['Een code van Youri gekregen? Daarmee krijg je gratis dagen.','Got a code from Youri? It gives you free days.','Einen Code von Youri bekommen? Damit bekommst du Gratistage.'],
+  giftUse:['Code gebruiken','Use code','Code verwenden'],
+  giftDone:['Gelukt! Je hebt {n} dagen {plan} gekregen.','Done! You got {n} days of {plan}.','Geschafft! Du hast {n} Tage {plan} bekommen.'],
+  giftSaved:['Gelukt! {n} dagen {plan} staan klaar voor als je abonnement of andere gratis toegang stopt.','Done! {n} days of {plan} are saved for when your subscription or other free access ends.','Geschafft! {n} Tage {plan} liegen bereit, bis dein Abo oder anderer Gratiszugang endet.'],
   storeRestore:['Aankopen herstellen','Restore purchases','Käufe wiederherstellen'],
   storeRestoreNone:['Geen abonnement gevonden om te herstellen.','No subscription found to restore.','Kein Abo zum Wiederherstellen gefunden.'],
   storeManage:['Beheren in {store}','Manage in {store}','Verwalten über {store}'],
@@ -122,7 +134,10 @@
  function create({document,host,language,request,navigate=url=>{globalThis.location.href=url;},returned=null,onChanged=()=>{},onPaid=()=>{},winkel}){
   let alive=true,busy=false,interval='month';
   // In de iPhone- of Android-app: kopen via de winkel van het toestel (winkel_v1/winkel.js); in de browser null.
-  let store=winkel!==undefined?winkel:(globalThis.FMZWinkel?globalThis.FMZWinkel.detect(globalThis):null),storePrices=null,pricesAsked=false;const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
+  let store=winkel!==undefined?winkel:(globalThis.FMZWinkel?globalThis.FMZWinkel.detect(globalThis):null),storePrices=null,pricesAsked=false,storeDown=false;
+  // In een van onze apps (ook als de winkel niet reageert): nooit Stripe, codevelden of 'zet op beginscherm'.
+  const app=winkel!==undefined?winkel?.kind||null:(globalThis.FMZWinkel?.inApp?.(globalThis)||null);
+  const lang=L(language()),t=k=>W[k][lang],code=CODES[lang];
   // Terms and privacy are shown before paying (legal duty to give them before the contract).
   const terms=parent=>{const p=el('p',null,'fb-note',parent);p.dataset.fbTerms='';const a=(txt,href)=>{const l=el('a',txt,null,p);l.href=href;l.target='_blank';l.rel='noopener';};
    p.append(t('termsA'));a(t('termsB'),'https://www.fitmetzorge.com/voorwaarden.html');p.append(t('termsC'));a(t('termsD'),'https://www.fitmetzorge.com/privacy.html');p.append('.');};
@@ -173,35 +188,49 @@
    }
    if(d.flags.includes('past_due'))el('p',t('pastDue'),'fb-warn',s).dataset.fbFlag='past_due';
    if(d.flags.includes('paying_and_free'))el('p',t('payingAndFree'),'fb-warn',s).dataset.fbFlag='paying_and_free';
-   if(d.flags.includes('paying_twice'))el('p',t('payingTwice'),'fb-warn',s).dataset.fbFlag='paying_twice';
+   if(d.flags.includes('paying_twice'))el('p',globalThis.FMZWinkel?.names?globalThis.FMZWinkel.names(t('payingTwice'),app):t('payingTwice'),'fb-warn',s).dataset.fbFlag='paying_twice';
   }
   // In de app: abonneren via de App Store / Google Play (prijs van de winkel), herstellen, voorwaarden.
+  // Prijzen van de winkel, één keer. Lukt dat niet: in de app een nette melding; in een gewone browser gewoon de website-weergave.
+  function loadPrices(d){
+   if(!store||pricesAsked)return;pricesAsked=true;
+   Promise.resolve().then(()=>store.prices(['nl-NL','en-GB','de-DE'][lang])).then(p=>{storePrices=p||{};if(alive)paint(d);},()=>{if(!alive)return;if(app)storeDown=true;else store=null;paint(d);});
+  }
+  const storeReq=(op,input)=>request(op,{...input,language:code});
+  const buy=product=>act(()=>store.buy({product,request:storeReq}),async()=>{await reload(t('paid'));onPaid();});
+  function restoreBtn(parent){if(!store)return;
+   btn(t('storeRestore'),null,parent,()=>act(()=>store.restore({request:storeReq}),async r=>{await reload(r.hersteld?t('paid'):t('storeRestoreNone'));})).dataset.fbStoreRestore='';}
   function storeOffers(d,parent){
-   if(!pricesAsked){pricesAsked=true;store.prices(['nl-NL','en-GB','de-DE'][lang]).then(p=>{storePrices=p||{};if(alive)paint(d);},()=>{if(!alive)return;store=null;paint(d);});}
+   loadPrices(d);
    const wrap=el('div',null,'fb-offers',parent);el('h3',t('choose'),null,wrap);
+   const pid=p=>'fmz_'+p+'_'+(interval==='year'?'jaar':'maand');
+   if(storeDown||!store||storePrices&&!['ai','pro'].every(p=>storePrices[pid(p)])){ // nooit een verzonnen prijs tonen
+    el('p',t('storeDown'),'fb-warn',wrap).dataset.fbStoreDown='';
+    if(store)btn(t('storeRetry'),'fb-primary',wrap,()=>{storePrices=null;storeDown=false;pricesAsked=false;paint(d);}).dataset.fbStoreRetry='';
+    restoreBtn(wrap);return;
+   }
+   if(!storePrices){el('p',t('storeLoading'),'fb-note',wrap);restoreBtn(wrap);return;}
    const toggle=el('div',null,'fb-toggle',wrap);toggle.setAttribute('role','radiogroup');toggle.setAttribute('aria-label',t('choose'));
    for(const iv of ['month','year']){const b=btn(t(iv),iv===interval?'fb-on':'',toggle,()=>{interval=iv;paint(d);});b.setAttribute('role','radio');b.setAttribute('aria-checked',String(iv===interval));b.dataset.fbInterval=iv;}
    const form=el('div',null,'fb-form',wrap);let plan='ai';
    const cards=el('div',null,'fb-cards',form);
    for(const p of ['ai','pro']){
-    const o=d.offers.find(x=>x.plan===p&&x.interval===interval),id=globalThis.FMZWinkel?globalThis.FMZWinkel.productFor(p,interval):'fmz_'+p+'_'+(interval==='year'?'jaar':'maand');
     const lab=el('label',null,'fb-card'+(p==='ai'?' fb-main':''),cards);const r=el('input',null,null,lab);r.type='radio';r.name='fb_plan';r.value=p;r.checked=p==='ai';r.dataset.fbPlan=p;
     r.onchange=()=>{plan=p;};
-    const price=storePrices&&storePrices[id]?storePrices[id]:eur(o.amount,lang);
+    const price=storePrices[pid(p)];
     const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',price+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
    }
    el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',form).dataset.fbStoreNote='';
    terms(form);
-   const product=()=>'fmz_'+plan+'_'+(interval==='year'?'jaar':'maand');
-   const go=btn(fill(t('storeBuy'),{store:storeName(store.kind)}),'fb-primary',form,()=>act(()=>store.buy({product:product(),request:(op,input)=>request(op,{...input,language:code})}),async()=>{await reload(t('paid'));onPaid();}));go.dataset.fbStoreBuy='';
-   const rs=btn(t('storeRestore'),null,form,()=>act(()=>store.restore({request:(op,input)=>request(op,{...input,language:code})}),async r=>{await reload(r.hersteld?t('paid'):t('storeRestoreNone'));}));rs.dataset.fbStoreRestore='';
+   const go=btn(fill(t('storeBuy'),{store:storeName(store.kind)}),'fb-primary',form,()=>buy(pid(plan)));go.dataset.fbStoreBuy='';
+   restoreBtn(form);
   }
   // Website in winkelmodus: abonneren gaat alleen nog in de app.
   function downloadApp(parent){
    const w=el('div',null,'fb-offers',parent);w.dataset.fbDownload='';el('h3',t('downloadTitle'),null,w);el('p',t('downloadNote'),'fb-note',w);
   }
   function offers(d,parent){
-   if(store)return storeOffers(d,parent);
+   if(app||store)return storeOffers(d,parent);
    if(d.betalen==='winkels')return downloadApp(parent);
    const wrap=el('div',null,'fb-offers',parent);el('h3',t('choose'),null,wrap);
    const toggle=el('div',null,'fb-toggle',wrap);toggle.setAttribute('role','radiogroup');toggle.setAttribute('aria-label',t('choose'));
@@ -230,7 +259,11 @@
    const sub=d.subscription,row=el('div',null,'fb-actions',parent);
    // Abonnement uit de App Store / Google Play: opzeggen, betaalmethode en herroepen regelt de winkel.
    if(sub.store){
-    if(store&&store.kind===sub.store){const m=btn(fill(t('storeManage'),{store:storeName(sub.store)}),null,row,()=>{store.manage(sub.product);});m.dataset.fbStoreManage='';}
+    if(store&&store.kind===sub.store){const m=btn(fill(t('storeManage'),{store:storeName(sub.store)}),null,row,()=>{store.manage(sub.product);});m.dataset.fbStoreManage='';
+     // Pro → Youri AI: de winkel vervangt het lopende abonnement en verrekent zelf.
+     if(sub.plan==='pro'){loadPrices(d);const p='fmz_ai_'+(sub.interval==='year'?'jaar':'maand');if(storePrices?.[p]){btn(fill(t('storeUpgrade'),{price:storePrices[p],per:sub.interval==='year'?t('perYear'):t('perMonth')}),'fb-primary',row,()=>buy(p)).dataset.fbStoreUpgrade='';
+      el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',row);terms(row);}}
+     restoreBtn(row);}
     else el('p',fill(t('storeManageElsewhere'),{store:storeName(sub.store)}),'fb-note',row).dataset.fbStoreElsewhere='';
     return;
    }
@@ -243,7 +276,7 @@
      el('p',t('whyNote'),'fb-note fb-small',row);
      btn(t('cancelYes'),'fb-danger',row,()=>call('billing_cancel',sel.value?{reason:sel.value}:{},r=>reload(fill(t('ends'),{date:fmt(r.until,lang)})))).dataset.fbCancelYes='';
      btn(t('keep'),null,row,()=>paint(d));});c.dataset.fbCancel='';}
-   btn(t('portal'),null,row,()=>call('billing_portal',{},r=>navigate(r.url))).dataset.fbPortal='';
+   if(!app)btn(t('portal'),null,row,()=>call('billing_portal',{},r=>navigate(r.url))).dataset.fbPortal='';
    if(d.canWithdraw){
     const w=el('div',null,'fb-withdraw',parent);el('p',fill(t('withdrawNote'),{date:fmt(d.withdrawUntil,lang)}),'fb-note',w);
     const b=btn(t('withdraw'),'fb-danger-outline',w,()=>{w.replaceChildren();el('p',t('withdrawSure'),'fb-note',w);
@@ -253,7 +286,7 @@
   // AI-tegoed: what is left this month, the extra pack, and buying one (one-off, own consent).
   function credit(d,parent){
    const c=d.aiCredit;if(!c||!c.access&&!c.packLeft)return;
-   const packSale=!store&&d.betalen!=='winkels'; // extra pakket gaat (nog) via Stripe: niet in de app of in winkelmodus
+   const packSale=!app&&d.betalen!=='winkels'; // extra pakket gaat (nog) via Stripe: niet in de app of in winkelmodus
    const wrap=el('div',null,'fb-credit',parent);wrap.dataset.fbCredit='';el('h3',t('aiTitle'),null,wrap);
    if(c.monthly>0){
     const trialEnd=d.source==='trial'&&Number.isFinite(d.trial?.end)?d.trial.end:null;
@@ -265,7 +298,7 @@
    if(c.packLeft>0)el('p',fill(t('aiPacks'),{n:c.packLeft,date:fmt(Math.max(...c.packs.map(p=>p.expiresAt)),lang)}),'fb-note',wrap).dataset.fbPackLeft=String(c.packLeft);
    // The € 4 month stop (or the app's total limit) can come before the counter: say so honestly, with the date.
    if(c.access&&c.capped){const p=el('p',fill(t(c.cappedBy==='total'?'aiCappedTotal':'aiCapped'),{date:fmt(c.capUntil??c.renewsAt,lang)})+(c.packLeft>0?' '+t('aiCappedPack'):''),'fb-warn',wrap);p.dataset.fbAiCapped=c.cappedBy||'member';}
-   else if(c.access&&c.total<=0)el('p',t('aiEmpty'),'fb-warn',wrap).dataset.fbAiEmpty='';
+   else if(c.access&&c.total<=0)el('p',t(packSale?'aiEmpty':'aiEmptyPlain'),'fb-warn',wrap).dataset.fbAiEmpty='';
    else if(c.warn)el('p',t('aiWarn'),'fb-warn',wrap).dataset.fbAiWarn='';
    el('p',t('aiWhatIs'),'fb-note fb-small',wrap);
    if(!c.access||!packSale)return;
@@ -281,6 +314,7 @@
    });open.dataset.fbPackOpen='';
   }
   function coaching(d,parent){
+   if(app&&!d.ptInvite&&!d.requests.length)return;
    const wrap=el('div',null,'fb-pt',parent);el('h3',t('pt'),null,wrap);
    if(d.ptInvite){const inv=el('div',null,'fb-pt-invite',wrap);inv.dataset.fbPtInvite=d.ptInvite.id;el('p',t('ptInvite'),null,inv);
     const row=el('div',null,'fb-actions',inv);
@@ -288,7 +322,7 @@
     btn(t('ptInviteNo'),null,row,()=>call('billing_pt_invite_answer',{id:d.ptInvite.id,accept:false},()=>reload(t('ptInviteDeclined')))).dataset.fbPtInviteNo='';}
    const last=d.requests[d.requests.length-1];
    if(last)el('p',W.ptStatus[last.status][lang],'fb-note',wrap).dataset.fbPtStatus=last.status;
-   if(last?.status==='open'||d.source==='personal_coaching')return;
+   if(app||last?.status==='open'||d.source==='personal_coaching')return; // in de apps geen codeveld (Apple 3.1.1): daar nodigt Youri uit
    el('p',t('ptIntro'),'fb-note',wrap);
    const f=el('form',null,'fb-form',wrap);
    const cl=el('label',t('ptCode'),'fb-field',f),ci=el('input',null,null,cl);ci.name='fb_pt_code';ci.required=true;ci.maxLength=20;
@@ -296,14 +330,28 @@
    const s=el('button',t('ptCodeUse'),'fb-primary',f);s.type='submit';s.dataset.fbPtRedeem='';
    f.onsubmit=e=>{e.preventDefault();call('billing_pt_code_redeem',{code:ci.value},()=>reload(t('ptCodeDone')));};
   }
+  // Cadeaucode (gratis dagen): alleen in de browser; in de apps mag geen eigen codeveld.
+  function gift(d,parent){
+   if(app)return;
+   const wrap=el('div',null,'fb-pt',parent);el('h3',t('giftTitle'),null,wrap);el('p',t('giftIntro'),'fb-note',wrap);
+   const f=el('form',null,'fb-form',wrap),l=el('label',t('giftTitle'),'fb-field',f),i=el('input',null,null,l);
+   i.name='fb_gift';i.required=true;i.maxLength=20;i.autocomplete='off';i.spellcheck=false;i.setAttribute('autocapitalize','characters');
+   const s=el('button',t('giftUse'),null,f);s.type='submit';s.dataset.fbGiftRedeem='';
+   f.onsubmit=e=>{e.preventDefault();call('billing_gift_redeem',{code:i.value.trim()},r=>reload(fill(t(r.saved?'giftSaved':'giftDone'),{n:r.days,plan:W.plan[r.tier][lang]})));};
+  }
+  function savedDays(d,parent){
+   for(const tier of ['ai','pro']){const n=(d.savedDays||[]).filter(x=>x.tier===tier).reduce((a,x)=>a+x.days,0);
+    if(n)el('p',fill(t('savedDays'),{n,plan:W.plan[tier][lang]}),'fb-ok',parent).dataset.fbSaved=tier;}
+  }
   function paint(d){
    box.replaceChildren();box.dataset.fbTier=d.tier;el('h2',t('title'),null,box);
    if(returned){const k={pending:'pending',pack_paid:'packPaid',pack_pending:'packPending'}[returned]||'paid';el('p',t(k),/pending/.test(returned)?'fb-warn':'fb-ok',box).dataset.fbReturned=returned;}
-   status(d,box);credit(d,box);
+   status(d,box);savedDays(d,box);credit(d,box);
    if(d.trialAvailable&&!d.subscription){const tr=el('div',null,'fb-trial',box);btn(t('trialBtn'),'fb-primary',tr,()=>call('billing_trial_start',{},async()=>{await reload(t('trialDone'));offerInstall('trial');})).dataset.fbTrial='';el('p',t('trialNote'),'fb-note',tr);}
-   if(d.subscription)manage(d,box);else if(d.tier!=='ai'||d.source==='trial')offers(d,box);
-   coaching(d,box);
-   if(globalThis.FMZInstall&&globalThis.FMZInstall.platform()!=='installed'){const r=el('div',null,'fb-actions',box);btn(t('home'),null,r,()=>offerInstall('manual',true)).dataset.fbInstall='';}
+   if(d.subscription)manage(d,box);else if(d.tier!=='ai'||['trial','referral'].includes(d.source))offers(d,box);
+   else if(app)restoreBtn(el('div',null,'fb-actions',box));
+   coaching(d,box);gift(d,box);
+   if(!app&&globalThis.FMZInstall&&globalThis.FMZInstall.platform()!=='installed'){const r=el('div',null,'fb-actions',box);btn(t('home'),null,r,()=>offerInstall('manual',true)).dataset.fbInstall='';}
   }
   box.textContent=t('loading');
   request('billing_read',{language:code}).then(d=>{if(!alive)return;paint(d);if(flash&&Date.now()-flash.at<10000)say(flash.text,'ok');flash=null;if(returned==='paid')onPaid(d);}).catch(()=>{if(alive)box.textContent=t('failed');});

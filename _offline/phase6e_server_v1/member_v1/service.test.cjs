@@ -159,3 +159,15 @@ test('product catalog: every member can search; the barcode lookup follows the s
  assert.equal((await locked.handle(A,{operation:'member_food_barcode',code:'00041560'})).code,'scan_locked');
  assert.equal((await locked.handle(A,{operation:'member_food_search',q:'kwark'})).ok,true);
 });
+test('historie: eigen trainingsdagen met oefeningen, nieuwste eerst, zonder dagen met alleen eten',async()=>{
+ const {call,tick}=make();
+ await call(A,'member_set',{day:'2026-12-16',key:'own:p:wed:0:0',load:60,reps:8,rpe:7,exercise:'bench-press'});
+ await call(A,'member_set',{day:'2026-12-16',key:'own:p:wed:0:1',load:65,reps:6,rpe:8,exercise:'bench-press'});
+ await call(A,'member_workout_done',{day:'2026-12-16',workout:'own:p:wed'});
+ await call(A,'member_food_add',{day:'2026-12-17',id:'f1',name:'Kwark',grams:100,kcal:60,protein:10,carbs:4,fat:0});
+ await call(A,'member_set',{day:'2026-12-18',key:'x:0:0',load:null,reps:12,rpe:6,exercise:'push-up'});tick(1);
+ const r=await call(A,'member_history');
+ assert.deepEqual(r.days.map(d=>[d.day,d.done,d.sets]),[['2026-12-18',false,1],['2026-12-16',true,2]]);
+ assert.deepEqual(r.days[1].exercises,[{exercise:'bench-press',sets:[{load:60,reps:8},{load:65,reps:6}]}]);
+ assert.deepEqual((await call(B,'member_history')).days,[]);
+});

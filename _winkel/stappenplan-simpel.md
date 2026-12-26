@@ -6,18 +6,19 @@ Goed om te weten: Stripe staat nu nog niet live. Er betaalt dus nog niemand via 
 
 ---
 
-## Wat is al af? (in gewone taal)
+## Waar staan we? (26 december 2026)
 
-1. **De app zelf werkt.** Dat is de app die je nu op appfmz.nl gebruikt.
-2. **De Android-app is ingepakt.** Zie het als een cadeautje dat klaarligt om naar Google te sturen. Betalen via Google zit er al in.
-3. **Het recept voor de iPhone-app is klaar.** Hij moet nog "gebakken" worden in een Apple-oven, een Mac of een bouwdienst op internet. Dat kan niet op jouw Windows-computer.
-4. **De kassa op onze server is klaar.** Koopt iemand in de app, dan vraagt onze server aan Apple of Google of de betaling echt is. Pas dan krijgt die persoon toegang. Stopt iemand of krijgt hij zijn geld terug, dan gaat de toegang weer dicht. Ik heb dit getest met nepbetalingen: 4285 tests, allemaal goed.
-5. **Dubbel betalen kan niet.**
-6. **De plaatjes en teksten voor de winkels zijn klaar.**
+**Klaar:**
+1. De app zelf, met alles wat Apple en Google bij de keuring vragen: account verwijderen, AI-antwoorden melden, bronnen bij het advies en abonnementen via de winkel.
+2. De iPhone-app staat in TestFlight. Meldingen werken.
+3. De Android-app is klaar. Vlak voor het versturen naar Google pak ik hem opnieuw in, met het nieuwe startscherm.
+4. De kassa op onze server voor Apple en Google. Getest met nepbetalingen, nog niet met een echte proefaankoop.
+5. Apple-account betaald en actief. Google-account betaald. D-U-N-S-nummer binnen.
+6. Winkelteksten en de uitleg voor de keurders.
 
-**Wat nog níet is gebeurd:**
-- De nieuwe code staat alleen op mijn computer, nog niet online.
-- Er is nog geen echte proefaankoop gedaan, want daarvoor zijn eerst jouw winkelaccounts nodig.
+**Hier wachten we op:**
+- **Apple:** je naam wordt verbeterd. Daarna accepteer je het contract voor betaalde apps en vul je bank en belasting in (stap 3 en 4).
+- **Google:** je ID en KvK-uittreksel worden bekeken. Daarna controleer je je telefoonnummer en kunnen we de app aanmaken.
 
 ---
 
@@ -62,7 +63,7 @@ Kosten: **$ 25 (± € 24), één keer**.
 - Daarna bouw ik de iPhone-app en zet hem klaar in TestFlight. Dat is Apple's testplek.
 
 ### Stap 9: Klaarmaken voor de keuring (ik, alleen na jouw ja)
-- Een testaccount maken voor de keurders van Apple en Google.
+- Twee testaccounts maken voor de keurders van Apple en Google.
 - De voorwaarden en privacyverklaring aanpassen: je betaalt via Apple of Google.
 - Controleren dat je in de app je account kunt verwijderen, en dat de app toestemming vraagt voor de AI. Apple let daar streng op.
 
@@ -75,9 +76,9 @@ Kosten: **$ 25 (± € 24), één keer**.
 - Een afwijzing met een paar opmerkingen is normaal. Die lossen we op.
 
 ### Stap 12: Lanceerdag
+- Wij kiezen zelf de dag. Bij Apple en Google zetten we "handmatig vrijgeven" aan, dus na goedkeuring gebeurt er niets vanzelf.
 - De apps gaan live in beide winkels.
-- Jij zet op Render één instelling: `FMZ_BETALEN=winkels`. Ik zeg welke.
-- De website laat dan alleen "download de app" zien.
+- Jij zet op Render één instelling: `FMZ_BETALEN=winkels`. De website laat dan alleen "download de app" zien. Ik zeg waar.
 - De filmpjes krijgen een nieuwe datum.
 
 ### Stap 13: Opruimen (ik, na jouw ja)

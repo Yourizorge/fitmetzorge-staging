@@ -21,7 +21,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // mailSend: the e-mail sender (tests inject one); undefined = from FMZ_BREVO_API_KEY + FMZ_MAIL_FROM, null = off (outbox only).
 // langFor(actor): the member's app language for mails made without a request (webhooks, tick).
-function create({mailSend,langFor=()=>'nl',billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},
+function create({betalen='stripe',mailSend,langFor=()=>'nl',billingStore=null,store:givenStore=null,fixtureEntitlement=()=>null,nameFor=()=>null,emailFor=nameFor,knownActors=()=>[],now=()=>Date.now(),onMoney=async()=>{},onCancelReason=async()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},
  modelFor=()=>process.env.FMZ_CLAUDE_MODEL||'claude-sonnet-5-5',aiTotalCapMicro=Svc.totalCapFrom(process.env),aiModeFor=()=>'off',
  stripe:givenStripe=null,stripeKeyFile=process.env.FMZ_STRIPE_KEY_FILE||null,origin='',pollWaitMs=8000}){
  const actorForEmail=email=>knownActors().find(a=>emailFor(a)===String(email).trim().toLowerCase())||null;
@@ -56,7 +56,7 @@ function create({mailSend,langFor=()=>'nl',billingStore=null,store:givenStore=nu
   return again;};
  const settle=p=>new Promise(r=>{const t=setTimeout(r,pollWaitMs);if(t.unref)t.unref();p.then(()=>{clearTimeout(t);r();},()=>{clearTimeout(t);r();});});
  const svc=Svc.create({store,stripe,now:clock,ownerActor:OWNER_ACTOR,origin:sandbox?origin:'',nameFor,knownActors,onMoney,onCancelReason,onPtCode,onPtInvite,
-  paymentMode,modelFor,aiTotalCapMicro,mailer:mail,langFor});
+  paymentMode,betalen,modelFor,aiTotalCapMicro,mailer:mail,langFor});
  const refresh=async actor=>{cache.set(actor,await store.load(actor));};
  const entitlementFor=(actor,view)=>{
   const state=cache.get(actor);
@@ -198,14 +198,20 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
  // records it first (credit_put / extension_put / grant_put), then Stripe is told.
  const DAY=R.DAY,GRANTING=new Set(['active','trialing','past_due']);
  const current=st=>[...st.subscriptions].sort((a,b)=>b.period_start-a.period_start).find(s=>GRANTING.has(s.status)&&s.first_paid_at!==null)||null;
+ // Winkelabonnementen die echt betaald zijn (testaankopen uit de sandbox tellen niet voor loyaliteit).
+ const realSubs=st=>(st.store_subs||[]).filter(s=>s.environment==='production');
  // Behind on payment (past_due) is not paying: no loyalty steps until paid again.
- async function payingFor(actor){await ready;const s=current(await store.load(actor));return s&&s.status!=='past_due'?{plan:s.plan,interval:s.interval}:null;}
+ async function payingFor(actor){await ready;const s=current(await store.load(actor));if(s)return s.status!=='past_due'?{plan:s.plan,interval:s.interval}:null;
+  const w=R.storeCurrent({store_subs:realSubs(await store.load(actor))},clock());return w?{plan:w.plan,interval:w.interval,store:true}:null;}
  // New for an invite: never paid, never a trial, no gifts (a referral bonus itself is fine).
  async function isNewAccount(actor){await ready;const st=await store.load(actor);
-  return !st.trial&&st.subscriptions.every(s=>s.first_paid_at===null)&&st.grants.every(g=>g.kind==='referral');}
+  return !st.trial&&!(st.store_subs||[]).length&&st.subscriptions.every(s=>s.first_paid_at===null)&&st.grants.every(g=>g.kind==='referral');}
  async function spansFor(actor){await ready;const st=await store.load(actor),now=clock();
-  const firsts=st.subscriptions.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
-  return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(st.subscriptions,now),now};}
+  // Alleen betaalde periodes tellen: bij Apple staan ze per periode in `paid`; bij een terugbetaling valt de laatste periode weg.
+  const last=s=>s.status==='revoked'?s.period_end-(s.interval==='year'?365:30)*DAY:s.period_end;
+  const shop=realSubs(st).flatMap(s=>(s.paid||[[s.first_at,last(s)]]).filter(([a,b])=>b>a).map(([a,b])=>({status:'canceled',first_paid_at:a,period_start:a,period_end:b,cancel_at:null,cancel_at_period_end:false})));
+  const subs=[...st.subscriptions,...shop],firsts=subs.map(s=>s.first_paid_at).filter(Number.isSafeInteger);
+  return {firstPaid:firsts.length?Math.min(...firsts):null,spans:G.paidSpans(subs,now),now};}
  // coach_v1: members with live Personal Coaching (trainer = the owner in this app).
  async function ptActors(){await ready;const now=clock(),out=[];
   for(const {actor,state} of await store.list()){if(actor===S.OWNER_DOC)continue;
@@ -213,15 +219,20 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
    if(g)out.push({actor,since:g.start,end:g.end});}
   return out;}
  // achieve_v1: when a trial ends (still ahead) and when a planned cancellation takes effect.
- async function endingFor(actor){await ready;const st=await store.load(actor),now=clock(),sub=current(st);
+ async function endingFor(actor){await ready;const st=await store.load(actor),now=clock(),sub=current(st),shop=sub?null:R.storeCurrent(st,now);
   // A trial member who already pays gets no trial-ending warning (review I1).
-  const trialEnd=!sub&&st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
-  const cancelAt=sub?(sub.cancel_at??(sub.cancel_at_period_end?sub.period_end:null)):null;
+  const trialEnd=!sub&&!shop&&st.trial&&st.trial.start+R.TRIAL_MS>now?st.trial.start+R.TRIAL_MS:null;
+  const cancelAt=sub?(sub.cancel_at??(sub.cancel_at_period_end?sub.period_end:null)):shop?.cancelAtPeriodEnd?shop.periodEnd:null;
   return {trialEnd,cancelAt};}
- async function reward(actor,{id,form,cents=null,days=null}){
+ async function reward(actor,{id,form,cents=null,days=null,source='referral'}){
   await ready;
   if(typeof id!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id)||!['credit','extend','grant'].includes(form))return {ok:false,code:'request_invalid'};
   if(form==='credit'&&!(Number.isSafeInteger(cents)&&cents>0)||form!=='credit'&&!(Number.isSafeInteger(days)&&days>0))return {ok:false,code:'request_invalid'};
+  // Gratis dagen: via de spaarpot (dagen.cjs), dus na een proef en nooit dubbel met een lopend abonnement.
+  if(form==='grant'){
+   try{await svc.giveDays(actor,{id,source:source==='loyalty'?'loyalty':'referral',days});await refresh(actor);return {ok:true};}
+   catch(e){return {ok:false,code:e.message==='store_conflict'?'store_conflict':'store_unavailable'};}
+  }
   for(let attempt=0;attempt<3;attempt++){
    const st=await store.load(actor),now=clock(),sub=current(st);
    try{
@@ -239,18 +250,12 @@ ${cs.status!=='open'?'<p>Deze betaalsessie is al afgerond.</p><p><a href="/">Ter
       await store.apply(actor,st.revision,[{op:'extension_put',record:{id,days,at:now}}]);
       await stripe.extendPeriod({subscription:sub.stripe_id,ms:days*DAY,idempotencyKey:'extend-'+id});
      }
-    }else if(!st.grants.some(g=>g.id===id)){
-     // After the running AI trial or earlier bonus, so no day is lost; a paid
-     // subscription never pushes it (AI payers get a credit instead).
-     const ends=R.grantsFor(st).filter(g=>g.tier==='ai'&&g.kind!=='subscription'&&!g.revoked&&g.end>now&&g.end<R.FAR_END).map(g=>g.end);
-     const start=Math.max(now,...ends);
-     await store.apply(actor,st.revision,[{op:'grant_put',record:{id,kind:'referral',tier:'ai',start,end:start+days*DAY,revoked:false,reason:'vriend uitgenodigd'}}]);
     }
     await refresh(actor);return {ok:true};
    }catch(e){if(e.message!=='store_conflict')return {ok:false,code:'store_unavailable'};}
   }
   return {ok:false,code:'store_conflict'};
  }
- return Object.freeze({mail,ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS,'owner_mode'],paymentMode,handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
+ return Object.freeze({betalen,mail,ready,now:clock,sandbox,poll,OPS:[...svc.OPS,...SIM_OPS,'owner_mode'],paymentMode,handle,refresh,entitlementFor,route,OWNER_ACTOR,store,stripe,svc,reward,payingFor,isNewAccount,spansFor,afterAge,endingFor,ptActors});
 }
 module.exports=Object.freeze({create,OWNER_ACTOR});

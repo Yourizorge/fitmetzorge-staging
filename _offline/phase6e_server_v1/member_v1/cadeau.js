@@ -20,7 +20,7 @@
    'Du hast die 30 KI-Aktionen deiner Testphase genutzt. Sie galten für deine ganze Testphase (bis {end}); während der Testphase kommen keine neuen dazu. Training, Ernährung und Pläne laufen weiter.'],
   packText:['Wil je nu al verder met Youri AI? Koop een extra pakket: {n} AI-acties voor {p}.','Want to continue with Youri AI now? Buy an extra pack: {n} AI actions for {p}.','Möchtest du jetzt schon weiter mit Youri AI? Kauf ein Zusatzpaket: {n} KI-Aktionen für {p}.'],
   packPlain:['Wil je nu al verder met Youri AI? Dan kun je tegoed bijkopen.','Want to continue with Youri AI now? You can buy extra credit.','Möchtest du jetzt schon weiter mit Youri AI? Dann kannst du Guthaben nachkaufen.'],
-  buy:['Tegoed bijkopen','Buy credit','Guthaben kaufen'],later:['Later','Later','Später']
+  buy:['Tegoed bijkopen','Buy credit','Guthaben kaufen'],later:['Later','Later','Später'],okay:['Oké','Okay','Okay']
  };
  const tx=(c,v)=>v[c.lang]??v[0];
  const store=()=>{try{return root.localStorage||null;}catch{return null;}};
@@ -38,11 +38,13 @@
   let done=true;try{done=!!store()?.getItem(k);}catch{}
   if(!(pendingEmpty||ac?.access&&typeof ac.total==='number'&&ac.total<=0)||done)return null;
   const close=open=>{pendingEmpty=false;try{store()?.setItem(k,'gezien');}catch{}c.rerender();if(open)c.go?.('abonnement');}; // the pack is bought in Abonnement (testronde 3: never the old settings)
+  // Extra tegoed kopen kan alleen op de website met Stripe; in de apps en in winkelmodus geen koopknop of prijs (Apple/Google, 2026-12-26).
+  const sale=c.d.billing?.betalen!=='winkels'&&!root.FMZWinkel?.inApp?.(root);
   const pk=ac?.pack,more=pk&&pk.actions&&pk.amount?tx(c,T.packText).replace('{n}',String(pk.actions)).replace('{p}',eur(pk.amount)):tx(c,T.packPlain);
   return h('div',{class:'rondleiding-scherm cadeau-scherm'},h('div',{class:'rondleiding welkom tegoed-op',role:'dialog','aria-modal':'true','aria-labelledby':'op-titel'},
-   h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,trial&&Number.isFinite(ac.renewsAt)?tx(c,T.emptyTrialText).replace('{end}',day(c,ac.renewsAt)):tx(c,T.emptyText)),h('p',null,more),
-   h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},tx(c,T.buy)),
-    h('button',{type:'button',class:'knop rand',on:{click:()=>close(false)}},tx(c,T.later)))));
+   h('h2',{id:'op-titel'},tx(c,T.emptyTitle)),h('p',null,trial&&Number.isFinite(ac.renewsAt)?tx(c,T.emptyTrialText).replace('{end}',day(c,ac.renewsAt)):tx(c,T.emptyText)),sale?h('p',null,more):null,
+   h('div','knoppen',sale?h('button',{type:'button',class:'knop vol',on:{click:()=>close(true)}},tx(c,T.buy)):null,
+    h('button',{type:'button',class:'knop '+(sale?'rand':'vol'),on:{click:()=>close(false)}},tx(c,sale?T.later:T.okay)))));
  }
  function layer(c,{img}={}){
   const ac=c.d?.billing?.aiCredit,month=ac?.month||localMonth();

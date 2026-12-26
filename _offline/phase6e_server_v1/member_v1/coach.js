@@ -316,7 +316,8 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   log.append(h('div','bubbel hij',t(c,'hello').replace('{name}',c.firstName?' '+c.firstName:'')));
   let lastDay=null;
   for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
-   log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));}
+   log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));
+   if(m.from!=='lid'){const me=root.FMZMemberMelden?.part(c,{bron:'chat',key:m.id,tekst:m.text});if(me)log.append(me);}}
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
   else if(co.check&&!mem.busy&&!mem.evLater)log.append(evalCard(c,mem,(x,f,k)=>send(x,f,k)));
@@ -485,7 +486,8 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    (k=>k&&globalThis.FMZMemberUitleg?globalThis.FMZMemberUitleg.link(c,k,{auto:true}):null)(globalThis.FMZMemberUitleg?.forProposal(p)), // lichte week / zwaarder: uitleg
    p.status==='waiting'?h('p','label',t(c,'waiting'))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
-     h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))));
+     h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))),
+   p.kind!=='tracker'?root.FMZMemberMelden?.part(c,{bron:'voorstel',key:p.id,tekst:[p.data.plan?.name,why0(p,c.lang),...lines].filter(Boolean).join('\n')}):null);
  }
 
  // Testronde 4: during the trial no "new schemas this month" counter but the actions for the whole trial.

@@ -15,7 +15,8 @@
   newsCredit:['Gefeliciteerd! Je hebt {percent}% korting verdiend op je volgende maand.','Congratulations! You earned {percent}% off your next month.','Glückwunsch! Du hast {percent}% Rabatt auf deinen nächsten Monat verdient.'],
   newsFree:['Gefeliciteerd! Je hebt een gratis maand verdiend.','Congratulations! You earned a free month.','Glückwunsch! Du hast einen Gratismonat verdient.'],
   newsExtend:['Gefeliciteerd! Je abonnement loopt {days} dagen langer, gratis.','Congratulations! Your subscription runs {days} days longer, for free.','Glückwunsch! Dein Abo läuft {days} Tage länger, gratis.'],
-  newsGrant:['Je hebt 14 dagen Youri AI gekregen.','You got 14 days of Youri AI.','Du hast 14 Tage Youri AI bekommen.'],
+  newsGrant:['Je hebt {days} dagen Youri AI gekregen. Heb je al een abonnement op Youri AI? Dan staan ze klaar voor als dat stopt.','You got {days} days of Youri AI. Already subscribed to Youri AI? Then they are saved for when that ends.','Du hast {days} Tage Youri AI bekommen. Hast du schon ein Youri-AI-Abo? Dann warten sie, bis es endet.'],
+  prizeDays:['{d} dagen Youri AI gratis','{d} free days of Youri AI','{d} Tage Youri AI gratis'],
   prizeFree:['een gratis maand','a free month','einem Gratismonat'],prizePct:['{p}% korting','{p}% discount','{p}% Rabatt'],
   inviteTitle:['Nodig een vriend uit','Invite a friend','Freund einladen'],
   inviteText:['Jullie krijgen allebei 14 dagen Youri AI als je vriend de intake afrondt en de eerste training doet.','You both get 14 days of Youri AI when your friend finishes the intake and does the first workout.','Ihr bekommt beide 14 Tage Youri AI, wenn dein Freund das Intake abschließt und das erste Training macht.'],
@@ -41,15 +42,15 @@
  };
  const fill=(s,v)=>s.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'');
  const eur=c=>'€ '+(c/100).toFixed(2).replace('.',',');
- const prize=(p,t=T)=>p===100?t.prizeFree:fill(t.prizePct,{p});
+ const prize=(p,t=T,d=null)=>d?fill(t.prizeDays,{d}):p===100?t.prizeFree:fill(t.prizePct,{p});
  const tl=l=>l?words(lang(l)):T;
  // Pure text builders (tested in node).
- function progressLine(l,lg=0){const t=tl(lg);if(!l||!l.next)return null;return fill(t.progress,{counted:l.counted,step:l.next.step,left:l.next.left,prize:prize(l.next.percent,t)});}
+ function progressLine(l,lg=0){const t=tl(lg);if(!l||!l.next)return null;return fill(t.progress,{counted:l.counted,step:l.next.step,left:l.next.left,prize:prize(l.next.percent,t,l.next.days)});}
  function monthLine(l,lg=0){return l&&l.current?fill(tl(lg).month,{weeks:l.current.weeksTrained}):null;}
  function newsLine(r,lg=0){const t=tl(lg);
   if(r.form==='credit')return r.percent===100?t.newsFree:fill(t.newsCredit,{percent:r.percent??50});
   if(r.form==='extend')return fill(t.newsExtend,{days:r.days});
-  return t.newsGrant;
+  return fill(t.newsGrant,{days:r.days??14});
  }
  const value=r=>r.form==='credit'?eur(r.cents):r.form==='extend'?r.days+' dagen langer':r.days+' dagen Youri AI';
  const canRevoke=r=>r.status==='earned';
@@ -101,7 +102,7 @@
    let d=data;if(!d)try{d=await request('growth_read',{});}catch{return;}
    if(!alive||!d||d.ok===false)return;
    if(d.referral.status){el('p',T.codeSaved,'fgr-note',box);return;}
-   if(!d.referral.canEnter)return;
+   if(!d.referral.canEnter||globalThis.FMZWinkel?.inApp?.(globalThis))return; // gratis dagen via een code: alleen in de browser (Apple 3.1.1)
    const id='fgr-code-'+Math.random().toString(36).slice(2,8);
    const label=el('label',T.codeLabel,null,box);label.htmlFor=id;
    const input=el('input',null,'fgr-input',box);input.id=id;input.maxLength=6;input.autocomplete='off';input.setAttribute('autocapitalize','characters');

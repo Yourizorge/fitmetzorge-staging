@@ -6,8 +6,9 @@ Klaar om te plakken. Youri leest alles na voordat het in een winkel komt.
 - **Naam in de winkel:** FitMetZorge: AI fitness coach
 - **Naam onder het icoon:** FitMetZorge
 - **Categorie:** Gezondheid en fitness (Health & Fitness)
-- **Taal:** Nederlands
+- **Taal:** Nederlands (de app zelf kan ook in het Engels en Duits)
 - **Privacybeleid:** https://www.fitmetzorge.com/privacy
+- **Voorwaarden (EULA-veld bij Apple):** https://www.fitmetzorge.com/voorwaarden
 - **Website / support:** https://www.fitmetzorge.com
 - **Pakketnaam / Bundle ID:** nl.fitmetzorge.app
 
@@ -41,7 +42,19 @@ Grafieken van je gewicht en je krachtrecords, badges voor je mijlpalen en een we
 **Privacy**
 Je gegevens zijn van jou. Youri AI en het uitlezen van eten werken alleen als je daar zelf toestemming voor geeft, en die kun je altijd intrekken. Je kunt je account en al je gegevens in de app zelf verwijderen.
 
-Begin gratis. Wil je meer, dan sluit je Pro of Youri AI af.
+**Gratis beginnen**
+De basis is gratis. Nieuwe leden krijgen 30 dagen Youri AI gratis, met 30 AI-acties. Je hoeft daarvoor niets af te sluiten en het stopt vanzelf.
+
+**Abonnementen**
+- Pro: € 9,99 per maand of € 99,99 per jaar. Alle trainingsfuncties, zonder Youri AI.
+- Youri AI: € 19,99 per maand of € 199,99 per jaar. Alles van Pro, plus Youri AI met 300 acties per maand.
+
+Je betaalt via je account in de winkel. Het abonnement wordt vanzelf verlengd voor dezelfde periode en prijs, tenzij je het minstens 24 uur voor het einde van de periode opzegt. Opzeggen en beheren doe je in de abonnementen van je winkelaccount. De app brengt je daar naartoe.
+
+De app geeft algemeen advies over bewegen en voeding en is geen medisch hulpmiddel. Heb je klachten, een aandoening of gebruik je medicijnen? Overleg dan eerst met je huisarts. In de app staat op welke richtlijnen en onderzoeken de adviezen rusten.
+
+Voorwaarden: https://www.fitmetzorge.com/voorwaarden
+Privacy: https://www.fitmetzorge.com/privacy
 
 ## Zoekwoorden (Apple, maximaal 100 tekens, met komma's)
 > fitness,coach,personal trainer,schema,krachttraining,sportschool,voeding,afvallen,spieropbouw,gym
@@ -50,20 +63,31 @@ Begin gratis. Wil je meer, dan sluit je Pro of Youri AI af.
 > De eerste versie van FitMetZorge in de winkel.
 
 ## Leeftijd
-Google (IARC-vragenlijst) en Apple: geen geweld, geen gokken en geen open chat met andere mensen.
-- **Verwachte uitkomst:** 3+ (PEGI 3) of 4+.
-- **Apple:** vul in dat de app gezondheids- en fitnessinformatie geeft, niet medisch.
+De app is voor mensen van **18 jaar en ouder**. Dat vink je aan als je een account maakt, en zo vullen we het overal in.
+- **Apple:** beantwoord de vragen eerlijk en kies daarna zelf de hogere leeftijd **18+** (veld *Age Category / Override to higher age rating*).
+  - *Medical or treatment information:* infrequent. *Health or wellness topics:* yes.
+  - *Messaging and chat:* **yes**. Klanten van Personal Coaching kunnen in de app met Youri chatten. Leden kunnen niet met elkaar chatten.
+  - Geweld, gokken, seks, drugs: none.
+- **Google, doelgroep (Target audience):** alleen **18 en ouder**.
+- **Google, IARC-vragenlijst:** geen geweld, gokken of seks. Vraag of gebruikers met elkaar kunnen praten: **ja, beperkt**, want PT-klanten kunnen met de coach chatten.
+- **Google, AI-inhoud:** ja, de app maakt tekst met AI. Onder elk antwoord staat *Meld dit antwoord*. De melding komt bij Youri binnen.
+
+## Verklaring gezondheidsapps (Google, Health apps declaration)
+- Kies: **Activity and fitness**, **Nutrition and weight management**.
+- Medisch hulpmiddel: **nee**. Onderzoek met mensen: **nee**.
+- Health Connect: **nee**, de app leest geen gegevens uit Health Connect.
 
 ## Gegevensveiligheid (Google) en privacylabels (Apple)
 
 | Gegeven | Verzameld | Waarvoor | Gedeeld met derden |
 |---|---|---|---|
-| Naam, e-mailadres | ja | account | nee (alleen verwerkers) |
+| Naam, e-mailadres, gebruikersnaam | ja | account | nee (alleen verwerkers) |
 | Gezondheid en fitness (blessures, gewicht, trainingen, voeding) | ja | app-functies, persoonlijk schema | nee |
 | Foto's (voortgang, maaltijd) | ja, alleen als het lid er zelf een kiest | app-functies | nee |
-| Berichten aan Youri AI | ja | app-functies | nee (verwerkt door Anthropic als verwerker) |
+| Berichten aan Youri AI en meldingen over een antwoord | ja | app-functies | nee (verwerkt door Anthropic als verwerker) |
 | Aankopen | ja | betalen | nee (Apple of Google verwerkt de betaling) |
 | Apparaat-ID voor pushmeldingen | ja | meldingen | nee |
+| Gebruik van de app (welke onderdelen, opgeteld per week, zonder naam) | ja, niet gekoppeld aan de persoon | analyse | nee |
 
 - **Versleuteld onderweg:** ja (https).
 - **Account verwijderen:** in de app via Profiel → Mijn gegevens. Google vraagt ook een webadres om verwijdering aan te vragen; geef daarvoor https://www.fitmetzorge.com/account-verwijderen.html.
@@ -71,15 +95,43 @@ Google (IARC-vragenlijst) en Apple: geen geweld, geen gokken en geen open chat m
 - **Tracking (Apple):** nee.
 
 ## Notitie voor de keurder (App Review / Play-review)
-> FitMetZorge is een online coachingsapp van personal trainer Youri Zorge. Log in met het testaccount hieronder. Youri AI en het uitlezen van maaltijden staan voor dit account aan. Gezondheidsinformatie in de app is algemeen advies, geen medisch advies.
+Plak dit in het Engels; keurders lezen geen Nederlands. De inloggegevens vul je in de velden voor *Sign-in information* in, nooit in dit bestand.
+
+> FitMetZorge is an online coaching app by personal trainer Youri Zorge (the Netherlands). The app is in Dutch, English and German: Profile (top right) → Language.
 >
-> Testaccount: [nog aanmaken, gebruikersnaam en wachtwoord hier invullen]
+> TEST ACCOUNTS
+> Account A (in the sign-in fields) has full access and sample data: training plan, history, nutrition and Youri AI.
+> Account B is a free account without a subscription. Use it to test the in-app purchases: Profile → Subscription. Username and password are below.
+>
+> IN-APP PURCHASES
+> Four auto-renewable subscriptions in one group: Pro and Youri AI, monthly and yearly. "Restore purchases" and "Manage subscription" are on the same screen. New members get 30 days of Youri AI for free inside our own app. This is not a subscription, needs no payment details and simply ends.
+>
+> PERSONAL COACHING
+> Youri also trains people in person. He invites these clients himself. They see their appointments and can chat with him in the app. This real-world, one-to-one service is arranged and paid outside the app. The app does not sell it and has no link to pay for it.
+>
+> AI
+> Youri AI uses Claude by Anthropic. The app asks for permission first and names Anthropic. Without permission nothing is sent. Every AI text has a "Report this answer" button.
+>
+> HEALTH
+> General fitness and nutrition advice only, no medical advice and no diagnosis. Sources are listed in Profile → Sources.
+>
+> NATIVE FEATURES
+> In-app purchases with StoreKit 2, push notifications (workout reminders and messages from the coach), camera for barcode scanning and meal photos, sharing files with the iOS share sheet, and an offline screen.
+>
+> DELETE ACCOUNT
+> Profile → My data → Delete account.
+
+### Vóór het indienen
+1. Account A en B maken op appfmz.nl. Account A krijgt gratis Youri AI en voorbeeldgegevens, account B blijft gratis.
+2. Het proefabonnement van account B moet voorbij zijn of nog niet gebruikt; kopen kan in beide gevallen.
+3. De voorwaarden en privacyverklaring voor de winkels staan online. De keurder leest die ook.
+4. `FMZ_BETALEN=winkels` hoeft nog niet: in de apps koop je altijd via Apple of Google. Die instelling gaat op de lanceerdag aan.
 
 ## Schermafbeeldingen (nog maken)
 
 Maken met het testaccount, zonder echte klantgegevens:
 - **Google:** minimaal 2, verticaal 1080×1920. Daarnaast een feature-afbeelding van 1024×500.
-- **Apple:** iPhone 6,9 inch (1320×2868), minimaal 3.
+- **Apple:** iPhone 6,9 inch (1320×2868), minimaal 3. De app is alleen voor iPhone, dus iPad-beelden zijn niet nodig.
 
 Volgorde:
 1. Vandaag

@@ -26,7 +26,7 @@
     if(res?.ok&&typeof r.id==='string')await done(()=>P.finish?.({id:r.id}));
     return res;
    },
-   async restore({request}){const r=await P.current();const res=await request('winkel_herstel',{jws:Array.isArray(r?.jws)?r.jws:[]});if(res?.ok)await done(()=>P.finishAll?.());return res;},
+   async restore({request}){await done(()=>P.sync?.());const r=await P.current();const res=await request('winkel_herstel',{jws:Array.isArray(r?.jws)?r.jws:[]});if(res?.ok)await done(()=>P.finishAll?.());return res;},
    async manage(){await P.manage();}};
  }
  // Android-app (TWA): Digital Goods API + Payment Request met Google Play als betaalmethode.
@@ -35,8 +35,9 @@
   return {kind:'google',
    async prices(locale){const out={};for(const d of await (await service()).getDetails(IDS))out[d.itemId]=money(d.price.value,d.price.currency,locale);return out;},
    async buy({product,request}){
-    await service();
-    const pr=new win.PaymentRequest([{supportedMethods:PLAY,data:{sku:product}}],{total:{label:'FitMetZorge',amount:{currency:'EUR',value:'0'}}});
+    // Al een ander abonnement van ons (Pro)? Dan vervangt Google dat, zodat niemand dubbel betaalt.
+    const old=((await (await service()).listPurchases?.().catch(()=>[]))||[]).find(p=>IDS.includes(p.itemId)&&p.itemId!==product);
+    const pr=new win.PaymentRequest([{supportedMethods:PLAY,data:{sku:product,...(old?{oldSku:old.itemId,purchaseToken:old.purchaseToken}:{})}}],{total:{label:'FitMetZorge',amount:{currency:'EUR',value:'0'}}});
     let resp;try{resp=await pr.show();}catch(e){return {ok:false,code:e?.name==='AbortError'?'cancelled':'store_unavailable'};}
     const token=resp?.details?.purchaseToken;
     if(typeof token!=='string'){try{await resp.complete('fail');}catch{}return {ok:false,code:'store_unavailable'};}
@@ -51,6 +52,22 @@
    },
    async manage(product){win.open('https://play.google.com/store/account/subscriptions?package='+PAKKET+(product?'&sku='+encodeURIComponent(product):''),'_blank');}};
  }
+ // In welke winkel-app draait dit scherm ('apple', 'google' of null = browser)? Ook als de winkel zelf niet reageert:
+ // in de apps mag nooit een Stripe-betaling of verwijzing naar buiten staan. De Android-app start op /?bron=android.
+ function inApp(win){
+  try{const C=win?.Capacitor;if(C?.isNativePlatform?.())return C.getPlatform?.()==='android'?'google':'apple';}catch{}
+  try{
+   const s=win.sessionStorage;if(s.getItem('fmz.inapp')==='google')return 'google';
+   if(/[?&]bron=android(&|$)/.test(win.location?.search||'')||String(win.document?.referrer||'').startsWith('android-app://'+PAKKET)){s.setItem('fmz.inapp','google');return 'google';}
+  }catch{}
+  return null;
+ }
+ // Noem in de iPhone-app alleen de App Store en in de Android-app alleen Google Play (nl, en, de).
+ function names(text,kind){
+  if(kind!=='apple'&&kind!=='google')return text;const a=kind==='apple';
+  return String(text).replace(/\((iPhone: [^;)]*); (Android: [^)]*)\)/g,(_,i,g)=>'('+(a?i:g)+')')
+   .replace(/((?:de |den |the )?App Store) (?:of|or|oder) Google Play/g,(_,s)=>a?s:'Google Play').replace(/Apple (?:of|or|oder) Google/g,a?'Apple':'Google');
+ }
  function detect(win){
   try{
    const C=win&&win.Capacitor;
@@ -63,5 +80,10 @@
   }catch{}
   return null;
  }
- return {detect,productFor,IDS};
+ // Opent een melding de Android-app, dan ontbreekt ?bron=android. Google Play antwoordt alleen binnen onze app, dus dat is het bewijs.
+ async function probe(win){
+  try{if(!win||inApp(win)||typeof win.getDigitalGoodsService!=='function')return;if(await win.getDigitalGoodsService(PLAY))win.sessionStorage.setItem('fmz.inapp','google');}catch{}
+ }
+ if(typeof window!=='undefined'){inApp(window);probe(window);} // onthoud ?bron=android voordat de adresbalk wordt opgeruimd
+ return {detect,inApp,probe,names,productFor,IDS};
 });

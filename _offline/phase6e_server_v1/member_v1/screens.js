@@ -54,9 +54,7 @@
   photoNote:['Korte notitie (mag leeg)','Short note (optional)','Kurze Notiz (optional)'],statusNew:['Youri bekijkt hem nog','Youri will look at it','Youri schaut es sich noch an'],
   statusSeen:['Bekeken door Youri','Seen by Youri','Von Youri angesehen'],consentNeeded:['Zet eerst "Youri mag je gegevens zien" aan in Profiel.','First turn on "Youri may see your data" in Profile.','Aktiviere zuerst „Youri darf deine Daten sehen“ im Profil.'],
   tooBig:['Deze foto is te groot.','This photo is too large.','Dieses Foto ist zu groß.'],
-  linkTitle:['Koppelen met Apple Gezondheid / Google Health Connect','Connect with Apple Health / Google Health Connect','Mit Apple Health / Google Health Connect verbinden'],
-  linkText:['Straks komen je stappen en slaap vanzelf in de app. Daarvoor is de FitMetZorge-app uit de App Store of Play Store nodig; die komt eraan. Wat je zelf invult, blijft altijd staan.','Soon your steps and sleep will come into the app by themselves. That needs the FitMetZorge app from the App Store or Play Store, which is on its way. What you fill in yourself always stays.','Bald kommen deine Schritte und dein Schlaf von selbst in die App. Dafür braucht es die FitMetZorge-App aus dem App Store oder Play Store; sie ist unterwegs. Was du selbst einträgst, bleibt immer stehen.'],
-  linkSoon:['Binnenkort beschikbaar','Coming soon','Bald verfügbar'],notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.'],
+  notImage:['Kies een foto.','Choose a photo.','Wähle ein Foto.'],
   // Testronde 3 (2026-12-22): Meldingen opens the new reminders screen, never the old workspace settings.
   reminders:['Herinneringen','Reminders','Erinnerungen'],remindersLoading:['Je herinneringen worden geladen…','Loading your reminders…','Deine Erinnerungen werden geladen…'],
   // Finishing with very few sets: a friendly check first (testronde 3, Fleur 1 van 15).
@@ -621,8 +619,8 @@
   const appts=(c.d.agenda?.rows||[]).filter(r=>r.status==='planned'&&r.date>=(c.d.agenda?.today||'')).length;
   wrap.append(h('div','lijst',
    row('lijn',t(c,'planChange'),t(c,'planChangeSub'),{on:{click:()=>{const IN=globalThis.FMZMemberIntake;if(IN&&(IN.forAi(c)||c.isOwner))IN.restart(c);else c.go('schemas');}}}),
-   m.client?row('cal',t(c,'appts'),appts?t(c,'apptCount',{n:appts}):t(c,'apptNone'),{on:{click:()=>c.classic('today')}}):null,
-   row('dumbbell',t(c,'history'),t(c,'historySub'),{on:{click:()=>c.classic('history')}}),
+   m.client?row('cal',t(c,'appts'),appts?t(c,'apptCount',{n:appts}):t(c,'apptNone'),{href:K.href('afspraken')}):null,
+   row('dumbbell',t(c,'history'),t(c,'historySub'),{href:K.href('historie')}),
    row('bel',t(c,'notifications'),t(c,'notifSub'),{href:K.href('meldingen')})));
   const sw=(on,fn,lbl)=>h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(on),'aria-label':lbl,on:{click:fn}});
   const sel=(value,opts,fn,lbl)=>h('select',{'aria-label':lbl,on:{change:ev=>fn(ev.target.value)}},...opts.map(([v,l])=>h('option',{value:v,selected:v===value},l)));
@@ -645,12 +643,10 @@
    row('ster',t(c,'aiConsentRow'),t(c,c.d.coach?.consent?'aiConsentOn':'aiConsentOff'),{on:{click:()=>c.go('schemas')}}),
    globalThis.FMZMemberIntake?.healthRow?.(c,sw)||null, // R7: own consent for the health answers; withdrawing wipes them
    globalThis.FMZMemberTour?row('info',globalThis.FMZMemberTour.againText(c).title,globalThis.FMZMemberTour.againText(c).sub,{on:{click:()=>globalThis.FMZMemberTour.start(c)}}):null,
-   row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}),
+   globalThis.FMZMemberBronnen?globalThis.FMZMemberBronnen.row(c):null, // waar de adviezen op rusten (App Review 1.4.1)
+   c.isOwner?row('info',t(c,'classic'),t(c,'classicSub'),{on:{click:()=>c.classic('today',true)}}):null, // oude schermen: alleen nog voor Youri
    c.isOwner?row('huis',t(c,'owner'),null,{on:{click:()=>c.openOwner()}}):null,
    h('button',{type:'button',class:'r rood',on:{click:()=>c.logout()}},h('span','ico',c.icon('uit')),h('span','t',h('b',null,t(c,'logout'))),null)));
-  // Stappen en slaap automatisch (spec 2026-12-22-gezondheid-koppeling.md): prepared, not on yet; needs an app from the App Store / Play Store.
-  wrap.append(h('section',{class:'kaart koppeling','aria-labelledby':'kp-titel'},h('h2',{class:'vraag',id:'kp-titel',style:'margin:0'},t(c,'linkTitle')),
-   h('p','label',t(c,'linkText')),h('button',{type:'button',class:'knop rand',disabled:'','aria-disabled':'true'},c.icon('voet'),t(c,'linkSoon'))));
   if(globalThis.FMZMemberUitleg)wrap.append(globalThis.FMZMemberUitleg.list(c)); // uitlegkaartjes (member_v1/uitleg.js)
   wrap.append(h('p','notitie',t(c,'counting'))); // fase 11: anonymous usage counts (privacy)
   return out;

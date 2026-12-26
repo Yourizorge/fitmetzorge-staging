@@ -21,7 +21,7 @@
   noTiming:['Je schema heeft geen tijden per oefening, dus inkorten lukt hier niet. Vraag Youri om hulp.','Your plan has no times per exercise, so I cannot shorten it. Ask Youri for help.','Dein Plan hat keine Zeiten pro Übung, daher kann ich nicht kürzen. Frag Youri.'],
   notMissed:['Die training staat nog open of is al gedaan, dus er valt niets in te halen.','That workout is still open or already done, so there is nothing to make up.','Dieses Training ist noch offen oder schon erledigt.'],
   // AI-tegoed op: the rule-based answer still comes, the extra AI help pauses.
-  paused:['Je AI-tegoed is op, dus dit voorstel komt uit mijn vaste regels. Extra AI-hulp kun je bijkopen in Profiel → Abonnement, of je krijgt op de 1e van de maand nieuw tegoed.','Your AI credit is used up, so this proposal comes from my fixed rules. You can buy extra AI help in Profile → Subscription, or get new credit on the 1st of the month.','Dein KI-Guthaben ist aufgebraucht, daher kommt dieser Vorschlag aus meinen festen Regeln. Zusätzliche KI-Hilfe kannst du unter Profil → Abo kaufen, oder du bekommst am 1. des Monats neues Guthaben.'],
+  paused:['Je AI-tegoed is op, dus dit voorstel komt uit mijn vaste regels. Op de 1e van de maand krijg je nieuw tegoed.','Your AI credit is used up, so this proposal comes from my fixed rules. New credit arrives on the 1st of the month.','Dein KI-Guthaben ist aufgebraucht, daher kommt dieser Vorschlag aus meinen festen Regeln. Am 1. des Monats bekommst du neues Guthaben.'],
   fail:['Dat lukt nu even niet. Probeer het zo nog eens.','That does not work right now. Please try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   locked:['Youri AI hoort bij het Youri AI-abonnement. Het pakt je training van vandaag aan als het even anders loopt.','Youri AI is part of the Youri AI subscription. It adjusts today\'s workout when things go differently.','Youri AI gehört zum Youri AI-Abo. Es passt dein heutiges Training an, wenn es anders läuft.'],
   trial:['Probeer 30 dagen gratis','Try 30 days free','30 Tage gratis testen'],seeSub:['Bekijk abonnementen','See subscriptions','Abos ansehen'],
@@ -141,7 +141,8 @@
      on:{click:()=>decide('confirm',{option:o.option,day:o.option==='motivate'?null:o.option==='move_week'?o.days[0]:o.day})}},o.text)),
      h('button',{type:'button',class:'link',disabled:m.state==='busy',on:{click:()=>decide('decline')}},A.no[c.lang]))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:m.state==='busy',on:{click:()=>decide('confirm')}},A.yes[c.lang]),
-     h('button',{type:'button',class:'knop rand',disabled:m.state==='busy',on:{click:()=>decide('decline')}},A.no[c.lang])));
+     h('button',{type:'button',class:'knop rand',disabled:m.state==='busy',on:{click:()=>decide('decline')}},A.no[c.lang])),
+   globalThis.FMZMemberMelden?.part(c,{bron:'voorstel',key:'dag-'+p.id,tekst:[res.summary,...lines].filter(Boolean).join('\n')}));
  }
  // Typing bar with optional speech input (browser speech recognition, nothing leaves the device via us).
  function typ(c,mem,send,note){
@@ -151,7 +152,8 @@
     keydown:ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();send(ta.value);}}}});
   ta.value=mem.draft||'';
   const SR=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
-  const mic=SR?h('button',{type:'button',class:'rond l'+(mem.listening?' aan':''),'aria-label':mem.listening?A.micStop[c.lang]:A.mic[c.lang],'aria-pressed':String(!!mem.listening),on:{click:()=>{
+  // In de iPhone-app geen eigen spraakknop: het toetsenbord heeft er al een (en spraak zonder iOS-toestemming kan de app laten stoppen).
+  const mic=SR&&globalThis.FMZWinkel?.inApp?.(globalThis)!=='apple'?h('button',{type:'button',class:'rond l'+(mem.listening?' aan':''),'aria-label':mem.listening?A.micStop[c.lang]:A.mic[c.lang],'aria-pressed':String(!!mem.listening),on:{click:()=>{
    if(mem.listening){mem.rec?.stop();return;}
    const r=new SR();r.lang=['nl-NL','en-GB','de-DE'][c.lang];r.interimResults=false;r.maxAlternatives=1;
    r.onresult=e=>{const said=e.results?.[0]?.[0]?.transcript||'';if(said){mem.draft=said;ta.value=said;}};

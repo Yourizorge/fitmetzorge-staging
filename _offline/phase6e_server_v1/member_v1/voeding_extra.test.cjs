@@ -120,12 +120,13 @@ test('meal reading: the server code becomes a clear message',async()=>{
  assert.equal(ML.ready([{name:' Kaas ',grams:'40',kcal:290}])[0].name,'Kaas');assert.equal(ML.ready([{name:'Kaas',grams:'4,5',kcal:290}]),null);
 });
 
-test('Profiel: link with Apple Health / Health Connect shows "Binnenkort beschikbaar" (disabled)',()=>{
- const {c}=ctx();c.d.billing={tier:'free'};c.d.coach=null;c.prefs=()=>{};c.consent=()=>{};c.logout=()=>{};c.classic=()=>{};
- const out=S.profiel(c);
- assert.match(text(out),/Koppelen met Apple Gezondheid \/ Google Health Connect/);assert.match(text(out),/App Store of Play Store/);
- const b=button(out,/Binnenkort beschikbaar/);assert.ok(b);assert.equal(b.getAttribute('disabled'),'');
- for(const l of [1,2]){c.lang=l;assert.ok(S.t(c,'linkSoon')&&S.t(c,'linkTitle')&&S.t(c,'linkText'));}
+test('Profiel: niets wat "binnenkort" komt en geen oude schermen; wel bronnen, historie en afspraken (keuring 2026-12-26)',()=>{
+ globalThis.FMZMemberBronnen=require('./bronnen.js');
+ const {c}=ctx();c.d.billing={tier:'free'};c.d.coach=null;c.prefs=()=>{};c.consent=()=>{};c.logout=()=>{};c.classic=()=>{throw Error('oud scherm');};
+ const out=S.profiel(c);assert.doesNotMatch(text(out),/Binnenkort|Koppelen met|Uitgebreide weergave/i);assert.match(text(out),/Bronnen/);
+ const hrefs=[].concat(out).flatMap(n=>find(n,x=>x.tagName==='A')).map(a=>a.getAttribute('href'));
+ assert.ok(hrefs.includes(c.K.href('historie')));assert.ok(hrefs.includes(c.K.href('bronnen')));
+ delete globalThis.FMZMemberBronnen;
 });
 
 test('voedingsschema: a meal clearly says you can tap it to see what to eat (wens Youri 2026-12-22)',async()=>{

@@ -1,6 +1,6 @@
 # Concept: voorwaarden en privacy voor betalen via Apple en Google
 
-Status: **concept, nog niet online.** Dit gaat pas live op de lanceerdag van de winkels, samen met `FMZ_BETALEN=winkels`.
+Status: **concept, nog niet online.** Dit gaat online vlak voordat we de apps indienen (na Youri's ja), want de keurders lezen het. `FMZ_BETALEN=winkels` volgt op de lanceerdag.
 Laat het liefst even meelezen door je boekhouder of jurist; de tekst blijft dicht bij wat er nu al staat.
 
 Hieronder staat per document wat er verandert. "Oud" is wat nu online staat (versie 1.1), "Nieuw" is versie 1.2.

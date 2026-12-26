@@ -26,7 +26,7 @@ test('an answer from the app (ok:false with a code) is not retried',async()=>{
  await assert.rejects(U.ask(request,'agenda_list',{},()=>Promise.resolve()),e=>e.code==='store_conflict');assert.equal(n,1);
 });
 test('the read list only holds reads',()=>{
- for(const op of U.READS)assert.match(op,/_(read|list|types|people|overview|mode|lijst|members|afhakers|waiting|plans|thread|codes)$/,op);
+ for(const op of U.READS)assert.match(op,/_(read|list|types|people|overview|mode|lijst|members|afhakers|waiting|plans|thread|codes|meldingen)$/,op);
  for(const op of ['agenda_list','agenda_types','agenda_people'])assert.ok(U.READS.has(op),op);
 });
 

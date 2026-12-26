@@ -10,9 +10,9 @@
   // Testronde 4: a clear explanation instead of a bare "not available" (no photo key in this version of the app).
   off:['De fotocheck staat in deze versie van de app nog niet aan. Je trainingen, metingen en records werken gewoon.','The photo check is not switched on in this version of the app yet. Your workouts, measurements and records work as usual.','Der Fotocheck ist in dieser Version der App noch nicht eingeschaltet. Training, Messwerte und Rekorde funktionieren wie gewohnt.'],
   consentTitle:['Eerst even toestemming','Your permission first','Zuerst deine Zustimmung'],
-  consentPoints:[['Je foto’s worden alleen gebruikt om je voortgang te beoordelen.','Alleen jij ziet ze. Youri en andere mensen niet.','Ze worden versleuteld bewaard en nooit gedeeld of gebruikt om AI te trainen.','Je kunt ze altijd wissen. Trek je de toestemming in, dan wissen we alles direct.'],
-   ['Your photos are only used to assess your progress.','Only you can see them. Not Youri, not anyone else.','They are stored encrypted and never shared or used to train AI.','You can delete them any time. Withdraw your permission and we delete everything at once.'],
-   ['Deine Fotos werden nur genutzt, um deinen Fortschritt zu beurteilen.','Nur du siehst sie. Weder Youri noch andere.','Sie werden verschlüsselt gespeichert und nie geteilt oder zum Trainieren von KI genutzt.','Du kannst sie jederzeit löschen. Ziehst du die Zustimmung zurück, löschen wir sofort alles.']],
+  consentPoints:[['Je foto’s worden alleen gebruikt om je voortgang te beoordelen.','Alleen jij ziet ze. Youri en andere mensen niet.','Ze worden versleuteld bewaard en nooit gebruikt om AI te trainen. Alleen als je bij Youri AI apart aanzet dat je foto’s beoordeeld mogen worden, bekijkt Claude van Anthropic (VS) ze. Verder delen we ze met niemand.','Je kunt ze altijd wissen. Trek je de toestemming in, dan wissen we alles direct.'],
+   ['Your photos are only used to assess your progress.','Only you can see them. Not Youri, not anyone else.','They are stored encrypted and never used to train AI. Only if you separately allow photo reviews at Youri AI does Claude by Anthropic (US) look at them. We share them with no one else.','You can delete them any time. Withdraw your permission and we delete everything at once.'],
+   ['Deine Fotos werden nur genutzt, um deinen Fortschritt zu beurteilen.','Nur du siehst sie. Weder Youri noch andere.','Sie werden verschlüsselt gespeichert und nie zum Trainieren von KI genutzt. Nur wenn du bei Youri AI die Fotobewertung extra einschaltest, sieht Claude von Anthropic (USA) sie an. Sonst teilen wir sie mit niemandem.','Du kannst sie jederzeit löschen. Ziehst du die Zustimmung zurück, löschen wir sofort alles.']],
   agree:['Ik geef toestemming','I give permission','Ich stimme zu'],notNow:['Niet nu','Not now','Nicht jetzt'],
   later:['De fotocheck staat uit.','The photo check is off.','Der Fotocheck ist aus.'],showMore:['Meer over de fotocheck','More about the photo check','Mehr zum Fotocheck'],
   newSet:['Nieuwe fotoset','New photo set','Neues Fotoset'],
@@ -113,7 +113,7 @@
    const list=(k,items)=>items.length?h('div','fc-blok',h('h3',{class:'fc-kop'},t(k)),h('ul',{class:'fc-punten'},...items.map(x=>h('li',null,h('b',null,t('muscle_'+x.muscle)+': '),x.text)))):null;
    res.append(...[list('grown',r.grown),list('behind',r.behind)].filter(Boolean),h('p','notitie',t('comp_'+r.composition)),
     h('div','fc-blok',h('h3',{class:'fc-kop'},t('tips')),h('ul',{class:'fc-punten'},...r.tips.map(x=>h('li',null,x.text)))),
-    h('p','notitie',c.icon('chat'),r.note),h('p',{class:'label',style:'margin-bottom:12px'},t('medical')));
+    h('p','notitie',c.icon('chat'),r.note),h('p',{class:'label',style:'margin-bottom:12px'},t('medical')),...[globalThis.FMZMemberMelden?.part(c,{bron:'fotocheck',key:'fc-'+(rv.id||rv.at||'laatste'),tekst:[...r.grown,...r.behind,...r.tips].map(x=>x.text).concat(r.note).filter(Boolean).join('\n')})].filter(Boolean));
    box.append(res);
   }
   const cr=canReview(d,Date.now());

@@ -21,7 +21,8 @@
   const pending=waiting();
   // Terminal states never rearm: keep legacy '#login button' unambiguous.
   // Detach before painting, so a failed paint cannot leave a hidden extra button.
-  if(!pending){status.remove();cancel.remove();}
+  // The start screen (skin_v1 start: fjord + logo) covers the form until the first read is known: no login flash.
+  if(!pending){try{document.documentElement.removeAttribute('data-fmz-start');}catch(_){}status.remove();cancel.remove();}
   originalPaint();
   status.hidden=cancel.hidden=!pending;
   status.textContent=pending?words.waiting[language]:'';cancel.textContent=words.cancel[language];

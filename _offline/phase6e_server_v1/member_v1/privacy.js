@@ -12,6 +12,7 @@
    'Du bekommst eine Datei (JSON) mit allem, was die App über dich speichert: Profil, Intake, Pläne, Trainings, Ernährung, Rekorde, deine Gespräche mit Youri AI, deine Mitteilungen und Einwilligungen. Bewahre sie gut auf: Sie enthält Gesundheitsdaten.'],
   dlBtn:['Download mijn gegevens','Download my data','Meine Daten herunterladen'],dlBusy:['Bestand maken…','Making the file…','Datei wird erstellt…'],
   dlDone:['Je bestand staat klaar in je downloads.','Your file is in your downloads.','Deine Datei liegt in deinen Downloads.'],
+  dlReady:['Je bestand is klaar. Tik op de knop om het te bewaren.','Your file is ready. Tap the button to save it.','Deine Datei ist fertig. Tippe auf den Knopf, um sie zu speichern.'],dlSave:['Bestand bewaren','Save file','Datei speichern'],
   delTitle:['Account verwijderen','Delete account','Konto löschen'],
   delWarn:['Dit kun je niet ongedaan maken.','This cannot be undone.','Das kann nicht rückgängig gemacht werden.'],
   delList:[['Je profiel, intake, schema\'s, trainingen, voeding, metingen, foto\'s en je gesprekken met Youri AI worden gewist.',
@@ -56,6 +57,19 @@
  // Same word check as the server (privacy_v1/service.cjs confirmed): any of the three words, any case.
  const okWord=w=>typeof w==='string'&&['VERWIJDER','DELETE','LÖSCHEN'].includes(w.trim().toLocaleUpperCase('nl'));
  const errText=(code,l)=>pick(code==='stripe_failed'?T.stripe:code==='payment_open'?T.payOpen:code==='rate_limited'?T.limited:code==='confirm_needed'?T.wrong:T.failed,l);
+ // In de iPhone- en Android-app alleen de eigen winkel noemen (winkel_v1/winkel.js).
+ const shop=(c,x)=>{const W=(c.win||globalThis).FMZWinkel;return W?.names?W.names(x,W.inApp(c.win||globalThis)):x;};
+ const apple=c=>(c.win||globalThis).FMZWinkel?.inApp?.(c.win||globalThis)==='apple';
+ // iPhone-app: een download bestaat daar niet; het deelvenster van iOS bewaart het bestand (Bewaar in Bestanden) of deelt het.
+ async function share(c,m){
+  const w=c.win||globalThis,{file,data}=m.ready;
+  try{
+   const body=JSON.stringify(data,null,2);let f=new w.File([body],file,{type:'application/json'});
+   if(!w.navigator.canShare?.({files:[f]}))f=new w.File([body],file.replace(/\.json$/,'.txt'),{type:'text/plain'});
+   await w.navigator.share({files:[f]});m.ready=null;m.msg=null;
+  }catch(e){if(e?.name!=='AbortError')m.msg={ok:false,text:pick(T.failed,c.lang)};}
+  c.rerender();
+ }
  // Hand the JSON to the browser as a file download (memory only).
  function save(win,file,data){
   const blob=new win.Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -67,7 +81,8 @@
   if(m.dlBusy)return;m.dlBusy=true;m.msg=null;c.rerender();
   let r;try{r=await c.req('privacy_export',{});}catch{r=null;}
   m.dlBusy=false;
-  if(r?.ok){try{save(c.win||globalThis,r.file,r.data);m.msg={ok:true,text:pick(T.dlDone,c.lang)};}catch{m.msg={ok:false,text:pick(T.failed,c.lang)};}}
+  if(r?.ok&&apple(c)){m.ready={file:r.file,data:r.data};m.msg={ok:true,text:pick(T.dlReady,c.lang)};} // tweede tik: iOS wil het deelvenster direct na een tik
+  else if(r?.ok){try{save(c.win||globalThis,r.file,r.data);m.msg={ok:true,text:pick(T.dlDone,c.lang)};}catch{m.msg={ok:false,text:pick(T.failed,c.lang)};}}
   else m.msg={ok:false,text:errText(r?.code,c.lang)};
   c.rerender();
  }
@@ -89,17 +104,18 @@
  function screen(c,{kop}){
   const {h}=c,l=c.lang,m=c.mem('gegevens');
   const head=kop(c,{title:pick(T.title,l),back:c.K.href('profiel')});
-  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,m.partly?pick(T.partly,l)+(m.out?' '+pick(T.out,l):''):pick(T.done,l)),m.store?h('p',{class:'notitie rood'},h('b',null,pick(T.paidStore,l))):null))];
+  if(m.gone)return [head,h('div','wrap gegevens',h('section',{class:'kaart',role:'status'},h('h2','vraag',pick(T.delTitle,l)),h('p',null,m.partly?pick(T.partly,l)+(m.out?' '+pick(T.out,l):''):pick(T.done,l)),m.store?h('p',{class:'notitie rood'},h('b',null,shop(c,pick(T.paidStore,l)))):null))];
   const dl=(h('section',{class:'kaart','aria-labelledby':'gg-dl'},
    h('h2',{class:'vraag',id:'gg-dl'},pick(T.dlTitle,l)),h('p','label',pick(T.dlText,l)),
    h('button',{type:'button',class:'knop vol',disabled:m.dlBusy?'':null,'aria-busy':m.dlBusy?'true':null,on:{click:()=>download(c,m)}},c.icon('lijst'),pick(m.dlBusy?T.dlBusy:T.dlBtn,l)),
-   m.msg?h('p',{class:'notitie'+(m.msg.ok?'':' rood'),role:m.msg.ok?'status':'alert'},m.msg.text):null));
+   m.msg?h('p',{class:'notitie'+(m.msg.ok?'':' rood'),role:m.msg.ok?'status':'alert'},m.msg.text):null,
+   m.ready?h('button',{type:'button',class:'knop vol',on:{click:()=>share(c,m)}},pick(T.dlSave,l)):null));
   const word=pick(T.word,l),fid='gg-woord',eid='gg-fout';
   const field=h('input',{class:'veld',id:fid,type:'text',autocomplete:'off',autocapitalize:'characters',spellcheck:'false',value:m.word||'',
    'aria-describedby':m.delErr?eid:null,'aria-invalid':m.delErr?'true':null,on:{input:ev=>{m.word=ev.target.value;if(m.delErr){m.delErr=null;}}}});
   const del=(h('section',{class:'kaart gevaar','aria-labelledby':'gg-del'},
    h('h2',{class:'vraag',id:'gg-del'},pick(T.delTitle,l)),h('p',{class:'rood'},h('b',null,pick(T.delWarn,l))),
-   h('ul','gg-lijst',...pick(T.delList,l).map(x=>h('li',null,x))),h('p','label',pick(T.tip,l)),
+   h('ul','gg-lijst',...pick(T.delList,l).map(x=>h('li',null,shop(c,x)))),h('p','label',pick(T.tip,l)),
    h('label',{class:'veldlabel',for:fid},pick(T.typeLabel,l).replace('{w}',word),field),
    m.delErr?h('p',{class:'notitie rood',id:eid,role:'alert'},m.delErr):null,
    h('div','gg-knoppen',

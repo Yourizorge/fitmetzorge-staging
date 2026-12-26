@@ -53,11 +53,14 @@ function steps(counted){
 const next=counted=>{const all=steps(1e6);return all.find(s=>s.step>counted)||null;};
 
 // Monthly payers: credit on the next invoice; yearly payers: days added to the period.
-function rewardFor({percent,plan,interval}){
+// Betaalt iemand via Apple of Google, dan kunnen wij de prijs niet verlagen: dan gratis dagen (billing_v1/dagen.cjs).
+const STORE_DAYS={25:7,50:14,100:28};
+function rewardFor({percent,plan,interval,store=false}){
+ if(store)return {kind:'grant',days:STORE_DAYS[percent]};
  if(interval==='year')return {kind:'extend',days:{25:7,50:14,100:28}[percent]};
  return {kind:'credit',cents:Math.round(PRICES[plan].month*percent/100)};
 }
 
 function newCode(bytes){let c='';for(let i=0;i<6;i++)c+=CODE_ALPHABET[bytes[i]%32];return c;}
 
-module.exports=Object.freeze({DAY,BLOCK,CODE_ALPHABET,amsDay,paidSpans,trainingMonths,steps,next,rewardFor,newCode});
+module.exports=Object.freeze({DAY,BLOCK,CODE_ALPHABET,amsDay,paidSpans,trainingMonths,steps,next,STORE_DAYS,rewardFor,newCode});

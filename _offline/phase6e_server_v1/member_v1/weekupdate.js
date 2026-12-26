@@ -153,7 +153,7 @@
    h('div','rijtje',h('img',{src:c.img.ai,alt:'',width:'44',height:'44',class:'wu-foto'}),
     h('div',{style:'flex:1;min-width:0'},h('h2',null,(T[u.kind]||T.week)[l]),h('p','label',T.by[l]+' · '+c.K.shortDate(u.stats.from,l)+' – '+c.K.shortDate(u.stats.to,l)))),
    h('div','wu-cijfers',...tiles(u.stats,l).map(([k,v])=>h('div','wu-tegel',h('b',null,v),h('span',null,k)))),
-   u.text?h('p','wu-tekst',u.text):null,
+   u.text?h('p','wu-tekst',u.text):null,u.text?globalThis.FMZMemberMelden?.part(c,{bron:'weekupdate',key:'wu-'+u.week+u.kind,tekst:u.text}):null,
    h('div','wu-acties',h('a',{class:'knop vol klein',href:c.K.href('ai')},T.answer[l]),
     h('button',{type:'button',class:'link',on:{click:()=>{store.set(K_HIDE,hideKey(u));c.rerender();}}},T.hide[l])),
    ask==='ask'?h('div',{class:'wu-push',role:'group'},h('p',null,T.pushQ[l]),h('div','wu-acties',

@@ -56,7 +56,8 @@
   const status=h('p',{class:'label ml-status','aria-live':'polite'},m.busy?t(c,'reading'):'');
   // ---- the proposal: change, remove, confirm ----
   if(m.items){
-   box.append(h('h3','rc-sub',t(c,'proposal')),m.note?h('p','notitie',c.icon('chat'),m.note):null,h('p','label',t(c,'check')));
+   box.append(h('h3','rc-sub',t(c,'proposal')),...[m.note?h('p','notitie',c.icon('chat'),m.note):null,h('p','label',t(c,'check')),
+    globalThis.FMZMemberMelden?.part(c,{bron:'maaltijd',key:'ml-'+(m.items.map(i=>i.name).join('|').length)+(m.items[0]?.name||''),tekst:[m.note,...m.items.map(i=>i.name+' '+i.grams+' g')].filter(Boolean).join('\n')})].filter(Boolean));
    const rows=m.items.map((it,i)=>h('div','ml-rij',
     h('label','veldlabel ml-naam',h('span','label',t(c,'name')),h('input',{class:'veld',type:'text',maxlength:'80',value:it.name,on:{input:ev=>{it.name=ev.target.value;}}})),
     h('label','veldlabel ml-gram',h('span','label',t(c,'grams')),h('input',{class:'veld',type:'number',inputmode:'numeric',min:'1',max:'2000',value:String(it.grams),

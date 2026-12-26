@@ -107,7 +107,7 @@ Geen proefperiode bij de winkelabonnementen: de gratis proef van 30 dagen zit al
 | FMZ_GOOGLE_SERVICEACCOUNT | de hele inhoud van het JSON-bestand uit punt 4 |
 | FMZ_GOOGLE_MELDING_SLEUTEL | het geheim uit punt 6 |
 | FMZ_WINKEL_GEHEIM | de regel FMZ_WINKEL_GEHEIM uit `_lokaal\winkel-geheimen.txt` |
-| FMZ_BETALEN | **pas op de lanceerdag** `winkels`. Tot dan niet invullen. |
+| FMZ_BETALEN | `winkels`, **op de lanceerdag**. In de apps koop je ook zonder deze instelling al via Apple of Google; hij zorgt dat de website "download de app" laat zien. |
 | FMZ_WINKEL_ALLEEN_PRODUCTIE | **pas na de keuring** `1` |
 
 ## Stap 8: Codemagic (iPhone-app bouwen)
@@ -135,10 +135,9 @@ De Render-log zegt bij het starten: `iPhone-meldingen: echt (Apple)`.
 ## Privacylabels en "Data safety"
 De antwoorden staan al in `winkelteksten.md` (tabel *Gegevensveiligheid*). Aanvulling voor de winkelversie:
 - **Aankopen:** verzameld · voor app-functies (abonnement) · gedeeld met Apple of Google als verwerker van de betaling.
-- **Apple "Data Linked to You":** contactgegevens, gezondheid en fitness, foto's, gebruikersinhoud (berichten aan Youri AI), aankopen, identificatoren (gebruikers-ID). **Niet** voor tracking.
+- **Apple "Data Linked to You":** contactgegevens, gezondheid en fitness, foto's, gebruikersinhoud (berichten aan Youri AI), aankopen, identificatoren (gebruikers-ID en apparaat-ID voor meldingen). **Niet** voor tracking.
+- **Apple "Data Not Linked to You" / Google "App interactions":** gebruik van de app (welke onderdelen, opgeteld per week, zonder naam), voor analyse.
 - **Google "Account deletion URL":** https://www.fitmetzorge.com/account-verwijderen.html (pagina staat klaar in `_winkel/website/`, gaat online bij stap 5).
 
-## Leeftijdsclassificatie
-- **Apple:** alles *None*, behalve *Medical/Treatment Information*: **Infrequent/Mild** (algemeen gezondheidsadvies). Uitkomst 4+ of 9+.
-- **Google (IARC):** categorie *Utility, Productivity, Communication or other* → geen geweld, geen gokken, geen kopen van fysieke goederen, gebruikers kunnen **niet** met elkaar praten (Youri AI is geen mens). Uitkomst PEGI 3.
-- Leeftijd in de app is 18+ voor Youri AI; dat staat al in de voorwaarden.
+## Leeftijd, gezondheid en AI
+Alles staat in `winkelteksten.md` bij *Leeftijd* en *Verklaring gezondheidsapps*. Kort: **18+** in beide winkels, chatten met de coach: ja, medisch hulpmiddel: nee, AI-tekst: ja.

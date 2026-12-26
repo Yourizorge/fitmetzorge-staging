@@ -3,18 +3,18 @@
 // results only; the server decides everything. Errors are returned as
 // {ok:false,code}, never thrown to the caller.
 const crypto=require('node:crypto');
-const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),T=require('../ai_tegoed_v1/rules.cjs');
+const R=require('./rules.cjs'),S=require('./store.cjs'),C=require('./copy.cjs'),W=require('./webhooks.cjs'),T=require('../ai_tegoed_v1/rules.cjs'),D=require('./dagen.cjs');
 const DAY=86400000,WITHDRAW_MS=14*DAY,YEAR_MS=365*DAY,MONTH_MS=30*DAY,REMINDER_MS=14*DAY,SESSION_REUSE_MS=30*60*1000;
 // Stripe ends an unpaid Checkout page after 24 hours (its default expires_at); until then it can still be paid.
 const CHECKOUT_LIFE_MS=DAY;
 const PLANS=['pro','ai'],INTERVALS=['month','year'];
 const KNOWN=new Set(['payment_pending','store_conflict','store_unavailable','promo_invalid','owner_only','consent_required','already_subscribed','trial_used','already_ai',
  'no_subscription','withdraw_expired','cancel_final','already_cancelled','pt_request_open','contact_required','request_invalid','not_found','ai_no_access','ai_credit_empty',
- 'pt_code_invalid','pt_code_locked','already_pt','pt_needs_member']);
+ 'pt_code_invalid','pt_code_locked','already_pt','pt_needs_member','gift_invalid','gift_used','gift_full','store_only']);
 const GRANTING=new Set(['active','trialing','past_due']);
-const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_code_redeem','billing_ai_pack_checkout','billing_pt_invite_answer'];
+const MEMBER_OPS=['billing_read','billing_trial_start','billing_checkout_start','billing_cancel','billing_resume','billing_withdraw','billing_portal','billing_pt_code_redeem','billing_ai_pack_checkout','billing_pt_invite_answer','billing_gift_redeem'];
 const OWNER_OPS=['owner_overview','owner_grant','owner_revoke','owner_stop_paid','owner_pt_decide','owner_pt_add','owner_coupon_create','owner_coupon_pause','owner_ai_limit',
- 'owner_pt_code_create','owner_pt_code_revoke','owner_pt_codes','owner_pt_invite','owner_pt_invite_withdraw'];
+ 'owner_pt_code_create','owner_pt_code_revoke','owner_pt_codes','owner_pt_invite','owner_pt_invite_withdraw','owner_gift_code_create','owner_gift_code_pause','owner_days_revoke'];
 const OPS=Object.freeze([...MEMBER_OPS,...OWNER_OPS]);
 const fail=code=>{throw Error(code);};
 const rid=p=>p+'-'+crypto.randomBytes(8).toString('hex');
@@ -44,7 +44,7 @@ function totalCapFrom(env){
 // mailer: billing_v1/mailer.cjs createDelivery (kick after a member mail is stored, deliverAll in the tick); default off.
 // langFor(actor): the member's app language (nl/en/de) for mails without a language in the request (tick, webhooks).
 function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ownerActor,origin='',notifyOwner=()=>{},onPtCode=async()=>{},onPtInvite=async()=>{},nameFor=()=>null,aiCostFor=()=>null,knownActors=()=>[],onMoney=async()=>{},onCancelReason=async()=>{},
- paymentMode='sim',modelFor=()=>'claude-sonnet-5-5',aiTotalCapMicro=TOTAL_CAP_DEFAULT}){
+ paymentMode='sim',betalen='stripe',modelFor=()=>'claude-sonnet-5-5',aiTotalCapMicro=TOTAL_CAP_DEFAULT}){
  if(!store||!stripe||typeof ownerActor!=='string')fail('billing_config');
  const capMicro=Number.isSafeInteger(aiTotalCapMicro)&&aiTotalCapMicro>0?aiTotalCapMicro:null;
  // This month's real Claude cost of everyone (members + Youri's own), cached for a minute; every tracked cost adds to it.
@@ -105,9 +105,41 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
   return C.LANGS.includes(l)?l:'nl';
  }
 
+ // Gratis dagen (dagen.cjs): in de spaarpot zetten en laten ingaan zodra er niets lopends meer is. Elk id telt één keer.
+ const savedView=s=>D.saved(s).map(x=>({id:x.id,tier:x.tier,days:x.days,source:x.source}));
+ async function startDays(actor,s){
+  if(!(s.day_bank||[]).length||!D.settle(s,now()).length)return s;
+  try{await change(actor,x=>{const m=D.settle(x,now());return m.length?{mutations:m}:null;});return await store.load(actor);}catch{return s;}
+ }
+ async function giveDays(actor,{id,source,tier='ai',days}){
+  const put=await change(actor,s=>D.has(s,id)?null:{mutations:[{op:'bank_put',record:D.entry({id,source,tier,days,at:now()})}],result:true});
+  const s=await startDays(actor,await store.load(actor));
+  return {ok:true,fresh:put===true,saved:(s.day_bank||[]).some(x=>x.id===id&&x.status==='saved')};
+ }
+
  const member={
+  // Cadeaucode van Youri: eerst op de code (één keer per lid, met maximum), dan in de spaarpot van het lid.
+  // Viel de server ertussen uit, dan maakt dezelfde code het bij een nieuwe poging af.
+  async billing_gift_redeem(actor,b){
+   if(actor===ownerActor)fail('request_invalid');
+   const t=now(),s0=await store.load(actor),code=String(b.code??'').trim().toUpperCase();
+   if((s0.pt_attempts||[]).filter(x=>t-x<PT_LOCK_MS).length>=PT_LOCK_TRIES)fail('pt_code_locked');
+   const id='code-'+code;let used=null;
+   try{
+    await change(S.OWNER_DOC,s=>{const c=(s.gift_codes||[]).find(x=>x.code===code);if(!c)fail('gift_invalid');
+     used=c;if(c.used.some(u=>u.actor===actor)){if(D.has(s0,id))fail('gift_used');return null;}
+     if(!c.active||c.expires_at!==null&&t>=c.expires_at)fail('gift_invalid');
+     if(c.used.length>=c.max)fail('gift_full');
+     return {mutations:[{op:'gift_code_use',code,actor,at:t}]};});
+   }catch(e){
+    if(e.message==='gift_invalid')await change(actor,()=>({mutations:[{op:'pt_attempt',at:t}]})).catch(()=>{});
+    throw e;
+   }
+   const r=await giveDays(actor,{id,source:'code',tier:used.tier,days:used.days});
+   return {ok:true,days:used.days,tier:used.tier,saved:r.saved};
+  },
   async billing_read(actor,b){
-   const s=await store.load(actor),t=now(),sum=R.summary(s,t),sub=current(s),invite=(s.pt_invites||[]).find(x=>x.status==='open')||null;
+   const s=await startDays(actor,await store.load(actor)),t=now(),sum=R.summary(s,t),sub=current(s),invite=(s.pt_invites||[]).find(x=>x.status==='open')||null;
    const open=s.sessions.find(x=>x.status==='open'&&t-x.at<SESSION_REUSE_MS)||null;
    return {ok:true,isOwner:actor===ownerActor,hasRecord:s.revision>0,...sum,prices:R.PRICES,vatPercent:R.VAT_PERCENT,
     trialAvailable:!s.trial&&sum.tier!=='ai',canWithdraw:withdrawable(sub,t),withdrawUntil:sub&&sub.first_paid_at?sub.first_paid_at+WITHDRAW_MS:null,
@@ -115,7 +147,7 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
     offers:PLANS.flatMap(plan=>INTERVALS.map(interval=>({plan,interval,amount:R.PRICES[plan][interval],lines:C.summaryLines({plan,interval,amount:R.PRICES[plan][interval],lang:lang(b)})}))),
     pendingSession:open?{id:open.id,plan:open.plan,interval:open.interval}:null,
     requests:s.requests.map(r=>({id:r.id,status:r.status,at:r.at})),aiCredit:aiCredit(s,sum,t,lang(b),{totalCapped:await totalCapped()}),
-    ptInvite:invite?{id:invite.id,at:invite.at}:null,
+    ptInvite:invite?{id:invite.id,at:invite.at}:null,savedDays:savedView(s),
     // AVG delete (privacy_v1) waits for these: a payment still being confirmed (iDEAL -> SEPA) or a payment page that can still be paid.
     pendingPayment:s.subscriptions.some(x=>x.status==='incomplete'),openCheckout:s.sessions.some(x=>x.status==='open'&&t-x.at<CHECKOUT_LIFE_MS)};
   },
@@ -250,6 +282,7 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
  const row=async(actor,state,t)=>{
   const sum=R.summary(state,t);
   return {actor,name:nameFor(actor),...sum,
+   savedDays:savedView(state),
    grants:state.grants.filter(g=>!g.revoked&&(g.end===null||g.end>t)).map(g=>({id:g.id,kind:g.kind,tier:g.tier,end:g.end,reason:g.reason})),
    openRequests:state.requests.filter(r=>r.status==='open').length,
    pendingPayment:state.subscriptions.some(x=>x.status==='incomplete'),aiCost:await aiCostFor(actor),
@@ -267,7 +300,8 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
    // prices: what members pay (Instellingen points here for them; testronde 3).
    return {ok:true,members,payments:{mode:paymentMode,testTools:paymentMode==='sim'},mail:{mode:mailer?.mode==='brevo'?'brevo':'off'},aiTotal:await aiTotal(),prices:{pro:{...R.PRICES.pro},ai:{...R.PRICES.ai},trialDays:Math.round(R.TRIAL_MS/R.DAY)},
     ptRequests:list.flatMap(({actor,state})=>state.requests.filter(r=>r.status==='open').map(r=>({actor,name:nameFor(actor),...r}))),
-    coupons:own.coupons,
+    coupons:own.coupons,betalen,
+    giftCodes:[...(own.gift_codes||[])].reverse().map(c=>({code:c.code,tier:c.tier,days:c.days,max:c.max,used:c.used.length,expiresAt:c.expires_at,active:c.active})),
     // Local outbox: mails to Youri and to members, newest first (later in a list = newer).
     outbox:[...own.mails.map((m,i)=>({...m,toName:'Youri',i})),...list.flatMap(({actor,state})=>state.mails.map((m,i)=>({...m,toName:nameFor(actor)||actor,i})))]
      .sort((a,b)=>b.at-a.at||b.i-a.i).slice(0,50).map(({i,...m})=>m)};
@@ -337,7 +371,22 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
    return {ok:true,codes:[...(own.pt_codes||[])].reverse().map(c=>({id:c.id,label:c.label,package:c.package,created:c.created,expires:c.expires,
     usedBy:c.used_by,usedAt:c.used_at,revoked:c.revoked}))};
   },
+  async owner_gift_code_create(_,b){
+   const record={code:typeof b.code==='string'?b.code.trim().toUpperCase():'',tier:b.tier,days:b.days,max:b.max,expires_at:b.expiresAt??null,active:true,at:now(),used:[]};
+   const mut={op:'gift_code_put',record};try{S.check(mut);}catch{fail('request_invalid');}
+   await change(S.OWNER_DOC,s=>{if((s.gift_codes||[]).some(c=>c.code===record.code))fail('request_invalid');return {mutations:[mut]};});
+   return {ok:true,code:record.code};
+  },
+  async owner_gift_code_pause(_,b){
+   await change(S.OWNER_DOC,s=>{if(!(s.gift_codes||[]).some(c=>c.code===b.code))fail('not_found');return {mutations:[{op:'gift_code_status',code:b.code,active:b.active===true}]};});
+   return {ok:true};
+  },
+  async owner_days_revoke(_,b){
+   await change(target(b),s=>{if(!D.saved(s).some(x=>x.id===b.id))fail('not_found');return {mutations:[{op:'bank_revoke',id:b.id,at:now()}]};});
+   return {ok:true};
+  },
   async owner_coupon_create(_,b){
+   if(betalen==='winkels')fail('store_only'); // korting op de prijs kan alleen in de winkels zelf; hier geven codes gratis dagen
    const code=typeof b.code==='string'?b.code.trim().toUpperCase():'';
    const record={code,percent_off:b.percentOff??null,amount_off:b.amountOff??null,duration:b.duration,months:b.duration==='repeating'?b.months:null,
     max_redemptions:b.maxRedemptions??null,expires_at:b.expiresAt??null,plans:Array.isArray(b.plans)?b.plans:[],active:true,stripe_coupon:'pending',stripe_promo:'pending',at:now()};
@@ -373,6 +422,7 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
  async function tick(){
   const t=now();
   for(const {actor,state} of await store.list()){
+   await startDays(actor,state);
    const sub=current(state);
    if(!sub||sub.interval!=='year'||sub.cancel_at_period_end||sub.cancel_at)continue;
    const left=sub.period_end-t,id='m-renew-'+sub.stripe_id+'-'+sub.period_end;
@@ -416,6 +466,6 @@ function create({mailer=null,langFor=()=>'nl',store,stripe,now=()=>Date.now(),ow
   const s=await store.load(actor),t=now(),r=T.plan(s,R.summary(s,t),t,cost,{totalCapped:await totalCapped()});
   return r.ok?{ok:true,cost}:{ok:false,code:r.code};
  }
- return Object.freeze({OPS,handle,tick,spendAi,aiCheck,trackAiCost,trackYouriCost,aiTotal});
+ return Object.freeze({OPS,handle,tick,giveDays,startDays:async actor=>startDays(actor,await store.load(actor)),spendAi,aiCheck,trackAiCost,trackYouriCost,aiTotal});
 }
 module.exports=Object.freeze({create,OPS,totalCapFrom,TOTAL_CAP_DEFAULT});

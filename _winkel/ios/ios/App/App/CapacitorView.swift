@@ -28,6 +28,7 @@ public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finishAll", returnType: CAPPluginReturnPromise)
@@ -122,6 +123,18 @@ public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
                 if case .verified(let transaction) = result { await transaction.finish() }
             }
             call.resolve()
+        }
+    }
+
+    // "Aankoop herstellen": eerst de aankopen van dit Apple-account ophalen (Apple kan om het wachtwoord vragen).
+    @objc func sync(_ call: CAPPluginCall) {
+        Task {
+            do {
+                try await AppStore.sync()
+                call.resolve()
+            } catch {
+                call.reject("Ophalen van aankopen is afgebroken")
+            }
         }
     }
 

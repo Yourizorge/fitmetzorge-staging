@@ -36,7 +36,7 @@ test('read shows progress of the loyalty discount',async()=>{
  const t=setup();await subscribe(t.billing,A);
  await trainWeekly(t,A,2);
  const l=(await call(t.growth,A,'growth_read')).loyalty;
- assert.equal(l.counted,0);assert.deepEqual(l.next,{step:2,percent:25,left:2});
+ assert.equal(l.counted,0);assert.deepEqual(l.next,{step:2,percent:25,left:2,days:null});
  assert.equal(l.current.block,1);assert.equal(l.current.weeksTrained,2);assert.equal(l.paying,true);
 });
 test('yearly AI member gets days instead of money',async()=>{
@@ -75,8 +75,9 @@ test('a friend in the free trial still counts and gets the days after the trial'
  await call(t.growth,F1,'growth_code_enter',{code});
  assert.equal((await t.billing.handle(F1,{operation:'billing_trial_start'})).ok,true);
  t.phases[F1]='active';await t.growth.record(F1,{sets:3});await t.growth.tick();
- const st=await t.billing.store.load(F1),g=st.grants.find(x=>x.kind==='referral');
- assert.ok(g&&g.start>=st.trial.start+30*DAY);
+ let st=await t.billing.store.load(F1);assert.deepEqual([st.grants.length,st.day_bank.map(x=>x.days)],[0,[14]]);
+ await t.days(31);await t.billing.handle(F1,{operation:'billing_read'});st=await t.billing.store.load(F1);
+ const g=st.grants.find(x=>x.kind==='referral');assert.ok(g&&g.start>=st.trial.start+30*DAY);
 });
 test('no intake yet: stays pending; after 30 days it is no longer valid',async()=>{
  const t=setup();const code=(await call(t.growth,A,'growth_read')).code;
@@ -145,4 +146,13 @@ test('achieve hook: summary has days, counted months and used rewards (no code m
  assert.equal(s.days.length,8);assert.equal(s.monthsCounted,2);
  assert.deepEqual(s.rewardsUsed.map(r=>[r.id,r.form,r.percent,r.cents]),[['loy-2','credit',25,500]]);
  assert.equal((await t.growth.store.load(A)).code,null);
+});
+test('App Store-betaler: loyaliteit en vriendbeloning zijn gratis dagen die klaarstaan, geen Stripe-korting',async()=>{
+ const t=setup();const now=()=>t.billing.stripe.sim.now(),first=now();
+ const put=async end=>{const s=await t.billing.store.load(A);await t.billing.store.apply(A,s.revision,[{op:'store_sub_put',record:{id:'apple:9',store:'apple',product:'fmz_ai_maand',plan:'ai',interval:'month',status:'active',period_end:end,auto_renew:true,first_at:first,environment:'production'}}]);};
+ await put(first+400*DAY);
+ let l=(await call(t.growth,A,'growth_read')).loyalty;assert.deepEqual([l.paying,l.next.days],[true,7]);
+ await trainWeekly(t,A,8);await t.growth.tick();await t.growth.tick();
+ const r=(await call(t.growth,A,'growth_read')).rewards;assert.deepEqual(r.map(x=>[x.form,x.days,x.cents,x.status]),[['grant',7,null,'used']]);
+ const st=await t.billing.store.load(A);assert.deepEqual([st.day_bank[0].source,st.day_bank[0].status,st.grants.length],['loyalty','saved',0]);
 });

@@ -22,7 +22,7 @@ test('de echte Apple Root CA - G3 is vastgepind',()=>{
 });
 test('geldige aankoop wordt een actief winkelabonnement',()=>{
  const r=A.fromTransaction(A.verifyJws(jws(tx()),{roots:ROOTS,now:NOW}),OPTS);
- assert.deepEqual(r,{id:'apple:2000000012345678',store:'apple',product:'fmz_ai_maand',plan:'ai',interval:'month',status:'active',period_end:NOW+29*DAY,auto_renew:true,first_at:NOW-40*DAY,environment:'production'});
+ assert.deepEqual(r,{id:'apple:2000000012345678',store:'apple',product:'fmz_ai_maand',plan:'ai',interval:'month',status:'active',period_end:NOW+29*DAY,auto_renew:true,first_at:NOW-40*DAY,environment:'production',bought_at:tx().purchaseDate});
 });
 test('vervalste ketens en handtekeningen worden geweigerd',()=>{
  assert.throws(()=>A.verifyJws(jws(tx()),{now:NOW}),/apple_chain/); // standaard alleen de echte Apple-root

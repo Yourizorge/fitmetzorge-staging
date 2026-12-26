@@ -3,7 +3,7 @@
 // new member app (FMZMember). Pure parts are exported for node tests.
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 (function(root,factory){const api=factory(root.FMZFoods||(typeof require==='function'?require('./foods.js'):[]));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberKit=api;})(globalThis,FOODS=>{
- const SCREENS=Object.freeze(['start','vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement','thuis','herinneringen','gegevens']);
+ const SCREENS=Object.freeze(['start','vandaag','training','bezig','voeding','herstel','voortgang','profiel','ai','chat','meldingen','metingen','schemas','abonnement','thuis','herinneringen','gegevens','bronnen','historie','afspraken']);
  const W={
   today:['Vandaag','Today','Heute'],training:['Training','Training','Training'],nutrition:['Voeding','Nutrition','Ernährung'],progress:['Voortgang','Progress','Fortschritt'],
   ai:['Youri AI','Youri AI','Youri AI'],profile:['Profiel','Profile','Profil'],recovery:['Herstel','Recovery','Erholung'],back:['Terug','Back','Zurück'],
@@ -70,7 +70,7 @@
   ptCard:['Je coach · stuur hem een bericht, hij antwoordt zelf','Your coach · send him a message, he replies himself','Dein Coach · schreib ihm, er antwortet selbst'],askYouri:['Stuur Youri een bericht','Message Youri','Youri schreiben'],
   ctaSelf:['Zelf een schema maken of aanpassen','Make or change a plan yourself','Selbst einen Plan erstellen oder ändern'],
   ctaSelfSub:['Kies zelf je oefeningen.','Pick your own exercises.','Wähle deine Übungen selbst.'],ctaSelfSubN:['Kies zelf je maaltijden.','Pick your own meals.','Wähle deine Mahlzeiten selbst.'],planChangeSub:['Doel, dagen, materiaal, voorkeuren','Goal, days, equipment, preferences','Ziel, Tage, Ausrüstung, Vorlieben'],
-  appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Eerdere schema's en trainingen",'Earlier plans and workouts','Frühere Pläne und Trainings'],
+  appts:['Afspraken','Appointments','Termine'],history:['Geschiedenis','History','Verlauf'],historySub:["Wat je getraind hebt",'What you trained','Was du trainiert hast'],
   notifications:['Meldingen','Notifications','Mitteilungen'],notifSub:['Training, voeding en berichten','Workouts, nutrition and messages','Training, Ernährung und Nachrichten'],
   dark:['Donker thema','Dark theme','Dunkles Design'],language:['Taal','Language','Sprache'],units:['Eenheden','Units','Einheiten'],
   metric:['kg en cm','kg and cm','kg und cm'],imperial:['lb en inch','lb and inch','lb und Zoll'],
@@ -101,7 +101,7 @@
   portionMin:['Vul een portie in van minstens 1 gram.','Enter a portion of at least 1 gram.','Gib eine Portion von mindestens 1 Gramm ein.'],
   portionWhole:['Vul hele grammen in, zonder komma.','Enter whole grams, without decimals.','Gib ganze Gramm ein, ohne Komma.'],
   portionMax:['Een portie kan hoogstens 5000 gram zijn.','A portion can be at most 5000 grams.','Eine Portion kann höchstens 5000 Gramm sein.'],
-  searchSoon:['Eten zoeken en barcodes scannen staan in deze testversie nog uit. Je maaltijden uit je schema kun je wel afvinken.','Searching food and scanning barcodes are still off in this test version. You can still tick off the meals from your plan.','Lebensmittelsuche und Barcode-Scan sind in dieser Testversion noch aus. Die Mahlzeiten aus deinem Plan kannst du trotzdem abhaken.'],failed:['Dit lukt nu niet. Probeer het zo opnieuw.','This does not work right now. Try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
+  searchSoon:['Eten zoeken en barcodes scannen staan nu even uit. Je maaltijden uit je schema kun je wel afvinken.','Searching food and scanning barcodes are still off in this test version. You can still tick off the meals from your plan.','Lebensmittelsuche und Barcode-Scan sind in dieser Testversion noch aus. Die Mahlzeiten aus deinem Plan kannst du trotzdem abhaken.'],failed:['Dit lukt nu niet. Probeer het zo opnieuw.','This does not work right now. Try again soon.','Das klappt gerade nicht. Versuch es gleich nochmal.'],
   weekdays:[['ma','di','wo','do','vr','za','zo'],['Mo','Tu','We','Th','Fr','Sa','Su'],['Mo','Di','Mi','Do','Fr','Sa','So']],
   weekdaysLong:[['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']],
   months:[['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'],

@@ -13,7 +13,7 @@ const refused=code=>({ok:false,code,...(MESSAGES[code]?{message:MESSAGES[code]}:
 function rewardText(r){
  if(r.form==='credit')return r.percent===100?'Gefeliciteerd! Je hebt een gratis maand verdiend.':`Gefeliciteerd! Je hebt ${r.percent??50}% korting verdiend op je volgende maand.`;
  if(r.form==='extend')return `Gefeliciteerd! Je abonnement loopt ${r.days} dagen langer, gratis.`;
- return 'Je hebt 14 dagen Youri AI gekregen.';
+ return `Je hebt ${r.days??14} dagen Youri AI gekregen. Heb je al een abonnement op Youri AI? Dan staan ze klaar voor als dat stopt.`;
 }
 
 function create({store,growth,billing,healthFor=()=>false,isMember=()=>true,youriCount=async()=>0,ownerActor,nameFor=()=>null,now}){

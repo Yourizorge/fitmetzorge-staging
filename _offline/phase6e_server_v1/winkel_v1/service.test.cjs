@@ -133,3 +133,32 @@ test('winkel_info geeft het koppel-ID en de producten',async()=>{
  const {w}=setup();const r=await w.handle('lid-1',{operation:'winkel_info'});
  assert.equal(r.koppelId,koppel('lid-1'));assert.deepEqual(r.products.map(p=>p.id),['fmz_pro_maand','fmz_pro_jaar','fmz_ai_maand','fmz_ai_jaar']);
 });
+
+test('controle 26-12: overstap bij Apple van Pro per jaar naar Youri AI per maand telt meteen (eerdere einddatum, nieuwere aankoop)',async()=>{
+ const {w,store,tier}=setup();
+ await w.handle('lid-1',{operation:'winkel_apple',jws:jws(tx('lid-1',{productId:'fmz_pro_jaar',purchaseDate:NOW-10*DAY,expiresDate:NOW+355*DAY}))});assert.equal(await tier('lid-1'),'pro');
+ const nieuw=tx('lid-1',{purchaseDate:NOW-1000,originalPurchaseDate:NOW-10*DAY,expiresDate:NOW+30*DAY});
+ const r=await w.handle('lid-1',{operation:'winkel_apple',jws:jws(nieuw)});assert.equal(r.abonnement.plan,'ai');assert.equal(await tier('lid-1'),'ai');
+ // De oude aankoop komt nog eens langs (terugbetaling van het restant): verandert niets.
+ const m=post('/api/winkel/apple',{signedPayload:jws({notificationType:'REFUND',notificationUUID:crypto.randomUUID(),data:{signedTransactionInfo:jws(tx('lid-1',{productId:'fmz_pro_jaar',purchaseDate:NOW-10*DAY,expiresDate:NOW+355*DAY,revocationDate:NOW}))}})});
+ await w.route(m.req,m.raw);assert.equal(await tier('lid-1'),'ai');
+ assert.deepEqual((await store.load('lid-1')).store_subs[0].paid,[[NOW-10*DAY,NOW+30*DAY]],'betaalde tijd loopt door, niet het oude jaar');
+});
+test('controle 26-12: overstap bij Google sluit het oude abonnement; een vroegere einddatum van Google telt',async()=>{
+ const A='tok-pro-jaar-0123456789',B='tok-ai-maand-0123456789';
+ const pro=gsub('lid-1',{lineItems:[{productId:'fmz_pro_jaar',expiryTime:new Date(NOW+300*DAY).toISOString()}]});
+ const ai=gsub('lid-1',{linkedPurchaseToken:A,lineItems:[{productId:'fmz_ai_maand',expiryTime:new Date(NOW+30*DAY).toISOString()}]});
+ const {w,store,tier}=setup({[A]:pro,[B]:ai});
+ assert.equal((await w.handle('lid-1',{operation:'winkel_google',product:'fmz_pro_jaar',token:A})).ok,true);
+ const r=await w.handle('lid-1',{operation:'winkel_google',product:'fmz_ai_maand',token:B});assert.equal(r.abonnement.plan,'ai');
+ const st=await store.load('lid-1');assert.equal(st.store_subs.filter(x=>x.status==='active').length,1);
+ assert.equal(R.summary(st,NOW).subscription.plan,'ai');assert.equal(R.summary(st,NOW+31*DAY).tier,'free');assert.equal(await tier('lid-1'),'ai');
+});
+test('controle 26-12: betaalde tijd bij Apple slaat een pauze over en telt een terugbetaalde periode niet',async()=>{
+ const {w,store}=setup({},['lid-1']);const run=async(type,t)=>{const m=post('/api/winkel/apple',{signedPayload:jws({notificationType:type,notificationUUID:crypto.randomUUID(),data:{signedTransactionInfo:jws(t)}})});return w.route(m.req,m.raw);};
+ const p=(van,tot,x={})=>tx('lid-1',{originalPurchaseDate:NOW-400*DAY,purchaseDate:NOW+van*DAY,expiresDate:NOW+tot*DAY,...x});
+ await run('SUBSCRIBED',p(-400,-370));await run('DID_RENEW',p(-370,-340));await run('SUBSCRIBED',p(-10,20));
+ const paid=async()=>(await store.load('lid-1')).store_subs[0].paid.map(x=>x.map(y=>(y-NOW)/DAY));
+ assert.deepEqual(await paid(),[[-400,-340],[-10,20]]);
+ await run('REFUND',p(-10,20,{revocationDate:NOW}));assert.deepEqual(await paid(),[[-400,-340]]);
+});

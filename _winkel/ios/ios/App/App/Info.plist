@@ -52,6 +52,8 @@
 	<string>Voor het scannen van barcodes van eten en voor je voortgangsfoto's.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Om je vraag aan Youri AI in te spreken.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Om je ingesproken vraag aan Youri AI om te zetten in tekst.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Om een foto van je maaltijd of je voortgang te kiezen.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

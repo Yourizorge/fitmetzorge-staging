@@ -180,6 +180,10 @@ function check(m){
    &&/^\d{4}-\d{2}-\d{2}$/.test(m.consent.version)&&ms(m.consent.at)&&typeof m.consent.photos==='boolean');
   case 'ai_msg':return exact(m,['op','record'])&&exact(r,['id','from','text','at'])&&id(r.id)&&['lid','ai'].includes(r.from)&&text(r.text,AI.text)&&ms(r.at);
   case 'ai_clear':return exact(m,['op']);
+  // "Meld dit antwoord" (youri_coach_v1/melden.cjs)
+  case 'ai_meld_put':return exact(m,['op','record'])&&exact(r,['id','at','bron','reden','tekst','note','status'])&&id(r.id)&&ms(r.at)&&['chat','voorstel','weekupdate','fotocheck','maaltijd'].includes(r.bron)
+   &&['gevaarlijk','fout','ongepast','anders'].includes(r.reden)&&text(r.tekst,2000)&&typeof r.note==='string'&&r.note.length<=500&&r.status==='open';
+  case 'ai_meld_klaar':return exact(m,['op','id'])&&id(m.id);
   case 'ai_checked':return exact(m,['op','at'])&&Number.isSafeInteger(m.at)&&m.at>0;
   case 'ai_advised':return exact(m,['op','kind','at'])&&['training','nutrition'].includes(m.kind)&&Number.isSafeInteger(m.at)&&m.at>0;
   case 'ai_injury':return exact(m,['op','injury'])&&(m.injury===null||exact(m.injury,['area','seen','advice'])&&typeof m.injury.area==='string'&&m.injury.area.length>=1&&m.injury.area.length<=60
@@ -338,6 +342,10 @@ function apply(doc,key,mutations){
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
    case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;delete s.nudges;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}
+   case 'ai_meld_put':{const l=s.ai_meldingen||=[];if(l.some(x=>x.id===m.record.id))fail('store_conflict');l.push({...m.record});
+    // Alleen afgehandelde meldingen ruimen we op; een open melding verdwijnt nooit ongezien.
+    while(l.length>40){const i=l.findIndex(x=>x.status==='klaar');if(i<0)fail('store_capacity');l.splice(i,1);}break;}
+   case 'ai_meld_klaar':{const x=(s.ai_meldingen||[]).find(y=>y.id===m.id);if(!x)fail('store_conflict');x.status='klaar';break;}
    case 'ai_msg':{const a=coach(s);if(a.chat.some(x=>x.id===m.record.id))fail('store_conflict');a.chat.push({...m.record});if(a.chat.length>AI.chat)a.chat.splice(0,a.chat.length-AI.chat);break;}
    case 'ai_checked':coach(s).checked=m.at;break; // last evaluation with Youri AI
    case 'ai_clear':coach(s).chat=[];coach(s).prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;break;

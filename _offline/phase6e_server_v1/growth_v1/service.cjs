@@ -34,6 +34,7 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
  // Invite reward: AI monthly payer -> 50% credit, AI yearly -> 14 days longer, else 14 days Youri AI.
  async function referralForm(actor){
   const p=await billing.payingFor(actor);
+  if(p?.store)return {form:'grant',cents:null,days:REFERRAL_DAYS};
   if(p&&p.plan==='ai'&&p.interval==='month')return {form:'credit',cents:Math.round(R.rewardFor({percent:50,plan:'ai',interval:'month'}).cents),days:null};
   if(p&&p.plan==='ai'&&p.interval==='year')return {form:'extend',cents:null,days:REFERRAL_DAYS};
   return {form:'grant',cents:null,days:REFERRAL_DAYS};
@@ -81,7 +82,7 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
  async function loyaltyOf(actor,doc){
   const {firstPaid,spans,now:t}=await billing.spansFor(actor);
   const tm=R.trainingMonths(doc.days,spans,firstPaid,t),nx=R.next(tm.counted),p=await billing.payingFor(actor);
-  return {counted:tm.counted,current:tm.current,next:nx?{...nx,left:nx.step-tm.counted}:null,paying:!!p,plan:p?.plan??null,interval:p?.interval??null};
+  return {counted:tm.counted,current:tm.current,next:nx?{...nx,left:nx.step-tm.counted,days:p?.store||billing.betalen==='winkels'?R.STORE_DAYS[nx.percent]:null}:null,paying:!!p,plan:p?.plan??null,interval:p?.interval??null};
  }
 
  async function read(actor){
@@ -131,14 +132,14 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
      const l=await loyaltyOf(actor,doc),t=now();
      const add=R.steps(l.counted).filter(s=>!doc.rewards.some(r=>r.id==='loy-'+s.step));
      if(add.length)doc=await change(actor,d=>{
-      const muts=add.filter(s=>!d.rewards.some(r=>r.id==='loy-'+s.step)).map(s=>{const f=R.rewardFor({percent:s.percent,plan:p.plan,interval:p.interval});
+      const muts=add.filter(s=>!d.rewards.some(r=>r.id==='loy-'+s.step)).map(s=>{const f=R.rewardFor({percent:s.percent,plan:p.plan,interval:p.interval,store:p.store===true});
        return {op:'reward_put',record:rec('loy-'+s.step,'loyalty',{form:f.kind,cents:f.cents??null,days:f.days??null},t,{step:s.step,percent:s.percent})};});
       return muts.length?muts:null;});
     }
     if(doc.referral?.status==='pending'||doc.referral?.status==='valid')await checkReferral(actor);
     doc=await store.load(actor);
     for(const r of doc.rewards.filter(x=>x.status==='earned')){
-     const out=await billing.reward(actor,{id:actor.slice(-12)+'-'+r.id,form:r.form,cents:r.cents,days:r.days});
+     const out=await billing.reward(actor,{id:actor.slice(-12)+'-'+r.id,form:r.form,cents:r.cents,days:r.days,source:r.kind==='loyalty'?'loyalty':'referral'});
      if(out.ok)await change(actor,d=>d.rewards.find(x=>x.id===r.id)?.status==='earned'?[{op:'reward_used',id:r.id,at:now()}]:null);
     }
    }catch{} // one member never stops the others; next tick retries

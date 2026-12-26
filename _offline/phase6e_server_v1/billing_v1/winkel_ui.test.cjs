@@ -77,3 +77,55 @@ test('abonnement uit de App Store: beheren in de winkel, geen opzeggen/portal/he
  const w=await mount(read({tier:'ai',source:'subscription',subscription:sub}));
  assert.equal(byData(w.host,'fbStoreManage').length,0);assert.match(w.host.textContent,/App Store/);assert.equal(byData(w.host,'fbCancel').length,0);
 });
+// Klaar voor de keuring (2026-12-26): in de app nooit Stripe, nooit een verzonnen prijs, geen codevelden.
+const wait=async n=>{for(let i=0;i<n;i++)await tick();};
+test('winkel onbereikbaar in de app: geen Stripe en geen "download de app", wel opnieuw proberen en herstellen; daarna gewoon kopen',async()=>{
+ for(const betalen of ['stripe','winkels']){
+  let ok=false;const st=fakeStore('apple'),good=st.prices;st.prices=async()=>{if(!ok)throw new Error('x');return good();};
+  const s=await mount(read({betalen}),st);await wait(4);
+  for(const k of ['fbPay','fbPromo','fbDownload','fbPackOpen','fbStoreBuy'])assert.equal(byData(s.host,k).length,0,k);
+  assert.doesNotMatch(s.host.textContent,/€19,99|Stripe/);
+  assert.equal(byData(s.host,'fbStoreRestore').length,1);
+  ok=true;byData(s.host,'fbStoreRetry')[0].onclick();await wait(4);
+  assert.equal(byData(s.host,'fbStoreBuy').length,1);assert.match(s.host.textContent,/€ 19,99 \(winkel\)/);
+ }
+});
+test('lege of halve prijslijst van de winkel: geen kopen met een verzonnen prijs',async()=>{
+ const st=fakeStore('apple');st.prices=async()=>({});const s=await mount(read(),st);await wait(4);
+ assert.equal(byData(s.host,'fbStoreBuy').length,0);assert.equal(byData(s.host,'fbStoreRetry').length,1);
+});
+test('in de app: geen veld voor PT-code of cadeaucode en geen Stripe-portaal; in de browser wel',async()=>{
+ const sub={id:'sub_1',plan:'ai',interval:'month',status:'active',periodEnd:Date.UTC(2027,2,1),cancelAtPeriodEnd:false,accessUntil:Date.UTC(2027,2,1),firstPaidAt:0};
+ const app=await mount(read({subscription:sub,tier:'ai',source:'subscription'}),fakeStore('apple')),web=await mount(read({subscription:sub,tier:'ai',source:'subscription'}));
+ for(const k of ['fbPortal','fbPtRedeem','fbGiftRedeem']){assert.equal(byData(app.host,k).length,0,'app '+k);assert.equal(byData(web.host,k).length,1,'web '+k);}
+ assert.equal(byData(app.host,'fbCancel').length,1,'opzeggen kan altijd');
+});
+test('AI-tegoed op: geen "koop een pakket" als dat hier niet kan',async()=>{
+ const d=read({betalen:'winkels'});d.aiCredit={...d.aiCredit,leftMonth:0,total:0};
+ const s=await mount(d);assert.equal(byData(s.host,'fbAiEmpty').length,1);assert.doesNotMatch(s.host.textContent,/pakket/);
+});
+test('Pro via de App Store: overstappen naar Youri AI kan in de app; herstellen kan ook met gratis toegang',async()=>{
+ const sub={id:'apple:1',plan:'pro',interval:'month',status:'active',store:'apple',product:'fmz_pro_maand',periodEnd:Date.UTC(2027,2,1),cancelAtPeriodEnd:false,accessUntil:Date.UTC(2027,2,1),firstPaidAt:0};
+ const st=fakeStore('apple'),s=await mount(read({tier:'pro',source:'subscription',subscription:sub}),st);
+ const up=byData(s.host,'fbStoreUpgrade')[0];assert.match(s.host.textContent,/19,99 \(winkel\)/);up.onclick();await wait(4);assert.deepEqual(st.log[0],['buy','fmz_ai_maand']);
+ const g=await mount(read({tier:'ai',source:'complimentary'}),fakeStore('apple'));
+ assert.equal(byData(g.host,'fbStoreRestore').length,1);assert.equal(byData(g.host,'fbStoreBuy').length,0);
+});
+test('cadeaucode in de browser: dagen direct of klaargezet, en de spaarpot is zichtbaar',async()=>{
+ const doc=fakeDoc(),host=doc.createElement('div'),calls=[];
+ const request=async(op,input)=>{calls.push([op,input]);return op==='billing_read'?read({savedDays:[{id:'a',tier:'ai',days:14,source:'code'},{id:'b',tier:'ai',days:7,source:'loyalty'}]}):{ok:true,days:14,tier:'ai',saved:true};};
+ U.create({document:doc,host,language:()=>0,request,navigate:()=>{},winkel:null});await wait(4);
+ assert.match(host.textContent,/21 gratis dagen Youri AI/);
+ const b=byData(host,'fbGiftRedeem')[0],f=b.parent;f.all(n=>n.name==='fb_gift')[0].value='START14';f.onsubmit({preventDefault(){}});await wait(6);
+ assert.deepEqual(calls.find(c=>c[0]==='billing_gift_redeem')[1].code,'START14');assert.match(host.textContent,/14 dagen.*klaar/);
+});
+test('gratis dagen (code, loyaliteit of vriend): naam staat erbij en abonneren blijft mogelijk',async()=>{
+ const s=await mount(read({tier:'ai',source:'referral'}),fakeStore('apple'));
+ assert.match(s.host.textContent,/gratis dagen/);assert.equal(byData(s.host,'fbStoreBuy').length,1);
+});
+test('controle 26-12: gewone Chrome op Android (winkel-API bestaat, maar geen app): extra AI-pakket blijft te koop zolang Stripe aanstaat',async()=>{
+ const doc=fakeDoc(),run=async inApp=>{const host=doc.createElement('div');globalThis.FMZWinkel={detect:()=>fakeStore('google'),inApp:()=>inApp,names:t=>t};
+  try{U.create({document:doc,host,language:()=>0,request:async op=>op==='billing_read'?read({tier:'ai',source:'complimentary'}):{ok:true},navigate:()=>{}});for(let i=0;i<4;i++)await tick();}finally{delete globalThis.FMZWinkel;}
+  return byData(host,'fbPackOpen').length;};
+ assert.equal(await run(null),1);assert.equal(await run('google'),0);
+});

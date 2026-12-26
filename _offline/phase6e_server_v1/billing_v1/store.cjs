@@ -15,7 +15,7 @@ const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const str=(x,max)=>typeof x==='string'&&x.length<=max;
 const STATUSES=['incomplete','incomplete_expired','trialing','active','past_due','canceled','unpaid','paused'];
-const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10,pt_invites:20,store_subs:50});
+const LIMITS=Object.freeze({subscriptions:50,grants:50,consents:200,requests:50,mails:500,sessions:50,coupons:500,credits:200,extensions:200,ai_packs:100,ai_usage:24,pt_codes:500,pt_attempts:10,pt_invites:20,store_subs:50,day_bank:200,gift_codes:500});
 const KEYS={
  subscription:['stripe_id','customer','plan','interval','status','period_start','period_end','cancel_at_period_end','cancel_at','first_paid_at','promo','amount_paid'],
  grant:['id','kind','tier','start','end','revoked','reason'],
@@ -29,12 +29,18 @@ const KEYS={
  // PT-uitnodiging (member doc): Youri invites, only the member's own yes makes him a PT client.
  pt_invite:['id','at','status','answered_at'],
  // Winkelabonnement (winkel_v1): alleen na controle bij Apple/Google op de server. id = 'apple:<originalTransactionId>' of 'google:<sha256 van purchaseToken>'.
+ // Gratis dagen (dagen.cjs): spaarpot van het lid en de cadeaucodes van Youri (eigenaarsdocument).
+ bank:['id','source','tier','days','at','status','started_at'],
+ gift_code:['code','tier','days','max','expires_at','active','at','used'],
  store_sub:['id','store','product','plan','interval','status','period_end','auto_renew','first_at','environment']
 };
+// bought_at en paid (betaalde periodes) komen alleen van Apple.
+const storeSub=r=>{if(!r||typeof r!=='object')return false;const {bought_at,paid=[],...base}=r;
+ return exact(base,KEYS.store_sub)&&(bought_at===undefined||ms(bought_at))&&Array.isArray(paid)&&paid.length<=60&&paid.every(x=>Array.isArray(x)&&x.length===2&&ms(x[0])&&ms(x[1])&&x[1]>x[0]);};
 const ptPackage=p=>p===null||exact(p,['text','price','cycle'])&&typeof p.text==='string'&&p.text.trim().length>=1&&p.text.length<=120
  &&Number.isSafeInteger(p.price)&&p.price>=1&&p.price<=100000000&&['4w','month'].includes(p.cycle);
 
-function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[],pt_invites:[],store_subs:[]};}
+function empty(){return {...R.emptyState(),sessions:[],coupons:[],credits:[],credit_used:0,extensions:[],ai_usage:[],ai_packs:[],ai_limit:null,pt_codes:[],pt_attempts:[],pt_invites:[],store_subs:[],day_bank:[],gift_codes:[]};}
 const MONTH=/^\d{4}-(0[1-9]|1[0-2])$/,count=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
 
 function check(m){
@@ -45,9 +51,17 @@ function check(m){
   // Stripe sandbox: replace a customer the payment provider does not know (simulator left-over).
   case 'customer_replace':return exact(m,['op','customer','previous'])&&id(m.customer)&&id(m.previous)&&m.customer!==m.previous;
   case 'trial_put':return exact(m,['op','start'])&&ms(m.start);
-  case 'store_sub_put':return exact(m,['op','record'])&&exact(r,KEYS.store_sub)&&/^(apple|google):[A-Za-z0-9._-]{1,120}$/.test(r.id)&&['apple','google'].includes(r.store)&&r.id.startsWith(r.store+':')
+  case 'store_sub_put':return exact(m,['op','record'])&&storeSub(r)&&/^(apple|google):[A-Za-z0-9._-]{1,120}$/.test(r.id)&&['apple','google'].includes(r.store)&&r.id.startsWith(r.store+':')
    &&/^[a-z0-9_.]{1,64}$/.test(r.product)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)&&['active','grace','expired','revoked'].includes(r.status)
    &&ms(r.period_end)&&typeof r.auto_renew==='boolean'&&ms(r.first_at)&&['production','sandbox'].includes(r.environment);
+  case 'bank_put':return exact(m,['op','record'])&&exact(r,KEYS.bank)&&id(r.id)&&['code','loyalty','referral'].includes(r.source)&&['pro','ai'].includes(r.tier)
+   &&Number.isSafeInteger(r.days)&&r.days>=1&&r.days<=90&&ms(r.at)&&r.status==='saved'&&r.started_at===null;
+  case 'bank_pause':return exact(m,['op','id','days'])&&id(m.id)&&Number.isSafeInteger(m.days)&&m.days>=1&&m.days<=90;
+  case 'bank_start':case 'bank_revoke':return exact(m,['op','id','at'])&&id(m.id)&&ms(m.at);
+  case 'gift_code_put':return exact(m,['op','record'])&&exact(r,KEYS.gift_code)&&/^[A-Z0-9]{3,20}$/.test(r.code)&&['pro','ai'].includes(r.tier)&&Number.isSafeInteger(r.days)&&r.days>=1&&r.days<=90
+   &&Number.isSafeInteger(r.max)&&r.max>=1&&r.max<=1000&&(r.expires_at===null||ms(r.expires_at))&&r.active===true&&ms(r.at)&&Array.isArray(r.used)&&r.used.length===0;
+  case 'gift_code_status':return exact(m,['op','code','active'])&&typeof m.code==='string'&&typeof m.active==='boolean';
+  case 'gift_code_use':return exact(m,['op','code','actor','at'])&&typeof m.code==='string'&&id(m.actor)&&ms(m.at);
   case 'subscription_put':return exact(m,['op','record'])&&exact(r,KEYS.subscription)&&id(r.stripe_id)&&id(r.customer)&&['pro','ai'].includes(r.plan)&&['month','year'].includes(r.interval)
    &&STATUSES.includes(r.status)&&ms(r.period_start)&&ms(r.period_end)&&typeof r.cancel_at_period_end==='boolean'&&(r.cancel_at===null||ms(r.cancel_at))&&(r.first_paid_at===null||ms(r.first_paid_at))&&(r.promo===null||/^[A-Z0-9]{3,20}$/.test(r.promo))&&(r.amount_paid===null||Number.isSafeInteger(r.amount_paid)&&r.amount_paid>=0);
   // LOCAL test only (owner 'Testen'): age every stored time by ms, so the real clock moves 'forward'.
@@ -108,6 +122,8 @@ function shift(s,ms){
  for(const x of s.subscriptions)for(const k of ['period_start','period_end','cancel_at','first_paid_at'])x[k]=back(x[k]);
  for(const x of s.grants){x.start=back(x.start);x.end=back(x.end);}
  for(const list of [s.consents,s.mails,s.sessions,s.requests,s.coupons,s.credits||[],s.extensions||[],s.ai_packs||[]])for(const x of list){x.at=back(x.at);if(x.delivery)x.delivery.at=back(x.delivery.at);if('decided_at' in x)x.decided_at=back(x.decided_at);if('expires_at' in x)x.expires_at=back(x.expires_at);}
+ for(const x of s.day_bank||[]){x.at=back(x.at);x.started_at=back(x.started_at);}
+ for(const c of s.gift_codes||[]){c.at=back(c.at);c.expires_at=back(c.expires_at);for(const u of c.used)u.at=back(u.at);}
  for(const c of s.pt_codes||[]){c.created=back(c.created);c.expires=back(c.expires);c.used_at=back(c.used_at);}
  s.pt_attempts=(s.pt_attempts||[]).map(back);
  for(const x of s.pt_invites||[]){x.at=back(x.at);x.answered_at=back(x.answered_at);}
@@ -129,6 +145,16 @@ function apply(state,mutations){
    case 'subscription_put':{const i=s.subscriptions.findIndex(x=>x.stripe_id===r.stripe_id);if(i>=0)s.subscriptions[i]=r;else{cap(s.subscriptions,'subscriptions');s.subscriptions.push(r);}break;}
    case 'grant_put':if(s.grants.some(g=>g.id===r.id))fail('store_conflict');cap(s.grants,'grants');s.grants.push(r);break;
    case 'grant_revoke':{const g=s.grants.find(x=>x.id===m.id);if(!g||g.revoked)fail('store_conflict');g.revoked=true;g.end=g.end===null?m.at:Math.min(g.end,Math.max(m.at,g.start+1));break;}
+   case 'bank_put':s.day_bank||=[];if(s.day_bank.some(x=>x.id===r.id))fail('store_conflict');cap(s.day_bank,'day_bank');s.day_bank.push(r);break;
+   // Abonnement genomen terwijl gratis dagen liepen: de rest gaat terug in de spaarpot (dagen.cjs settle).
+   case 'bank_pause':{const x=(s.day_bank||[]).find(y=>y.id===m.id),i=s.grants.findIndex(g=>g.id===m.id);if(!x||x.status!=='started'||i<0||s.grants[i].revoked||m.days>x.days)fail('store_conflict');
+    s.grants.splice(i,1);x.status='saved';x.days=m.days;x.started_at=null;break;}
+   case 'bank_start':case 'bank_revoke':{const x=(s.day_bank||[]).find(y=>y.id===m.id);if(!x||x.status!=='saved')fail('store_conflict');
+    if(m.op==='bank_revoke')x.status='revoked';else{x.status='started';x.started_at=m.at;}break;}
+   case 'gift_code_put':s.gift_codes||=[];if(s.gift_codes.some(c=>c.code===r.code))fail('store_conflict');cap(s.gift_codes,'gift_codes');s.gift_codes.push(r);break;
+   case 'gift_code_status':{const c=(s.gift_codes||[]).find(x=>x.code===m.code);if(!c)fail('store_conflict');c.active=m.active;break;}
+   case 'gift_code_use':{const c=(s.gift_codes||[]).find(x=>x.code===m.code);if(!c||!c.active||c.expires_at!==null&&m.at>=c.expires_at||c.used.length>=c.max||c.used.some(u=>u.actor===m.actor))fail('store_conflict');
+    c.used.push({actor:m.actor,at:m.at});break;}
    case 'consent_put':cap(s.consents,'consents');s.consents.push(r);break;
    case 'event_seen':if(events.includes(m.event_id))fail('store_conflict');events.push(m.event_id);break;
    case 'request_put':if(s.requests.some(x=>x.id===r.id))fail('store_conflict');cap(s.requests,'requests');s.requests.push(r);break;

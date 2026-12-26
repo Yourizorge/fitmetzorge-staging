@@ -96,3 +96,23 @@ test('AI-kosten alle leden: waarschuwing vanaf 80%, melding bij 100%',async()=>{
  const r=await mount({aiTotal:{month:'2026-12',micro:150000000,capMicro:150000000,pct:1,warn:true,reached:true}});
  assert.match(byData(r.host,'fbAiTotal')[0].textContent,/gepauzeerd|pauze/i);
 });
+test('cadeaucodes: maken met niveau, dagen en maximum; lijst met gebruik en pauzeren',async()=>{
+ const s=await mount({betalen:'winkels',giftCodes:[{code:'KERST21',tier:'ai',days:21,max:50,used:3,expiresAt:null,active:true}]});
+ assert.match(s.host.textContent,/KERST21 · 21 dagen Youri AI · 3 van 50 gebruikt · actief/);
+ byData(s.host,'fbGiftToggle')[0].onclick();await tick();
+ assert.deepEqual(s.calls.find(c=>c[0]==='owner_gift_code_pause')[1],{code:'KERST21',active:false});
+ const s2=await mount({betalen:'winkels',giftCodes:[]}),f=byData(s2.host,'fbGift')[0],q=n=>f.all(x=>x.name===n)[0];
+ q('fb_gift_code').value=' zomer ';q('fb_gift_tier').value='pro';q('fb_gift_days').value='14';q('fb_gift_max').value='20';
+ f.onsubmit({preventDefault(){}});await tick();
+ assert.deepEqual(s2.calls.find(c=>c[0]==='owner_gift_code_create')[1],{code:'ZOMER',tier:'pro',days:14,max:20,expiresAt:null});
+});
+test('winkelbetalingen: geen formulier voor Stripe-kortingscodes; bij Stripe wel',async()=>{
+ const w=await mount({betalen:'winkels'});assert.equal(byData(w.host,'fbCreateCoupon').length,0);assert.match(w.host.textContent,/App Store en Google Play/);
+ const s=await mount({betalen:'stripe'});assert.equal(byData(s.host,'fbCreateCoupon').length,1);
+});
+test('bewaarde gratis dagen van een lid: zichtbaar en in te trekken na bevestigen',async()=>{
+ const base=(await mount()).calls&&{actor:'m1',name:'Mila',tier:'ai',source:'referral',flags:[],subscription:null,grants:[],pendingPayment:false,ptInvite:null,aiCredit:null,savedDays:[{id:'d1',tier:'ai',days:14,source:'referral'}]};
+ const s=await mount({members:[base]});assert.match(s.host.textContent,/gratis dagen/);assert.match(s.host.textContent,/Bewaard: 14 dagen Youri AI/);assert.doesNotMatch(s.host.textContent,/undefined/);
+ byData(s.host,'fbDaysRevoke')[0].onclick();assert.ok(!s.ops().includes('owner_days_revoke'));byData(s.host,'fbConfirmYes')[0].onclick();await tick();
+ assert.deepEqual(s.calls.find(c=>c[0]==='owner_days_revoke')[1],{actor:'m1',id:'d1'});
+});

@@ -66,9 +66,10 @@ function fromTransaction(t,{bundle,environments,token=null,now=Date.now(),renewa
  if(t.revocationDate)status='revoked';
  else if(expires>now)status='active';
  else if(Number.isSafeInteger(grace)&&grace>now){status='grace';end=grace;}
- const first=Number(t.originalPurchaseDate||t.purchaseDate);
+ const first=Number(t.originalPurchaseDate||t.purchaseDate),bought=Number(t.purchaseDate);
  return {id:'apple:'+orig,store:'apple',product:t.productId,plan:p[0],interval:p[1],status,period_end:end,
-  auto_renew:renewal?Number(renewal.autoRenewStatus)===1:status==='active',first_at:Number.isSafeInteger(first)?first:Math.min(now,expires),environment:env==='production'?'production':'sandbox'};
+  auto_renew:renewal?Number(renewal.autoRenewStatus)===1:status==='active',first_at:Number.isSafeInteger(first)?first:Math.min(now,expires),environment:env==='production'?'production':'sandbox',
+  ...(Number.isSafeInteger(bought)&&bought>0?{bought_at:bought}:{})}; // bought_at: begin van deze betaalde periode; bepaalt welke informatie nieuwer is
 }
 
 // fromNotification(signedPayload,opts) -> {uuid,type,record,token}. Gooit bij een ongeldige melding.

@@ -7,20 +7,21 @@
   title:'Beheer: abonnementen en toegang',
   members:'Leden',none:'Nog geen leden.',
   tier:{free:'Gratis',pro:'Pro',ai:'Youri AI'},
-  source:{trial:'proefperiode',subscription:'betaald',complimentary:'gratis van jou',personal_coaching:'Personal Coaching'},
+  source:{trial:'proefperiode',subscription:'betaald',complimentary:'gratis van jou',personal_coaching:'Personal Coaching',referral:'gratis dagen'},
   flag:{paying_and_free:'Betaalt én heeft gratis toegang',past_due:'Betaling mislukt',trial_ended:'Proef voorbij'},
   until:'tot',unlimited:'onbeperkt',
   give:'Gratis toegang geven',email:'E-mail van het lid',level:'Niveau',end:'Einddatum (leeg = onbeperkt)',reason:'Reden (alleen voor jou)',save:'Toegang geven',
   revoke:'Intrekken',stopPaid:'Betaald abonnement stoppen',ptInvite:'Uitnodigen voor Personal Coaching',
   ptInvited:'PT-uitnodiging verstuurd op {date}, wacht op antwoord',ptInviteWithdraw:'Uitnodiging intrekken',
   sure:{
+   days:'De bewaarde {what} van {name} intrekken? {name} krijgt ze dan niet meer.',
    revoke:'Gratis toegang van {name} intrekken? {name} verliest dan meteen deze toegang ({what}). Je kunt later wel opnieuw toegang geven.',
    revokePt:'Personal Coaching van {name} stoppen? {name} is dan meteen geen PT-klant meer en verliest de Youri AI-toegang die erbij hoort.',
    stopPaid:'Betaald abonnement van {name} stoppen? Het wordt niet meer verlengd. {name} houdt toegang tot {date} en betaalt daarna niets meer. Er wordt geen geld teruggestort.',
    reject:'Aanvraag Personal Coaching van {name} afwijzen? {name} krijgt dan geen Personal Coaching. Dit kun je niet terugdraaien.',
    invite:'{name} uitnodigen voor Personal Coaching? {name} krijgt een melding in de app en kiest zelf. Pas na een ja is {name} je PT-klant.',
    ptCode:'PT-code voor {name} intrekken? De code werkt dan niet meer.'},
-  yes:{revoke:'Ja, intrekken',revokePt:'Ja, PT stoppen',stopPaid:'Ja, stoppen',reject:'Ja, afwijzen',invite:'Ja, uitnodiging sturen',ptCode:'Ja, intrekken'},no:'Annuleren',
+  yes:{revoke:'Ja, intrekken',revokePt:'Ja, PT stoppen',stopPaid:'Ja, stoppen',reject:'Ja, afwijzen',invite:'Ja, uitnodiging sturen',ptCode:'Ja, intrekken',days:'Ja, intrekken'},no:'Annuleren',
   mode:{sim:'Testmodus — er wordt niet echt betaald (nagebootste betalingen, alleen op deze computer).',sandbox:'Testmodus — er wordt niet echt betaald (Stripe-testomgeving).',
    live:'Live — echte betalingen. Wat je hier doet, raakt echt geld van leden.'},
   aiTotal:'AI-kosten van alle leden samen deze maand: {used} van {cap} ({pct}%).',
@@ -33,6 +34,10 @@
   ptNew:'Nieuwe PT-code voor {label}:',ptNewNote:'Je ziet deze code maar één keer. Kopieer hem en stuur hem naar je klant.',ptCopy:'Kopieer',ptCopied:'Gekopieerd.',
   ptNone:'Nog geen PT-codes.',ptOpen:'open tot {date}',ptUsed:'gebruikt door {name} op {date}',ptRevoked:'ingetrokken',ptExpired:'verlopen',ptRevoke:'Intrekken',
   ptNoPkg:'zonder pakket',ptPer:{'4w':'per 4 weken',month:'per maand'},accept:'Accepteren',reject:'Afwijzen',goal:'Doel',days:'Dagen',note:'Toelichting',
+  gifts:'Cadeaucodes: gratis dagen',giftsNote:'Een lid vult de code in op appfmz.nl, bij Profiel, Abonnement. De dagen starten meteen, of pas als het betaalde abonnement van dat lid stopt. Elk lid kan een code één keer gebruiken.',
+  noGifts:'Nog geen cadeaucodes.',giftTier:'Gratis toegang tot',giftDays:'Aantal dagen (1 tot 90)',giftMax:'Hoeveel leden mogen hem gebruiken? (1 tot 1000)',giftUsed:'{n} van {max} gebruikt',giftCreate:'Cadeaucode maken',
+  daysOf:'{n} dagen {tier}',savedDays:'Bewaard: {what} (start als het betaalde abonnement stopt)',
+  storeCoupons:'Leden betalen via de App Store en Google Play. Korting op de prijs stel je daar in. Wil je zelf iets weggeven? Maak dan een cadeaucode met gratis dagen.',
   coupons:'Kortingscodes',noCoupons:'Nog geen kortingscodes.',code:'Code (hoofdletters en cijfers)',kind:'Soort korting',pct:'Percentage',amt:'Bedrag in euro',
   value:'Hoeveel',duration:'Hoe lang',once:'Alleen eerste betaling',repeating:'Aantal maanden',forever:'Altijd',months:'Maanden',
   max:'Maximaal aantal keer (leeg = onbeperkt)',expires:'Geldig tot (leeg = altijd)',plans:'Geldt voor',create:'Kortingscode maken',
@@ -42,7 +47,7 @@
   mailSent:'Per e-mail verstuurd',mailFailed:'Versturen mislukt (wordt opnieuw geprobeerd)',mailSending:'Wordt verstuurd',mailSkipped:'Niet verstuurd: geen e-mailadres',mailAppOnly:'Alleen in de app',
   mailCopy:'Tekst kopiëren',noMail:'Nog geen berichten.',
   prices:'Prijzen',priceRow:(n,m,y)=>`${n}: ${m} per maand of ${y} per jaar`,priceTrial:d=>`Proef: ${d} dagen Youri AI gratis, met 30 AI-acties voor de hele proef.`,
-  priceNote:'Leden zien deze prijzen bij hun abonnement. Een prijs wijzigen? Vraag Claude om het aan te passen (ook in Stripe).',
+  priceNote:'Leden zien deze prijzen bij hun abonnement. Een prijs wijzigen? Vraag Claude om het aan te passen (ook in de winkels waar leden betalen).',
   testOnlySim:'Testknoppen (tijd vooruit, betaling laten mislukken) staan alleen aan in de nagebootste testmodus op je eigen computer.',
   sim:'Testen (alleen lokaal)',simNote:'Laat de tijd vooruitlopen om verlengingen, einde proef en herinneringen te zien.',
   aiUse:'AI: {used} van {monthly} deze maand',aiUseTrial:'AI: {used} van {monthly} voor de hele proef',aiPack:' + {n} uit pakket',aiSet:'AI per maand',aiStd:'std.',aiSave:'Opslaan',aiNone:'AI: geen tegoed',
@@ -51,6 +56,7 @@
   errors:{owner_only:'Alleen voor de eigenaar.',request_invalid:'Controleer de invoer.',not_found:'Niet gevonden; ververs de pagina.',no_subscription:'Dit lid heeft geen actief abonnement.',
    already_pt:'Dit lid heeft al Personal Coaching.',pt_needs_member:'Een lid wordt pas PT-klant na een eigen ja: stuur een uitnodiging of een PT-code.',sim_only:'Testknoppen werken alleen in de testomgeving.'}
  };
+ const daysText=(n,tier)=>T.daysOf.replace('{n}',n).replace('{tier}',T.tier[tier]);
  const eur=c=>'€'+(c/100).toFixed(2).replace('.',',');
  const day=ms=>new Date(ms).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
  const dateToMs=v=>v?new Date(v+'T23:59:59').getTime():null;
@@ -95,6 +101,8 @@
     for(const g of m.grants){const what=(g.kind==='personal_coaching'?'Personal Coaching':'Gratis '+T.tier[g.tier])+' '+(g.end?T.until+' '+day(g.end):T.unlimited);
      const s=el('span',what+(g.reason?' · '+g.reason:''),'fb-grant',row);const pt=g.kind==='personal_coaching';
      btn(pt?'PT stoppen':T.revoke,'fb-small',s,()=>confirm(li,pt?'revokePt':'revoke',{name:who,what},()=>call('owner_revoke',{actor:m.actor,grantId:g.id}))).dataset.fbRevoke=g.id;}
+    for(const g of m.savedDays||[]){const what=daysText(g.days,g.tier),s=el('span',T.savedDays.replace('{what}',what),'fb-grant',row);
+     btn(T.revoke,'fb-small',s,()=>confirm(li,'days',{name:who,what},()=>call('owner_days_revoke',{actor:m.actor,id:g.id}))).dataset.fbDaysRevoke=g.id;}
     if(m.flags.includes('paying_and_free'))btn(T.stopPaid,'fb-small fb-danger-outline',row,()=>confirm(li,'stopPaid',
      {name:who,date:m.subscription?day(Math.min(m.subscription.accessUntil,m.subscription.periodEnd)):'het einde van de betaalde periode'},()=>call('owner_stop_paid',{actor:m.actor}))).dataset.fbStopPaid='';
     // Personal Coaching only with the member's own yes: an invitation (or a PT-code), never with one click.
@@ -171,6 +179,24 @@
      (st==='used'?T.ptUsed.replace('{name}',names.get(c.usedBy)||'een lid').replace('{date}',day(c.usedAt)):st==='revoked'?T.ptRevoked:st==='expired'?T.ptExpired:T.ptOpen.replace('{date}',day(c.expires))),null,li);
     if(st==='open')btn(T.ptRevoke,'fb-small',li,()=>confirm(li,'ptCode',{name:c.label},()=>call('owner_pt_code_revoke',{id:c.id}))).dataset.fbPtRevoke='';}
   }
+  // Cadeaucodes geven gratis dagen (billing_v1/dagen.cjs); werkt los van Stripe, Apple en Google.
+  function gifts(d){
+   const sec=el('div',null,'fb-block',box);el('h3',T.gifts,null,sec);el('p',T.giftsNote,'fb-note',sec);
+   const list=d.giftCodes||[];
+   if(!list.length)el('p',T.noGifts,'fb-note',sec);
+   else{const ul=el('ul',null,'fb-list',sec);for(const c of list){const li=el('li',null,null,ul);li.dataset.fbGiftCode=c.code;
+    el('strong',c.code,null,li);
+    el('span',' · '+daysText(c.days,c.tier)+' · '+T.giftUsed.replace('{n}',c.used).replace('{max}',c.max)+(c.expiresAt?' · '+T.until+' '+day(c.expiresAt):'')+' · '+(c.active?T.active:T.paused),null,li);
+    btn(c.active?T.pause:T.activate,'fb-small',li,()=>call('owner_gift_code_pause',{code:c.code,active:!c.active})).dataset.fbGiftToggle='';}}
+   const f=el('form',null,'fb-form fb-grid',sec);f.dataset.fbGift='';
+   const code=field(f,T.code,'text','fb_gift_code');code.required=true;code.pattern='[A-Za-z0-9]{3,20}';code.maxLength=20;
+   const tier=field(f,T.giftTier,'select','fb_gift_tier');for(const v of ['ai','pro']){const o=el('option',T.tier[v],null,tier);o.value=v;}
+   const days=field(f,T.giftDays,'number','fb_gift_days');days.required=true;days.min='1';days.max='90';days.step='1';days.value='14';
+   const max=field(f,T.giftMax,'number','fb_gift_max');max.required=true;max.min='1';max.max='1000';max.step='1';max.value='100';
+   const exp=field(f,T.expires,'date','fb_gift_expires');
+   const s=el('button',T.giftCreate,'fb-primary',f);s.type='submit';
+   f.onsubmit=ev=>{ev.preventDefault();call('owner_gift_code_create',{code:code.value.trim().toUpperCase(),tier:tier.value,days:Number(days.value),max:Number(max.value),expiresAt:dateToMs(exp.value)});};
+  }
   function coupons(d){
    const sec=el('div',null,'fb-block',box);el('h3',T.coupons,null,sec);
    if(!d.coupons.length)el('p',T.noCoupons,'fb-note',sec);
@@ -178,6 +204,7 @@
     el('strong',c.code,null,li);
     el('span',' · '+(c.percent_off?c.percent_off+'%':eur(c.amount_off))+' · '+(c.duration==='once'?T.once:c.duration==='forever'?T.forever:c.months+' mnd')+' · '+c.plans.map(p=>T.tier[p]).join(', ')+(c.expires_at?' · '+T.until+' '+day(c.expires_at):'')+' · '+(c.active?T.active:T.paused),null,li);
     btn(c.active?T.pause:T.activate,'fb-small',li,()=>call('owner_coupon_pause',{code:c.code,active:!c.active})).dataset.fbCouponToggle='';}}
+   if(d.betalen==='winkels'){el('p',T.storeCoupons,'fb-note',sec);return;} // Stripe-kortingen bestaan niet in de winkels
    const f=el('form',null,'fb-form fb-grid',sec);
    const code=field(f,T.code,'text','fb_code');code.required=true;code.pattern='[A-Za-z0-9]{3,20}';code.maxLength=20;
    const kind=field(f,T.kind,'select','fb_kind');for(const [v,l] of [['pct',T.pct],['amt',T.amt]]){const o=el('option',l,null,kind);o.value=v;}
@@ -234,7 +261,7 @@
    const mode=['sim','sandbox','live'].includes(d.payments?.mode)?d.payments.mode:'sim';
    const bar=el('p',T.mode[mode],'fb-mode fb-mode-'+(mode==='live'?'live':'test'),box);bar.dataset.fbMode=mode;bar.setAttribute('role','note');
    aiTotal(d);prices(d,mode);
-   ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();coupons(d);outbox(d);if(d.payments?.testTools===true)sim();
+   ptCodes(d,pc&&pc.ok?pc.codes:[]);requests(d);members(d);give();gifts(d);coupons(d);outbox(d);if(d.payments?.testTools===true)sim();
    if(msg)say(msg,'ok');
   }
   box.textContent=T.loading;load().catch(()=>{if(alive)box.textContent=T.failed;});

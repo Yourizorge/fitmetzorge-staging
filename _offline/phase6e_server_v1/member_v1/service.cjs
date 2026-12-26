@@ -5,7 +5,7 @@
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
 const S=require('./store.cjs'),G=require('./gezondheid_toestemming.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Wens=require('./wensen.js'),Recepten=require('./recepten.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
- 'member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
+ 'member_history','member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
  'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
  'member_catchup','member_shop_add','member_shop_tick','member_shop_clear','member_health_sync',
  'member_health_consent']); // R7: own consent for the health answers (AVG art. 9) // gemiste training inhalen of overslaan (wensen 2026-12-22)
@@ -98,6 +98,13 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
      try{await onWorkoutDone(actor,{sets:input.workout===Wens.HOME_ID?Math.max(keys.size,Wens.HOME_SETS):keys.size,finished:true});}catch{}
     }
     return read(actor);}
+   // Trainingshistorie: elke dag met sets of een afgeronde training (het dagboek bewaart maximaal 120 dagen).
+   case 'member_history':{need([]);const d=await store.load(actor),days=[];
+    for(const [day,e] of Object.entries(d.log||{})){
+     const sets=Object.entries(e.sets||{}),done=(e.done||[]).length>0;if(!sets.length&&!done)continue;
+     const by=new Map();for(const [,s] of sets.sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})))if(s.exercise){if(!by.has(s.exercise))by.set(s.exercise,[]);by.get(s.exercise).push({load:s.load,reps:s.reps});}
+     days.push({day,done,sets:sets.length,exercises:[...by].map(([exercise,list])=>({exercise,sets:list}))});}
+    return {ok:true,days:days.sort((a,b)=>b.day.localeCompare(a.day))};}
    case 'member_meal':need(['day','key','state','grams']);if(!logDay(input.day))bad();
     await change(actor,()=>[{op:'meal_put',day:input.day,key:input.key,state:input.state,grams:input.grams}]);return read(actor);
    case 'member_food_add':{const F=['day','id','name','grams','kcal','protein','carbs','fat'];if(!exact(input,F)&&!exact(input,[...F,'meal']))bad();if(!logDay(input.day))bad();

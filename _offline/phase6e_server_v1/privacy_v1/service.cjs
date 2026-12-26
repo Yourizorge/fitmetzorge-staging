@@ -70,6 +70,7 @@ function create({ownerActor,now=()=>Date.now(),stores,billing,fotocheck=null,sql
     cancel_at:s.cancel_at??null,first_paid_at:s.first_paid_at??null})),grants:(b.grants||[]).map(x=>({kind:x.kind,tier:x.tier,start:x.start,end:x.end,revoked:x.revoked})),
    consents:(b.consents||[]).map(x=>({kind:x.kind,text_version:x.text_version,at:x.at})),requests:(b.requests||[]).map(x=>scrub(x)),
    mails:(b.mails||[]).filter(x=>x.to==='member').map(x=>({kind:x.kind,subject:x.subject,body:x.body,at:x.at})),
+   gratis_dagen:(b.day_bank||[]).map(x=>({source:x.source,tier:x.tier,days:x.days,status:x.status,at:x.at})),
    credits:(b.credits||[]).map(x=>({cents:x.cents,at:x.at})),ai_usage:(b.ai_usage||[]).map(x=>({month:x.month,actions:x.actions||0})),
    ai_packs:(b.ai_packs||[]).map(x=>({actions:x.actions,used:x.used,at:x.at,expires_at:x.expires_at,amount:x.amount}))}:null;
   return {

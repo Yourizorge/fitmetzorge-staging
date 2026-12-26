@@ -79,10 +79,11 @@ test('free member: referral grant gives Youri AI for 14 days, after a running tr
  assert.equal((await b.handle(M2,{operation:'billing_trial_start'})).ok,true);
  await b.reward(M2,{id:'ref-f-x',form:'grant',cents:null,days:14});
  await b.reward(M2,{id:'ref-f-x',form:'grant',cents:null,days:14});
- const st=await b.store.load(M2),g=st.grants.filter(x=>x.kind==='referral');
- assert.equal(g.length,1);
- assert.equal(g[0].start,st.trial.start+R.TRIAL_MS);assert.equal(g[0].end,g[0].start+14*DAY);
- const after=R.summary(st,st.trial.start+R.TRIAL_MS+DAY);
+ let st=await b.store.load(M2);assert.deepEqual([st.grants.length,st.day_bank.length],[0,1],'tijdens de proef bewaard, één keer');
+ await b.stripe.sim.advance(31*DAY);await b.handle(M2,{operation:'billing_read'});st=await b.store.load(M2);
+ const g=st.grants.filter(x=>x.kind==='referral');assert.equal(g.length,1);
+ assert.ok(g[0].start>=st.trial.start+R.TRIAL_MS);assert.equal(g[0].end,g[0].start+14*DAY);
+ const after=R.summary(st,g[0].start+DAY);
  assert.deepEqual([after.tier,after.source],['ai','referral']);
 });
 test('helpers: payingFor, isNewAccount, spansFor',async()=>{
