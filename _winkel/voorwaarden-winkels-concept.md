@@ -73,8 +73,6 @@ Hieronder staat per document wat er verandert. "Oud" is wat nu online staat (ver
 - [ ] Apple: "Privacy Nutrition Label" invullen in App Store Connect. Dat doen we samen bij stap 6 van het stappenplan.
 - [ ] Google: "Data safety"-formulier in de Play Console. Dat doen we samen bij stap 8.
 
-## Prijzen (besloten 26-12)
+## Prijzen
 
-In de tabellen van de aanvullende voorwaarden (art. over abonnementen) en de algemene voorwaarden:
-- Pro: "€ 9,99 per maand of € 99,90 per jaar" wordt **"€ 9,99 per maand of € 99,99 per jaar"**.
-- Youri AI: "€ 19,99 per maand of € 199,90 per jaar" wordt **"€ 19,99 per maand of € 199,99 per jaar"**.
+De jaarprijzen € 99,99 en € 199,99 staan sinds 26-12-2026 al online in versie 1.1.1; hier hoeft niets meer voor te veranderen. Versie 1.2 vervangt dus versie 1.1.1.
