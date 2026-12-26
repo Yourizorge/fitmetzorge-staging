@@ -121,7 +121,7 @@ Geen proefperiode bij de winkelabonnementen: de gratis proef van 30 dagen zit al
 De antwoorden staan al in `winkelteksten.md` (tabel *Gegevensveiligheid*). Aanvulling voor de winkelversie:
 - **Aankopen:** verzameld · voor app-functies (abonnement) · gedeeld met Apple of Google als verwerker van de betaling.
 - **Apple "Data Linked to You":** contactgegevens, gezondheid en fitness, foto's, gebruikersinhoud (berichten aan Youri AI), aankopen, identificatoren (gebruikers-ID). **Niet** voor tracking.
-- **Google "Account deletion URL":** https://www.fitmetzorge.com/privacy (sectie *Account verwijderen*).
+- **Google "Account deletion URL":** https://www.fitmetzorge.com/account-verwijderen.html (pagina staat klaar in `_winkel/website/`, gaat online bij stap 5).
 
 ## Leeftijdsclassificatie
 - **Apple:** alles *None*, behalve *Medical/Treatment Information*: **Infrequent/Mild** (algemeen gezondheidsadvies). Uitkomst 4+ of 9+.

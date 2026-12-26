@@ -66,7 +66,7 @@ Google (IARC-vragenlijst) en Apple: geen geweld, geen gokken en geen open chat m
 | Apparaat-ID voor pushmeldingen | ja | meldingen | nee |
 
 - **Versleuteld onderweg:** ja (https).
-- **Account verwijderen:** in de app via Profiel → Mijn gegevens. Google vraagt ook een webadres om verwijdering aan te vragen; geef daarvoor https://www.fitmetzorge.com/privacy.
+- **Account verwijderen:** in de app via Profiel → Mijn gegevens. Google vraagt ook een webadres om verwijdering aan te vragen; geef daarvoor https://www.fitmetzorge.com/account-verwijderen.html.
 - **Gegevens verkocht of voor advertenties gebruikt:** nee.
 - **Tracking (Apple):** nee.
 
