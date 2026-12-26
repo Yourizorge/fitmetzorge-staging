@@ -63,3 +63,20 @@ test('iPhone-app: lukt de servercontrole na het betalen niet (netwerk), dan mete
  assert.equal((await s.buy({product:'fmz_pro_maand',request:no})).code,'apple_account');
  assert.deepEqual(calls2,['winkel_info','winkel_apple']);
 });
+
+test('iPhone-app: aankoop pas afronden (finish) nadat de server hem goedkeurt; bij afwijzing niet; herstellen rondt alles af',async()=>{
+ const order=[];
+ const plugin={products:async()=>({products:[]}),purchase:async()=>{order.push('purchase');return {jws:'h.p.s',id:'2000000123'};},
+  current:async()=>({jws:['h.p.s']}),manage:async()=>{},finish:async({id})=>{order.push('finish:'+id);},finishAll:async()=>{order.push('finishAll');}};
+ const s=W.detect({Capacitor:{isNativePlatform:()=>true,getPlatform:()=>'ios',Plugins:{FmzWinkel:plugin}}});
+ const ok=async op=>{order.push(op);return op==='winkel_info'?{ok:true,koppelId:koppel}:{ok:true};};
+ assert.equal((await s.buy({product:'fmz_pro_maand',request:ok})).ok,true);
+ assert.deepEqual(order,['winkel_info','purchase','winkel_apple','finish:2000000123']);
+ order.length=0;
+ const no=async op=>{order.push(op);return op==='winkel_info'?{ok:true,koppelId:koppel}:{ok:false,code:'apple_account'};};
+ await s.buy({product:'fmz_pro_maand',request:no});
+ assert.ok(!order.some(x=>x.startsWith('finish')),order.join());
+ order.length=0;
+ await s.restore({request:async op=>{order.push(op);return {ok:true,hersteld:1};}});
+ assert.deepEqual(order,['winkel_herstel','finishAll']);
+});

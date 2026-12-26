@@ -28,16 +28,17 @@ public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "finishAll", returnType: CAPPluginReturnPromise)
     ]
     private var updates: Task<Void, Never>?
 
     override public func load() {
         // Verlengingen en goedgekeurde "Vraag om te kopen" komen hier binnen; de server hoort het via Apple's meldingen.
+        // Niet meteen afronden: dat doet de app (finish / finishAll) nadat de server de aankoop heeft goedgekeurd.
         updates = Task.detached {
-            for await result in Transaction.updates {
-                if case .verified(let transaction) = result { await transaction.finish() }
-            }
+            for await _ in Transaction.updates {}
         }
     }
 
@@ -73,8 +74,8 @@ public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
                 case .success(let verification):
                     switch verification {
                     case .verified(let transaction):
-                        await transaction.finish()
-                        call.resolve(["jws": verification.jwsRepresentation])
+                        // Afronden gebeurt pas na de servercontrole (finish), anders kan een betaling zoekraken.
+                        call.resolve(["jws": verification.jwsRepresentation, "id": String(transaction.id)])
                     case .unverified:
                         call.reject("store_unverified")
                     }
@@ -97,6 +98,30 @@ public class FmzWinkelPlugin: CAPPlugin, CAPBridgedPlugin {
             var jws: [String] = []
             for await result in Transaction.currentEntitlements { jws.append(result.jwsRepresentation) }
             call.resolve(["jws": jws])
+        }
+    }
+
+    // Na goedkeuring door de server: deze aankoop afronden.
+    @objc func finish(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let wanted = UInt64(id) else {
+            call.reject("request_invalid")
+            return
+        }
+        Task {
+            for await result in Transaction.unfinished {
+                if case .verified(let transaction) = result, transaction.id == wanted { await transaction.finish() }
+            }
+            call.resolve()
+        }
+    }
+
+    // Na een geslaagd herstel bij de server: alle openstaande aankopen afronden.
+    @objc func finishAll(_ call: CAPPluginCall) {
+        Task {
+            for await result in Transaction.unfinished {
+                if case .verified(let transaction) = result { await transaction.finish() }
+            }
+            call.resolve()
         }
     }
 

@@ -9,6 +9,7 @@
  const money=(value,currency,locale)=>{try{return new Intl.NumberFormat(locale||'nl-NL',{style:'currency',currency}).format(Number(value));}catch{return currency+' '+value;}};
 
  // iPhone-app: de native plugin (zie _winkel/ios/ios/App/App/CapacitorView.swift).
+ const done=async f=>{try{await f();}catch{}}; // afronden mag nooit een geslaagde aankoop laten mislukken
  function apple(win,P){
   return {kind:'apple',
    async prices(locale){const r=await P.products({ids:IDS});const out={};for(const p of r?.products||[])out[p.id]=p.displayPrice;return out;},
@@ -19,10 +20,13 @@
     if(r?.pending)return {ok:false,code:'pending'}; // bijv. "Vraag om te kopen": Apple meldt het later (server-melding)
     if(typeof r?.jws!=='string')return {ok:false,code:'store_unavailable'};
     // Betaald bij Apple, maar de server niet bereikt (netwerk)? Meteen herstellen: Apple geeft de aankoop opnieuw.
-    try{return await request('winkel_apple',{jws:r.jws});}
-    catch{const c=await P.current();return request('winkel_herstel',{jws:Array.isArray(c?.jws)?c.jws:[r.jws]});}
+    // De aankoop wordt pas afgerond (finish) als de server hem heeft goedgekeurd; anders geeft Apple hem later opnieuw.
+    let res;try{res=await request('winkel_apple',{jws:r.jws});}
+    catch{const c=await P.current();res=await request('winkel_herstel',{jws:Array.isArray(c?.jws)?c.jws:[r.jws]});if(res?.ok)await done(()=>P.finishAll?.());return res;}
+    if(res?.ok&&typeof r.id==='string')await done(()=>P.finish?.({id:r.id}));
+    return res;
    },
-   async restore({request}){const r=await P.current();return request('winkel_herstel',{jws:Array.isArray(r?.jws)?r.jws:[]});},
+   async restore({request}){const r=await P.current();const res=await request('winkel_herstel',{jws:Array.isArray(r?.jws)?r.jws:[]});if(res?.ok)await done(()=>P.finishAll?.());return res;},
    async manage(){await P.manage();}};
  }
  // Android-app (TWA): Digital Goods API + Payment Request met Google Play als betaalmethode.
