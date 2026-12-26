@@ -37,5 +37,26 @@
   }
   return {ask,reset(){shared.clear();}};
  }
- return {create,READS};
+ // Eén verzoek naar /api/extensions, bestand tegen "app even weg en terug" (testklant 2026-12-26):
+ // - de eerste aanvraag na terugkomen kan op een dode verbinding mislukken: veilige verzoeken gaan één keer opnieuw;
+ // - weigert de server de csrf (of is de login verlopen), dan één keer /api/today: zelfde lid -> nieuwe csrf en
+ //   nog één poging; geen login of een ander lid -> onSignedOut (naar inloggen), nooit een dood scherm.
+ const SAFE=new Set([...READS,'batch','member_set','member_set_remove','member_meal']);
+ async function post({fetch,url='/api/extensions',body,getCsrf,setCsrf,getActor,wait=ms=>new Promise(r=>setTimeout(r,ms)),onSignedOut=()=>{}}){
+  const send=()=>fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':getCsrf()},body:JSON.stringify(body)});
+  let res;
+  try{res=await send();}catch(e){if(!SAFE.has(body?.operation))throw e;await wait(800);res=await send();}
+  if(res.status!==401&&res.status!==403)return res;
+  let code=null;try{code=(await res.clone().json())?.code??null;}catch{}
+  if(res.status===403&&code!=='csrf')return res;
+  let t=null;try{t=await fetch('/api/today',{method:'GET',credentials:'same-origin'});}catch{return res;}
+  if(t.status===401||t.status===403){onSignedOut();return res;}
+  if(!t.ok)return res;
+  let j=null;try{j=await t.json();}catch{return res;}
+  const actor=getActor?.();
+  if(typeof j?.csrf!=='string'||!j.csrf||!Array.isArray(j.views)||!j.views.length||(actor&&j.views[0]?.actor!==actor)){onSignedOut();return res;}
+  setCsrf(j.csrf);
+  return send();
+ }
+ return {create,post,READS};
 });

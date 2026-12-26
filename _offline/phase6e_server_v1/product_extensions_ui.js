@@ -16,13 +16,18 @@
  const same=(view,epoch)=>current===view&&views.includes(view)&&epoch===uiSessionEpoch()&&!$('#app').hidden;
  function clear(){try{globalThis.FMZSkin?.app?.view(null);}catch{}batcher?.reset();dropOwner();dropMember();generation++;controllers.splice(0).forEach(c=>c.destroy());opened.clear();rewards.clear();}
  // speed_v1: reads asked together travel as one request; writes go alone (speed_v1/batch_client.js).
+ // Every call goes through post(): after "app away and back" a dead connection is retried once and an old csrf is
+ // renewed once (speed_v1/batch_client.js FMZBatch.post); a login that is really gone opens the login screen.
+ const post=body=>typeof FMZBatch==='object'&&FMZBatch.post?FMZBatch.post({fetch:(u,o)=>fetch(u,o),body,getCsrf:()=>csrf,setCsrf:v=>{csrf=v;},getActor:()=>current?.actor,
+   onSignedOut:()=>{try{lockQueueSession();}catch{}}})
+  :fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify(body)});
  const batcher=typeof FMZBatch==='object'?FMZBatch.create({send:async body=>{
-  const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify(body)});
+  const response=await post(body);
   return response.ok?{status:200,json:await response.json()}:{status:response.status,json:null};}}):null;
  async function request(view,epoch,operation,input={}){
   if(!same(view,epoch))throw Error('changed');
   if(batcher){const data=await batcher.ask({workspace:view.workspace,version:view.version,operation,input});if(!same(view,epoch))throw Error('changed');return data;}
-  const response=await fetch('/api/extensions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':csrf},body:JSON.stringify({workspace:view.workspace,version:view.version,operation,input})});
+  const response=await post({workspace:view.workspace,version:view.version,operation,input});
   if(!same(view,epoch))throw Error('changed');
   if(!response.ok)throw Error('unavailable');
   const data=await response.json();if(!same(view,epoch))throw Error('changed');return data;
