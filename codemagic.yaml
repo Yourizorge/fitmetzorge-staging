@@ -4,7 +4,8 @@
 #   1. Teams > Integrations > App Store Connect: een API-sleutel uit App Store Connect
 #      (Users and Access > Integrations > Team keys, rol "App Manager"), naam "FMZ App Store Connect".
 #   2. Deze repository koppelen en de workflow "FitMetZorge iPhone" handmatig starten.
-# Niet getest: er is nog geen Codemagic- of App Store Connect-account. De eerste bouw kan dus nog een fout geven.
+#   3. Code signing identities: certificaat "fmz_distributie" en het App Store-profiel van nl.fitmetzorge.app.
+# Niet getest: de eerste bouw kan nog een fout geven. Gratis: 250 minuten per maand op mac_mini_m2.
 workflows:
   ios-testflight:
     name: FitMetZorge iPhone
@@ -36,9 +37,9 @@ workflows:
       - name: App bouwen
         script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
     artifacts:
-      - build/ios/ipa/*.ipa
+      - _winkel/ios/build/ios/ipa/*.ipa # paden gelden vanaf de hoofdmap van de repository
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false # uploaden gebeurt wel; true vraagt een externe bèta-keuring aan bij Apple

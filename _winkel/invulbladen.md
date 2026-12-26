@@ -111,7 +111,7 @@ Geen proefperiode bij de winkelabonnementen: de gratis proef van 30 dagen zit al
 | FMZ_WINKEL_ALLEEN_PRODUCTIE | **pas na de keuring** `1` |
 
 ## Stap 8: Codemagic (iPhone-app bouwen)
-1. codemagic.io → *Sign up* met GitHub (account Yourizorge). Gratis: 500 bouwminuten per maand.
+1. codemagic.io → *Sign up* met GitHub (account Yourizorge). Gratis: 250 bouwminuten per maand.
 2. **App Store Connect → Users and Access → Integrations → App Store Connect API → Team keys → +:** naam `Codemagic`, rol *App Manager*. Het .p8-bestand komt in je Downloads (eenmalig te downloaden). Noteer **Issuer ID** en **Key ID**.
 3. **Codemagic → Teams → Integrations → Developer Portal → Connect:** naam **FMZ App Store Connect** (precies zo), Issuer ID, Key ID en het .p8-bestand uploaden.
 4. **Add application** → repository `fitmetzorge-staging` → *codemagic.yaml* → workflow **FitMetZorge iPhone** → *Start new build*.
