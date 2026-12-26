@@ -24,7 +24,7 @@ function fakeDoc(){
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const byData=(host,key)=>host.all(n=>key in n.dataset);
-const read=over=>({ok:true,tier:'free',source:null,trial:null,subscription:null,flags:[],prices:{pro:{month:999,year:9990},ai:{month:1999,year:19990}},
+const read=over=>({ok:true,tier:'free',source:null,trial:null,subscription:null,flags:[],prices:{pro:{month:999,year:9999},ai:{month:1999,year:19999}},
  offers:['ai','pro'].flatMap(plan=>['month','year'].map(interval=>({plan,interval,amount:plan==='ai'?1999:999,lines:['a','b','c']}))),consent:{version:'c1',text:'Ik wil direct starten.'},
  requests:[],trialAvailable:false,ptInvite:null,betalen:'stripe',
  aiCredit:{access:true,month:'2027-02',monthly:300,usedMonth:0,leftMonth:300,packs:[],packLeft:0,total:300,gift:0,giftActive:false,giftLeft:0,capped:false,cappedBy:null,renewsAt:0,pct:0,warn:false,limit:null,pack:{actions:200,amount:499,validDays:365,consent:{version:'p1',text:'x'}}},...over});

@@ -72,3 +72,9 @@ Hieronder staat per document wat er verandert. "Oud" is wat nu online staat (ver
 - [ ] Account verwijderen in de app. *(Klaar, en vanaf 24-12 met de melding dat je een winkelabonnement zelf opzegt.)*
 - [ ] Apple: "Privacy Nutrition Label" invullen in App Store Connect. Dat doen we samen bij stap 6 van het stappenplan.
 - [ ] Google: "Data safety"-formulier in de Play Console. Dat doen we samen bij stap 8.
+
+## Prijzen (besloten 26-12)
+
+In de tabellen van de aanvullende voorwaarden (art. over abonnementen) en de algemene voorwaarden:
+- Pro: "€ 9,99 per maand of € 99,90 per jaar" wordt **"€ 9,99 per maand of € 99,99 per jaar"**.
+- Youri AI: "€ 19,99 per maand of € 199,90 per jaar" wordt **"€ 19,99 per maand of € 199,99 per jaar"**.

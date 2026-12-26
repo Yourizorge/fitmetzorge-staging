@@ -90,7 +90,7 @@ Pas na de eerste upload van `FitMetZorge-1.0.0.aab` (in `C:\Users\Fitme\Document
 
 Geen proefperiode bij de winkelabonnementen: de gratis proef van 30 dagen zit al in de app zelf.
 
-**Let op, prijzen:** op de website en in de voorwaarden staat het jaar nu op **€ 99,90** en **€ 199,90**, in de winkels op **€ 99,99** en **€ 199,99**. Kies één prijs. Apple kent per land vaste prijspunten; als € 99,90 er niet tussen staat, past de website zich aan de winkelprijs aan.
+**Prijzen (besloten 26-12):** € 9,99 / € 99,99 (Pro) en € 19,99 / € 199,99 (Youri AI), in de app, op de website en in de winkels gelijk.
 
 ## Stap 7: Google laten praten met onze server
 1. **Google Cloud Console** (console.cloud.google.com) → nieuw project `fitmetzorge-play`.

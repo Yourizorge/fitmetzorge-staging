@@ -25,7 +25,7 @@ test('idempotencyKey returns same session',async()=>{
  const {stripe}=setup();const cus=await stripe.createCustomer({actor:'a'});
  const a=await stripe.createCheckoutSession({customer:cus.id,plan:'ai',interval:'year',promotionCode:null,idempotencyKey:'same',successUrl:'/r',cancelUrl:'/c'});
  const b=await stripe.createCheckoutSession({customer:cus.id,plan:'ai',interval:'year',promotionCode:null,idempotencyKey:'same',successUrl:'/r',cancelUrl:'/c'});
- assert.equal(a.id,b.id);assert.equal(a.amount_total,19990);assert.match(a.url,/\/billing\/checkout\//);
+ assert.equal(a.id,b.id);assert.equal(a.amount_total,19999);assert.match(a.url,/\/billing\/checkout\//);
 });
 test('paid checkout emits completed(paid) + invoice.paid and an active subscription',async()=>{
  const s=setup();const {sub}=await subscribe(s);

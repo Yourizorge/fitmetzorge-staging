@@ -27,7 +27,7 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 const NOW=Date.UTC(2026,11,22,12);
 const credit=over=>({access:true,month:'2026-12',monthly:300,usedMonth:120,leftMonth:180,packs:[],packLeft:0,total:180,gift:100,giftActive:false,giftLeft:0,capped:false,cappedBy:null,
  renewsAt:Date.UTC(2027,0,1),pct:0.4,warn:false,limit:null,pack:{actions:200,amount:499,validDays:365,consent:{version:'p1',text:'Ik wil direct starten.'}},...over});
-const read=over=>({ok:true,tier:'free',source:null,trial:null,subscription:null,flags:[],prices:{pro:{month:999,year:9990},ai:{month:1999,year:19990}},
+const read=over=>({ok:true,tier:'free',source:null,trial:null,subscription:null,flags:[],prices:{pro:{month:999,year:9999},ai:{month:1999,year:19999}},
  offers:['ai','pro'].flatMap(plan=>['month','year'].map(interval=>({plan,interval,amount:999,lines:['a','b','c']}))),consent:{version:'c1',text:'Ik wil direct starten.'},
  requests:[],trialAvailable:false,aiCredit:null,ptInvite:null,...over});
 async function mount(data){

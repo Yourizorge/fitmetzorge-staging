@@ -22,7 +22,7 @@ const consent={immediateStart:true,textVersion:C.CONSENT_VERSION};
   step('kortingscode',code,'aangemaakt in Stripe (25% eerste periode, alleen Youri AI)');
   const y=await b.handle(actor(1),{operation:'billing_checkout_start',plan:'ai',interval:'year',promo:code,consent});
   if(!y.ok||y.amount!==14992)throw Error('promo_checkout '+JSON.stringify({ok:y.ok,code:y.code,amount:y.amount}));
-  step('jaarabonnement met code: betaalpagina zegt',y.amount,'cent (199,90 min 25%, afgerond door Stripe)');
+  step('jaarabonnement met code: betaalpagina zegt',y.amount,'cent (199,99 min 25%, afgerond door Stripe)');
   cleanup.push((await store.load(actor(1))).customer);
   const pro=await b.handle(actor(2),{operation:'billing_checkout_start',plan:'pro',interval:'month',promo:code,consent});
   if(pro.ok)throw Error('promo_wrong_plan_accepted');

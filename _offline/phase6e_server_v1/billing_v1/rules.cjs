@@ -6,7 +6,7 @@
 // (parallel_access_v1/adapter.cjs -> account_center -> access_policy).
 const A=require('../parallel_access_v1/adapter.cjs');
 const DAY=86400000,TRIAL_MS=30*DAY,FAR_END=Date.UTC(2099,11,31);
-const PRICES=Object.freeze({pro:Object.freeze({month:999,year:9990}),ai:Object.freeze({month:1999,year:19990})});
+const PRICES=Object.freeze({pro:Object.freeze({month:999,year:9999}),ai:Object.freeze({month:1999,year:19999})});
 const VAT_PERCENT=21;
 const RANK={free:0,pro:1,ai:2};
 const GRANTING=new Set(['active','trialing','past_due']);

@@ -59,7 +59,7 @@ test('withdraw refunds only the unused days (pro rata)',async()=>{
  await s.stripe.sim.advance(3*DAY+3600000); // day 4 has started: 4 days used of 30
  const w=await s.call(M,'billing_withdraw');assert.equal(w.ok,true);assert.equal(w.amount,Math.round(1999*26/30));
  const s2=await setup();await s2.pay(M,'ai','year');await s2.stripe.sim.advance(10*DAY);
- assert.equal((await s2.call(M,'billing_withdraw')).amount,Math.round(19990*355/365));
+ assert.equal((await s2.call(M,'billing_withdraw')).amount,Math.round(19999*355/365));
 });
 test('yearly after first year: cancel ends at the next monthly boundary',async()=>{
  const s=await setup();await s.pay(M,'ai','year');
@@ -145,7 +145,7 @@ test('yearly after first year: cancelling refunds the prepaid months after the e
  await s.stripe.sim.advance(365*DAY+10*DAY);
  const c=await s.call(M,'billing_cancel');
  assert.equal(c.until,T0+395*DAY);
- assert.equal(c.refund,Math.round(19990*335/365));
+ assert.equal(c.refund,Math.round(19999*335/365));
  const mail=(await s.store.load(M)).mails.find(m=>m.kind==='subscription_cancelled');
  assert.match(mail.body,/terug/);
  // first year: no refund, ends at period end as before

@@ -26,7 +26,7 @@ test('fixed monthly: year/12, 4w x13/12, planned stop not counted',()=>{
   {plan:'ai',interval:'month',status:'active',cancel_at_period_end:true,cancel_at:null},
   {plan:'ai',interval:'month',status:'canceled',cancel_at_period_end:false,cancel_at:null}];
  const clients=[{package:{price:38000,cycle:'month'}},{package:{price:12000,cycle:'4w'}},{package:null}];
- assert.deepEqual(R.fixedMonthly(subs,clients),{app:1999+Math.round(9990/12),pt:38000+13000,total:1999+833+51000});
+ assert.deepEqual(R.fixedMonthly(subs,clients),{app:1999+Math.round(9999/12),pt:38000+13000,total:1999+833+51000});
 });
 const st=(x={})=>({revision:1,customer:null,trial:null,subscriptions:[],grants:[],consents:[],requests:[],mails:[],...x});
 const sub=(x)=>({stripe_id:'s'+Math.random(),customer:'c',plan:'ai',interval:'month',status:'active',period_start:D-10*DAY,period_end:D+20*DAY,cancel_at_period_end:false,cancel_at:null,first_paid_at:D-10*DAY,promo:null,amount_paid:1999,...x});

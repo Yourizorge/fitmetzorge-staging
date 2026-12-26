@@ -169,11 +169,11 @@ test('Abonnementen: proefleden "van 30 voor de hele proef"; prijzen staan er ech
  const member=(name,period)=>({actor:name,name,tier:'ai',source:period==='trial'?'trial':'subscription',flags:[],grants:[],subscription:null,
   aiCredit:{monthly:period==='trial'?30:300,usedMonth:10,leftMonth:20,packLeft:0,limit:null,period}});
  const request=async op=>op==='owner_pt_codes'?{ok:true,codes:[]}:{ok:true,members:[member('Proef','trial'),member('Betaald','month')],payments:{mode:'sandbox',testTools:false},
-  aiTotal:null,prices:{pro:{month:999,year:9990},ai:{month:1999,year:19990},trialDays:30},ptRequests:[],coupons:[],outbox:[]};
+  aiTotal:null,prices:{pro:{month:999,year:9999},ai:{month:1999,year:19999},trialDays:30},ptRequests:[],coupons:[],outbox:[]};
  O.create({document:doc,host,request});await new Promise(r=>setTimeout(r,5));
  const text=host.textContent;
  assert.match(text,/AI: 10 van 30 voor de hele proef/);assert.match(text,/AI: 10 van 300 deze maand/);
- assert.match(text,/Youri AI: €19,99 per maand of €199,90 per jaar/);assert.match(text,/Pro: €9,99 per maand/);
+ assert.match(text,/Youri AI: €19,99 per maand of €199,99 per jaar/);assert.match(text,/Pro: €9,99 per maand/);
  assert.match(text,/alleen aan in de nagebootste testmodus/);
  const U=require('./ui.js');assert.doesNotMatch(U.T.settingsLead,/testen/i);
 });
