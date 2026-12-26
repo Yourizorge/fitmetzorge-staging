@@ -4,7 +4,7 @@
 #   1. Teams > Integrations > App Store Connect: een API-sleutel uit App Store Connect
 #      (Users and Access > Integrations > Team keys, rol "App Manager"), naam "FMZ App Store Connect".
 #   2. Deze repository koppelen en de workflow "FitMetZorge iPhone" handmatig starten.
-#   3. Code signing identities: certificaat "fmz_distributie" en het App Store-profiel van nl.fitmetzorge.app.
+#   3. Code signing identities: certificaat "fmz_distributie" en het App Store-profiel "fmz_appstore_push".
 # Niet getest: de eerste bouw kan nog een fout geven. Gratis: 250 minuten per maand op mac_mini_m2.
 workflows:
   ios-testflight:
@@ -16,8 +16,10 @@ workflows:
       app_store_connect: FMZ App Store Connect
     environment:
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: nl.fitmetzorge.app
+        provisioning_profiles:
+          - fmz_appstore_push # profiel met pushmeldingen (26-12-2026); fmz_appstore is de oude
+        certificates:
+          - fmz_distributie
       xcode: latest
       node: 24
       vars:
