@@ -19,7 +19,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: nl.fitmetzorge.app
       xcode: latest
-      node: 22
+      node: 24
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
