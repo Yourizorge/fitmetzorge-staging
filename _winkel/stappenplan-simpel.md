@@ -11,7 +11,7 @@ Goed om te weten: Stripe staat nu nog niet live. Er betaalt dus nog niemand via 
 **Klaar:**
 1. De app zelf, met alles wat Apple en Google bij de keuring vragen: account verwijderen, AI-antwoorden melden, bronnen bij het advies en abonnementen via de winkel.
 2. De iPhone-app staat in TestFlight. Meldingen werken.
-3. De Android-app is klaar. Vlak voor het versturen naar Google pak ik hem opnieuw in, met het nieuwe startscherm.
+3. De Android-app is ingepakt (26 december, met het nieuwe startscherm) en klaar om naar Google te sturen.
 4. De kassa op onze server voor Apple en Google. Getest met nepbetalingen, nog niet met een echte proefaankoop.
 5. Apple-account betaald en actief. Google-account betaald. D-U-N-S-nummer binnen.
 6. Winkelteksten en de uitleg voor de keurders.
