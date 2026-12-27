@@ -16,6 +16,8 @@
 // - Delivered as: the update in the member document (ai.update, Vandaag card), a Youri AI chat message (the member can
 //   answer; that costs normal chat credit), a bell notice (category 'weekupdate') and a push with only {lang,topic}.
 const S=require('../member_v1/store.cjs');
+const D=require('../member_v1/doelen.js'),G=require('../member_v1/gezondheid_toestemming.cjs'),V=require('./veilig.cjs'); // monthly step of the daily goals (Youri 2026-12-27)
+const sleepOk=D.slaapMag; // the consent text names sleep
 const TZ='Europe/Amsterdam',DAY=864e5,INACTIVE_DAYS=14,EVAL_MS=28*DAY,DEFAULT_MAX_EUR=25;
 const OPS=Object.freeze(['weekupdate_read','weekupdate_now','checkin_now','checkin_send','weekupdate_push','weekupdate_push_off','weekupdate_push_off_all','push_test']);
 const LANGS=['nl','en','de'];
@@ -33,6 +35,7 @@ const T={
  mine:['Mijn check-in','My check-in','Mein Check-in'],
  q:{energy:['energie','energy','Energie'],sleep:['slaap','sleep','Schlaf'],stress:['stress','stress','Stress'],hunger:['honger','hunger','Hunger'],training:['trainen','training','Training'],adherence:['plan','plan','Plan']},
  waist:['taille','waist','Taille'],weightW:['gewicht','weight','Gewicht'],
+ stepAsk:['Je kunt het hieronder of op Vandaag aanzetten.','You can switch it on below or on Today.','Du kannst es unten oder auf Heute einschalten.'],
  look:['Bekijk je cijfers in de app.','See your numbers in the app.','Sieh dir deine Zahlen in der App an.'],
  restart:{title:['Zullen we opnieuw beginnen?','Shall we start again?','Wollen wir neu starten?'],
   body:['Deze week staat er niets in je app. Geeft niks: één training, één maaltijd of je water loggen is genoeg om weer op gang te komen.',
@@ -101,9 +104,18 @@ function statsFor(d,{kind,end}){
  const out={kind,from,to:end,logged,workouts,planned:perWeek?perWeek*n/7:null,
   prs:{count:prs.length,top:prs.slice(-3).reverse().map(p=>({exercise:p.exercise,load:p.load,reps:p.reps,prev:{load:p.prev?.load??null,reps:p.prev?.reps??null}}))},
   weight,food:{days:foodDays,protein:pDays?Math.round(pSum/pDays):null,proteinGoal},water,steps};
+ const sleep=sleepOk(d)&&d.goals?.sleep?tracker(d.sleep,d.goals.sleep):null;if(sleep)out.sleep=sleep;
  if(kind==='month')out.weeks=[0,1,2,3].map(w=>{const a=addDays(from,7*w),b=addDays(a,6);return log.filter(([k])=>k>=a&&k<=b).reduce((s,[,e])=>s+count(e),0);});
  return out;
 }
+// Monthly: a small step for the daily goals (or a bit lower), worked out by the app; only a proposal. null = no step.
+function stepFor(d,today,at,answers=null){
+ const last=answers||(d.checkins||[]).at(-1)||null,weight=[...(d.body||[])].filter(b=>b.weight!==null).sort((a,b)=>a.day<b.day?-1:1).at(-1)?.weight??null;
+ return D.stap({goals:d.goals,ritme:d.ritme||null,weight,age:d.profile?.age??null,health:G.health(d),pp:G.postpartum(d),steps:d.steps,water:d.water,sleep:d.sleep,
+  checkin:last,injury:!!d.ai?.injury||V.painIn(last?.note||''),today,now:at});
+}
+const stepForAi=(s,d)=>{const o=g=>({water_ml:g.water,steps:g.steps,...(sleepOk(d)&&g.sleep?{sleep_minutes:g.sleep,...(g.bed?{bedtime:g.bed}:{})}:{})}),from=o(s.van),to=o(s.doelen);
+ return JSON.stringify(from)===JSON.stringify(to)?null:{direction:s.soort==='omlaag'?'down':'up',from,to};};
 // The last day with anything logged, or null.
 function lastActive(d){
  const days=[...Object.keys(d.log||{}),...Object.keys(d.water||{}),...Object.keys(d.steps||{}),...Object.keys(d.sore||{}),...(d.body||[]).map(b=>b.day)].sort();
@@ -192,18 +204,21 @@ function create({store,writer=null,check,notice=async()=>{},push=null,pushOn=asy
    return ok?{ok:true,kind:'restart'}:refused('already_done');
   }
   const evaluation=slot.kind==='month'&&checkDue(d,at);
+  const step=slot.kind==='month'?stepFor(d,parts(at).day,at,answers):null,aiStep=step?stepForAi(step,d):null;
   let text=null,micro=0;
   const spent=budget?budget.spent:await spentThisMonth();
   if(writer&&spent<capMicro(env)){
-   const out=await writer.weekText({stats:st,kind:slot.kind,lang,evaluation,checkin:answers}).catch(()=>({ok:false}));
+   const out=await writer.weekText({stats:aiStep?{...st,goal_step:aiStep}:st,kind:slot.kind,lang,evaluation,checkin:answers}).catch(()=>({ok:false}));
    const u=out?.usage;
    if(u&&(u.input||u.output)){micro=u.input*2+u.output*10;onUsage(actor,u).catch(()=>{});if(budget)budget.spent+=micro;}
    if(out?.ok&&typeof out.text==='string'&&out.text.trim())text=out.text.trim().slice(0,1200);
   }
-  const line=numbersLine(st,lang),chat=T.head[slot.kind][i]+'\n'+line+'\n\n'+(text||T.ask[i]);
+  const line=numbersLine(st,lang),chat=T.head[slot.kind][i]+'\n'+line+'\n\n'+(text||T.ask[i])+(step?'\n\n'+step.texts[lang]+' '+T.stepAsk[i]:'');
   const record={week:slot.week,kind:slot.kind,at,stats:st,text,cost:{month,micro:prev+micro}};
   const ok=await write(actor,doc=>!force&&doc.ai?.updated===slot.week||!doc.ai?.consent?[]:[{op:'ai_update',record},
    {op:'ai_msg',record:{id:idOf('wu',at),from:'ai',text:chat.slice(0,4000),at}},
+   ...(slot.kind==='month'?(doc.ai?.proposals||[]).filter(p=>p.kind==='goals'&&p.status==='open').map(p=>({op:'ai_proposal_status',id:p.id,from:'open',to:'expired'})):[]),
+   ...(step&&JSON.stringify(doc.goals)===JSON.stringify(d.goals)?[{op:'ai_proposal',record:{id:idOf('dg',at),kind:'goals',data:{van:step.van,doelen:step.doelen,texts:step.texts,explanation:step.texts[lang]},at,status:'open'}}]:[]),
    ...(answers&&evaluation?[{op:'ai_checked',at}]:[]),...(micro?[{op:'youri_cost',month,micro}]:[])]); // month check-in = the 4-week evaluation (not asked twice)
   if(!ok)return refused('already_done');
   if(!answers){ // the member is in the app after a check-in: no bell or push needed then

@@ -889,3 +889,17 @@ body[data-theme=dark] .lm .knop.gg-weg{color:#121C21}
 .lm .bronnen a{display:block;padding:10px 0;color:var(--fjord);line-height:1.4;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 body[data-theme=dark] .lm .bronnen a{color:var(--nevel)}
 .lm .hist{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--lijn)}
+/* Dagdoelen (member_v1/doelen.js, 2026-12-27) */
+.lm .notitie[hidden]{display:none}
+.lm .doel-lijst{display:grid}
+.lm .doel-rij{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--lijn)}
+.lm .doel-rij:first-child{border-top:0}
+.lm .doel-rij svg{width:22px;height:22px;flex:none;color:var(--fjord)}
+body[data-theme=dark] .lm .doel-rij svg{color:var(--nevel)}
+.lm .doel-naam{color:var(--grijs);flex:none}
+.lm .doel-rij b{margin-left:auto;text-align:right}
+.lm .doel-kies{padding:12px 0;border-top:1px solid var(--lijn)}
+.lm .doel-kies .stepper b{font-size:24px}
+.lm .kaart.doelen .link{display:inline-flex;align-items:center;min-height:44px}
+.lm .kaart.doelen .knoppen{display:grid;gap:10px;margin-top:14px}
+.lm .kaart.doelen{scroll-margin-top:16px}

@@ -172,6 +172,7 @@
   if(!c.d.member?.client)return {head,main:[h('div','gesprek',h('div','bubbel hij',w(c,'chatNoPt')),h('a',{class:'knop vol',href:K.href('ai'),style:'align-self:stretch'},c.icon('ster'),w(c,'ai')))],nav:false};
   const log=h('div',{class:'gesprek','aria-live':'polite'});
   const pc=globalThis.FMZMemberCoach?.ptConsentCard?.(c);if(pc)log.append(pc);
+  const sa=globalThis.FMZMemberCoach?.sleepAsk?.(c);if(sa)log.append(sa);
   const msgs=d?.messages||[];
   if(!d)log.append(h('p','leeg',w(c,'loading')));
   else if(!msgs.length)log.append(h('div','bubbel hij',w(c,'chatEmpty')));

@@ -168,7 +168,7 @@
    tile(c,{href:K.href('herstel'),icon:'voet',label:t(c,'steps'),value:dash(K.thousands(steps,c.lang)),unit:'/ '+K.thousands(goals.steps,c.lang),pct:K.pct(steps,goals.steps)})));
   wrap.append(h('div',{class:'duo',style:'margin-top:12px'},
    tile(c,{href:K.href('voeding'),icon:'appel',label:t(c,'protein'),value:dash(String(protein)),unit:pGoal?'/ '+pGoal+' g':'g',pct:pGoal?K.pct(protein,pGoal):null}),
-   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleepMin!==null?K.sleepText(sleepMin,c.lang):'—',unit:sleepMin!==null?t(c,'lastNight'):t(c,'notYet')})));
+   tile(c,{href:K.href('herstel'),icon:'maan',label:t(c,'sleep'),value:sleepMin!==null?K.sleepText(sleepMin,c.lang):'—',unit:goals.sleep?'/ '+K.sleepText(goals.sleep,c.lang):sleepMin!==null?t(c,'lastNight'):t(c,'notYet'),pct:goals.sleep?K.pct(sleepMin||0,goals.sleep):null})));
   const sore=m?.sore?.[today(c)];
   if(m&&sore===undefined)wrap.append(h('a',{class:'kaart tegel',href:K.href('herstel'),style:'margin-top:12px'},h('div','rijtje',h('span','ico',c.icon('vink')),h('div',{style:'flex:1'},h('p',{style:'font-weight:700'},t(c,'checkin')),h('p','label',t(c,'checkinSub'))),c.icon('pijl','chev'))));
   {const hb=globalThis.FMZMemberHabit?.card(c);if(hb){hb.style.marginTop='12px';wrap.append(hb);}} // gewoonte van de week (member_v1/gewoonte.js)
@@ -229,6 +229,7 @@
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(schemaCta(c,'training'));
   const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
+  {const dg=globalThis.FMZMemberDoelen?.kaart(c);if(dg)wrap.append(dg);} // dagdoelen bij het schema (Youri 2026-12-27)
   if(WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
   // Tap a day to see (and start) that day's workout; the same day again or "Hele week" shows everything.
   const mem=c.mem('training'),pick=days.includes(mem.dag)?days.indexOf(mem.dag):-1;
@@ -526,6 +527,7 @@
     if(!Number.isSafeInteger(n)||n<0||n>100000)return c.toast(t(c,'notSaved'),true);if(await c.member('member_steps',{day,steps:n}))mem.steps=undefined;}}}, // fase 12: keep the typed value when saving fails
    inp,h('button',{type:'submit',class:'knop vol klein'},t(c,'save'))),h('p',{class:'label',style:'margin-top:8px'},t(c,'stepsNote')),
    h('p',{class:'label'},t(c,'goalSteps',{n:K.thousands(m.goals?.steps||8000,c.lang)}))));
+  {const dg=globalThis.FMZMemberDoelen?.bewerk(c);if(dg)wrap.append(dg);} // dagdoelen zien en zelf aanpassen
   return out;
  }
 

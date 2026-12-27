@@ -6,14 +6,14 @@
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null),root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberCoach=api;})(globalThis,(K,root)=>{
  const T={
   consentTitle:['Youri AI','Youri AI','Youri AI'],
-  consentText:['Youri AI gebruikt Claude van Anthropic om al je vragen over training, voeding en herstel te beantwoorden en schema\'s voor je te maken. Daarvoor gaan je vragen en een samenvatting van je gegevens (doel, trackers zoals water, stappen en spierpijn, je schema, leeftijd, lengte, gewicht en omtrekmaten, allergieën, en of je PT-klant bent) naar Anthropic. Je gezondheidsantwoorden uit de intake (hoge bloeddruk, hartklachten, diabetes, medicijnen voor hartslag of bloeddruk, zwanger of net bevallen) gaan alleen mee als je daar apart toestemming voor gaf; die kun je los intrekken in Profiel. Je naam en e-mailadres gaan niet mee. Youri leest je gesprekken niet. Ben je PT-klant en deel je je gegevens met Youri? Dan kan Youri met Youri AI sparren over je gegevens, en bereidt Youri AI antwoorden en voorstellen voor die Youri zelf nakijkt voordat jij iets krijgt. Anthropic gebruikt je gegevens niet om zijn AI te trainen; de verwerking kan in de Verenigde Staten plaatsvinden. Je kunt dit altijd intrekken via Profiel of Mijn schema\'s; je gesprekken worden dan gewist.',
-   'Youri AI uses Claude by Anthropic to answer all your questions about training, nutrition and recovery and to make plans for you. For that, your questions and a summary of your data (goal, trackers such as water, steps and soreness, your plan, age, height, weight and body measurements, allergies, and whether you are a PT client) go to Anthropic. Your health answers from the intake (high blood pressure, heart problems, diabetes, medication for heart rate or blood pressure, pregnant or recently given birth) only go along if you gave separate consent for them; you can withdraw that on its own in Profile. Your name and email do not. Youri does not read your chats. Are you a PT client who shares your data with Youri? Then Youri can discuss your data with Youri AI, and Youri AI prepares answers and proposals that Youri checks himself before you get anything. Anthropic does not use your data to train its AI; processing may take place in the United States. You can withdraw this at any time via Profile or My plans; your chats are then deleted.',
-   'Youri AI nutzt Claude von Anthropic, um alle deine Fragen zu Training, Ernährung und Erholung zu beantworten und Pläne für dich zu erstellen. Dafür gehen deine Fragen und eine Zusammenfassung deiner Daten (Ziel, Tracker wie Wasser, Schritte und Muskelkater, dein Plan, Alter, Größe, Gewicht und Körpermaße, Allergien, und ob du PT-Kunde bist) an Anthropic. Deine Gesundheitsangaben aus dem Fragebogen (Bluthochdruck, Herzbeschwerden, Diabetes, Medikamente für Herzfrequenz oder Blutdruck, schwanger oder vor Kurzem entbunden) gehen nur mit, wenn du dafür eigens zugestimmt hast; das kannst du im Profil einzeln widerrufen. Name und E-Mail nicht. Youri liest deine Chats nicht. Bist du PT-Kunde und teilst deine Daten mit Youri? Dann kann Youri sich mit Youri AI über deine Daten austauschen, und Youri AI bereitet Antworten und Vorschläge vor, die Youri selbst prüft, bevor du etwas bekommst. Anthropic nutzt deine Daten nicht zum Trainieren seiner KI; die Verarbeitung kann in den USA stattfinden. Du kannst das jederzeit über Profil oder Meine Pläne widerrufen; deine Chats werden dann gelöscht.'],
+  consentText:['Youri AI gebruikt Claude van Anthropic om al je vragen over training, voeding en herstel te beantwoorden en schema\'s voor je te maken. Daarvoor gaan je vragen en een samenvatting van je gegevens (doel, trackers zoals water, stappen, slaap en spierpijn, je dagritme en dagdoelen, je schema, leeftijd, lengte, gewicht en omtrekmaten, allergieën, en of je PT-klant bent) naar Anthropic. Je gezondheidsantwoorden uit de intake (hoge bloeddruk, hartklachten, diabetes, medicijnen voor hartslag of bloeddruk, zwanger of net bevallen) gaan alleen mee als je daar apart toestemming voor gaf; die kun je los intrekken in Profiel. Je naam en e-mailadres gaan niet mee. Youri leest je gesprekken niet. Ben je PT-klant en deel je je gegevens met Youri? Dan kan Youri met Youri AI sparren over je gegevens, en bereidt Youri AI antwoorden en voorstellen voor die Youri zelf nakijkt voordat jij iets krijgt. Anthropic gebruikt je gegevens niet om zijn AI te trainen; de verwerking kan in de Verenigde Staten plaatsvinden. Je kunt dit altijd intrekken via Profiel of Mijn schema\'s; je gesprekken worden dan gewist.',
+   'Youri AI uses Claude by Anthropic to answer all your questions about training, nutrition and recovery and to make plans for you. For that, your questions and a summary of your data (goal, trackers such as water, steps, sleep and soreness, your daily rhythm and daily goals, your plan, age, height, weight and body measurements, allergies, and whether you are a PT client) go to Anthropic. Your health answers from the intake (high blood pressure, heart problems, diabetes, medication for heart rate or blood pressure, pregnant or recently given birth) only go along if you gave separate consent for them; you can withdraw that on its own in Profile. Your name and email do not. Youri does not read your chats. Are you a PT client who shares your data with Youri? Then Youri can discuss your data with Youri AI, and Youri AI prepares answers and proposals that Youri checks himself before you get anything. Anthropic does not use your data to train its AI; processing may take place in the United States. You can withdraw this at any time via Profile or My plans; your chats are then deleted.',
+   'Youri AI nutzt Claude von Anthropic, um alle deine Fragen zu Training, Ernährung und Erholung zu beantworten und Pläne für dich zu erstellen. Dafür gehen deine Fragen und eine Zusammenfassung deiner Daten (Ziel, Tracker wie Wasser, Schritte, Schlaf und Muskelkater, dein Tagesrhythmus und deine Tagesziele, dein Plan, Alter, Größe, Gewicht und Körpermaße, Allergien, und ob du PT-Kunde bist) an Anthropic. Deine Gesundheitsangaben aus dem Fragebogen (Bluthochdruck, Herzbeschwerden, Diabetes, Medikamente für Herzfrequenz oder Blutdruck, schwanger oder vor Kurzem entbunden) gehen nur mit, wenn du dafür eigens zugestimmt hast; das kannst du im Profil einzeln widerrufen. Name und E-Mail nicht. Youri liest deine Chats nicht. Bist du PT-Kunde und teilst deine Daten mit Youri? Dann kann Youri sich mit Youri AI über deine Daten austauschen, und Youri AI bereitet Antworten und Vorschläge vor, die Youri selbst prüft, bevor du etwas bekommst. Anthropic nutzt deine Daten nicht zum Trainieren seiner KI; die Verarbeitung kann in den USA stattfinden. Du kannst das jederzeit über Profil oder Meine Pläne widerrufen; deine Chats werden dann gelöscht.'],
   // PT client (review 2026-12-22): Youri is the coach; Youri AI is his assistant and never answers the client itself.
   ptConsentTitle:['Youri\'s assistent','Youri\'s assistant','Youris Assistent'],
-  ptConsentText:['Youri is je coach en antwoordt zelf. Zijn assistent Youri AI (Claude van Anthropic) bereidt antwoorden op je berichten en check-ins en voorstellen voor je schema voor; Youri leest alles en beslist zelf wat je krijgt. Daarvoor gaan je berichten en een samenvatting van je gegevens naar Anthropic, zonder je naam en e-mailadres; je gezondheidsantwoorden uit de intake alleen als je daar apart toestemming voor gaf. Youri kan ook met Youri AI sparren over je gegevens, alleen als je ze met hem deelt. Anthropic traint zijn AI niet met je gegevens; de verwerking kan in de Verenigde Staten plaatsvinden. Uitzetten kan altijd via Profiel.',
-   'Youri is your coach and replies himself. His assistant Youri AI (Claude by Anthropic) prepares answers to your messages and check-ins and proposals for your plan; Youri reads everything and decides himself what you get. For that, your messages and a summary of your data go to Anthropic, without your name and email; your health answers from the intake only if you gave separate consent for them. Youri can also discuss your data with Youri AI, only if you share it with him. Anthropic does not train its AI on your data; processing may take place in the United States. You can switch it off any time via Profile.',
-   'Youri ist dein Coach und antwortet selbst. Sein Assistent Youri AI (Claude von Anthropic) bereitet Antworten auf deine Nachrichten und Check-ins und Vorschläge für deinen Plan vor; Youri liest alles und entscheidet selbst, was du bekommst. Dafür gehen deine Nachrichten und eine Zusammenfassung deiner Daten an Anthropic, ohne Name und E-Mail; deine Gesundheitsangaben aus dem Fragebogen nur, wenn du dafür eigens zugestimmt hast. Youri kann sich auch mit Youri AI über deine Daten austauschen, nur wenn du sie mit ihm teilst. Anthropic trainiert seine KI nicht mit deinen Daten; die Verarbeitung kann in den USA stattfinden. Ausschalten geht jederzeit über Profil.'],
+  ptConsentText:['Youri is je coach en antwoordt zelf. Zijn assistent Youri AI (Claude van Anthropic) bereidt antwoorden op je berichten en check-ins en voorstellen voor je schema voor; Youri leest alles en beslist zelf wat je krijgt. Daarvoor gaan je berichten en een samenvatting van je gegevens (ook je slaap, dagritme en dagdoelen) naar Anthropic, zonder je naam en e-mailadres; je gezondheidsantwoorden uit de intake alleen als je daar apart toestemming voor gaf. Youri kan ook met Youri AI sparren over je gegevens, alleen als je ze met hem deelt. Anthropic traint zijn AI niet met je gegevens; de verwerking kan in de Verenigde Staten plaatsvinden. Uitzetten kan altijd via Profiel.',
+   'Youri is your coach and replies himself. His assistant Youri AI (Claude by Anthropic) prepares answers to your messages and check-ins and proposals for your plan; Youri reads everything and decides himself what you get. For that, your messages and a summary of your data (also your sleep, daily rhythm and daily goals) go to Anthropic, without your name and email; your health answers from the intake only if you gave separate consent for them. Youri can also discuss your data with Youri AI, only if you share it with him. Anthropic does not train its AI on your data; processing may take place in the United States. You can switch it off any time via Profile.',
+   'Youri ist dein Coach und antwortet selbst. Sein Assistent Youri AI (Claude von Anthropic) bereitet Antworten auf deine Nachrichten und Check-ins und Vorschläge für deinen Plan vor; Youri liest alles und entscheidet selbst, was du bekommst. Dafür gehen deine Nachrichten und eine Zusammenfassung deiner Daten (auch dein Schlaf, Tagesrhythmus und deine Tagesziele) an Anthropic, ohne Name und E-Mail; deine Gesundheitsangaben aus dem Fragebogen nur, wenn du dafür eigens zugestimmt hast. Youri kann sich auch mit Youri AI über deine Daten austauschen, nur wenn du sie mit ihm teilst. Anthropic trainiert seine KI nicht mit deinen Daten; die Verarbeitung kann in den USA stattfinden. Ausschalten geht jederzeit über Profil.'],
   ptAgree:['Akkoord','Agree','Einverstanden'],
   consentMain:['Ik ben 18 jaar of ouder en ga akkoord dat mijn vragen en gegevens hiervoor naar Claude (Anthropic) gaan.','I am 18 or older and agree that my questions and data go to Claude (Anthropic) for this.','Ich bin mindestens 18 Jahre alt und stimme zu, dass meine Fragen und Daten dafür an Claude (Anthropic) gehen.'],
   consentPhotos:['Ook mijn voortgangsfoto\'s laten beoordelen door Youri AI (kan ook later).','Also let Youri AI review my progress photos (can be done later).','Auch meine Fortschrittsfotos von Youri AI bewerten lassen (geht auch später).'],
@@ -30,11 +30,14 @@
   credit:['AI-tegoed: nog {a} acties (vraag 1, nieuw schema 5)','AI credit: {a} actions left (question 1, new plan 5)','KI-Guthaben: noch {a} Aktionen (Frage 1, neuer Plan 5)'],
   replaceAsk:{training:['Je hebt al een trainingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a training plan. A new one replaces it; the old one stays under My plans. Make a new plan?','Du hast schon einen Trainingsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?'],
    nutrition:['Je hebt al een voedingsschema. Een nieuw schema vervangt het; het oude blijft bewaard bij Mijn schema\'s. Wil je een nieuw schema laten maken?','You already have a nutrition plan. A new one replaces it; the old one stays under My plans. Make a new plan?','Du hast schon einen Ernährungsplan. Ein neuer ersetzt ihn; der alte bleibt unter Meine Pläne. Neuen Plan erstellen lassen?']},
+  goalsOn:['Je nieuwe dagdoelen staan aan.','Your new daily goals are on.','Deine neuen Tagesziele sind aktiv.'],
+  sleepAsk:['Mag Youri AI ook je slaap gebruiken? Dan gaan je bijgehouden slaap, je bedtijd en je dagritme mee in de samenvatting naar Claude van Anthropic. Zo past je advies beter bij hoe uitgerust je bent.','May Youri AI use your sleep too? Your logged sleep, bedtime and daily rhythm then go along in the summary to Claude by Anthropic. That way your advice fits how rested you are.','Darf Youri AI auch deinen Schlaf nutzen? Dann gehen dein eingetragener Schlaf, deine Schlafenszeit und dein Tagesrhythmus in der Zusammenfassung an Claude von Anthropic. So passt dein Rat besser zu deiner Erholung.'],
+  sleepYes:['Ja, dat mag','Yes, that is fine','Ja, gern'],sleepNo:['Nee, liever niet','No, rather not','Nein, lieber nicht'],
   mySchemas:['Mijn schema\'s','My plans','Meine Pläne'],clear:['Gesprek wissen','Clear chat','Chat löschen'],
   clearAsk:['Het hele gesprek wissen? Je schema\'s blijven.','Clear the whole chat? Your plans stay.','Den ganzen Chat löschen? Deine Pläne bleiben.'],
   empty:['Je AI-tegoed is op. Kijk bij Profiel → Abonnement, of wacht tot de 1e van de maand. Zelf je schema aanpassen blijft gratis.','Your AI credit is used up. See Profile → Subscription, or wait for the 1st of the month. Adjusting your plan yourself stays free.','Dein KI-Guthaben ist aufgebraucht. Siehe Profil → Abo, oder warte bis zum 1. des Monats. Selbst anpassen bleibt kostenlos.'],
   kinds:{training:['Nieuw trainingsschema','New training plan','Neuer Trainingsplan'],adjust_training:['Aanpassing van je training','Training adjustment','Trainingsanpassung'],
-   nutrition:['Nieuw voedingsschema','New nutrition plan','Neuer Ernährungsplan'],adjust_nutrition:['Aanpassing van je voeding','Nutrition adjustment','Ernährungsanpassung'],tracker:['Bijhouden','Log it','Eintragen']},
+   nutrition:['Nieuw voedingsschema','New nutrition plan','Neuer Ernährungsplan'],adjust_nutrition:['Aanpassing van je voeding','Nutrition adjustment','Ernährungsanpassung'],tracker:['Bijhouden','Log it','Eintragen'],goals:['Stapje voor je dagdoelen','Step for your daily goals','Schritt für deine Tagesziele']},
   use:['Ja, gebruiken','Yes, use it','Ja, verwenden'],no:['Nee','No','Nein'],waiting:['Wacht op goedkeuring van Youri','Waiting for Youri\'s approval','Wartet auf Youris Freigabe'],
   lowKcal:['Let op: dit is een stevig tekort. Mogelijke risico\'s: spierverlies, minder kracht en energie, slecht slapen, somberheid, hormonale klachten (zoals een verstoorde cyclus of minder zin in seks), zwakkere botten, galstenen bij snel afvallen en eetbuien. Houd het kort en eet genoeg eiwit. Stop direct bij duizeligheid, flauwvallen, hartkloppingen of andere klachten. Gebruik je de pil, dan kan een verstoorde cyclus verborgen blijven. Je kiest hier zelf voor: FitMetZorge geeft advies, geen medische begeleiding. Twijfel je of voel je je niet goed? Overleg met Youri of je huisarts.',
    'Note: this is a large deficit. Possible risks: muscle loss, less strength and energy, poor sleep, low mood, hormonal problems (such as a disturbed cycle or lower sex drive), weaker bones, gallstones with fast weight loss and binge eating. Keep it short and eat enough protein. Stop at once with dizziness, fainting, heart palpitations or other complaints. On the pill, a disturbed cycle can stay hidden. This is your own choice: FitMetZorge gives advice, not medical supervision. In doubt or not feeling well? Talk to Youri or your GP.',
@@ -157,6 +160,7 @@
   weightFirst:['Vul je gewicht in, dan rekent Youri AI je calorieën en eiwit goed uit.','Fill in your weight so Youri AI can work out your calories and protein.','Trag dein Gewicht ein, damit Youri AI deine Kalorien und dein Eiweiß berechnen kann.'],
   make:['Maak mijn schema','Make my plan','Meinen Plan erstellen'],close:['Sluiten','Close','Schließen'],
   painFirst:['Beantwoord eerst de vraag over pijn of een blessure.','First answer the question about pain or injury.','Beantworte zuerst die Frage zu Schmerzen oder Verletzung.'],
+  ritmeFirst:['Beantwoord eerst de vragen over je dag en je slaap.','First answer the questions about your day and your sleep.','Beantworte zuerst die Fragen zu deinem Tag und deinem Schlaf.'],
   msgHead:{training:['Mijn antwoorden voor een nieuw trainingsschema:','My answers for a new training plan:','Meine Antworten für einen neuen Trainingsplan:'],nutrition:['Mijn antwoorden voor een nieuw voedingsschema:','My answers for a new nutrition plan:','Meine Antworten für einen neuen Ernährungsplan:']},
   unknown:['weet ik niet','not sure','weiß nicht'],
   lab:{target:['Streefgewicht','Target weight','Zielgewicht'],weight:['Gewicht','Weight','Gewicht'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],seen:['Gezien door fysio of huisarts','Seen by physio or GP','Beim Physio oder Hausarzt gewesen'],advice:['Advies','Advice','Rat'],goal:['Doel','Goal','Ziel'],level:['Niveau','Level','Niveau'],days:['Dagen per week','Days a week','Tage pro Woche'],weekdays:['Trainingsdagen','Training days','Trainingstage'],
@@ -192,19 +196,23 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  function formOut(lang,kind,a,extra=[]){
   // Training days (Youri 2026-12-22): chosen weekdays, in week order, set the number of days.
   const wd=kind==='training'&&Array.isArray(a.weekdays)?DAYS.filter(d=>a.weekdays.includes(d)):[];
-  const ans=kind==='training'
+  const ritme=kind==='training'?DL()?.uit(a.ritme)||null:null,ans=kind==='training'
    ?{pain:a.pain===true,injury:a.pain===true?{area:String(a.injury.area).trim().slice(0,60),severe:false,seen:a.injury.seen===true,advice:(String(a.injury.advice??'').trim().slice(0,400))||null,consent:true}:null,goal:txt(a.goal),level:txt(a.level),days:fnum(a.days,1,7),place:txt(a.place),minutes:fnum(a.minutes,10,180),likes:txt(a.likes),dislikes:txt(a.dislikes),...(wd.length?{days:wd.length,weekdays:wd}:{})}
    :{goal:txt(a.goal),meals:fnum(a.meals,1,8),allergies:(String(a.allergies??'').trim().slice(0,300))||null,likes:txt(a.likes),dislikes:txt(a.dislikes),
      sex:['m','v'].includes(a.sex)?a.sex:null,age:fnum(a.age,18,120),height:fnum(a.height,100,250),weight:kg(a.weight),target:kg(a.target)};
+  if(ritme)ans.ritme=ritme; // the day and the sleep rhythm (Youri 2026-12-27)
   const L=k=>F.lab[k][lang]??F.lab[k][0],un=F.unknown[lang],yn=F.yesNo[lang];
   const lines=FIELDS[kind].filter(k=>F.lab[k]).flatMap(k=>k==='weekdays'?(ans.weekdays?['- '+L('weekdays')+': '+ans.weekdays.map(d=>K.W.weekdaysLong[lang][DAYS.indexOf(d)]).join(', ')]:[]):k==='pain'
    ?['- '+L('pain')+': '+(ans.pain?yn[1].toLowerCase()+', '+ans.injury.area:yn[0].toLowerCase()),
      ...(ans.pain?['- '+L('seen')+': '+yn[ans.injury.seen?1:0].toLowerCase(),...(ans.injury.advice?['- '+L('advice')+': '+ans.injury.advice]:[])]:[])]
    :['- '+L(k)+': '+(ans[k]===null?un:(k==='weight'||k==='target'?kgText(ans[k],lang)+' kg':ans[k]+(k==='minutes'?' min':'')))]);
+  if(ritme)lines.push('- '+DL().T.dayL[lang]+': '+DL().dagRegel(ritme,lang),'- '+DL().T.sleepL[lang]+': '+DL().slaapRegel(ritme,lang));
   const more=(Array.isArray(extra)?extra:[]).map(x=>String(x||'').trim()).filter(Boolean).map(x=>'- '+x.slice(0,400));
   return {text:[F.msgHead[kind][lang],...lines,...more,'',F.end[lang]].join('\n').slice(0,2000),form:{kind,answers:ans}};
  }
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+ const CONSENT_TEXT='2026-12-27'; // version of the consent texts below (consentText, ptConsentText, sleepAsk)
+ const DL=()=>root.FMZMemberDoelen||(typeof require==='function'?require('./doelen.js'):null);
  const names=()=>root.FMZOefNames||null;
  // Exercise name in the member's language (oefeningen_v1/naam.js); without it the English library name.
  const exName=(slug,lang)=>root.FMZOefNaam?root.FMZOefNaam.naam(slug,lang,slug):names()?.[slug]?.[0]||slug;
@@ -237,7 +245,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    // After the intake the chat form starts from those answers (browsertest nepklanten 2026-12-22): one story, not two.
    const fromIntake=kind==='training'&&ik&&M?{goal:M.goal[ik.goal]?.[L]||null,level:M.level[ik.level]?.[L]||null,days:ik.days||null,weekdays:[...(ik.weekdays||[])],place:M.place[ik.place]?.[L]||null,minutes:ik.minutes||null}:{};
    f.a=kind==='training'?{pain:null,goal:pr.goal||fromIntake.goal||null,level:pr.level||fromIntake.level||null,days:pr.days||fromIntake.days||null,weekdays:[...(pr.weekdays||fromIntake.weekdays||[])],place:pr.place||fromIntake.place||null,
-    minutes:pr.minutes||fromIntake.minutes||null,likes:pr.likes||'',dislikes:pr.dislikes||''}
+    minutes:pr.minutes||fromIntake.minutes||null,likes:pr.likes||'',dislikes:pr.dislikes||'',ritme:DL().start(c.d.member?.ritme)}
     :{goal:pr.goal||null,meals:pr.meals||null,allergies:(pf.excluded||[]).join(', '),likes:pr.likes||'',dislikes:pr.dislikes||'',sex:pf.sex||null,age:pf.age??'',height:pf.height??'',
      weight:(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight??'',target:pf.target??''};}
   const a=f.a,box=h('section',{class:'kaart vraagkaart','aria-label':F.title[kind][L]});
@@ -267,6 +275,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    }
    box.append(q(F.goal[L],pick('goal',F.goalsT[L])),q(F.level[L],pick('level',F.levels[L])),q(F.weekdays[L],weekdayChips(c,a),a.weekdays?.length?h('p','label',perWeekText(L,a.weekdays.length)):null),
     q(F.place[L],pick('place',F.places[L])),q(F.minutes[L],pick('minutes',[15,20,30,45,60,90].map(x=>x+' min'),[15,20,30,45,60,90])),
+    q(DL().T.dayQ[L],DL().dagKeuzes(c,a.ritme)),q(DL().T.sleepQ[L],...DL().slaapVelden(c,a.ritme,'cf-ritme')),
     field('likes',F.likesT[L]),field('dislikes',F.dislikesT[L]));
   }else{
    box.append(q(F.goal[L],pick('goal',F.goalsN[L])),q(F.meals[L],pick('meals',[3,4,5,6])),
@@ -279,6 +288,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   }
   box.append(h('button',{type:'button',class:'knop vol',disabled:mem.busy,on:{click:()=>{
    if(!formReady(kind,a)){c.toast(kind==='nutrition'?F.weightFirst[L]:a.pain===true?F.injFirst[L]:F.painFirst[L],true);return;}
+   if(kind==='training'&&!DL().uit(a.ritme)){c.toast(F.ritmeFirst[L],true);return;}
    const out=formOut(L,kind,a);mem.form=null;send(out.text,out.form);}}},c.icon('ster'),F.make[L]));
   return box;
  }
@@ -305,6 +315,15 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  }
  // Chat suggestions; with an active schema also "Pas mijn schema aan" (Youri 2026-12-22: a small change must be possible).
  function chipsFor(co,lang){const x=T.chips[lang]||T.chips[0];return co?.plans?.training||co?.plans?.nutrition?[x[0],x[1],(T.adjustChip[lang]||T.adjustChip[0]),...x.slice(2)]:x;}
+ // Members who agreed before the text named sleep (2026-12-27) are asked once; without a yes no sleep data goes to Claude.
+ const SLEEP_NO='fmz.slaap.nee';
+ function sleepAsk(c){
+  const {h}=c,co=c.d.coach,ls=()=>{try{return root.localStorage||null;}catch{return null;}};
+  if(!co?.consent||String(co.consent.version||'')>='2026-12-27'||ls()?.getItem(SLEEP_NO)||c.mem('coach').sleepNo)return null;
+  return h('section',{class:'kaart','aria-label':T.sleepAsk[c.lang]},h('p',null,T.sleepAsk[c.lang]),h('div','knoppen',
+   h('button',{type:'button',class:'knop vol',on:{click:async ev=>{ev.currentTarget.disabled=true;const r=await call(c,'coach_consent',{consent:true,photos:co.consent.photos===true,version:CONSENT_TEXT});if(!r?.ok)c.toast(t(c,'fail'),true);c.rerender();}}},T.sleepYes[c.lang]),
+   h('button',{type:'button',class:'knop rand',on:{click:()=>{c.mem('coach').sleepNo=true;try{ls()?.setItem(SLEEP_NO,'1');}catch{}c.rerender();}}},T.sleepNo[c.lang])));
+ }
  function adviceWaiting(co){
   const a=co.chat.at(-1),q=co.chat.at(-2);
   if(a?.from!=='ai'||q?.from!=='lid'||co.proposals.some(p=>p.status==='open'||(Number.isFinite(p.at)&&Number.isFinite(q.at)&&p.at>q.at)))return false;
@@ -320,6 +339,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   for(const m of co.chat){const dd=K.amsDay(m.at);if(dd!==lastDay){lastDay=dd;log.append(h('span','dag',dd===K.amsDay(Date.now())?K.W.today[c.lang]:K.dateText(dd,c.lang,{weekday:false})));}
    log.append(m.from==='lid'?aiBubble(c,m.text,'bubbel ik lid'):aiBubble(c,m.text));
    if(m.from!=='lid'){const me=root.FMZMemberMelden?.part(c,{bron:'chat',key:m.id,tekst:m.text});if(me)log.append(me);}}
+  const sa=sleepAsk(c);if(sa)log.append(sa);
   for(const p of co.proposals)log.append(card(c,p));
   if(mem.form&&!mem.busy)log.append(formCard(c,mem,(x,f)=>send(x,f)));
   else if(co.check&&!mem.busy&&!mem.evLater)log.append(evalCard(c,mem,(x,f,k)=>send(x,f,k)));
@@ -337,7 +357,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    const r=await call(c,'coach_send',{text,language:['nl','en','de'][c.lang],...(form?{form}:check?{check:true}:{})});
    if(r?.ok&&r.form){const IN=root.FMZMemberIntake; // Youri AI asks for the question form: show it (training without intake: the intake first)
     if(r.form==='training'&&IN?.forAi?.(c)&&!IN.done?.(c)&&!IN.isPt?.(c)){mem.busy=false;IN.restart(c);return;}mem.form={kind:r.form};}
-   const fresh=r?.ok?(r.proposals||[]).find(p=>p.status==='open'&&p.kind!=='tracker'&&!before.has(p.id)):null;
+   const fresh=r?.ok?(r.proposals||[]).find(p=>p.status==='open'&&!['tracker','goals'].includes(p.kind)&&!before.has(p.id)):null;
    if(fresh)mem.popup=fresh.id; // a new schema: show it in a pop-up
    if(r?.code==='pain_refer')c.toast(F.painStop[c.lang],true);
    if(r?.ok&&r.gift)globalThis.FMZMemberGift?.trigger(); // Youri's gift started on this answer: pop-up
@@ -381,7 +401,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   const main=h('input',{type:'checkbox',id:'cc-main','aria-labelledby':'cc-main-tekst',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
   const photos=h('input',{type:'checkbox',id:'cc-photos','aria-labelledby':'cc-photos-tekst',checked:!!mem.photos,on:{change:ev=>{mem.photos=ev.target.checked;}}});
   const btn=h('button',{type:'button',class:'knop vol',disabled:!mem.main,on:{click:async()=>{btn.disabled=true;
-   const r=await call(c,'coach_consent',{consent:true,photos:!!mem.photos});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},c.icon('ster'),t(c,'agree'));
+   const r=await call(c,'coach_consent',{consent:true,photos:!!mem.photos,version:CONSENT_TEXT});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},c.icon('ster'),t(c,'agree'));
   return h('div',{class:'gesprek'},h('section','kaart',h('h2',{style:'font-size:20px;margin:0 0 8px'},t(c,'consentTitle')),h('p',null,t(c,'consentText')),
    h('label',{class:'vinkrij',for:'cc-main',style:ROW},main,h('span',{id:'cc-main-tekst'},t(c,'consentMain'))),
    h('label',{class:'vinkrij',for:'cc-photos',style:ROW},photos,h('span',{id:'cc-photos-tekst'},t(c,'consentPhotos'))),
@@ -394,7 +414,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   if(c.d.coach?.consent||mem.ptLater||!c.d.coach)return null;
   const main=h('input',{type:'checkbox',id:'pc-main','aria-labelledby':'pc-main-tekst',checked:!!mem.main,on:{change:ev=>{mem.main=ev.target.checked;btn.disabled=!mem.main;}}});
   const btn=h('button',{type:'button',class:'knop vol',disabled:!mem.main,on:{click:async()=>{btn.disabled=true;
-   const r=await call(c,'coach_consent',{consent:true,photos:false});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},t(c,'ptAgree'));
+   const r=await call(c,'coach_consent',{consent:true,photos:false,version:CONSENT_TEXT});if(!r?.ok){btn.disabled=false;c.toast(t(c,'fail'),true);}c.rerender();}}},t(c,'ptAgree'));
   return h('section','kaart',h('h2',{style:'font-size:18px;margin:0 0 8px'},t(c,'ptConsentTitle')),h('p',null,t(c,'ptConsentText')),
    h('label',{class:'vinkrij',for:'pc-main',style:ROW},main,h('span',{id:'pc-main-tekst'},t(c,'consentMain'))),h('p',null,h('a',{href:PRIVACY,target:'_blank',rel:'noopener'},t(c,'privacyLink'))),btn,
    h('button',{type:'button',class:'link',style:'margin-top:8px',on:{click:()=>{mem.ptLater=true;c.rerender();}}},t(c,'notNow')));
@@ -412,6 +432,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   const r=await call(c,'coach_answer',{id:p.id,yes,language:['nl','en','de'][c.lang]},{reload:yes});
   delete mem[p.id];cm.popup=null;
   if(!r?.ok)c.toast(r?.code==='limit_reached'?t(c,'limit'):r?.code==='plan_invalid'?t(c,'invalid'):t(c,'fail'),true);
+  else if(yes&&p.kind==='goals'&&!r.proposals?.some(x=>x.id===p.id))c.toast(T.goalsOn[c.lang]);
   else if(r.placed)cm.done={kind:r.placed,waiting:!!r.proposals?.some(x=>x.id===p.id&&x.status==='waiting')};
   c.rerender(true);
  }
@@ -442,6 +463,8 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
    body.push(h('section','sp-dag',h('div','sp-dagkop',h('h3',null,m.moment+' · '+m.name),h('span','pil',kc+' kcal')),
     ...m.items.map(i=>h('div','sp-item',h('span',null,i.name),h('span','label',Math.round(i.grams)+' g · '+Math.round(i.kcal)+' kcal')))));
   }
+  // The daily goals that go on together with this schema (Youri 2026-12-27).
+  if(p.data.doelen&&DL())body.splice(plan.cardio?(why?2:1):(why?1:0),0,h('section','sp-blok',h('h3',null,DL().T.title[L]),DL().lijst(c,p.data.doelen),h('p',{class:'label',style:'margin-top:8px'},DL().T.doctor[L])));
   if(p.data.warning==='low_kcal')body.push(h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')));
   if(p.data.injury)body.push(h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)));
   body.push(h('p',{class:'sp-waar'},whereText(L,where,!!c.d?.coach?.plans?.[where])));
@@ -475,17 +498,18 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   const {h}=c,mem=c.mem('coachCard');
   let lines;
   if(p.kind==='tracker'){const dd=K.dateText(p.data.day,c.lang,{weekday:false});lines=[t(c,p.data.kind,{v:p.data.value,d:dd})];}
-  else lines=planLines(c,p.data.plan);
+  else if(p.kind==='goals')lines=DL().regels(p.data.doelen,c.lang,p.data.van).map(([,a,b])=>a+': '+b);
+  else lines=[...planLines(c,p.data.plan).slice(0,p.data.doelen?7:9),...(p.data.doelen&&DL()?[DL().T.title[c.lang]+': '+DL().kort(p.data.doelen,c.lang)]:[])];
   const answer=yes=>answerProposal(c,p,yes);
   return h('div','voorstel',h('p','label',c.icon('ster'),T.kinds[p.kind][c.lang]+(p.data?.van==='youri'?' · '+T.spFromYouri[c.lang]:'')),
    p.data.plan?h('p',{style:'font-weight:600;margin-top:4px'},p.data.plan.name):null,
    why0(p,c.lang)?h('p',{style:'margin-top:4px'},why0(p,c.lang)):null,
    h('ul',null,...lines.slice(0,9).map(l=>h('li',null,l))),
-   p.kind!=='tracker'&&p.status==='open'?h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:()=>{c.mem('coach').popup=p.id;c.rerender();}}},T.popOpen[c.lang]):null,
+   !['tracker','goals'].includes(p.kind)&&p.status==='open'?h('button',{type:'button',class:'link',style:'min-height:44px',on:{click:()=>{c.mem('coach').popup=p.id;c.rerender();}}},T.popOpen[c.lang]):null,
    // A firm cut always shows the app's own warning, whatever Claude wrote.
    p.data.warning==='low_kcal'?h('p',{class:'oef-let',role:'note',style:'border-left-color:var(--let)'},t(c,'lowKcal')):null,
     p.data.injury?h('p',{class:'oef-let',role:'note'},F.injCard[c.lang].replace('{a}',p.data.injury)):null,
-   (k=>k&&globalThis.FMZMemberUitleg?globalThis.FMZMemberUitleg.link(c,k,{auto:true}):null)(globalThis.FMZMemberUitleg?.forProposal(p)), // lichte week / zwaarder: uitleg
+   (k=>k&&globalThis.FMZMemberUitleg?globalThis.FMZMemberUitleg.link(c,k,{auto:true}):null)(p.kind==='goals'?null:globalThis.FMZMemberUitleg?.forProposal(p)), // lichte week / zwaarder: uitleg
    p.status==='waiting'?h('p','label',t(c,'waiting'))
    :h('div','knoppen',h('button',{type:'button',class:'knop vol',disabled:mem[p.id]==='busy',on:{click:()=>answer(true)}},t(c,'use')),
      h('button',{type:'button',class:'knop rand',disabled:mem[p.id]==='busy',on:{click:()=>answer(false)}},t(c,'no'))),
@@ -657,5 +681,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({CONSENT_TEXT,sleepAsk,PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

@@ -19,7 +19,7 @@ test('trackers: write and read back, only today or recent days',async()=>{
  await call(A,'member_goals',{water:2500,steps:10000});
  const r=await call(A,'member_read');
  assert.deepEqual([r.today,r.water,r.steps,r.sore,r.body,r.goals,r.client],['2026-12-18',{'2026-12-18':750},{'2026-12-18':6420},{'2026-12-17':4},
-  [{day:'2026-12-18',weight:72.4,waist:80,chest:null,hips:null}],{water:2500,steps:10000},true]);
+  [{day:'2026-12-18',weight:72.4,waist:80,chest:null,hips:null}],{water:2500,steps:10000,sleep:null,bed:null,by:'zelf',at:1797591600000},true]);
  assert.equal((await call(A,'member_water',{day:'2026-12-20',ml:250})).code,'request_invalid'); // future
  assert.equal((await call(A,'member_water',{day:'2026-12-18',ml:-5})).code,'request_invalid');
  assert.equal((await call(A,'member_water',{day:'2026-12-18',ml:250,extra:1})).code,'request_invalid');

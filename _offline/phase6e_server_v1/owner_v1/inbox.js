@@ -53,17 +53,18 @@
     for(const it of w.items){
      const name=names.get(it.member)||'PT-klant';
      const c=el('article',null,'ow-card yi-card',ai);
-     const top=el('div',null,'yi-top',c);el('span',(it.kind.startsWith('adjust_')?'Aanpassing ':'')+(it.kind.includes('training')?'trainingsschema':'voedingsschema'),'yi-kind',top);
+     const top=el('div',null,'yi-top',c);el('span',it.kind==='goals'?'dagdoelen':(it.kind.startsWith('adjust_')?'Aanpassing ':'')+(it.kind.includes('training')?'trainingsschema':'voedingsschema'),'yi-kind',top);
      const who=el('a',name,'yi-who',top);who.href=href('pt',it.member,'overzicht');
      el('h3',it.plan?.name||'',null,c);if(it.explanation)el('p',it.explanation,'ow-sub',c);
      const ul=el('ul',null,'yi-plan',c);
      if(it.plan?.days)for(const d of it.plan.days)el('li',({mon:'maandag',tue:'dinsdag',wed:'woensdag',thu:'donderdag',fri:'vrijdag',sat:'zaterdag',sun:'zondag'}[d.day]||d.day)+': '+d.exercises.map(e=>e.slug.replace(/-/g,' ')+' '+e.sets+'×'+e.reps.min+(e.reps.max!==e.reps.min?'–'+e.reps.max:'')).join(', '),null,ul);
      if(it.plan?.meals){el('li',it.plan.kcal+' kcal per dag',null,ul);for(const m of it.plan.meals)el('li',m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', '),null,ul);}
+     if(it.doelen)el('li','Dagdoelen: '+globalThis.FMZMemberDoelen.kort(it.doelen,0),null,ul);
      const acts=el('div',null,'yi-acts',c);
      const ok=el('button','Goedkeuren','ow-primary',acts);ok.type='button';
      const no=el('button','Afwijzen','ow-quiet',acts);no.type='button';
      const decide=async yes=>{ok.disabled=no.disabled=true;
-      try{await call('owner_coach_decide',{member:it.member,id:it.id,yes});if(!alive)return;say(yes?'Goedgekeurd. '+name+' ziet het nieuwe schema nu in de app.':'Afgewezen.');await loadAi();}
+      try{await call('owner_coach_decide',{member:it.member,id:it.id,yes});if(!alive)return;say(yes?'Goedgekeurd. '+name+' ziet het nu in de app.':'Afgewezen.');await loadAi();}
       catch(e){if(!alive)return;ok.disabled=no.disabled=false;say(errText(e)||T.failed);}};
      ok.addEventListener('click',()=>void decide(true));no.addEventListener('click',()=>void decide(false));
     }

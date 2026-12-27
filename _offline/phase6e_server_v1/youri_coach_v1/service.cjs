@@ -6,10 +6,15 @@
 // Spec: docs/superpowers/specs/2026-12-19-ai-coach-design.md
 const S=require('../member_v1/store.cjs'),G=require('../member_v1/gezondheid_toestemming.cjs'),R=require('./rules.cjs'),V=require('./veilig.cjs');
 const OPS=Object.freeze(['coach_read','coach_consent','coach_send','coach_clear','coach_answer','coach_own_save','coach_own_stop','coach_profile','coach_allergies']);
-const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_spar']);
+const OWNER_OPS=Object.freeze(['owner_coach_waiting','owner_coach_decide','owner_coach_plans','owner_coach_plan_save','owner_coach_goals_save','owner_coach_spar']);
 const ALLERGY_GROUP=Object.freeze({peanut:'pinda',nuts:'noten',milk:'melk',lactose:'lactose',gluten:'gluten',egg:'ei',fish:'vis',shellfish:'schaaldieren',soy:'soja',sesame:'sesam'});
 const KEEP_DAYS=30,SPAR_LIMITS=Object.freeze({training:9,nutrition:9});
-const CONSENT_VERSION='2026-12-23',SHOW_CHAT=100,ASK_MAX=2000; // R7: the consent text now names the health answers (separate consent)
+const D=require('../member_v1/doelen.js'); // dagdoelen (Youri 2026-12-27)
+const CONSENT_VERSION='2026-12-27',SHOW_CHAT=100,ASK_MAX=2000; // R7: the consent text names the health answers (separate consent); 2026-12-27: also sleep and the day rhythm
+// The logged sleep and the rhythm go to Claude only with a consent whose text names sleep.
+const sleepOk=D.slaapMag,CONSENT_OLD='2026-12-23';
+// An older open step for the daily goals is no longer right once the goals change.
+const oudeStap=d=>(d.ai?.proposals||[]).filter(p=>p.kind==='goals'&&['open','waiting'].includes(p.status)).map(p=>({op:'ai_proposal_status',id:p.id,from:p.status,to:'expired'}));
 const W={
  down:['Youri AI kan nu even niet antwoorden. Probeer het zo nog eens; er is niets van je tegoed gebruikt.','Youri AI cannot answer right now. Please try again in a moment; no credit was used.','Youri AI kann gerade nicht antworten. Versuch es gleich noch einmal; es wurde kein Guthaben verbraucht.'],
  placed:{training:['Gebruikt: {name}. Je trainingsschema staat nu bij Training. Je vorige schema blijft bewaard bij Mijn schema\'s. Wil je later iets veranderen? Vraag het me gewoon.','Used: {name}. Your training plan is now under Training. Your previous plan stays under My plans. Want to change something later? Just ask me.','Verwendet: {name}. Dein Trainingsplan steht jetzt unter Training. Dein vorheriger Plan bleibt unter Meine Pläne. Später etwas ändern? Frag mich einfach.'],
@@ -26,9 +31,10 @@ const W={
  low:['Voor een nieuw schema is je AI-tegoed niet genoeg. Bij Profiel → Abonnement zie je wanneer je nieuw tegoed krijgt.','Your AI credit is not enough for a new plan. Profile → Subscription shows when you get new credit.','Dein KI-Guthaben reicht nicht für einen neuen Plan. Unter Profil → Abo siehst du, wann du neues Guthaben bekommst.'],
  waiting:['Youri AI heeft een nieuw {kind} voorgesteld voor {name}. Het wacht op jouw goedkeuring.','',''],
  // Youri changed the schema of his PT client himself (owner_coach_plan_save): a bell notice from Youri, not a Youri AI chat line.
- saved:{title:{training:['Youri heeft je trainingsschema aangepast','Youri updated your training plan','Youri hat deinen Trainingsplan angepasst'],
+ saved:{title:{goals:['Youri heeft je dagdoelen aangepast','Youri updated your daily goals','Youri hat deine Tagesziele angepasst'],training:['Youri heeft je trainingsschema aangepast','Youri updated your training plan','Youri hat deinen Trainingsplan angepasst'],
    nutrition:['Youri heeft je voedingsschema aangepast','Youri updated your nutrition plan','Youri hat deinen Ernährungsplan angepasst']},
   body:{training:['Je ziet het nieuwe schema bij Training.','You will find the new plan under Training.','Du findest den neuen Plan unter Training.'],
+   goals:['Je ziet je nieuwe dagdoelen bij Training en Herstel.','You will find your new daily goals under Training and Recovery.','Du findest deine neuen Tagesziele unter Training und Erholung.'],
    nutrition:['Je ziet het nieuwe schema bij Voeding.','You will find the new plan under Nutrition.','Du findest den neuen Plan unter Ernährung.']}}
 };
 const li=l=>Math.max(0,['nl','en','de'].indexOf(l));
@@ -73,6 +79,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   return {sex:pr.sex||null,age:pr.age??base.age??null,height:pr.height??base.height??null,weight,target:pr.target??null,
    excluded:[...new Set([...(pr.excluded||[]),...(Array.isArray(base.excluded)?base.excluded:[]),...(DIET[doc.intake?.food]||[])].map(x=>String(x).trim().toLowerCase()).filter(Boolean))].slice(0,40)};
  }
+ // What the app itself works out for this member (member_v1/doelen.js); Claude never chooses these numbers.
+ const doelIn=(d,p)=>({ritme:d.ritme||null,weight:p.weight??null,age:p.age??null,health:G.health(d),pp:G.postpartum(d),steps:d.steps,goals:d.goals,today:dayOf(now())});
+ const doelenVoor=(d,p)=>D.bereken(doelIn(d,p));
  async function available(actor){
   if(mode==='off'||!coach)return {available:false,credit:{ok:false,code:'ai_off'}};
   if(await ptOf(actor).catch(()=>true))return {available:false,pt:true,credit:{ok:false,code:'pt_client'}};
@@ -125,11 +134,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10).map(w=>own(w)?.workout||'een training'),
    sets:setsOf(e.sets),meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
+  const rhythm=()=>d.ritme&&sleepOk(d)?{rhythm:{to_bed:d.ritme.bed,wakes_up:d.ritme.up,hours_in_bed:Math.round(D.duur(d.ritme)/6)/10,sleep_quality:{goed:'good',matig:'moderate',slecht:'bad'}[d.ritme.sleep],
+   day:{zittend:'mostly sitting',staand:'on their feet a lot',zwaar:'heavy physical work'}[d.ritme.day],start_calm:D.slechtSlapen(d.ritme)}}:{};
+  const goalsOf=()=>{const o=g=>({water_ml:g.water,steps:g.steps,...(sleepOk(d)&&g.sleep?{sleep_minutes:g.sleep,...(g.bed?{bedtime:g.bed}:{})}:{})});return {now:o(d.goals||{water:2000,steps:8000}),with_new_training_schema:o(doelenVoor(d,p))};};
   const veg=VEG.test(String(d.intake?.food||''))||['vlees','vis'].every(w=>(p.excluded||[]).includes(w));
   const protein=R.proteinTarget(p,{goal:d.ai.prefs?.nutrition?.goal??d.intake?.goal??null,veg});
   return JSON.stringify({health_screening:screeningFor(d),max_rpe:R.maxRpe({health:G.health(d),age:p.age??null,postpartum:G.postpartum(d)}),intake:intakeFor(d),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
-   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore)},diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),goals:d.goals,
+   trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore),...(sleepOk(d)?{sleep_minutes:recent(d.sleep)}:{})},...rhythm(),daily_goals:goalsOf(),diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),
    body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
  // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.
@@ -152,8 +164,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const str=(v,max=200)=>v===null?null:typeof v==='string'&&v.length<=max?(v.trim()||null):undefined;
   const int=(v,lo,hi)=>v===null?null:Number.isSafeInteger(v)&&v>=lo&&v<=hi?v:undefined;
   if(!f||typeof f!=='object'||!['training','nutrition'].includes(f.kind)||!exact(f,['kind','answers']))return null;
-  const a=f.answers;
   if(f.kind==='training'){
+   // The day and the sleep rhythm (Youri 2026-12-27): optional, older apps send none.
+   if(!f.answers||typeof f.answers!=='object')return null;
+   const {ritme,...a}=f.answers;if(Object.hasOwn(f.answers,'ritme')&&!D.ritmeOk(ritme))return null;
    const TK=['pain','injury','goal','level','days','place','minutes','likes','dislikes'];
    if(!(exact(a,TK)||exact(a,[...TK,'weekdays']))||typeof a.pain!=='boolean')return null;
    const r={goal:str(a.goal),level:str(a.level),days:int(a.days,1,7),place:str(a.place),likes:str(a.likes),dislikes:str(a.dislikes)};
@@ -172,8 +186,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     if(j.severe)return {kind:'training',pain:true,severe:true};
     injury={area,seen:j.seen,advice};}
    else if(a.injury!==null)return null;
-   return {kind:'training',pain:a.pain,severe:false,injury,prefs:r};
+   return {kind:'training',pain:a.pain,severe:false,injury,prefs:r,ritme:ritme||null};
   }
+  const a=f.answers;
   // weight (kg, optional): needed for calories and protein (Youri 2026-12-22); saved as today's weight.
   const K8=['goal','meals','allergies','likes','dislikes','sex','age','height'];
   // target (streefgewicht, optional, Youri 2026-12-22): the nutrition schema is aimed at it.
@@ -214,7 +229,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   const at=now();
   d=await change(actor,doc=>{const pr=doc.profile||{};
    return [{op:'ai_msg',record:{id:idOf('m',at),from:'lid',text,at}},
-    ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),
+    ...(form?[{op:'ai_prefs',kind:form.kind,prefs:form.prefs}]:[]),...(form?.ritme?[{op:'ritme_put',record:{...form.ritme,at}}]:[]),
     ...(form?.kind==='training'?[{op:'ai_injury',injury:form.injury||null}]:[]),
     ...(form?[{op:'ai_advised',kind:form.kind,at}]:[]),
     ...(form?.kind==='nutrition'?[{op:'profile_put',record:{sex:form.body.sex??pr.sex??null,age:form.body.age??pr.age??null,height:form.body.height??pr.height??null,
@@ -258,7 +273,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   // A new proposal replaces an older open one of the same kind (browsertest 2026-12-22: Sophie ended up with two training schemas).
   const kinds=new Set(bill.kept.map(q=>q.kind)),stale=doc=>doc.ai.proposals.filter(q=>q.status==='open'&&kinds.has(q.kind)).map(q=>({op:'ai_proposal_status',id:q.id,from:'open',to:'expired'}));
   d=await change(actor,doc=>[...stale(doc),{op:'ai_msg',record:{id:idOf('m',at+2),from:'ai',text:answer.slice(0,4000)||(bill.kept.length?W.ready:W.down)[li(lang)],at:at+1}},
-   ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.data,at:at+1,status:'open'}}))]);
+   ...bill.kept.map((q,i)=>({op:'ai_proposal',record:{id:idOf('p',at+i),kind:q.kind,data:q.kind==='training'?{...q.data,doelen:doelenVoor(doc,p)}:q.data,at:at+1,status:'open'}}))]);
   const v={...await view(actor,d),...(['training','nutrition'].includes(out.form)?{form:out.form}:{})};
   return bill.gift?{...v,gift:true}:v; // Youri's gift started on this answer: the app shows the pop-up
  }
@@ -271,6 +286,14 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    if(kind==='steps')return [{op:'steps',day,steps:value},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
    const same=(d.body||[]).find(b=>b.day===day)||{waist:null,chest:null,hips:null};
    return [{op:'body_put',record:{day,weight:value,waist:same.waist,chest:same.chest,hips:same.hips}},{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  }
+  let nu=null;const zet=q=>{const g=D.veilig(q,nu),zelf=D.eigen(d.goals)&&g.water===d.goals.water&&g.steps===d.goals.steps;return [...oudeStap(d).filter(m=>m.id!==p.id),{op:'goals',water:g.water,steps:g.steps,sleep:g.sleep??d.goals?.sleep??null,bed:g.bed??d.goals?.bed??null,by:zelf?'zelf':byOwner?'youri':'youri_ai',at:now()}];};
+  if(p.data?.doelen)nu=doelIn(d,await person(actor,d));
+  if(p.kind==='goals'){
+   if(d.goals?.at>p.at)return [{op:'ai_proposal_status',id:p.id,from:to,to:'expired'}]; // newer goals win
+   if(!D.doelenOk(p.data?.doelen))return refused('plan_invalid');
+   if(!byOwner){let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}if(isPtNow)return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];}
+   return [...zet(p.data.doelen),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
   }
   const kind=p.kind.replace('adjust_',''),fresh=!p.kind.startsWith('adjust_');
   // An adjustment keeps the number of days of the current schema, which may be self-made or from Youri (1-7 days).
@@ -288,7 +311,9 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!byOwner&&p.data?.van!=='youri'){let isPtNow;try{isPtNow=await ptOf(actor);}catch{return refused('store_unavailable');}
    if(isPtNow)return [{op:'ai_proposal_status',id:p.id,from:'open',to:'waiting'}];}
   // An adjustment Youri accepted for his PT client (PT-assistent, data.van 'youri') or approved (byOwner) is his schema: source 'trainer'.
-  return [{op:'plan_put',kind,plan:ok.plan,source:p.data?.van==='youri'||byOwner?'trainer':'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
+  // The daily goals go on together with a new training schema, unless the member chose their own since the proposal.
+  const doelen=kind==='training'&&fresh&&D.doelenOk(p.data?.doelen)&&!(d.goals?.at>p.at)?zet(p.data.doelen):[];
+  return [...doelen,{op:'plan_put',kind,plan:ok.plan,source:p.data?.van==='youri'||byOwner?'trainer':'ai',at:now()},...(fresh?[{op:'plan_count',kind,month}]:[]),{op:'ai_proposal_status',id:p.id,from:to,to:'done'}];
  }
  async function answer(actor,input){
   const withLang=exact(input,['id','yes','language']);
@@ -308,7 +333,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(result)return result;
   let p=d.ai.proposals.find(x=>x.id===input.id),placed;
   // Say in the chat where the schema now is (or that it waits for Youri), so the member can find it.
-  if(input.yes&&p&&p.kind!=='tracker'&&(p.status==='done'||p.status==='waiting')){
+  if(input.yes&&p&&!['tracker','goals'].includes(p.kind)&&(p.status==='done'||p.status==='waiting')){
    placed=p.kind.includes('training')?'training':'nutrition';
    // "Your previous plan stays" only when there was one (browsertest 2026-12-22).
    const msg=(p.status==='waiting'?W.placed.waiting:W.placed[placed])[li(lang)].replace('{name}',String(p.data?.plan?.name||'').slice(0,80))
@@ -318,7 +343,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    p=d.ai.proposals.find(x=>x.id===input.id);
   }
   if(waited){
-   const kind=(p.kind.startsWith('adjust_')?'aanpassing van het ':'')+(p.kind.includes('training')?'trainingsschema':'voedingsschema');
+   const kind=p.kind==='goals'?'dagdoel':(p.kind.startsWith('adjust_')?'aanpassing van het ':'')+(p.kind.includes('training')?'trainingsschema':'voedingsschema');
    notifyOwner(actor,W.waiting[0].replace('{kind}',kind).replace('{name}','een PT-klant')).catch(()=>{});
   }
   const v=await view(actor,d);
@@ -327,7 +352,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function ownerWaiting(){
   const items=[];
   for(const {key,doc} of await store.list()){
-   for(const p of doc.ai?.proposals||[])if(p.status==='waiting')items.push({member:key,id:p.id,kind:p.kind,at:p.at,plan:p.data.plan,explanation:p.data.explanation});
+   for(const p of doc.ai?.proposals||[])if(p.status==='waiting')items.push({member:key,id:p.id,kind:p.kind,at:p.at,plan:p.data.plan||null,doelen:p.data.doelen||null,explanation:p.data.explanation});
   }
   return {ok:true,items:items.sort((a,b)=>a.at-b.at)};
  }
@@ -352,7 +377,24 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   if(!exact(input,['member']))return refused('request_invalid');const no=await client(input.member);if(no)return no;
   if(!await sharing(input.member))return refused('no_sharing');
   const d=await store.load(input.member);
-  return {ok:true,member:input.member,plans:{training:d.plans.training,nutrition:d.plans.nutrition},profile:d.profile,consent:!!d.ai.consent};
+  return {ok:true,member:input.member,plans:{training:d.plans.training,nutrition:d.plans.nutrition},profile:d.profile,consent:!!d.ai.consent,
+   goals:d.goals,ritme:d.ritme||null,goalsAdvice:advies(d,await person(input.member,d))};
+ }
+ // Advice for Youri about the daily goals of his client: the first goals, or a small monthly step. Nothing changes by itself.
+ function advies(d,p){
+  const last=(d.checkins||[]).at(-1)||null,i=doelIn(d,p);
+  if(d.goals?.at){const s=D.stap({...i,water:d.water,sleep:d.sleep,checkin:last,injury:!!d.ai?.injury||V.painIn(last?.note||''),now:now()});return s?{doelen:s.doelen,text:s.texts.nl}:null;}
+  return {doelen:D.bereken(i),text:null};
+ }
+ async function ownerGoalsSave(input){
+  if(!exact(input,['member','goals'])||!D.doelenOk(input.goals))return refused('request_invalid');
+  const no=await client(input.member);if(no)return no;
+  if(!await sharing(input.member))return refused('no_sharing');
+  const at=now(),g=input.goals;
+  await change(input.member,d=>[...oudeStap(d),{op:'goals',water:g.water,steps:g.steps,sleep:g.sleep??null,bed:g.bed??null,by:'youri',at}]);
+  const i=li(langFor(input.member));
+  await notice(input.member,{key:'youri-doelen-'+at.toString(36),title:W.saved.title.goals[i],body:W.saved.body.goals[i]}).catch(()=>{});
+  return ownerPlans({member:input.member});
  }
  async function ownerPlanSave(input){
   if(!exact(input,['member','kind','plan'])||!['training','nutrition'].includes(input.kind))return refused('request_invalid');
@@ -389,17 +431,19 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function handle(actor,body){
   const op=body?.operation,input=body?.input??{};
   try{
-   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)return refused('owner_only');return op==='owner_coach_waiting'?await ownerWaiting():op==='owner_coach_decide'?await ownerDecide(input):op==='owner_coach_plans'?await ownerPlans(input):op==='owner_coach_plan_save'?await ownerPlanSave(input):await ownerSpar(input);}
+   if(OWNER_OPS.includes(op)){if(actor!==ownerActor)return refused('owner_only');return op==='owner_coach_waiting'?await ownerWaiting():op==='owner_coach_decide'?await ownerDecide(input):op==='owner_coach_plans'?await ownerPlans(input):op==='owner_coach_plan_save'?await ownerPlanSave(input):op==='owner_coach_goals_save'?await ownerGoalsSave(input):await ownerSpar(input);}
    if(!OPS.includes(op)||!S.KEY.test(String(actor)))return refused('request_invalid');
    switch(op){
     case 'coach_read':return await view(actor);
     case 'coach_consent':{
+     const seen=input.version;delete input.version; // the version of the text the app showed
+     if(seen!==undefined&&![CONSENT_OLD,CONSENT_VERSION].includes(seen))return refused('request_invalid');
      if(!exact(input,['consent','photos'])||typeof input.consent!=='boolean'||typeof input.photos!=='boolean')return refused('request_invalid');
      // Withdrawing also wipes the chat: what was said about health stays only while there is consent.
      // Review 2026-12-22: also the check-ins and the open check-in, except for a PT client (they belong to the
      // coaching with Youri, shared under the PT relation) or when we cannot tell (never delete Youri's data by mistake).
      const keepCheckins=input.consent||await isClient(actor).then(x=>x===true,()=>true);
-     const d=await change(actor,()=>[{op:'ai_consent',consent:input.consent?{version:CONSENT_VERSION,at:now(),photos:input.photos}:null},...(input.consent?[]:[{op:'ai_clear'}]),...(keepCheckins?[]:[{op:'checkin_clear'}])]);
+     const d=await change(actor,d0=>[{op:'ai_consent',consent:input.consent?{version:seen||d0.ai?.consent?.version||CONSENT_OLD,at:now(),photos:input.photos}:null},...(input.consent?[]:[{op:'ai_clear'}]),...(keepCheckins?[]:[{op:'checkin_clear'}])]);
      return await view(actor,d);}
     case 'coach_send':return await send(actor,input);
     case 'coach_clear':return await view(actor,await change(actor,()=>[{op:'ai_clear'}]));

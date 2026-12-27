@@ -251,7 +251,7 @@ test('withdrawing consent wipes the chat at once (health data stays only with co
  const w=await op(s.svc,'coach_consent',{consent:false,photos:false});
  assert.equal(w.consent,null);assert.deepEqual(w.chat,[]);
  assert.deepEqual((await s.store.load(A)).ai.chat,[]);
- const again=await op(s.svc,'coach_consent',{consent:true,photos:true});
+ const again=await op(s.svc,'coach_consent',{consent:true,photos:true,version:Svc.CONSENT_VERSION});
  assert.equal(again.consent.version,Svc.CONSENT_VERSION);assert.deepEqual(again.chat,[]);
 });
 

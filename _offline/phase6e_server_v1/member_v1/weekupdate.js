@@ -3,7 +3,9 @@
 // Youri AI's short text, a link to answer in the Youri AI chat, and once (after the first update was seen)
 // the question whether the phone may get a notice. The server (youri_coach_v1/weekupdate.cjs) makes the update.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberWeekupdate=api;})(globalThis,()=>{
+ const DL=()=>globalThis.FMZMemberDoelen||(typeof require==='function'?require('./doelen.js'):null);
  const T={
+  steps:['Stappen gem.','Steps avg','Schritte Ø'],sleep:['Slaap gem.','Sleep avg','Schlaf Ø'],
   week:['Je weekupdate','Your weekly update','Dein Wochen-Update'],month:['Je maandterugblik','Your monthly review','Dein Monatsrückblick'],
   by:['van Youri AI','from Youri AI','von Youri AI'],
   workouts:['Trainingen','Trainings','Trainings'],prs:['Nieuwe PR\'s','New PRs','Neue Rekorde'],weight:['Gewicht','Weight','Gewicht'],
@@ -58,6 +60,8 @@
   if(st.weight&&st.weight.toGo!==null&&st.weight.toGo!==undefined&&st.weight.toGo>0)out.push([T.toGo[l],dec(st.weight.toGo,l)+' kg']);
   out.push([T.food[l],st.food.days+' / '+(st.kind==='month'?28:7)+' '+T.days[l]]);
   if(st.food.protein!==null&&st.food.proteinGoal)out.push([T.protein[l],st.food.protein+' / '+st.food.proteinGoal+' g']);
+  if(st.steps&&st.kind==='month')out.push([T.steps[l],DL().num(st.steps.avg,l)+' / '+DL().num(st.steps.goal,l)]);
+  if(st.sleep&&st.kind==='month')out.push([T.sleep[l],DL().uur(st.sleep.avg,l)+' / '+DL().uur(st.sleep.goal,l)]);
   return out;
  }
  const hideKey=u=>u.week+':'+u.at;
@@ -149,11 +153,14 @@
   if(!visible(u,Date.now(),store.get(K_HIDE)))return practice?h('section','kaart wu',practice):null;
   const seen=store.get(K_SEEN);if(!seen)store.set(K_SEEN,hideKey(u));
   const ask=pushAsk({seen:!!seen,asked:!!store.get(K_ASKED),...e});
+  // The small step for the daily goals (monthly): the member says yes or no right here.
+  const stap=u.kind==='month'?(c.d.coach?.proposals||[]).find(p=>p.kind==='goals'&&p.status==='open'):null;
   return h('section',{class:'kaart wu','aria-label':T[u.kind]?.[l]||T.week[l]},
    h('div','rijtje',h('img',{src:c.img.ai,alt:'',width:'44',height:'44',class:'wu-foto'}),
     h('div',{style:'flex:1;min-width:0'},h('h2',null,(T[u.kind]||T.week)[l]),h('p','label',T.by[l]+' · '+c.K.shortDate(u.stats.from,l)+' – '+c.K.shortDate(u.stats.to,l)))),
    h('div','wu-cijfers',...tiles(u.stats,l).map(([k,v])=>h('div','wu-tegel',h('b',null,v),h('span',null,k)))),
    u.text?h('p','wu-tekst',u.text):null,u.text?globalThis.FMZMemberMelden?.part(c,{bron:'weekupdate',key:'wu-'+u.week+u.kind,tekst:u.text}):null,
+   stap?globalThis.FMZMemberCoach?.card(c,stap):null,
    h('div','wu-acties',h('a',{class:'knop vol klein',href:c.K.href('ai')},T.answer[l]),
     h('button',{type:'button',class:'link',on:{click:()=>{store.set(K_HIDE,hideKey(u));c.rerender();}}},T.hide[l])),
    ask==='ask'?h('div',{class:'wu-push',role:'group'},h('p',null,T.pushQ[l]),h('div','wu-acties',

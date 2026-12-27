@@ -5,6 +5,7 @@
 // apply() live HERE only; member_v1/member_store.py stores whole documents with an
 // optimistic revision check (private stdin pipe, tag {"member":1}).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
+const Doelen=require('./doelen.js'); // dagdoelen en slaapritme (2026-12-27)
 const Habit=require('./gewoonte.js'); // Gewoonte van de week: habit_put / habit_tick / habit_clear (2026-12-22)
 const Recepten=require('./recepten.js'); // boodschappenlijst: shop_add / shop_tick / shop_clear (2026-12-22)
 const G=require('./gezondheid_toestemming.cjs'); // health consent: withdrawing also strips the health lines from the chats (review r7)
@@ -63,7 +64,7 @@ function empty(){return {revision:0,water:{},steps:{},sore:{},body:[],goals:{wat
 // Youri AI-coach (spec 2026-12-19-ai-coach-design.md): shape checks only; the safety rules
 // (catalogue, sets, kcal floor) live in youri_coach_v1/rules.cjs.
 const AI=Object.freeze({chat:200,text:4000,proposals:20,history:10,days:7,exercises:12,meals:8,items:15,planBytes:20000});
-const PROPOSAL_KINDS=Object.freeze(['training','nutrition','adjust_training','adjust_nutrition','tracker']);
+const PROPOSAL_KINDS=Object.freeze(['training','nutrition','adjust_training','adjust_nutrition','tracker','goals']); // goals: small step of the daily goals (monthly review)
 const PROPOSAL_STATES=Object.freeze(['open','done','declined','expired','waiting']);
 const PLAN_SOURCES=Object.freeze(['zelf','ai','trainer']);
 const WEEK=Object.freeze(['mon','tue','wed','thu','fri','sat','sun']);
@@ -161,7 +162,10 @@ function check(m){
   case 'body_put':return exact(m,['op','record'])&&exact(r,BODY)&&day(r.day)&&opt(r.weight,RANGE.weight)&&['waist','chest','hips'].every(k=>opt(r[k],RANGE.cm))
    &&['weight','waist','chest','hips'].some(k=>r[k]!==null);
   case 'body_remove':return exact(m,['op','day'])&&day(m.day);
-  case 'goals':return exact(m,['op','water','steps'])&&int(m.water,RANGE.goalWater)&&int(m.steps,RANGE.goalSteps);
+  // Water and steps (older apps), or all daily goals with who set them and when (member_v1/doelen.js).
+  case 'goals':{if(!int(m.water,RANGE.goalWater)||!int(m.steps,RANGE.goalSteps))return false;if(exact(m,['op','water','steps']))return true;
+   if(!exact(m,['op','water','steps','sleep','bed','by','at']))return false;const {op,by,at,...g}=m;return Doelen.doelenOk(g)&&Doelen.BY.includes(by)&&ms(at);}
+  case 'ritme_put':{if(!r||typeof r!=='object')return false;const {at,...x}=r;return exact(m,['op','record'])&&Doelen.ritmeOk(x)&&ms(at);}
   case 'msg_put':return exact(m,['op','record'])&&exact(r,MSG)&&id(r.id)&&SENDERS.includes(r.from)&&typeof r.text==='string'
    &&r.text.trim().length>0&&r.text.length<=LIMITS.text&&ms(r.at)&&r.seen===false;
   case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
@@ -329,7 +333,8 @@ function apply(doc,key,mutations){
    case 'body_put':s.body=s.body.filter(b=>b.day!==m.record.day);s.body.push({...m.record});s.body.sort((a,b)=>a.day<b.day?-1:1);
     if(s.body.length>LIMITS.body)s.body.splice(0,s.body.length-LIMITS.body);break;
    case 'body_remove':s.body=s.body.filter(b=>b.day!==m.day);break;
-   case 'goals':s.goals={water:m.water,steps:m.steps};break;
+   case 'goals':{const {op,...g}=m;s.goals={...s.goals,...g};break;}
+   case 'ritme_put':s.ritme={...m.record};break;
    case 'msg_put':if(s.messages.some(x=>x.id===m.record.id))fail('store_conflict');
     if(s.messages.length>=LIMITS.messages)s.messages.shift();s.messages.push({...m.record});break;
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;

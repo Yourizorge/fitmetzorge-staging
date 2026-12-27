@@ -3,7 +3,7 @@
 // soreness, weight and measurements, goals) and the chat between a PT client and Youri.
 // Every member op reads/writes only the caller's own document (key = actor).
 // Spec: docs/superpowers/specs/2026-12-18-nieuwe-ledenapp-design.md
-const S=require('./store.cjs'),G=require('./gezondheid_toestemming.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Wens=require('./wensen.js'),Recepten=require('./recepten.js');
+const S=require('./store.cjs'),G=require('./gezondheid_toestemming.cjs'),Cat=require('./catalogus.cjs'),Habit=require('./gewoonte.js'),Doelen=require('./doelen.js'),Wens=require('./wensen.js'),Recepten=require('./recepten.js');
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_history','member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
  'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
@@ -41,7 +41,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    goals:d.goals,client,unread:unreadFrom(d,'youri'),name:nameFor(actor)||null,log:recent(d.log||{}),products:d.products||[],
    plans:d.plans?{training:d.plans.training||null,nutrition:d.plans.nutrition||null}:null,shop:Recepten.view(d),bron:{steps:recent(d.bron?.steps||{}),sleep:recent(d.bron?.sleep||{})},
    progress:d.progress?S.samenvoegen(d.progress):{lifts:{},prs:[],count:0}, // old-slug records merged (oefeningen_v1/dubbel.js)
-   intake:d.intake||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
+   intake:d.intake||null,ritme:d.ritme||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
    lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:G.health(d),sore:d.sore,today:today()}),
@@ -115,12 +115,14 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     await change(actor,()=>[{op:'product_put',record:{barcode:input.barcode,name:input.name,kcal:input.kcal,protein:input.protein,carbs:input.carbs,fat:input.fat}}]);return read(actor);
    // weekdays (Youri 2026-12-22): which days they train; older apps send none.
    // health (review 2026-12-22): the short health check, optional (older apps send none).
-   case 'member_intake_save':{const K=['goal','level','days','place','minutes','food','meals','wish'];
-    if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health'],[...K,'health','postpartum'],[...K,'weekdays','health','postpartum']].some(k=>exact(input,k)))need(K);}
+   // ritme (Youri 2026-12-27): bedtime, wake-up time, how they sleep and what the day looks like; kept apart, older apps send none.
+   case 'member_intake_save':{const ritme=input.ritme;delete input.ritme;if(ritme!==undefined&&!Doelen.ritmeOk(ritme))bad();
+    const K=['goal','level','days','place','minutes','food','meals','wish'];
+    if(![K,[...K,'weekdays'],[...K,'health'],[...K,'weekdays','health'],[...K,'health','postpartum'],[...K,'weekdays','health','postpartum']].some(k=>exact(input,k)))need(K);
     if(typeof input.wish!=='string')bad();
     // R7 (AVG art. 9): the health answers are only kept with the member's own consent; without it they are left out (skipping is allowed).
     S.check({op:'intake_put',record:{...input,at:now()}}); // the answers are checked as before, also when they are left out
-    await change(actor,d=>{const {health,postpartum,...rest}=input;return [{op:'intake_put',record:{...(G.given(d)?input:rest),at:now()}}];});return read(actor);
+    await change(actor,d=>{const {health,postpartum,...rest}=input;return [{op:'intake_put',record:{...(G.given(d)?input:rest),at:now()}},...(ritme?[{op:'ritme_put',record:{...ritme,at:now()}}]:[])];});return read(actor);}
    // R7: give (true) or withdraw / say no (false) the consent for the health answers; false wipes the stored answers at once.
    case 'member_health_consent':need(['consent']);if(typeof input.consent!=='boolean')bad();
     await change(actor,()=>[{op:'health_consent',consent:input.consent,version:G.VERSION,at:now()}]);return read(actor);
@@ -145,7 +147,10 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     let kept=0;
     await change(actor,d=>{kept=muts.filter(m=>{const map=m.kind==='steps'?d.steps:d.sleep||{};return Object.hasOwn(map,m.day)&&!d.bron?.[m.kind]?.[m.day];}).length;return muts;});
     return {...await read(actor),synced:muts.length-kept,kept};}
-   case 'member_goals':need(['water','steps']);await change(actor,()=>[{op:'goals',water:input.water,steps:input.steps}]);return read(actor);
+   // Older apps send water and steps only; that is the member's own choice too. An open step for the goals is closed.
+   case 'member_goals':{const old=!('sleep' in input);need(old?['water','steps']:['water','steps','sleep','bed']);if(!Doelen.doelenOk(input))bad();
+    await change(actor,d=>[...(d.ai?.proposals||[]).filter(p=>p.kind==='goals'&&['open','waiting'].includes(p.status)).map(p=>({op:'ai_proposal_status',id:p.id,from:p.status,to:'expired'})),
+     {op:'goals',water:input.water,steps:input.steps,sleep:(old?d.goals?.sleep:input.sleep)??null,bed:(old?d.goals?.bed:input.bed)??null,by:'zelf',at:now()}]);return read(actor);}
    case 'member_chat_read':need([]);return chatRead(actor);
    case 'member_chat_seen':need([]);await change(actor,d=>unreadFrom(d,'youri')?[{op:'msg_seen',from:'youri'}]:[]);return chatRead(actor);
    case 'member_chat_send':{need(['text']);const t=text(input.text);

@@ -6,9 +6,10 @@
 // explicit consent; severe pain never gets a schema (GP or Youri first). Text only through text nodes.
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null),root);if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberIntake=api;})(globalThis,(K,root)=>{
  const LATER='fmz.intake.later';
+ const DL=root.FMZMemberDoelen||(typeof require==='function'?require('./doelen.js'):null); // the day and sleep questions (Youri 2026-12-27)
  const T={
   hi:['Hoi{name}! Vertel me wat je wilt','Hi{name}! Tell me what you want','Hallo{name}! Erzähl mir, was du willst'],
-  hiText:['Een paar korte vragen, ongeveer twee minuten. Daarna zet Youri AI een trainingsschema en voedingsadvies voor je klaar dat bij jou past.','A few short questions, about two minutes. Then Youri AI prepares a training plan and nutrition advice that fit you.','Ein paar kurze Fragen, etwa zwei Minuten. Danach erstellt Youri AI einen Trainingsplan und Ernährungstipps, die zu dir passen.'],
+  hiText:['Een paar korte vragen, ongeveer drie minuten. Daarna zet Youri AI een trainingsschema en voedingsadvies voor je klaar dat bij jou past.','A few short questions, about three minutes. Then Youri AI prepares a training plan and nutrition advice that fit you.','Ein paar kurze Fragen, etwa drei Minuten. Danach erstellt Youri AI einen Trainingsplan und Ernährungstipps, die zu dir passen.'],
   start:['Beginnen','Start','Los geht\'s'],later:['Later','Later','Später'],back:['Vorige','Back','Zurück'],next:['Volgende','Next','Weiter'],
   step:['Vraag {n} van {t}','Question {n} of {t}','Frage {n} von {t}'],optional:['Mag je overslaan','You may skip this','Darfst du überspringen'],
   goal:['Wat is je doel?','What is your goal?','Was ist dein Ziel?'],
@@ -100,7 +101,7 @@
   bodyHeight:['Vul een lengte tussen 100 en 250 cm in, of laat het leeg.','Fill in a height between 100 and 250 cm, or leave it empty.','Gib eine Größe zwischen 100 und 250 cm ein oder lass sie leer.'],
   bodyTarget:['Vul een streefgewicht tussen 30 en 300 kg in, of laat het leeg.','Fill in a target weight between 30 and 300 kg, or leave it empty.','Gib ein Zielgewicht zwischen 30 und 300 kg ein oder lass es leer.'],
   // PT client: Youri (the person) is the coach. Same keys with "Pt" (see text()).
-  hiTextPt:['Een paar korte vragen, ongeveer twee minuten. Daarna stuur je je antwoorden naar Youri; hij zet je schema en voedingsadvies voor je klaar.','A few short questions, about two minutes. Then you send your answers to Youri; he prepares your plan and nutrition advice.','Ein paar kurze Fragen, etwa zwei Minuten. Danach schickst du deine Antworten an Youri; er erstellt deinen Plan und deine Ernährungstipps.'],
+  hiTextPt:['Een paar korte vragen, ongeveer drie minuten. Daarna stuur je je antwoorden naar Youri; hij zet je schema en voedingsadvies voor je klaar.','A few short questions, about three minutes. Then you send your answers to Youri; he prepares your plan and nutrition advice.','Ein paar kurze Fragen, etwa drei Minuten. Danach schickst du deine Antworten an Youri; er erstellt deinen Plan und deine Ernährungstipps.'],
   cardTextPt:['Beantwoord een paar korte vragen en stuur ze naar Youri. Hij maakt je schema.','Answer a few short questions and send them to Youri. He makes your plan.','Beantworte ein paar kurze Fragen und schick sie an Youri. Er erstellt deinen Plan.'],
   daysWhyPt:['Tik 2 tot 6 dagen aan. Youri houdt rekening met de rust ertussen.','Tap 2 to 6 days. Youri plans the rest in between.','Tippe 2 bis 6 Tage an. Youri plant die Pausen dazwischen.'],
   bodyWhyPt:['Hiermee rekent Youri uit hoeveel calorieën en eiwit jij nodig hebt om je doel te halen.','Youri uses this to work out how many calories and how much protein you need for your goal.','Damit berechnet Youri, wie viele Kalorien und wie viel Eiweiß du für dein Ziel brauchst.'],
@@ -133,11 +134,11 @@
   ready:['Youri AI heeft advies voor je klaarstaan. Lees het en tik op "Klinkt goed, maak het maar" om je schema\'s te laten maken.','Youri AI has advice ready for you. Read it and tap "Sounds good, make it" to get your plans.','Youri AI hat Ratschläge für dich bereit. Lies sie und tippe auf "Klingt gut, mach es", um deine Pläne zu bekommen.'],
   card:['Vertel wat je wilt','Tell us what you want','Sag, was du willst'],
   cardText:['Beantwoord een paar korte vragen. Dan maakt Youri AI een schema en voedingsadvies dat bij jou past.','Answer a few short questions. Then Youri AI makes a plan and nutrition advice that fit you.','Beantworte ein paar kurze Fragen. Dann erstellt Youri AI einen Plan und Ernährungstipps, die zu dir passen.'],
-  lbl:{health:['Gezondheid','Health','Gesundheit'],goal:['Doel','Goal','Ziel'],level:['Ervaring','Experience','Erfahrung'],days:['Per week','Per week','Pro Woche'],minutes:['Per training','Per workout','Pro Training'],
+  lbl:{dag:DL.T.dayL,slaap:DL.T.sleepL,health:['Gezondheid','Health','Gesundheit'],goal:['Doel','Goal','Ziel'],level:['Ervaring','Experience','Erfahrung'],days:['Per week','Per week','Pro Woche'],minutes:['Per training','Per workout','Pro Training'],
    place:['Waar','Where','Wo'],food:['Eten','Food','Essen'],meals:['Eetmomenten','Meals','Mahlzeiten'],allergies:['Eet ik niet','I do not eat','Esse ich nicht'],
    body:['Over jou','About you','Über dich'],pain:['Pijn of blessure','Pain or injury','Schmerzen oder Verletzung'],wish:['Voor Youri','For Youri','Für Youri']}
  };
- const STEPS=['welcome','goal','level','days','minutes','place','food','allergies','body','pain','health','wish','summary'];
+ const STEPS=['welcome','goal','level','days','minutes','place','dag','food','allergies','body','slaap','pain','health','wish','summary'];
  const HEALTH=['bp','heart','diabetes','meds','pregnant'];
  const healthFlag=h=>!!h&&HEALTH.some(k=>h[k]===true);
  const QUESTIONS=STEPS.filter(s=>s!=='welcome'&&s!=='summary');
@@ -182,14 +183,14 @@
  function state(c){
   const m=c.mem('intake');
   if(!m.a){const i=c.d.member?.intake,pf=c.d.coach?.profile||{},w=(c.d.member?.body||[]).filter(b=>b.weight!==null).at(-1)?.weight;
-   m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,food:i?.food||null,meals:i?.meals||null,
+   m.a={goal:i?.goal||null,level:i?.level||null,days:i?.days||null,weekdays:[...(i?.weekdays||[])],minutes:i?.minutes||null,place:i?.place||null,ritme:DL.start(c.d.member?.ritme),food:i?.food||null,meals:i?.meals||null,
     allergies:(pf.excluded||[]).join(', '),sex:pf.sex==='m'||pf.sex==='v'?pf.sex:null,age:pf.age??'',height:pf.height??'',weight:w??'',target:pf.target??'',
     pain:null,injury:{area:'',severe:null,seen:null,advice:'',consent:false},health:i?.health?{...i.health}:Object.fromEntries(HEALTH.map(k=>[k,null])),wish:i?.wish||'',aiConsent:false,healthOk:c.d.member?.healthConsent===true,
     postpartum:i?.postpartum?{...i.postpartum,weeks:i.postpartum.weeks??''}:{state:null,weeks:'',diastase:null,pelvic:null}};
    m.step=i?'goal':'welcome';}
   return m;
  }
- const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>Array.isArray(a.weekdays)&&a.weekdays.length>=2&&a.weekdays.length<=6,minutes:a=>!!a.minutes,place:a=>!!a.place,food:a=>!!a.food&&!!a.meals,allergies:()=>true,
+ const READY={goal:a=>!!a.goal,level:a=>!!a.level,days:a=>Array.isArray(a.weekdays)&&a.weekdays.length>=2&&a.weekdays.length<=6,minutes:a=>!!a.minutes,place:a=>!!a.place,dag:a=>DL.dagKlaar(a.ritme),slaap:a=>DL.slaapKlaar(a.ritme),food:a=>!!a.food&&!!a.meals,allergies:()=>true,
   body:a=>num(a.age,18,120)!==null&&num(a.weight,30,300,true)!==null&&(String(a.target??'').trim()===''||num(a.target,30,300,true)!==null)&&(String(a.height??'').trim()===''||num(a.height,100,250)!==null),
   pain:a=>a.pain===false||a.pain===true&&(a.injury.severe===true||(!!a.injury.area.trim()&&a.injury.severe===false&&typeof a.injury.seen==='boolean'&&a.injury.consent===true)),
   // A man is not asked about pregnancy; after a pregnancy yes: pregnant or recently given birth (weeks may stay empty).
@@ -213,7 +214,7 @@
   const days=(a.weekdays?.length||a.days||'—')+(a.weekdays?.length?' ('+a.weekdays.map(d=>K.W.weekdays[L][WEEK.indexOf(d)]).join(', ')+')':'');
   const h=a.healthOk===true?HEALTH.filter(k=>a.health?.[k]===true).map(k=>T.hshort[k][L]):[];
   const lines=[T.ptHead[L],lab('goal')+': '+pick(T.goals,a.goal),lab('level')+': '+pick(T.levels,a.level),lab('days')+': '+days+(a.minutes?' · '+a.minutes+' min':''),
-   lab('place')+': '+pick(T.places,a.place),lab('food')+': '+pick(T.foods,a.food)+(a.meals?' · '+a.meals+'x':''),lab('allergies')+': '+(String(a.allergies||'').trim()||'—'),
+   lab('place')+': '+pick(T.places,a.place),...(DL.uit(a.ritme)?[lab('dag')+': '+DL.dagRegel(a.ritme,L),lab('slaap')+': '+DL.slaapRegel(a.ritme,L)]:[]),lab('food')+': '+pick(T.foods,a.food)+(a.meals?' · '+a.meals+'x':''),lab('allergies')+': '+(String(a.allergies||'').trim()||'—'),
    lab('body')+': '+[a.sex==='m'||a.sex==='v'?T.sexes[L][a.sex==='m'?0:1]:null,String(a.age||'').trim()?a.age+' '+(YRS[L]||YRS[0]):null,String(a.height||'').trim()?a.height+' cm':null,String(a.weight||'').trim()?a.weight+' kg':null,String(a.target||'').trim()?'→ '+a.target+' kg':null].filter(Boolean).join(' · '),
    lab('pain')+': '+(a.pain?(a.injury?.area||'').trim()+(a.injury?.severe?' (!)':''):T.no[L]),
    T.ptHealth[L]+': '+(a.healthOk!==true?T.ptHealthOff[L]:h.length?h.join(', '):T.ptHealthNone[L]),lab('wish')+': '+(String(a.wish||'').trim()||'—')];
@@ -226,7 +227,7 @@
   const allergies=[...new Set([...a.allergies.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean),...(DIET_WORDS[a.food]||[])])].join(', ').slice(0,300);
   if(!(a.pain===true&&a.injury.severe===true)){
    const ta={pain:a.pain===true,injury:a.pain===true?{area:a.injury.area,severe:false,seen:a.injury.seen===true,advice:a.injury.advice,consent:true}:null,
-    goal:cv(COACH.goal,a.goal,lang),level:cv(COACH.level,a.level,lang),days:a.weekdays?.length||a.days,weekdays:a.weekdays||[],place:cv(COACH.place,a.place,lang),minutes:a.minutes,likes:'',dislikes:''};
+    goal:cv(COACH.goal,a.goal,lang),level:cv(COACH.level,a.level,lang),days:a.weekdays?.length||a.days,weekdays:a.weekdays||[],place:cv(COACH.place,a.place,lang),minutes:a.minutes,likes:'',dislikes:'',ritme:a.ritme};
    out.push(Coach.formOut(lang,'training',ta,extraLines(a,lang,'training')));
   }
   out.push(Coach.formOut(lang,'nutrition',{goal:cv(COACH.food,a.goal,lang),meals:a.meals,allergies,likes:'',dislikes:'',sex:a.sex,age:String(a.age),height:String(a.height??''),weight:String(a.weight),target:String(a.target??'')},extraLines(a,lang,'nutrition')));
@@ -263,7 +264,7 @@
    const had=c.d.member?.healthConsent===true,withHealth=a.healthOk===true&&READY.health(a);
    if(a.healthOk===true&&!had||a.healthOk!==true&&had){const hc=await c.req('member_health_consent',{consent:a.healthOk===true});if(!hc?.ok)throw Error('health');c.d.member=hc;}
    const pp=withHealth?postpartumOut(a):null;
-   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300),
+   const r=await c.req('member_intake_save',{goal:a.goal,level:a.level,days:a.weekdays.length,weekdays:[...a.weekdays],place:a.place,minutes:a.minutes,food:a.food,meals:a.meals,wish:a.wish.trim().slice(0,300),...(DL.uit(a.ritme)?{ritme:DL.uit(a.ritme)}:{}),
     ...(withHealth?{health:healthOut(a)}:{}),...(pp?{postpartum:pp}:{})});
    if(!r?.ok)throw Error('intake');c.d.member=r;
    const day=r.today||K.amsDay(Date.now()),same=(r.body||[]).find(b=>b.day===day)||{};
@@ -279,7 +280,7 @@
   // A yes in the health check is no stop (Youri 2026-12-22): the answers are saved with the intake and Youri AI adapts the schema to them.
   const Coach=root.FMZMemberCoach;
   try{
-   if(!c.d.coach?.consent){const r=await c.req('coach_consent',{consent:true,photos:false});if(!r?.ok)throw Error('consent');c.d.coach=r;}
+   if(!c.d.coach?.consent){const r=await c.req('coach_consent',{consent:true,photos:false,version:Coach.CONSENT_TEXT});if(!r?.ok)throw Error('consent');c.d.coach=r;}
    const list=forms(a,L,Coach);
    for(let i=0;i<list.length;i++){
     m.busy=tx(c,list[i].form.kind==='training'?T.working:T.working2);c.rerender();
@@ -337,6 +338,8 @@
     a.weekdays.length?h('p',{class:'vraag-kop intake-sub','aria-live':'polite'},daysText(c,a.weekdays.length)+' · '+shortDays(c,a.weekdays)):null);break;
    case 'minutes':q(tx(c,T.minutes),h('div','chips groot',...MINUTES.map(n=>chip('minutes',n,n+' min'))));break;
    case 'place':q(tx(c,T.place),h('div','keuzes',...PLACES.map(g=>choice('place',g,T.places[g][L]))));break;
+   case 'dag':q(tx(c,DL.T.dayQ),h('p',{class:'label',style:'margin-bottom:12px'},tx(c,DL.T.dayWhy)),DL.dagKeuzes(c,a.ritme));break;
+   case 'slaap':q(tx(c,DL.T.sleepQ),h('p',{class:'label',style:'margin-bottom:12px'},tx(c,DL.T.sleepWhy)),...DL.slaapVelden(c,a.ritme,'iv-ritme',()=>{if(nextBtn)nextBtn.disabled=!READY.slaap(a);}));break;
    case 'food':q(tx(c,T.food),h('div','keuzes',...FOODS.map(g=>choice('food',g,T.foods[g][L]))),
     h('p',{class:'vraag-kop intake-sub'},tx(c,T.meals)),h('div','chips groot',...MEALS.map(n=>chip('meals',n,String(n)))));break;
    case 'allergies':{
@@ -388,7 +391,7 @@
    case 'summary':{
     const lab=k=>tx(c,T.lbl[k]);
     const pick=(map,v)=>v?map[v][L][0]:'—';
-    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',daysText(c,a.weekdays.length||a.days)+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],
+    const rows=[['goal',pick(T.goals,a.goal)],['level',pick(T.levels,a.level)],['days',daysText(c,a.weekdays.length||a.days)+(a.weekdays.length?' · '+shortDays(c,a.weekdays):'')],['minutes',a.minutes+' min'],['place',pick(T.places,a.place)],['dag',DL.dagRegel(a.ritme,L)||'—'],['slaap',DL.slaapRegel(a.ritme,L)||'—'],
      ['food',pick(T.foods,a.food)+' · '+a.meals+'×'],['allergies',a.allergies.trim()||'—'],
      ['body',[a.sex?T.sexes[L][a.sex==='m'?0:1]:null,num(a.age,18,120)?num(a.age,18,120)+' '+YRS[L]:null,num(a.height,100,250)?num(a.height,100,250)+' cm':null,kgText(num(a.weight,30,300,true),L)+' kg'+(num(a.target,30,300,true)?' → '+kgText(num(a.target,30,300,true),L)+' kg':'')].filter(Boolean).join(' · ')],
      ['pain',a.pain?a.injury.area.trim()||tx(c,T.yes):tx(c,T.no)],

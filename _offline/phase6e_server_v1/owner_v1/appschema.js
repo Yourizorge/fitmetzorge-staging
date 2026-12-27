@@ -23,6 +23,8 @@
   fail:'Dat lukte niet. Probeer het opnieuw.',noConsent:n=>`${n} heeft Youri AI nog geen toestemming gegeven. Youri AI ziet daarom alleen wat jij typt, niet de gegevens uit de app.`,
   noSharing:n=>`${n} deelt zijn of haar gegevens nu niet met je. Youri AI ziet daarom alleen wat jij typt.`,clear:'Gesprek wissen',
   quick:['Wat vind je van het huidige schema?','Maak een trainingsschema van 3 dagen voor spieropbouw','Maak een voedingsschema op basis van zijn of haar doel'],
+  goals:'Dagdoelen',goalsNone:'Nog geen eigen dagdoelen.',goalsEdit:'Dagdoelen aanpassen',goalsUse:'Voorstel van de app invullen',goalsAdvice:'Voorstel van de app: ',goalsSaved:n=>`Dagdoelen opgeslagen. ${n} ziet ze nu in de app en krijgt een melding van jou.`,
+  steps:'Stappen per dag',water:'Water (ml per dag)',sleepH:'Slaap (uren per nacht)',bed:'Naar bed rond (mag leeg)',rhythm:'Dag en slaap: ',
   kinds:{training:'Trainingsschema',nutrition:'Voedingsschema',adjust_training:'Aangepast trainingsschema',adjust_nutrition:'Aangepast voedingsschema'}
  };
  const DAYS=['mon','tue','wed','thu','fri','sat','sun'],DAY_NL=['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
@@ -45,7 +47,7 @@
    for(const c of kids.flat()){if(c==null||c===false)continue;n.append(typeof c==='string'?doc.createTextNode(c):c);}return n;};
   const app=mk('section',{cls:'ow-appschema'}),spar=mk('section',{cls:'ow-spar'});
   panel.append(app,spar);
-  let data=null,edit=null,msg='';
+  let data=null,edit=null,goalsEdit=null,msg='';
   // ---------- 1. App schema ----------
   async function load(){try{data=await call('owner_coach_plans',{member});}catch(e){data={error:e?.code==='no_sharing'?NO_SHARING:errText(e)};}drawApp();drawSpar();}
   const num=(v,min,max)=>{const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):min;};
@@ -62,6 +64,28 @@
     else box.append(mk('p',{cls:'ow-empty'},T.none),mk('button',{type:'button',cls:'ow-ghost ow-small',on:{click:()=>{edit={kind,plan:kind==='training'?{name:'Schema van Youri',days:[{day:'mon',exercises:[]}]}:{name:'Voeding van Youri',kcal:2000,meals:[{name:'Ontbijt',moment:'08:00',items:[]}]}};msg='';drawApp();}}},T.make));
     app.append(box);
    }
+   if(data.goals)app.append(goalsBox());
+  }
+  // Dagdoelen (Youri 2026-12-27): what the client has, the app's proposal, and Youri's own numbers.
+  function goalsBox(){
+   const D=root.FMZMemberDoelen,g=data.goals,a=data.goalsAdvice,box=mk('div',{cls:'ow-draftbox'},mk('h3',null,T.goals));
+   if(data.ritme)box.append(mk('p',{cls:'ow-sub'},T.rhythm+D.dagRegel(data.ritme,0)+'; '+D.slaapRegel(data.ritme,0)));
+   if(!goalsEdit){
+    box.append(g.at?mk('ul',{cls:'ow-plain'},...D.regels(g,0).map(([,n,v])=>mk('li',null,n+': '+v))):mk('p',{cls:'ow-empty'},T.goalsNone));
+    if(a)box.append(mk('p',{cls:'ow-sub'},T.goalsAdvice+D.kort(a.doelen,0)+(a.text?'. '+a.text:'')));
+    box.append(mk('button',{type:'button',cls:'ow-ghost ow-small',on:{click:()=>{goalsEdit={water:g.water,steps:g.steps,sleep:g.sleep||450,bed:g.bed||''};msg='';drawApp();}}},T.goalsEdit));
+    return box;
+   }
+   const e=goalsEdit,f=(label,attrs,set)=>mk('label',{cls:'ow-field'},mk('span',null,label),mk('input',{...attrs,on:{input:x=>set(x.target.value)}}));
+   box.append(f(T.steps,{type:'number',min:'500',max:'100000',step:'500',value:String(e.steps),cls:'ow-num'},v=>{e.steps=num(v,500,100000);}),
+    f(T.water,{type:'number',min:'250',max:'10000',step:'250',value:String(e.water),cls:'ow-num'},v=>{e.water=num(v,250,10000);}),
+    f(T.sleepH,{type:'text',inputMode:'decimal',maxLength:5,value:String(e.sleep/60).replace('.',','),cls:'ow-num'},v=>{const n=Number(String(v).replace(',','.'));if(Number.isFinite(n)&&n>=5&&n<=12)e.sleep=Math.round(n*60);}),
+    f(T.bed,{type:'time',value:e.bed},v=>{e.bed=v;}));
+   if(a)box.append(mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{Object.assign(e,{water:a.doelen.water,steps:a.doelen.steps,sleep:a.doelen.sleep||e.sleep,bed:a.doelen.bed||e.bed});drawApp();}}},T.goalsUse));
+   box.append(mk('button',{type:'button',cls:'ow-primary',on:{click:async ev=>{ev.currentTarget.disabled=true;
+     try{data=await call('owner_coach_goals_save',{member,goals:{water:e.water,steps:e.steps,sleep:e.sleep,bed:e.bed||null}});goalsEdit=null;msg=T.goalsSaved(name);}catch(x){msg=errText(x);}drawApp();}}},T.save(name)),
+    mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{goalsEdit=null;drawApp();}}},T.cancel));
+   return box;
   }
   function editor(){
    const p=edit.plan,box=mk('div',{cls:'ow-draftbox ow-editor'},mk('h3',null,T[edit.kind]));

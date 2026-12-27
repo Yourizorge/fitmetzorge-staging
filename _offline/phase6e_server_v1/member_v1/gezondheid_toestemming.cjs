@@ -26,5 +26,8 @@ const chatWithoutHealth=list=>(Array.isArray(list)?list:[]).flatMap(m=>{
  if(m?.from!=='lid')return [m];
  const text=withoutHealth(m.text);if(text===m.text)return [m];
  return text.trim()?[{...m,text}]:[];});
-const chatFor=(doc,list)=>given(doc)?(Array.isArray(list)?list:[]):chatWithoutHealth(list);
+// Sleep and the day rhythm (2026-12-27) go along only when the consent text named them (member_v1/doelen.js).
+const Doelen=require('./doelen.js');
+const chatFor=(doc,list)=>{const l=given(doc)?(Array.isArray(list)?list:[]):chatWithoutHealth(list);if(Doelen.slaapMag(doc))return l;
+ return l.flatMap(m=>{const text=Doelen.zonderSlaap(m?.text);return text===m?.text?[m]:text.trim()?[{...m,text}]:[];});};
 module.exports=Object.freeze({VERSION,UNKNOWN,given,decided,health,postpartum,ask,withoutHealth,chatWithoutHealth,chatFor});
