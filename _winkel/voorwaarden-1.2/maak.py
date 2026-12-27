@@ -2,6 +2,8 @@
 Gebruik: py -3.13 _winkel/voorwaarden-1.2/maak.py [datum]
   zonder datum: nakijkversie, wijzigingen geel, datum nog open -> Documents/FitMetZorge/_winkel-uploads/voorwaarden-1.2/nakijken/
   met datum ("5 januari 2027"): schone versie om online te zetten -> .../klaar/
+STATUS: teksten goedgekeurd door Youri op 27-12-2026 (kopie in goedgekeurd-2026-12-27/). Online zetten: apart ja vragen; doe dat vlak voor het indienen bij Apple/Google.
+Nog doen voor de lancering: op het koopscherm voor de winkels een zin over 14 dagen herroepen. Advies: jurist laat artikel 4 en 5 van de aanvullende voorwaarden nakijken.
 Niets hiervan gaat vanzelf online. Elke zin die vervangen wordt moet precies 1 keer in de bron staan, anders stopt het script."""
 import pathlib, re, subprocess, sys, tempfile
 SITE = pathlib.Path(r'C:\Users\Fitme\Documents\FitMetZorge\website')
