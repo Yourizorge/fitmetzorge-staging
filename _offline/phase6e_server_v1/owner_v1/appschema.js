@@ -12,7 +12,7 @@
   training:'Training',nutrition:'Voeding',none:'Nog geen schema in de app.',make:'Zelf maken',edit:'Aanpassen',save:n=>`Opslaan in de app van ${n}`,cancel:'Annuleren',
   src:{zelf:'Door je klant zelf gemaakt',ai:'Van Youri AI, door je klant geaccepteerd',trainer:'Door jou aangepast',standaard:'Standaard'},
   saved:n=>`Opgeslagen. ${n} ziet het nu in de app en krijgt een melding van jou.`,
-  name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',rest:'Rust (s)',remove:'Weg',
+  cardio:'Cardio en extra (tekst, mag leeg)',name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',rest:'Rust (s)',remove:'Weg',
   search:'Oefening zoeken (bijv. squat)',kcal:'kcal per dag',meal:'Maaltijd',time:'Tijd',addMeal:'Maaltijd toevoegen',
   item:'Onderdeel',grams:'Gram',protein:'Eiwit (g)',addItem:'Onderdeel toevoegen',needOne:'Voeg minstens één oefening of onderdeel toe.',
   invalid:'Niet opgeslagen. Controleer: ',problems:{days:'aantal dagen',deficit:'te weinig kcal voor deze persoon',kcal_total:'totaal kcal klopt niet met het dagdoel',shape:'vorm van het schema',floor:'te weinig kcal',body_unknown:'leeftijd, lengte of gewicht van je klant ontbreekt (nodig om kcal veilig te checken)',excluded:'bevat iets waar je klant allergisch voor is of niet eet',reps:'herhalingen kloppen niet',sets:'sets kloppen niet',rest:'rust klopt niet',unknown_exercise:'onbekende oefening',exercises:'te veel oefeningen op een dag'},
@@ -31,9 +31,11 @@
  const exName=slug=>root.FMZOefNaam?root.FMZOefNaam.naam(slug,'nl',slug):names()?.[slug]?.[0]||slug;
  // The client does not share data with Youri (review 2026-12-22): no app schema, sparring only with what Youri types.
  const NO_SHARING='Deze klant deelt zijn of haar gegevens nu niet met je. Pas als de klant in Profiel "Youri mag je gegevens zien" aanzet, zie je het schema hier.';
+ // The explanation and the cardio stay with a training schema that Youri changes (2026-12-27).
+ const extra=p=>Object.fromEntries(['about','cardio'].map(k=>[k,String(p[k]||'').trim()]).filter(([,v])=>v));
  const talks=new Map(); // per member, in memory only (page session)
  function lines(p){
-  if(p.days)return p.days.map(d=>DAY_NL[DAYS.indexOf(d.day)]+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', '));
+  if(p.days)return p.days.map(d=>DAY_NL[DAYS.indexOf(d.day)]+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', ')).concat(p.cardio?['Cardio en extra: '+p.cardio]:[]);
   return [p.kcal+' kcal per dag'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
  }
  function mount(panel,{call,member,name,errText=()=>T.fail}){
@@ -86,6 +88,7 @@
      box.append(sec);
     });
     if(p.days.length<7)box.append(mk('button',{type:'button',cls:'ow-ghost ow-small',on:{click:()=>{const free=DAYS.find(x=>!p.days.some(d=>d.day===x));p.days.push({day:free,exercises:[]});drawApp();}}},T.addDay));
+    box.append(field(T.cardio,mk('textarea',{rows:4,maxLength:900,value:p.cardio||'',on:{input:e=>{p.cardio=e.target.value;}}})));
    }else{
     box.append(field(T.kcal,mk('input',{type:'number',min:'800',max:'6000',value:String(p.kcal),cls:'ow-num',on:{input:e=>{p.kcal=num(e.target.value,0,6000);}}})));
     p.meals.forEach((m,mi)=>{
@@ -105,7 +108,7 @@
    }
    const out=mk('p',{cls:'ow-msg',role:'status'});
    const save=mk('button',{type:'button',cls:'ow-primary',on:{click:async()=>{
-    const plan=edit.kind==='training'?{name:p.name.trim()||'Schema van Youri',days:p.days.filter(d=>d.exercises.length)}
+    const plan=edit.kind==='training'?{name:p.name.trim()||'Schema van Youri',days:p.days.filter(d=>d.exercises.length),...extra(p)}
      :{name:p.name.trim()||'Voeding van Youri',kcal:p.kcal,meals:p.meals.filter(m=>m.items.length&&m.name.trim()&&/^\d\d:\d\d$/.test(m.moment)).map(m=>({...m,items:m.items.filter(i=>i.name.trim())}))};
     if(edit.kind==='training'?!plan.days.length:!plan.meals.length){out.textContent=T.needOne;return;}
     save.disabled=true;
@@ -129,7 +132,7 @@
       q.data.explanation?mk('p',{cls:'ow-sub'},q.data.explanation):null,mk('ul',{cls:'ow-plain'},...lines(plan).map(l=>mk('li',null,l))),
       mk('div',{cls:'ow-actions'},
        mk('button',{type:'button',cls:'ow-primary ow-small',on:{click:async e=>{const btn=e.currentTarget;btn.disabled=true;
-        try{const {name:nm,days,kcal,meals}=plan;data=await call('owner_coach_plan_save',{member,kind,plan:kind==='training'?{name:nm,days}:{name:nm,kcal,meals}});msg=T.saved(name);edit=null;drawApp();app.scrollIntoView?.({block:'start'});}
+        try{const {name:nm,days,kcal,meals}=plan;data=await call('owner_coach_plan_save',{member,kind,plan:kind==='training'?{name:nm,days,...extra(plan)}:{name:nm,kcal,meals}});msg=T.saved(name);edit=null;drawApp();app.scrollIntoView?.({block:'start'});}
         catch(err){btn.disabled=false;status.textContent=err?.problems?.length?T.invalid+[...new Set(err.problems.map(x=>T.problems[x.split(':')[0]]||x))].join(', '):errText(err);}}}},T.put(name)),
        mk('button',{type:'button',cls:'ow-ghost ow-small',on:{click:()=>{edit={kind,plan:structuredClone(plan)};msg='';drawApp();app.scrollIntoView?.({block:'start'});}}},T.editFirst))));
     }

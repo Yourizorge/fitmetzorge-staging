@@ -84,7 +84,7 @@ test('a private key that does not belong to the public key keeps real push off (
 
 test('start-up log line says real or off, never a key',()=>{
  const s=crypto.createECDH('prime256v1');s.generateKeys();
- const env={FMZ_VAPID_PUBLIC:b64(s.getPublicKey()),FMZ_VAPID_PRIVATE:b64(s.getPrivateKey()),FMZ_VAPID_SUBJECT:'mailto:x@example.invalid'};
+ const env={FMZ_VAPID_PUBLIC:b64(s.getPublicKey()),FMZ_VAPID_PRIVATE:b64(Buffer.concat([Buffer.alloc(32),s.getPrivateKey()]).subarray(-32)),FMZ_VAPID_SUBJECT:'mailto:x@example.invalid'};
  assert.equal(Push.describe(env),'pushmeldingen: echt (VAPID)');
  assert.equal(Push.describe({}),'pushmeldingen: uit (geen sleutels)');
  assert.equal(Push.describe({FMZ_VAPID_PUBLIC:'p',FMZ_VAPID_PRIVATE:'q'}),'pushmeldingen: uit (geen geldig FMZ_VAPID_SUBJECT)');
