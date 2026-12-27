@@ -4,17 +4,17 @@ Rendert HTML met de app-lettertypes (Zilla Slab + Figtree) via Edge headless."""
 import pathlib, subprocess, urllib.parse, shutil
 HIER = pathlib.Path(__file__).resolve().parent
 APP = HIER.parents[1] / '_offline' / 'phase6e_server_v1'
-SCHERMEN = pathlib.Path(r'C:\Users\Fitme\Documents\FitMetZorge\_social\reels\public\app')
+SCHERMEN = pathlib.Path(r'C:\Users\Fitme\Documents\FitMetZorge\_winkel-uploads\schermen')
 UIT = pathlib.Path(r'C:\Users\Fitme\Documents\FitMetZorge\_winkel-uploads\beelden')
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 DIA = [
-    ('1-vandaag', 'p26-vandaag', 'Je eigen coach, elke dag', 'Je training en je dag in één overzicht'),
-    ('2-schema', 'p23-training-dag', 'Een schema dat bij jou past', 'Met een animatie bij elke oefening'),
-    ('3-youri-ai', 'p22-advies', 'Youri AI denkt met je mee', 'Jij beslist wat je overneemt'),
-    ('4-voeding', 'p23-voeding-maaltijden', 'Voeding zonder gedoe', 'Een voedingsschema dat bij je doel past'),
-    ('5-start', 'p13-doel', 'In een paar minuten je plan', 'Beantwoord een paar korte vragen'),
+    ('1-vandaag', 'vandaag', 'Je eigen coach, elke dag', 'Je training en je dag in één overzicht'),
+    ('2-training', 'bezig', 'Weet wat je vorige keer deed', 'Met een animatie bij elke oefening'),
+    ('3-youri-ai', 'youri-ai', 'Youri AI denkt met je mee', 'Jij beslist wat je overneemt'),
+    ('4-voeding', 'voeding', 'Voeding zonder gedoe', 'Je eiwitten en calorieën in één blik'),
+    ('5-voortgang', 'voortgang', 'Zie wat het oplevert', 'Je gewicht, metingen en records'),
 ]
-MATEN = {'play': (1080, 1920), 'apple': (1320, 2868)}
+MATEN = {'play': (1080, 1920), 'apple': (1320, 2868), 'apple-verplicht': (1206, 2622)}
 def url(p): return pathlib.Path(p).as_uri()
 CSS = """@font-face{font-family:Zilla;src:url('%s') format('woff2');font-weight:700}
 @font-face{font-family:Figtree;src:url('%s') format('woff2');font-weight:300 900}
@@ -44,7 +44,7 @@ h1{{font-family:Zilla,serif;font-size:56px;line-height:1.04;text-wrap:balance}}p
 .tel{{position:absolute;right:70px;top:46px;width:250px;height:541px;border-radius:34px;border:8px solid #102028;overflow:hidden;box-shadow:0 18px 50px rgba(10,25,32,.5)}}
 .tel img{{width:100%;display:block}}</style></head><body><div class=nevel></div><div class=piste></div>
 <div class=tekst><img class=ico src="{url(APP/'pwa_v1/icons/icon-512.png')}"><h1>Je eigen online coach</h1><p>Schema, voeding en Youri AI. Gemaakt door personal trainer Youri Zorge.</p></div>
-<div class=tel><img src="{url(SCHERMEN/'p26-vandaag.png')}"></div></body></html>"""
+<div class=tel><img src="{url(SCHERMEN/'vandaag.png')}"></div></body></html>"""
 def foto(html, naam, w, h):
     tmp = UIT / f'_{naam}.html'; tmp.write_text(html, encoding='utf8')
     out = UIT / f'{naam}.png'

@@ -10,8 +10,8 @@ function make(){
  return (actor,operation,input={})=>svc.handle(actor,{operation,...input});
 }
 
-test('about 200 recipes, every text in NL/EN/DE, ingredients known and > 0 g, steps present, unique ids',()=>{
- assert.ok(R.RECIPES.length>=190&&R.RECIPES.length<=230,String(R.RECIPES.length));
+test('about 270 recipes, every text in NL/EN/DE, ingredients known and > 0 g, steps present, unique ids',()=>{
+ assert.ok(R.RECIPES.length>=255&&R.RECIPES.length<=300,String(R.RECIPES.length));
  const ids=new Set();
  for(const r of R.RECIPES){
   assert.match(r.id,/^[a-z0-9-]{3,40}$/);assert.ok(!ids.has(r.id),r.id);ids.add(r.id);
@@ -121,7 +121,7 @@ test('kcal per recipe matches 4 kcal/g protein, 4 kcal/g carbs and 9 kcal/g fat 
 
 test('vegan recipes contain no animal products; vegetarian ones no meat or fish',()=>{
  // Every part of the ingredient key is checked (so 'champignons' does not count as ham).
- const animal=/^(kip\w*|kalkoen\w*|rundergehakt|gehakt|biefstuk|varkens\w*|ham|zalm|tonijn|kabeljauw|garnalen|makreel|haring|witvis|kwark|skyr|yoghurt|melk|kaas|cottage|feta|mozzarella\w*|parmezaan|roomkaas|roomboter|ei|eiwit|whey|honing|mie|pesto|krentenbol|beschuit)$/;
+ const animal=/^(kip\w*|kalkoen\w*|rundergehakt|gehakt|biefstuk|varkens\w*|ham|zalm|tonijn|kabeljauw|garnalen|makreel|haring|witvis|kwark|skyr|yoghurt|melk|kaas|cottage|feta|mozzarella\w*|parmezaan|roomkaas|roomboter|kookroom|ricotta|hamburger|stoofvlees|rookworst|karbonade|ei|eiwit|whey|honing|mie|pesto|krentenbol|beschuit)$/;
  const plant=new Set(['sojadrink','havermelk','sojayoghurt','soja-skyr','plantaardig-gehakt','vegan-eiwitpoeder']);
  for(const [k,i] of Object.entries(R.INGR))if(!plant.has(k)&&k.split('-').some(x=>animal.test(x)))assert.notEqual(i.diet,'vegan',k+' is an animal product');
  for(const r of R.filter(R.RECIPES,['vegan']))for(const k of Object.keys(r.ing))assert.equal(R.INGR[k].diet,'vegan',r.id+': '+k);
@@ -147,4 +147,44 @@ test('pick: meal filter, search by name (any language, accents ignored) and tag 
  assert.ok(R.pick(all,{q:'creme'}).length===R.pick(all,{q:'crème'}).length,'accents ignored');
  for(const r of R.pick(all,{meal:'avond',on:['vegan'],q:'curry'}))assert.ok(r.meal==='avond'&&R.tags(r).includes('vegan')&&/curry/i.test(r.name.join(' ')));
  assert.equal(R.pick(all,{q:'xyzxyz'}).length,0);
+});
+
+test('soort: pasta, rijst en aardappel volgen uit de ingrediënten; genoeg keuze per soort (Youri 2026-12-27)',()=>{
+ assert.deepEqual(R.SOORTEN,['pasta','rijst','aardappel']);
+ assert.equal(R.soort(R.byId('pasta-bolognese')),'pasta');assert.equal(R.soort(R.byId('kip-rijst-broccoli')),'rijst');
+ assert.equal(R.soort(R.byId('andijviestamppot-gehakt')),'aardappel');assert.equal(R.soort(R.byId('havermout-banaan-kwark')),null);
+ const n=s=>R.pick(R.RECIPES,{soort:s,meal:'avond'}).length;
+ assert.ok(n('pasta')>=30,'pasta '+n('pasta'));assert.ok(n('rijst')>=30,'rijst '+n('rijst'));assert.ok(n('aardappel')>=40,'aardappel '+n('aardappel'));
+ // together with the other filters and the member's diet
+ for(const r of R.pick(R.RECIPES,{soort:'pasta',on:['snel'],diet:'vegetarisch'}))assert.ok(R.soort(r)==='pasta'&&r.min<=15&&R.tags(r).includes('vega'));
+ assert.deepEqual(R.pick(R.RECIPES,{soort:null}),R.RECIPES);
+ for(const s of R.SOORTEN)for(const l of [0,1,2])assert.ok(R.T['s_'+s][l]);
+});
+
+test('every recipe data file is served to the browser, before recepten.js',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const front=fs.readFileSync(path.join(__dirname,'../durable_local_front.cjs'),'utf8'),main=front.indexOf("'member_v1/recepten.js'");
+ const files=fs.readdirSync(__dirname).filter(f=>/^recepten_data_\d+\.js$/.test(f));assert.ok(files.length>=8);
+ let total=0;
+ for(const f of files){const at=front.indexOf("'member_v1/"+f+"'");assert.ok(at>0&&at<main,f);total+=require('./'+f).length;}
+ assert.equal(total,R.RECIPES.length,'the server reads every data file too');
+});
+
+test('no two recipes with the same name in a language',()=>{
+ for(const l of [0,1,2]){const seen=new Map();for(const r of R.RECIPES){const k=r.name[l].toLowerCase();assert.ok(!seen.has(k),k+': '+r.id+' and '+seen.get(k));seen.set(k,r.id);}}
+});
+
+test('allergie: zuivel, gluten, noten en soja verbergen ook ingrediënten die het niet in hun naam hebben',()=>{
+ const has=(ex,keys)=>R.pick(R.RECIPES,{excluded:[ex]}).filter(r=>Object.keys(r.ing).some(k=>keys.includes(k))).map(r=>r.id);
+ const zuivel=['ricotta','feta','mozzarella-light','parmezaan','roomkaas-light','kookroom-light','roomboter','whey','pesto','cottage-cheese','kaas'];
+ for(const w of ['lactose','zuivel','geen melk','dairy','lactose-intolerant','koemelkallergie'])assert.deepEqual(has(w,zuivel),[],w);
+ assert.deepEqual(has('gluten',['pasta','volkoren-pasta','bloem','gnocchi','bulgur','mie','couscous','volkoren-crackers','beschuit','krentenbol','volkoren-pita','muesli','havermout','sojasaus','ketjap']),[]);
+ assert.deepEqual(has('noten',['cashewnoten','walnoten','amandelen','pesto']),[]);
+ assert.deepEqual(has('soja',['sojasaus','ketjap','tofu','tempeh','edamame']),[]);
+ assert.deepEqual(has('notenallergie',['cashewnoten','walnoten','amandelen','pesto']),[]);
+ assert.ok(R.pick(R.RECIPES,{excluded:['muskaatnoot']}).some(r=>r.ing.walnoten),'nutmeg is not a nut');
+ assert.deepEqual(R.pick(R.RECIPES,{excluded:['noten']}).filter(r=>r.id==='pasta-bolognese').length,1);
+ // not too wide: cauliflower is not flour, rice and potatoes stay
+ const g=R.pick(R.RECIPES,{excluded:['gluten']});
+ assert.ok(g.some(r=>r.ing.bloemkool));assert.ok(g.filter(r=>R.soort(r)==='rijst').length>=15&&g.filter(r=>R.soort(r)==='aardappel').length>=30);
 });

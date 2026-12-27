@@ -170,7 +170,7 @@ body[data-theme=dark] .lm .vorig:not(:disabled){color:var(--nevel)}
 .lm .ring{position:relative;width:118px;height:118px;flex:none}
 .lm .ring svg{width:118px;height:118px;transform:rotate(-90deg)}
 .lm .ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1}
-.lm .ring .mid b{font:700 24px var(--kop);display:block}.lm .ring .mid span{font-size:12.5px;color:var(--grijs)}
+.lm .ring .mid b{font:700 24px var(--kop);display:block}.lm .ring .mid span{display:block;max-width:78px;margin:0 auto;font-size:12.5px;color:var(--grijs)}
 .lm .macro{flex:1;display:grid;gap:10px;min-width:0}
 .lm .macro .rij{display:flex;justify-content:space-between;gap:6px;font-size:14px}.lm .macro .rij b{font-weight:700;white-space:nowrap}
 .lm .macro .balk{margin-top:4px;height:6px}

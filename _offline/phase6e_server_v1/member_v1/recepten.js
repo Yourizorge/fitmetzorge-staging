@@ -151,12 +151,29 @@
   'cacao':I(['Cacaopoeder','Cocoa powder','Kakaopulver'],[330,20,15,20],'vegan','voorraad'),
   'pesto':I(['Pesto','Pesto','Pesto'],[450,5,5,45],'vega','voorraad'),
   'sojasaus':I(['Sojasaus','Soy sauce','Sojasoße'],[60,8,6,0.1],'vegan','voorraad',{unit:'ml'}),
-  'currypasta':I(['Currypasta','Curry paste','Currypaste'],[150,2,10,11],'vegan','voorraad')
+  'currypasta':I(['Currypasta','Curry paste','Currypaste'],[150,2,10,11],'vegan','voorraad'),
+  // ---- uitbreiding 2026-12-27 (pasta, aardappelen-groente-vlees, rijst) ----
+  'kookroom-light':I(['Kookroom light','Light cooking cream','Kochsahne light'],[75,3.5,5.5,4.3],'vega','koeling',{unit:'ml'}),
+  'ricotta':I(['Ricotta','Ricotta','Ricotta'],[145,9.5,3.5,10.5],'vega','koeling'),
+  'hamburger-mager':I(['Magere hamburger (rund)','Lean beef burger','Magerer Rindfleischburger'],[190,21,2,11],'vlees','koeling'),
+  'stoofvlees':I(['Runderstoofvlees (mager)','Lean stewing beef','Mageres Rindergulasch'],[140,24,0,5],'vlees','koeling'),
+  'rookworst-mager':I(['Magere rookworst','Lean smoked sausage','Magere Räucherwurst'],[190,16,3,13],'vlees','koeling'),
+  'karbonade':I(['Karbonade (mager)','Lean pork chop','Mageres Schweinekotelett'],[165,24,0,7.5],'vlees','koeling'),
+  'spruitjes':I(['Spruitjes','Brussels sprouts','Rosenkohl'],[40,3.7,4.3,0.5],'vegan','groente'),
+  'witlof':I(['Witlof','Chicory','Chicorée'],[17,1.1,2.4,0.2],'vegan','groente'),
+  'asperges':I(['Asperges','Asparagus','Spargel'],[20,2.2,2,0.2],'vegan','groente'),
+  'snijbonen':I(['Snijbonen','Runner beans','Stangenbohnen'],[28,2,3.4,0.3],'vegan','groente'),
+  'savooiekool':I(['Savooiekool','Savoy cabbage','Wirsing'],[28,2.4,3.2,0.3],'vegan','groente'),
+  'venkel':I(['Venkel','Fennel','Fenchel'],[24,1.2,3.5,0.2],'vegan','groente'),
+  'mosterd':I(['Mosterd','Mustard','Senf'],[120,7,6,7],'vegan','voorraad'),
+  'ketjap':I(['Ketjap manis','Sweet soy sauce (kecap manis)','Süße Sojasoße (Ketjap Manis)'],[240,4,55,0.1],'vegan','voorraad',{unit:'ml'}),
+  'appelmoes':I(['Appelmoes (zonder suiker)','Apple sauce (no added sugar)','Apfelmus (ohne Zucker)'],[50,0.3,11.5,0.1],'vegan','voorraad'),
+  'olijven':I(['Olijven','Olives','Oliven'],[150,1,1,16],'vegan','voorraad')
  });
- // The recipes live in data files (member_v1/recepten_data_1.js ... _5.js, ~40-50 each), loaded before this file in the
+ // The recipes live in data files (member_v1/recepten_data_1.js ... _8.js, ~40-50 each), loaded before this file in the
  // browser (globalThis.FMZReceptenData) and required here on the server. Tuple: [id,[nl,en,de],meal,min,prijs,{ing:g},[[nl,en,de],...]].
  const MEALS=Object.freeze(['ontbijt','lunch','avond','snack','toetje']);
- const DATA=typeof module==='object'&&module.exports&&typeof require==='function'?[1,2,3,4,5].flatMap(n=>{try{return require('./recepten_data_'+n+'.js');}catch(e){if(e.code==='MODULE_NOT_FOUND')return [];throw e;}})
+ const DATA=typeof module==='object'&&module.exports&&typeof require==='function'?[1,2,3,4,5,6,7,8].flatMap(n=>{try{return require('./recepten_data_'+n+'.js');}catch(e){if(e.code==='MODULE_NOT_FOUND')return [];throw e;}})
   :(globalThis.FMZReceptenData||[]);
  const fz=a=>Object.freeze(a.map(x=>Object.freeze([...x])));
  // cheap: estimated price per portion below EUR 2.50.
@@ -172,6 +189,10 @@
  const isVegan=r=>Object.keys(r.ing).every(k=>INGR[k].diet==='vegan');
  const isVega=r=>Object.keys(r.ing).every(k=>INGR[k].diet==='vegan'||INGR[k].diet==='vega');
  function tags(r){const out=[];if(r.cheap)out.push('goedkoop');if(isVegan(r))out.push('vegan');if(isVega(r))out.push('vega');if(r.min<=15)out.push('snel');if(nutrition(r).protein>=25)out.push('eiwit');return out;}
+ // Soort (Youri 2026-12-27: "veel soorten pasta, aardappelen groente vlees, rijst"): follows from the ingredients.
+ const SOORTEN=Object.freeze(['pasta','rijst','aardappel']);
+ const SOORT_ING={pasta:['pasta','volkoren-pasta','gnocchi'],rijst:['rijst','rijst-wit'],aardappel:['aardappelen','zoete-aardappel']};
+ const soort=r=>SOORTEN.find(s=>SOORT_ING[s].some(k=>Object.hasOwn(r.ing,k)))||null;
  const FILTERS=Object.freeze(['goedkoop','vegan','vega','snel','eiwit']);
  const filter=(list,on)=>!on||!on.length?list:list.filter(r=>{const t=tags(r);return on.every(x=>t.includes(x));});
  // Search by name in all three languages; case and accents ignored.
@@ -186,17 +207,25 @@
   melk:DAIRY,zuivel:DAIRY,lactose:DAIRY,milk:DAIRY,dairy:DAIRY,noten:['noten','nuts','nüsse','amandel','almond','walnoot','walnut','cashew'],nuts:['noten','nuts','nüsse','amandel','almond','walnoot','walnut','cashew'],
   pinda:['pinda','peanut','erdnuss'],peanut:['pinda','peanut','erdnuss'],gluten:['brood','pasta','wrap','couscous','tarwe','bread','wheat','brot','nudeln'],soja:['soja','tofu','tempeh','soy'],
   schaaldieren:['garnalen','prawns','garnelen'],shellfish:['garnalen','prawns','garnelen']};
+ // Allergy groups by ingredient key (2026-12-27): feta, mozzarella, flour and soy sauce do not name what is in them.
+ const GROEP=[
+  {re:/^(?:koe)?melk(?!.*vrij)|lactose|laktose|zuivel|dairy|^(?:cow'?s? ?)?milk|^(?:kuh)?milch/,keys:['halfvolle-melk','magere-kwark','skyr','griekse-yoghurt','griekse-yoghurt-vol','magere-yoghurt','kaas','kaas-48','cottage-cheese','mozzarella-light','feta','parmezaan','roomkaas-light','roomboter','ricotta','kookroom-light','whey','pesto','krentenbol','beschuit']},
+  {re:/gluten|coeliak|celiac|coeliac|zöliak|tarwe|wheat|weizen/,keys:['havermout','muesli','volkorenbrood','witbrood','volkoren-wrap','volkoren-pita','krentenbol','beschuit','volkoren-crackers','volkoren-pasta','pasta','couscous','bulgur','mie','gnocchi','bloem','sojasaus','ketjap','rookworst-mager','hamburger-mager','plantaardig-gehakt','havermelk']},
+  {re:/^(?:noot|noten|nuts?|nüsse|nuss)|notenallergie|nut allergy|nussallergie|cashew/,keys:['amandelen','walnoten','cashewnoten','pesto','muesli']},
+  {re:/^(?:soja|soya?)/,keys:['sojadrink','sojayoghurt','soja-skyr','tofu','tempeh','edamame','sojasaus','ketjap','plantaardig-gehakt']}];
  const NEG=/^(?:(?:zonder|geen|niet|without|no|not|ohne|keine?[nms]?|nicht)\s+)+/i;
  const words=list=>[...new Set((list||[]).flatMap(x=>String(x).toLowerCase().split(/[,;\/\n.!?]|\s+(?:en|and|und|of|or|oder|&)\s+/)).map(x=>x.trim().replace(NEG,'').trim()).filter(x=>x.length>=2))];
  function blocked(r,list){
   for(const w of words(list)){const g=WORDS[w];
+   if(GROEP.some(x=>x.re.test(w)&&x.keys.some(k=>Object.hasOwn(r.ing,k))))return true;
    for(const k of Object.keys(r.ing)){const i=INGR[k],n=i.name.join(' | ').toLowerCase();
     if(g&&g.diet?i.diet===g.diet:(Array.isArray(g)?g:[w]).some(x=>x.length<=3?new RegExp('(^|[^\\p{L}])'+x+'($|[^\\p{L}])','u').test(n):n.includes(x)))return true;}}
   return false;
  }
  const forMember=c=>({diet:c?.d?.member?.intake?.food&&DIET_OK[c.d.member.intake.food]?c.d.member.intake.food:null,excluded:[...(c?.d?.coach?.profile?.excluded||[])]});
- function pick(list,{meal,on,q,diet=null,excluded=[]}={}){
+ function pick(list,{meal,soort:kind=null,on,q,diet=null,excluded=[]}={}){
   let out=meal?list.filter(r=>r.meal===meal):list;
+  if(kind)out=out.filter(r=>soort(r)===kind);
   if(DIET_OK[diet])out=out.filter(r=>Object.keys(r.ing).every(k=>DIET_OK[diet].includes(INGR[k].diet)));
   if(excluded?.length)out=out.filter(r=>!blocked(r,excluded));
   out=filter(out,on);
@@ -256,7 +285,7 @@
   title:['Recepten','Recipes','Rezepte'],
   lead:['Simpele gerechten met de kcal en macro\'s per portie. Zet ze op je dag of op je boodschappenlijst.','Simple dishes with kcal and macros per portion. Add them to your day or your shopping list.','Einfache Gerichte mit kcal und Makros pro Portion. Trag sie in deinen Tag oder auf deine Einkaufsliste ein.'],
   m_ontbijt:['Ontbijt','Breakfast','Frühstück'],m_lunch:['Lunch','Lunch','Mittag'],m_avond:['Avond','Dinner','Abend'],m_snack:['Snack','Snack','Snack'],m_toetje:['Toetje','Dessert','Dessert'],
-  meals:['Maaltijd','Meal','Mahlzeit'],search:['Zoek een recept','Search a recipe','Rezept suchen'],count:['{n} recepten','{n} recipes','{n} Rezepte'],
+  meals:['Maaltijd','Meal','Mahlzeit'],kinds:['Soort gerecht','Kind of dish','Art des Gerichts'],s_pasta:['Pasta','Pasta','Nudeln'],s_rijst:['Rijst','Rice','Reis'],s_aardappel:['Aardappelen','Potatoes','Kartoffeln'],search:['Zoek een recept','Search a recipe','Rezept suchen'],count:['{n} recepten','{n} recipes','{n} Rezepte'],
   f_goedkoop:['Goedkoop','Budget','Günstig'],f_vegan:['Vegan','Vegan','Vegan'],f_vega:['Vegetarisch','Vegetarian','Vegetarisch'],f_snel:['Snel (≤ 15 min)','Quick (≤ 15 min)','Schnell (≤ 15 Min.)'],f_eiwit:['Veel eiwit','High protein','Viel Eiweiß'],
   none:['Geen recept met deze filters of zoekwoorden. Zet een filter uit of zoek anders.','No recipe with these filters or words. Turn a filter off or search differently.','Kein Rezept mit diesen Filtern oder Suchwörtern. Schalte einen Filter aus oder suche anders.'],
   more:['Meer tonen ({n})','Show more ({n})','Mehr zeigen ({n})'],
@@ -283,9 +312,11 @@
     on:{input:ev=>{m.q=ev.target.value;reset();c.rerender();}}})));
   box.append(h('div',{class:'chips rc-filters rc-maaltijd',role:'group','aria-label':t(c,'meals')},...MEALS.map(x=>h('button',{type:'button','aria-pressed':String(m.meal===x),
    on:{click:()=>{m.meal=m.meal===x?null:x;reset();c.rerender();}}},t(c,'m_'+x)))));
+  box.append(h('div',{class:'chips rc-filters rc-soort',role:'group','aria-label':t(c,'kinds')},...SOORTEN.map(x=>h('button',{type:'button','aria-pressed':String(m.soort===x),
+   on:{click:()=>{m.soort=m.soort===x?null:x;reset();c.rerender();}}},t(c,'s_'+x)))));
   box.append(h('div',{class:'chips rc-filters',role:'group','aria-label':t(c,'title')},...FILTERS.map(f=>h('button',{type:'button','aria-pressed':String(m.on.includes(f)),
    on:{click:()=>{m.on=m.on.includes(f)?m.on.filter(x=>x!==f):[...m.on,f];reset();c.rerender();}}},t(c,'f_'+f)))));
-  const list=pick(RECIPES,{meal:m.meal,on:m.on,q:m.q,...forMember(c)});
+  const list=pick(RECIPES,{meal:m.meal,soort:m.soort,on:m.on,q:m.q,...forMember(c)});
   box.append(h('p',{class:'label rc-aantal','aria-live':'polite'},t(c,'count',{n:list.length})));
   if(!list.length)box.append(h('p','leeg',t(c,'none')));
   const shown=list.slice(0,m.n);
@@ -337,5 +368,5 @@
    h('button',{type:'button',class:'knop rand klein',on:{click:()=>{if(globalThis.confirm(t(c,'clearAsk')))send('member_shop_clear',{which:'all'});}}},t(c,'clearAll'))));
   return box;
  }
- return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,SLOT,pick,forMember,SHOP,T,byId,nutrition,perPortion,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
+ return Object.freeze({INGR,RECIPES,MEALS,PAGE,FILTERS,SOORTEN,soort,SLOT,pick,forMember,SHOP,T,byId,nutrition,perPortion,tags,filter,logItem,itemsFor,amountText,check,apply,view,section,listCard});
 });
