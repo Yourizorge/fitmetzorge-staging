@@ -76,6 +76,27 @@
   if(!reduced&&win&&win.requestAnimationFrame)win.requestAnimationFrame(tick);
   return h('button',{type:'button',class:'oef-mini','aria-label':tr('anim',lang,{n:i.name})+(opts.label?' · '+opts.label:''),on:{click:()=>opts.onClick?.()}},pic);
  }
+ // The picture in front of an exercise in the training list (Youri 2026-12-27): the moving animation, with a light tick over
+ // it when the exercise is done (opts.done: the word for it). A week can hold dozens: only what is on screen moves, all on
+ // one timer, and on the clock of the page, so a redraw goes on where the movement was. Null without an animation.
+ const movers=new WeakMap();
+ function mover(win){
+  let m=movers.get(win);if(m)return m;
+  const all=new WeakMap(),live=new Set();let on=false; // weak: a redraw throws the old pictures away
+  const drop=pic=>{io.unobserve(pic);all.delete(pic);live.delete(pic);};
+  const tick=now=>{on=false;for(const pic of live){if(pic.isConnected===false)drop(pic);else all.get(pic)(now);}wake();};
+  const wake=()=>{if(!on&&live.size){on=true;win.requestAnimationFrame(tick);}};
+  const io=new win.IntersectionObserver(l=>{for(const x of l){if(x.isIntersecting&&all.has(x.target))live.add(x.target);else{live.delete(x.target);if(x.target.isConnected===false)drop(x.target);}}wake();});
+  m={add(pic,draw){all.set(pic,draw);io.observe(pic);}};movers.set(win,m);return m;
+ }
+ function thumb(c,e,opts={}){
+  const {h}=c,i=info(e,c.lang||0),win=opts.win||(typeof window!=='undefined'?window:null);if(!i.pose)return null;
+  const T0=(i.pose.timing&&i.pose.timing.total)||3.4,at=now=>R.phase((now/1000)%T0,i.pose.timing);
+  const still=!win||!win.IntersectionObserver||!win.requestAnimationFrame||!!(win.matchMedia&&win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const pic=c.svg(R.frame(i.pose,still?1:at(win.performance?.now?.()??0)),{viewBox:R.viewBox(i.pose),'aria-hidden':'true',class:'oef-anim'});
+  if(!still){const paint=painter(pic,i.pose);mover(win).add(pic,now=>paint(at(now)));}
+  return h('span','oef-beeld'+(opts.done?' klaar':''),pic,opts.done?h('span','oef-klaar',c.icon('vink'),h('span','sr',opts.done)):null);
+ }
  // The exercise picker (Youri 2026-12-22: a separate screen with the animations to choose from).
  const GROUPS=[{key:'borst',m:['chest'],t:['Borst','Chest','Brust']},{key:'rug',m:['back','lower-back','trapezius'],t:['Rug','Back','Rücken']},
   {key:'schouders',m:['shoulders','neck'],t:['Schouders','Shoulders','Schultern']},{key:'armen',m:['biceps','triceps','forearms'],t:['Armen','Arms','Arme']},
@@ -96,5 +117,5 @@
  const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
  function timed(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label)||ex.exercise;return TIMED.has(String(slug));}
  function bodyweight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label);return !!slug&&has(N||{},slug)&&N[slug][1]==='Body Only';}
- return Object.freeze({info,name,card,mini,pickList,still,GROUPS,bodyweight,timed,TIMED});
+ return Object.freeze({info,name,card,mini,thumb,pickList,still,GROUPS,bodyweight,timed,TIMED});
 });

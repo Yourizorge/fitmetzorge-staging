@@ -239,7 +239,7 @@
      h('p','label',w.exercises.length+' '+t(c,'exercises')+' · '+t(c,'setsDone',{a:w.recorded,b:w.total}))),
      done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
-     return h('a',{class:'oef',href:K.href('bezig',w.id,i)},h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
+     return h('a',{class:'oef',href:K.href('bezig',w.id,i)},O?.thumb?.(c,e,{done:all?t(c,'done'):null})||h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
       h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }

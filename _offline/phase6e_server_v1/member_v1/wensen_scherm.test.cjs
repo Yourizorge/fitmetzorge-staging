@@ -154,3 +154,9 @@ test('Bezig: the estimated max says plainly it is no weight to train with (Youri
  assert.ok(t.includes('Geschat: zoveel kun je 1 keer tillen'),t);
  assert.ok(t.includes('Dit is geen gewicht om mee te trainen'),t);
 });
+test('Training: each exercise shows its animation, with a tick over it when all its sets are done (Youri 2026-12-27)',()=>{
+ const find=(out,cls)=>[].concat(out).flat().filter(n=>n?.all).flatMap(n=>n.all(x=>String(x.attrs.class||x.className||'').split(' ').includes(cls)));
+ const {c}=ctx();const out=S.training(c);
+ assert.equal(find(out,'oef-beeld').length,2);assert.equal(find(out,'nr').length,0);assert.equal(find(out,'oef-klaar').length,0);
+ const own=ctx({days:[{day:'wed',exercises:[ex('eigen-ding')]}]}).c;assert.equal(find(S.training(own),'nr').length,1,'no animation: the number stays');
+});
