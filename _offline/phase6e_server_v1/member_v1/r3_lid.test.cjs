@@ -134,6 +134,7 @@ test('8 English app: badge names, notices, numbers and prices in the member lang
 test('9 effort limit: Fleur after a birth stays at or below 7; never "7 tot 9"; the word RPE is never shown',()=>{
  const intake={health:{bp:false,heart:false,diabetes:false,meds:false,pregnant:true},postpartum:{state:'bevallen',weeks:10}};
  const log={[TODAY]:{sets:{'own:own-a:fri:0:1':{load:20,reps:8,rpe:null,exercise:'goblet-squat'}},done:[],meals:{}}};
+ for(let i=2;i<=15;i++)log[TODAY].sets['own:own-a:fri:0:'+i]={load:20,reps:8,rpe:null,exercise:'goblet-squat'}; // asked after the last set
  const {c}=ctx({log});c.d.member.intake=intake;
  assert.equal(S.maxEffort(c),7);
  const out=S.bezig(c);

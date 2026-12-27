@@ -80,15 +80,20 @@ test('core exercises and dips: a kg field that may stay empty (Youri 2026-12-27)
  ins[0].value='0';await ins[0].fire('input');ins[1].value='12';await ins[1].fire('input');await tick(out,0).fire('click');
  assert.equal(calls[0].a.load,null,'0 kg is no weight');
 });
-test('RPE is chosen per set, after ticking it off',async()=>{
- const log={[TODAY]:{sets:{'own:own-a:fri:0:1':{load:60,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
- const {c,calls}=ctx({log});
- const out=S.bezig(c);
- const choice=find(out,n=>n.tagName==='BUTTON'&&/^Zwaarte 8 van 10/.test(n.attrs['aria-label']||''));
- assert.equal(choice.length,1,'one choice row: only for the ticked set');
- assert.ok(!text(out).includes(S.t(c,'howHeavy')+' '),'no general effort card under the sets');
- await choice[0].fire('click');
- assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:60,reps:9,rir:null,rpe:8}}]);
+test('effort is asked once per exercise, after the last set (Youri 2026-12-27)',async()=>{
+ const set=(reps,rpe=null)=>({load:60,reps,rpe,exercise:'barbell-bench-press'}),k='own:own-a:fri:0:';
+ const day=sets=>({[TODAY]:{sets,done:[],meals:{}}}),picks=o=>find(o,n=>n.tagName==='BUTTON'&&/^Zwaarte \d+ van 10/.test(n.attrs['aria-label']||''));
+ assert.equal(picks(S.bezig(ctx({log:day({[k+1]:set(9)})}).c)).length,0,'not after the first set');
+ const {c,calls}=ctx({log:day({[k+1]:set(9),[k+2]:set(8)})}),out=S.bezig(c);
+ assert.equal(find(out,n=>n.attrs?.role==='group'&&n.attrs['aria-label']===S.t(c,'howHard')).length,1,'one question');
+ const eight=picks(out).filter(n=>/^Zwaarte 8 /.test(n.attrs['aria-label']));assert.equal(eight.length,1);
+ await eight[0].fire('click');
+ assert.deepEqual(calls,[{id:k+2,a:{load:60,reps:8,rir:null,rpe:8}}],'kept with the last set, weight and reps unchanged');
+ // Chosen: one line that can be changed. Older logs with a score per set also show one line: the last one.
+ const old=ctx({log:day({[k+1]:set(9,7),[k+2]:set(8,9)})});let o=S.bezig(old.c);assert.equal(picks(o).length,0);
+ const change=find(o,n=>n.tagName==='BUTTON'&&n.attrs['aria-label']===S.t(old.c,'rpeChange'));assert.equal(change.length,1);
+ assert.match(text(change),/Zwaarte 9 van 10/);
+ await change[0].fire('click');o=S.bezig(old.c);assert.equal(picks(o).filter(n=>n.attrs['aria-pressed']==='true').length,1);
 });
 test('"vorige keer" shows per set what was done the last time',()=>{
  const log={'2026-12-11':{sets:{'own:old:fri:0:1':{load:57.5,reps:10,rpe:null,exercise:'barbell-bench-press'},'own:old:fri:0:2':{load:57.5,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};

@@ -45,9 +45,9 @@
   recordSet:['Set opslaan','Save set','Satz speichern'],trialLeft:['proefperiode, nog {n} dagen','trial, {n} days left','Testphase, noch {n} Tage'],trialLeft1:['proefperiode, nog 1 dag','trial, 1 day left','Testphase, noch 1 Tag'],noGoal:['Nog geen dagdoel. Maak een voedingsschema of vraag Youri AI.','No day goal yet. Make a nutrition plan or ask Youri AI.','Noch kein Tagesziel. Erstelle einen Ernährungsplan oder frag Youri AI.'],
   fillSet:['Vul eerst in wat je deed: gewicht en herhalingen.','First fill in what you did: weight and reps.','Trag zuerst ein, was du gemacht hast: Gewicht und Wiederholungen.'],
   fillReps:['Vul eerst in hoeveel herhalingen je deed.','First fill in how many reps you did.','Trag zuerst ein, wie viele Wiederholungen du gemacht hast.'],
-  prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],kgOptional:['Gewicht mag, maar hoeft niet. Zonder gewicht laat je kg leeg.','Weight is optional. Without weight, leave kg empty.','Gewicht ist freiwillig. Ohne Gewicht lässt du kg leer.'],secHead:['Seconden','Seconds','Sekunden'],setHowHard:['Hoe zwaar was set {n}?','How hard was set {n}?','Wie schwer war Satz {n}?'],
+  prevSet:['Vorige keer: {v}','Last time: {v}','Letztes Mal: {v}'],kgOptional:['Gewicht mag, maar hoeft niet. Zonder gewicht laat je kg leeg.','Weight is optional. Without weight, leave kg empty.','Gewicht ist freiwillig. Ohne Gewicht lässt du kg leer.'],secHead:['Seconden','Seconds','Sekunden'],howHard:['Hoe zwaar was deze oefening?','How hard was this exercise?','Wie schwer war diese Übung?'],
   rpeOf:['Zwaarte {r} van 10 · {e}','Effort {r}/10 · {e}','Anstrengung {r}/10 · {e}'],effortBtn:['Zwaarte {r} van 10','Effort {r}/10','Anstrengung {r}/10'],
-  effortMax:['Blijf op of onder {n} van 10: zo train je veilig.','Stay at or below {n} out of 10: that keeps your training safe.','Bleib bei oder unter {n} von 10: so trainierst du sicher.'],rpeChange:['Zwaarte van set {n} aanpassen','Change effort of set {n}','Anstrengung von Satz {n} ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
+  effortMax:['Blijf op of onder {n} van 10: zo train je veilig.','Stay at or below {n} out of 10: that keeps your training safe.','Bleib bei oder unter {n} von 10: so trainierst du sicher.'],rpeChange:['Zwaarte van deze oefening aanpassen','Change the effort of this exercise','Anstrengung dieser Übung ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
   results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
@@ -277,7 +277,7 @@
    wrap.append(h('button',{type:'button',class:'knop rand oef-open','aria-expanded':String(open),on:{click:()=>{mem.uitleg=open?null:e.exercise;c.rerender();}}},c.icon('info'),t(c,open?'howClose':'howOpen')));
    if(open)wrap.append(O.card(c,e));}
   // Testklanten 2026-12-22: a set is saved with what the member typed (the grey placeholder is the plan, not a value);
-  // RPE is chosen per set after ticking it off (no hidden default); "vorige keer" under each set; no kg field for bodyweight.
+  // no hidden RPE default; "vorige keer" under each set; no kg field for bodyweight.
   const free=e.sets.every(r=>r.planned.load===null||r.planned.load===undefined),kgFree=free&&!!O?.extraWeight?.(e),bw=free&&!kgFree&&!!O?.bodyweight?.(e);
   const prev=K.lastTime(c.d.member?.log,e.exercise,today(c),e.sets.map(r=>r.id));
   // An exercise you hold (plank): the column and "vorige keer" are in seconds (testronde 4).
@@ -302,15 +302,19 @@
    const out=[h('div',(done?'set klaar':'set')+(bw?' geen-kg':''),h('span','n',String(r.index)),load,reps,vink)];
    const last=prev?.sets[r.index-1];
    if(last)out.push(h('p','set-extra',t(c,'prevSet',{v:setTxt(last)})));
-   if(done){const rpe=r.actual.rpe,pick=rpe===null||rpe===undefined||mem.rpeEdit===r.id;
-    if(pick)out.push(h('div',{class:'set-rpe',role:'group','aria-label':t(c,'setHowHard',{n:r.index})},h('span','label',t(c,'setHowHard',{n:r.index})),
-     h('div','keuze klein',...effortsFor(c).map(x=>[x,Math.max(0,EFFORT.indexOf(x))]).map(([x,j])=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':t(c,'effortBtn',{r:x})+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
-      ev.currentTarget.disabled=true;const ok=await c.record(r.id,{load:r.actual.load,reps:r.actual.reps,rir:null,rpe:x});
-      if(ok){if(mem.rpeEdit===r.id)mem.rpeEdit=null;c.rerender();}else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},h('b',null,String(x)),K.W.efforts[c.lang][j])))));
-    else out.push(h('button',{type:'button',class:'link set-extra','aria-label':t(c,'rpeChange',{n:r.index}),on:{click:()=>{mem.rpeEdit=r.id;c.rerender();}}},t(c,'rpeOf',{r:rpe,e:K.W.efforts[c.lang][EFFORT.indexOf(rpe)]??''})));}
    return out;
   });
-  wrap.append(card(c,'',h('div','setkop'+(bw?' geen-kg':''),h('span',{style:'text-align:center'},t(c,'set')),bw?null:h('span',null,e.sets[0].unit),h('span',null,repsHead),h('span')),...rows,kgFree?h('p',{class:'label',style:'margin-top:6px'},t(c,'kgOptional')):null,
+  // Effort: one question per exercise after the last set (Youri 2026-12-27), kept with that set. Older logs have one per set: the last counts.
+  const effort=()=>{
+   const did=e.sets.filter(K.isDone),scored=did.filter(r=>r.actual.rpe!==null&&r.actual.rpe!==undefined).at(-1),r=scored||did.at(-1),rpe=scored?.actual.rpe;
+   if(!r||!scored&&did.length<e.sets.length)return null;
+   if(scored&&mem.rpeEdit!==r.id)return h('button',{type:'button',class:'link set-extra oef-rpe','aria-label':t(c,'rpeChange'),on:{click:()=>{mem.rpeEdit=r.id;c.rerender();}}},t(c,'rpeOf',{r:rpe,e:K.W.efforts[c.lang][EFFORT.indexOf(rpe)]??''}));
+   return h('div',{class:'set-rpe oef-rpe',role:'group','aria-label':t(c,'howHard')},h('span','label',t(c,'howHard')),
+    h('div','keuze klein',...effortsFor(c).map(x=>[x,Math.max(0,EFFORT.indexOf(x))]).map(([x,j])=>h('button',{type:'button','aria-pressed':String(x===rpe),'aria-label':t(c,'effortBtn',{r:x})+' · '+K.W.efforts[c.lang][j],on:{click:async ev=>{
+     const b=ev.currentTarget;b.disabled=true;const ok=await c.record(r.id,{load:r.actual.load,reps:r.actual.reps,rir:null,rpe:x});
+     if(ok){if(mem.rpeEdit===r.id)mem.rpeEdit=null;c.rerender();}else{b.disabled=false;c.toast(t(c,'notSaved'),true);}}}},h('b',null,String(x)),K.W.efforts[c.lang][j]))));
+  };
+  wrap.append(card(c,'',h('div','setkop'+(bw?' geen-kg':''),h('span',{style:'text-align:center'},t(c,'set')),bw?null:h('span',null,e.sets[0].unit),h('span',null,repsHead),h('span')),...rows,effort(),kgFree?h('p',{class:'label',style:'margin-top:6px'},t(c,'kgOptional')):null,
    h('p',{class:'label',style:'margin-top:6px'},t(c,'lastTime')),c.restNode()));
   // Sterker worden (wensen 2026-12-22): estimated max per week + tip from the latest session (today when all sets are ticked, else last time).
   {const all=e.sets.every(K.isDone),last=all?e.sets.map(r=>({load:r.actual.load,reps:r.actual.reps})):prev?.sets||[];
