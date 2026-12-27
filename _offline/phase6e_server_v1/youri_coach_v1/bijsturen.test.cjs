@@ -53,6 +53,12 @@ test('progressie: sets uit een vorig schema (ander plan-id) tellen mee via de oe
  const p=of(B.voorstellen(d,NOW,{catalog}),'progressie')[0];
  assert.equal(p.data.plan.days[0].exercises[0].load,62.5);
 });
+test('progressie: een oefening op tijd (sec) krijgt geen "herhalingen" erbij',()=>{
+ const met=sec=>({...TRAIN,days:[TRAIN.days[0],{day:'thu',exercises:[{...ex('pushups',3,20,20,null),...(sec?{sec:true}:{})}]}]});
+ const logs=[...sets(NOW-12*DAY,'ai-1','thu',0,[20,20,20],null),...sets(NOW-5*DAY,'ai-1','thu',0,[20,20,20],null)];
+ assert.equal(of(B.voorstellen(base(logs,{plan:met(false)}),NOW,{catalog}),'progressie').length,1);
+ assert.equal(of(B.voorstellen(base(logs,{plan:met(true)}),NOW,{catalog}),'progressie').length,0);
+});
 test('blessure (ai.injury): geen gewicht omhoog voor die zone',()=>{
  const logs=[...sets(NOW-8*DAY,'ai-1','mon',0,[12,12,12],60),...sets(NOW-1*DAY,'ai-1','mon',0,[12,12,12],60),
   ...sets(NOW-8*DAY,'ai-1','mon',1,[12,12,12],10),...sets(NOW-1*DAY,'ai-1','mon',1,[12,12,12],10)];

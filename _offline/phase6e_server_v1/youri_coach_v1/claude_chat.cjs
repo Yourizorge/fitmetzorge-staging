@@ -80,7 +80,7 @@ const TRAINER='In this conversation you talk with Youri, the personal trainer an
 
 const repsSchema={type:'object',additionalProperties:false,required:['min','max'],properties:{min:{type:'integer'},max:{type:'integer'}}};
 const exerciseSchema={type:'object',additionalProperties:false,required:['slug','sets','reps','rest','load'],
- properties:{slug:{type:'string'},sets:{type:'integer'},reps:repsSchema,rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
+ properties:{slug:{type:'string'},sets:{type:'integer'},reps:{...repsSchema,description:'reps; seconds for a hold and for an exercise with sec:true in the current schema'},rest:{type:'integer',description:'seconds'},load:{type:['number','null'],description:'kg or null'}}};
 const trainingInput={type:'object',additionalProperties:false,required:['name','explanation','cardio','days'],
  properties:{name:{type:'string'},explanation:{type:'string',description:'a few sentences why this fits: layout, number of exercises, sets and reps'},
   cardio:{type:'string',description:'the cardio advice: what, how often, how long, how hard, on which days'},
@@ -192,6 +192,9 @@ function create({client,model,catalog,effort='low',knowledge=KNOWLEDGE}){
   const {explanation,low_kcal_ok,pain_checked,...rest}=input;
   // Cut at a word end, never in the middle of a word (testronde 3: "20-30 seconden vas").
   const plan={id:newId(),...rest,...(explanation?{about:R.cutText(explanation,900)}:{})};
+  // An exercise on time (sec) stays on time in an adjustment; the tool itself does not know the field.
+  if(adjust&&training&&Array.isArray(plan.days)){const sec=new Set(current.days.flatMap(d=>d.exercises.filter(e=>e.sec).map(e=>e.slug)));
+   if(sec.size)plan.days=plan.days.map(d=>Array.isArray(d?.exercises)?{...d,exercises:d.exercises.map(e=>sec.has(e?.slug)?{...e,sec:true}:e)}:d);}
   if(typeof plan.cardio==='string'){plan.cardio=R.cutText(plan.cardio,900);if(!plan.cardio||!training)delete plan.cardio;}
   // An adjustment may move a training day and add or drop one meal (Youri 2026-12-22); anything bigger is a new schema.
   if(adjust&&training&&plan.days?.length!==current.days.length)

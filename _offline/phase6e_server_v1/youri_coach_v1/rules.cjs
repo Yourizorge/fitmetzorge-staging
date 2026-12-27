@@ -21,7 +21,7 @@ function checkTraining(plan,slugs,{own=false}={}){
   for(const e of d.exercises){
    if(!slugs.has(e.slug))problems.push('unknown_exercise:'+e.slug);
    if(!inRange(e.sets,T.sets))problems.push('sets:'+e.slug);
-   const range=isTimed(e.slug)?[1,120]:T.reps; // seconds for an exercise you hold
+   const range=isTimed(e.slug)||e.sec===true?[1,120]:T.reps; // seconds for an exercise you hold, or one Youri put on time
    if(!inRange(e.reps.min,range)||!inRange(e.reps.max,range)||e.reps.min>e.reps.max)problems.push('reps:'+e.slug);
    if(!inRange(e.rest,T.rest))problems.push('rest:'+e.slug);
   }

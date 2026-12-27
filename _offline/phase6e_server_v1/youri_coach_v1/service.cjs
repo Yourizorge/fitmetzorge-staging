@@ -92,7 +92,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
  async function summary(actor,d,p){
   const since=dayOf(now()-7*864e5),recent=map=>Object.fromEntries(Object.entries(map||{}).filter(([k])=>k>=since));
   // The whole current schema (also rest, load, kcal and macros), so an adjustment keeps what the member did not ask to change.
-  const plan=x=>x&&(x.days?{name:x.name,source:x.source,...(x.cardio?{cardio:x.cardio}:{}),days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load}))}))}
+  const plan=x=>x&&(x.days?{name:x.name,source:x.source,...(x.cardio?{cardio:x.cardio}:{}),days:x.days.map(dd=>({day:dd.day,exercises:dd.exercises.map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load,...(e.sec?{sec:true}:{})}))}))}
    :{name:x.name,source:x.source,kcal:x.kcal,meals:x.meals.map(m=>({name:m.name,moment:m.moment,items:(m.items||[]).map(i=>({name:i.name,grams:i.grams,kcal:i.kcal,protein:i.protein,carbs:i.carbs,fat:i.fat}))}))});
   const known=R.known(p);
   // What the member logged themselves (diary), so Youri AI knows what they actually do.

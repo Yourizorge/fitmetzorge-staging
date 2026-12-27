@@ -208,7 +208,7 @@ function addExercise(md,catalog,raw,injury,L){
  const p=personOf(md),ik=md.intake||{},t=md.member_prefs?.training||{};
  const choices={prefs:{training:t},injury:injury?{area:injury}:null,health:md.health_screening,age:p.age,goal:t.goal||ik.goal||null,postpartum:ik.postpartum||null,level:t.level||ik.level||null};
  const entry={slug:c.slug,sets:2,reps:R.isTimed(c.slug)?{min:20,max:30}:{min:10,max:12},rest:60,load:null};
- const plan={name:cur.name,days:cur.days.map((d,i)=>({day:d.day,exercises:[...(d.exercises||[]).map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load??null})),...(i===0?[entry]:[])]})),...(cur.cardio?{cardio:cur.cardio}:{})};
+ const plan={name:cur.name,days:cur.days.map((d,i)=>({day:d.day,exercises:[...(d.exercises||[]).map(e=>({slug:e.slug,sets:e.sets,reps:e.reps,rest:e.rest,load:e.load??null,...(e.sec?{sec:true}:{})})),...(i===0?[entry]:[])]})),...(cur.cardio?{cardio:cur.cardio}:{})};
  const bad=R.adjustProblems(plan,cur,choices);
  if(bad.length){const code=bad[0].split(':')[0],slugs=new Set(catalog.map(x=>x.slug));
   const alt=SAFE.find(s=>s!==c.slug&&slugs.has(s)&&!R.slugProblems(s,choices).length),altC=alt&&catalog.find(x=>x.slug===alt);

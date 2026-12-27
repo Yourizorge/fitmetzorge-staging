@@ -362,7 +362,7 @@
    for(const d of tp.days){const workout='own:'+tp.id+':'+d.day;
     sessions.push({day:d.day,seconds:null,exercises:d.exercises.map(e=>({exercise:e.slug,rest:e.rest}))});
     d.exercises.forEach((e,i)=>{for(let s=1;s<=e.sets;s++)records.push({id:workout+':'+i+':'+s,kind:'training',workout,day:d.day,exercise:e.slug,
-     label:three(e.slug),index:s,unit:'kg',planned:{load:e.load,reps:{min:e.reps.min,max:e.reps.max}}});});}
+     label:three(e.slug),index:s,unit:'kg',planned:{load:e.load,reps:{min:e.reps.min,max:e.reps.max},...(e.sec?{sec:true}:{})}});});}
    out.training={records,sessions};
   }
   if(np?.meals?.length){

@@ -169,11 +169,13 @@ const kgText=(n,lang)=>lang===1?String(n):String(n).replace('.',',');
 // Exercises you hold: the numbers are seconds (same list as youri_coach_v1/rules.cjs TIMED; testronde 3 "plank 4x8-12").
 const TIMED=Object.freeze(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
 const isTimed=slug=>TIMED.includes(String(slug));
-const SEC=[' sec',' sec',' Sek.'];
+const SEC=[' sec',' sec',' Sek.'],SEC_WORD=['Seconden','Seconds','Sekunden'],SECS=[10,15,20,30,45,60,75,90,120];
+// On time: an exercise you hold, or one the schema itself puts in seconds (sec:true).
+const onTime=e=>isTimed(e.slug)||e.sec===true;
 // "8–12" or, for an exercise you hold, "20–30 sec".
-const repsOf=(e,lang=0)=>(e.reps.min===e.reps.max?String(e.reps.min):e.reps.min+'–'+e.reps.max)+(isTimed(e.slug)?SEC[lang]??SEC[0]:'');
+const repsOf=(e,lang=0)=>(e.reps.min===e.reps.max?String(e.reps.min):e.reps.min+'–'+e.reps.max)+(onTime(e)?SEC[lang]??SEC[0]:'');
 // The planned reps of a set in the training overview, with "sec" for a hold (testronde 4: plank "4 × 20–30").
-const repsLine=(planned,slug,lang=0)=>planned?.reps?repsOf({reps:planned.reps,slug},lang):'—';
+const repsLine=(planned,slug,lang=0)=>planned?.reps?repsOf({reps:planned.reps,slug,sec:planned.sec},lang):'—';
 const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  const FIELDS={training:['pain','goal','level','weekdays','days','place','minutes','likes','dislikes'],nutrition:['goal','meals','allergies','likes','dislikes','sex','age','height','weight','target']};
  const txt=v=>{const x=String(v??'').trim().slice(0,200);return x||null;};
@@ -577,7 +579,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
       h('b',null,exName(x.slug,c.lang)),
       h('div',{class:'rijtje',style:'gap:6px;flex-wrap:wrap'},
        h('label','label',t(c,'sets')+' ',sel([1,2,3,4,5,6],x.sets,v=>{x.sets=v;})),
-       h('label','label',t(c,'reps')+' ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.min,v=>{x.reps.min=v;if(x.reps.max<v)x.reps.max=v;}),' – ',sel([1,3,5,6,8,10,12,15,20,25,30],x.reps.max,v=>{x.reps.max=v;if(x.reps.min>v)x.reps.min=v;})),
+       h('label','label',(onTime(x)?SEC_WORD[c.lang]:t(c,'reps'))+' ',sel(onTime(x)?SECS:[1,3,5,6,8,10,12,15,20,25,30],x.reps.min,v=>{x.reps.min=v;if(x.reps.max<v)x.reps.max=v;}),' – ',sel(onTime(x)?SECS:[1,3,5,6,8,10,12,15,20,25,30],x.reps.max,v=>{x.reps.max=v;if(x.reps.min>v)x.reps.min=v;})),
        h('label','label',t(c,'rest')+' ',sel([15,30,45,60,90,120,180,240,300],x.rest,v=>{x.rest=v;}),' s'),
        h('label','label',K.W.weight[c.lang]+' ',kg,' kg'),
        h('button',{type:'button',class:'link',on:{click:()=>{d.exercises.splice(i,1);c.rerender();}}},t(c,'remove')))));

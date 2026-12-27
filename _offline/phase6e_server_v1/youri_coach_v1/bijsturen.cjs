@@ -60,6 +60,7 @@ function progressie(d,now,cat){
  if(zone==='all')return null;
  const plan=clean(tp),lines=Object.fromEntries(LANGS.map(l=>[l,[]]));let held=false;
  for(const dd of plan.days)for(const e of dd.exercises){
+  if(e.sec)continue; // on time: Youri sets the seconds
   const last=(ses.get(e.slug)||[]).slice(0,2);
   if(last.length<2||!last.every(s=>s.sets.length>=e.sets&&s.sets.every(x=>x.reps>=e.reps.max)))continue;
   const c=cat.get(e.slug)||{},muscles=[c.primary,...(c.secondary||[])];

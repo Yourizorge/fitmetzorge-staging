@@ -72,10 +72,11 @@ const text=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
 const nonneg=(x,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=max;
 // about (why it was made this way) and cardio (what, how often, how long): optional text (Youri 2026-12-22).
 const withText=(p,base,opt)=>!!p&&typeof p==='object'&&base.every(k=>Object.hasOwn(p,k))&&Object.keys(p).every(k=>base.includes(k)||opt.includes(k)&&typeof p[k]==='string'&&p[k].length<=900);
+// sec:true on an exercise: its reps are seconds in this schema (Youri 2026-12-27, core on time for his PT clients).
 function trainingPlan(p){
  return withText(p,['id','name','days'],['about','cardio'])&&id(p.id)&&name(p.name)&&Array.isArray(p.days)&&p.days.length>=1&&p.days.length<=AI.days
   &&p.days.every(d=>exact(d,['day','exercises'])&&WEEK.includes(d.day)&&Array.isArray(d.exercises)&&d.exercises.length>=1&&d.exercises.length<=AI.exercises
-   &&d.exercises.every(e=>exact(e,['slug','sets','reps','rest','load'])&&typeof e.slug==='string'&&/^[a-z0-9-]{1,80}$/.test(e.slug)
+   &&d.exercises.every(e=>(exact(e,['slug','sets','reps','rest','load'])||exact(e,['slug','sets','reps','rest','load','sec'])&&e.sec===true)&&typeof e.slug==='string'&&/^[a-z0-9-]{1,80}$/.test(e.slug)
     &&Number.isSafeInteger(e.sets)&&exact(e.reps,['min','max'])&&Number.isSafeInteger(e.reps.min)&&Number.isSafeInteger(e.reps.max)
     &&Number.isSafeInteger(e.rest)&&(e.load===null||nonneg(e.load,1000))))&&new Set(p.days.map(d=>d.day)).size===p.days.length&&small(p);
 }

@@ -115,7 +115,10 @@
  // Exercises you hold: the member logs seconds, not reps (testronde 4: the plank said "Reps"). Same list as Youri AI
  // (youri_coach_v1/rules.cjs TIMED), whose plans give these in seconds.
  const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
- function timed(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label)||ex.exercise;return TIMED.has(String(slug));}
+ // Exercises on time in the current schema (sec:true, Youri 2026-12-27); set again with every drawing of the app.
+ let onTime=new Set();
+ function inSeconds(plan){onTime=new Set((plan?.days||[]).flatMap(d=>d.exercises.filter(e=>e.sec).map(e=>e.slug)));}
+ function timed(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label)||ex.exercise;return TIMED.has(String(slug))||onTime.has(String(slug))||onTime.has(String(ex.exercise));}
  function bodyweight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label);return !!slug&&has(N||{},slug)&&N[slug][1]==='Body Only';}
- return Object.freeze({info,name,card,mini,thumb,pickList,still,GROUPS,bodyweight,timed,TIMED});
+ return Object.freeze({info,name,card,mini,thumb,pickList,still,GROUPS,bodyweight,timed,inSeconds,TIMED});
 });

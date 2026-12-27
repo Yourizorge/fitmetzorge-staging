@@ -29,10 +29,12 @@
   weekAvg:['Weekgemiddelde','Weekly average','Wochendurchschnitt'],weekNote:['Dagwaarden schommelen, het weekgemiddelde telt.','Daily values go up and down, the weekly average is what counts.','Tageswerte schwanken, der Wochendurchschnitt zählt.'],
   weekOf:['week van','week of','Woche vom'],days:['dagwaarden','daily values','Tageswerte'],avgLine:['weekgemiddelde','weekly average','Wochendurchschnitt'],
   strength:['Sterker worden','Getting stronger','Stärker werden'],estMax:['Geschat: zoveel kun je 1 keer tillen (per week)','Estimate: what you could lift once (per week)','Schätzung: so viel könntest du 1 Mal heben (pro Woche)'],estNote:['Dit is geen gewicht om mee te trainen. Gaat het omhoog, dan word je sterker.','This is not a weight to train with. When it goes up, you are getting stronger.','Das ist kein Trainingsgewicht. Steigt es, wirst du stärker.'],
+  bestSecs:['Meeste seconden per week','Most seconds per week','Meiste Sekunden pro Woche'],
   bestReps:['Meeste herhalingen per week','Most reps per week','Meiste Wiederholungen pro Woche'],
   nextTime:['Tip voor volgende keer','Tip for next time','Tipp fürs nächste Mal'],
   tip:{up:['Volgende keer +2,5 kg','Next time +2.5 kg','Nächstes Mal +2,5 kg'],bw:['Volgende keer +1-2 herhalingen','Next time +1-2 reps','Nächstes Mal +1-2 Wiederholungen'],
    same:['Zelfde gewicht, probeer meer herhalingen','Same weight, try more reps','Gleiches Gewicht, versuch mehr Wiederholungen'],
+   bwSec:['Volgende keer 5-10 seconden langer','Next time 5-10 seconds longer','Nächstes Mal 5-10 Sekunden länger'],bwMoreSec:['Probeer volgende keer 5 seconden langer per set','Next time try 5 seconds longer per set','Versuch nächstes Mal 5 Sekunden länger pro Satz'],
    bwMore:['Probeer volgende keer 1 herhaling meer per set','Next time try 1 more rep per set','Versuch nächstes Mal 1 Wiederholung mehr pro Satz']},
   invite:['Vriend uitnodigen','Invite a friend','Freund einladen'],inviteSub:['Jouw code en je beloning','Your code and your reward','Dein Code und deine Belohnung']
  };
@@ -119,7 +121,7 @@
   // Without weight there is no "zelfde gewicht" (testklanten 2026-12-22): then simply one more rep.
   return sets.every(s=>Number.isFinite(s?.reps)&&s.reps>=max)?(bw?'bw':'up'):bw?'bwMore':'same';
  }
- const tipText=(k,lang)=>k&&T.tip[k]?tx(T.tip[k],lang):'';
+ const tipText=(k,lang,secs=false)=>{const x=k&&(secs&&T.tip[k+'Sec']||T.tip[k]);return x?tx(x,lang):'';};
 
  // ---- screen parts (c from member_v1/ui.js) ----
  const O=()=>globalThis.FMZMemberOefening||(typeof require==='function'?(()=>{try{return require('./oefening.js');}catch{return null;}})():null);
@@ -193,14 +195,14 @@
   const {h}=c,L=c.lang,m=c.d.member||{},weeks=strengthWeeks(m.log,e.exercise,6);
   const k=tip({sets,max,bw,pain:painWeek(m.sore,m.today)});
   if(!weeks.length&&!k)return null;
-  const top=Math.max(...weeks.map(w=>w.value),1),isBw=weeks.some(w=>w.bw);
+  const top=Math.max(...weeks.map(w=>w.value),1),isBw=weeks.some(w=>w.bw),secs=!!O()?.timed?.(e);
   return h('section',{class:'kaart sterker'},h('h2',{class:'sterker-kop'},tx(T.strength,L)),
-   weeks.length?h('p','label',tx(isBw?T.bestReps:T.estMax,L)):null,
+   weeks.length?h('p','label',tx(isBw?(secs?T.bestSecs:T.bestReps):T.estMax,L)):null,
    weeks.length?h('ul',{class:'sterker-lijst'},...weeks.map(w=>h('li',null,h('span','label',K.shortDate(w.week,L)),
     h('span',{class:'sterker-balk','aria-hidden':'true'},h('i',{style:'width:'+Math.max(8,Math.round(w.value/top*100))+'%'})),
     h('b',null,w.bw?String(w.value):K.decimal(w.value,1,L)+' kg')))):null,
    weeks.length&&!isBw?h('p',{class:'notitie'},c.icon('info'),tx(T.estNote,L)):null,
-   k?h('p',{class:'notitie tip'},c.icon('lijn'),h('span',null,h('b',null,tx(T.nextTime,L)+': '),tipText(k,L))):null);
+   k?h('p',{class:'notitie tip'},c.icon('lijn'),h('span',null,h('b',null,tx(T.nextTime,L)+': '),tipText(k,L,secs))):null);
  }
  // Profiel: text size choice (three buttons, aria-pressed).
  function sizeRow(c,current,set){

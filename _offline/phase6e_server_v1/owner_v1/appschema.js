@@ -12,7 +12,7 @@
   training:'Training',nutrition:'Voeding',none:'Nog geen schema in de app.',make:'Zelf maken',edit:'Aanpassen',save:n=>`Opslaan in de app van ${n}`,cancel:'Annuleren',
   src:{zelf:'Door je klant zelf gemaakt',ai:'Van Youri AI, door je klant geaccepteerd',trainer:'Door jou aangepast',standaard:'Standaard'},
   saved:n=>`Opgeslagen. ${n} ziet het nu in de app en krijgt een melding van jou.`,
-  cardio:'Cardio en extra (tekst, mag leeg)',name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',rest:'Rust (s)',remove:'Weg',
+  cardio:'Cardio en extra (tekst, mag leeg)',name:'Naam',day:'Dag',addDay:'Dag toevoegen',removeDay:'Dag weg',sets:'Sets',reps:'Herhalingen',secs:'Seconden',rest:'Rust (s)',remove:'Weg',
   search:'Oefening zoeken (bijv. squat)',kcal:'kcal per dag',meal:'Maaltijd',time:'Tijd',addMeal:'Maaltijd toevoegen',
   item:'Onderdeel',grams:'Gram',protein:'Eiwit (g)',addItem:'Onderdeel toevoegen',needOne:'Voeg minstens één oefening of onderdeel toe.',
   invalid:'Niet opgeslagen. Controleer: ',problems:{days:'aantal dagen',deficit:'te weinig kcal voor deze persoon',kcal_total:'totaal kcal klopt niet met het dagdoel',shape:'vorm van het schema',floor:'te weinig kcal',body_unknown:'leeftijd, lengte of gewicht van je klant ontbreekt (nodig om kcal veilig te checken)',excluded:'bevat iets waar je klant allergisch voor is of niet eet',reps:'herhalingen kloppen niet',sets:'sets kloppen niet',rest:'rust klopt niet',unknown_exercise:'onbekende oefening',exercises:'te veel oefeningen op een dag'},
@@ -35,7 +35,7 @@
  const extra=p=>Object.fromEntries(['about','cardio'].map(k=>[k,String(p[k]||'').trim()]).filter(([,v])=>v));
  const talks=new Map(); // per member, in memory only (page session)
  function lines(p){
-  if(p.days)return p.days.map(d=>DAY_NL[DAYS.indexOf(d.day)]+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)).join(', ')).concat(p.cardio?['Cardio en extra: '+p.cardio]:[]);
+  if(p.days)return p.days.map(d=>DAY_NL[DAYS.indexOf(d.day)]+': '+d.exercises.map(e=>exName(e.slug)+' '+e.sets+'×'+(e.reps.min===e.reps.max?e.reps.min:e.reps.min+'–'+e.reps.max)+(e.sec?' sec':'')).join(', ')).concat(p.cardio?['Cardio en extra: '+p.cardio]:[]);
   return [p.kcal+' kcal per dag'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
  }
  function mount(panel,{call,member,name,errText=()=>T.fail}){
@@ -74,7 +74,7 @@
      d.exercises.forEach((x,i)=>{
       const n=(label,v,min,max,set)=>field(label,mk('input',{type:'number',min:String(min),max:String(max),value:String(v),cls:'ow-num',on:{input:e=>set(num(e.target.value,min,max))}}));
       sec.append(mk('div',{cls:'ow-exrow'},mk('strong',null,exName(x.slug)),
-       n(T.sets,x.sets,1,10,v=>{x.sets=v;}),n(T.reps+' min',x.reps.min,1,50,v=>{x.reps.min=v;}),n(T.reps+' max',x.reps.max,1,50,v=>{x.reps.max=v;}),n(T.rest,x.rest,0,600,v=>{x.rest=v;}),
+       n(T.sets,x.sets,1,10,v=>{x.sets=v;}),n((x.sec?T.secs:T.reps)+' min',x.reps.min,1,x.sec?120:50,v=>{x.reps.min=v;}),n((x.sec?T.secs:T.reps)+' max',x.reps.max,1,x.sec?120:50,v=>{x.reps.max=v;}),n(T.rest,x.rest,0,600,v=>{x.rest=v;}),
        mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{d.exercises.splice(i,1);drawApp();}}},T.remove)));
      });
      const hits=mk('div',{cls:'ow-chips'});
