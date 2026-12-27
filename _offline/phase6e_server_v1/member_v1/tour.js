@@ -38,7 +38,8 @@
      h('button',{type:'button',class:'knop vol',on:{click:()=>last?end(c,'gezien'):move(1)}},tx(c,last?T.done:T.next)),
      last?null:h('button',{type:'button',class:'link',on:{click:()=>end(c,'gestopt')}},tx(c,T.stop))));
   }
-  if(m.asked||seen())return null;
+  // Only when the member and the plan are known: before that a new member saw this card flash before the intake.
+  if(m.asked||seen()||!('member' in c.d)||!('billing' in c.d))return null;
   return h('div',{class:'rondleiding-scherm'},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'true','aria-labelledby':'rl-titel'},
    img?h('img',{src:img,alt:'',width:'64',height:'64',class:'rl-foto'}):null,
    h('h2',{id:'rl-titel'},tx(c,T.welcome)),h('p',null,tx(c,T.ask)),

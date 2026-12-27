@@ -22,6 +22,11 @@
  // The preferences that are really on: language of the app, theme on <body>, units from the plan state.
  const LANGS=['nl','en','de'],PREF_KEY='fmz-voorkeur';
  const prefNow=(l,theme,p)=>({language:LANGS[l]||'nl',theme:theme==='dark'?'dark':'light',units:p?.units==='imperial'?'imperial':'metric'});
+ // A pop-up that was already on screen before this redraw does not slide in again (Youri 2026-12-27). Returns its key.
+ function calmLayer(node,last){
+  if(!node)return null;const key=node.querySelector('h2')?.textContent||'';
+  if(key===last)node.classList.add('stil');return key;
+ }
  function loadPref(store){try{const p=JSON.parse(store?.getItem(PREF_KEY)||'null');return p&&LANGS.includes(p.language)&&['light','dark'].includes(p.theme)?{language:p.language,theme:p.theme}:null;}catch{return null;}}
  function savePref(store,p){try{store?.setItem(PREF_KEY,JSON.stringify({language:p.language,theme:p.theme}));}catch{}}
  // Testronde 3: the theme (or language) picked in the header on the login screen was lost at login (the account's
@@ -300,7 +305,7 @@
   function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
 
   // ---- painting ----
-  let paintQueued=false;
+  let paintQueued=false,layerKey=null;
   function paint(scrollEnd){
    if(!alive||!shown)return;
    const c=ctx(),IN=globalThis.FMZMemberIntake;
@@ -334,6 +339,7 @@
    if(health){col.append(health);setTimeout(()=>{try{health.querySelector('input,button')?.focus();}catch{}},0);}
    const rec=tour||gift||choice||health?null:globalThis.FMZMemberRecords?.layer(c);
    if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
+   layerKey=calmLayer(tour||gift||choice||health||rec,layerKey);
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});if(caret&&again&&typeof again.setSelectionRange==='function')again.setSelectionRange(...caret);}catch{}}
@@ -407,5 +413,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice,doubleTapGuard});
+ return Object.freeze({create,calmLayer,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice,doubleTapGuard});
 });
