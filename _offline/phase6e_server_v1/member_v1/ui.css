@@ -148,6 +148,12 @@ body[data-theme=dark] .lm .oef-beeld{background:linear-gradient(180deg,#DCE6EA,#
 .lm .vink svg{width:24px;height:24px}
 .lm .set.klaar .vak{background:var(--zacht);border-color:var(--zacht)}
 .lm .setkop.geen-kg,.lm .set.geen-kg{grid-template-columns:40px 1fr 52px}
+.lm .setkop.met-vorig,.lm .set.met-vorig{grid-template-columns:22px 68px 1fr 1fr 48px;gap:8px}
+.lm .setkop.met-vorig.geen-kg,.lm .set.met-vorig.geen-kg{grid-template-columns:22px 68px 1fr 48px}
+.lm .vorig{height:48px;min-width:0;padding:0 2px;border:1.5px dashed var(--nevel);border-radius:12px;background:var(--zacht);color:var(--fjord);display:grid;align-content:center;justify-items:center;line-height:1.2;white-space:nowrap}
+.lm .vorig b{font-size:14px}.lm .vorig span{font-size:12px}.lm .vorig:disabled{border-color:transparent;color:var(--grijs);opacity:1}
+body[data-theme=dark] .lm .vorig:not(:disabled){color:var(--nevel)}
+@media (max-width:360px){.lm .setkop.met-vorig,.lm .set.met-vorig{gap:6px;grid-template-columns:16px 60px 1fr 1fr 48px}.lm .setkop.met-vorig.geen-kg,.lm .set.met-vorig.geen-kg{grid-template-columns:16px 60px 1fr 48px}.lm .met-vorig .vak{padding:0 2px;font-size:16px}}
 .lm .set-extra{display:block;margin:-2px 0 4px 50px;font-size:13px;color:var(--grijs);text-align:left;min-height:0}
 .lm button.set-extra{min-height:44px;margin-top:-6px;padding:0;background:none;border:0;color:var(--fjord);font-weight:600;text-decoration:underline}
 .lm .set-rpe{margin:2px 0 8px 50px}.lm .set-rpe.oef-rpe{margin:12px 0 10px}.lm button.set-extra.oef-rpe{margin:6px 0 4px}.lm .set-rpe .label{display:block;margin-bottom:6px}

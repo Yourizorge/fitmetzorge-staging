@@ -95,12 +95,22 @@ test('effort is asked once per exercise, after the last set (Youri 2026-12-27)',
  assert.match(text(change),/Zwaarte 9 van 10/);
  await change[0].fire('click');o=S.bezig(old.c);assert.equal(picks(o).filter(n=>n.attrs['aria-pressed']==='true').length,1);
 });
-test('"vorige keer" shows per set what was done the last time',()=>{
- const log={'2026-12-11':{sets:{'own:old:fri:0:1':{load:57.5,reps:10,rpe:null,exercise:'barbell-bench-press'},'own:old:fri:0:2':{load:57.5,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
- const {c}=ctx({log});
- const t=text(S.bezig(c));
- assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 10'})),t);
- assert.ok(t.includes(S.t(c,'prevSet',{v:'57,5 kg × 9'})));
+test('"vorige" box on the left of each set: what you did last time, one tap copies it (Youri 2026-12-27)',async()=>{
+ const old=(slug,...sets)=>({'2026-12-11':{sets:Object.fromEntries(sets.map(([load,reps],i)=>['own:old:fri:0:'+(i+1),{load,reps,rpe:null,exercise:slug}])),done:[],meals:{}}});
+ const box=o=>find(o,n=>n.tagName==='BUTTON'&&/(^| )vorig( |$)/.test(n.className));
+ const {c,calls}=ctx({log:old('barbell-bench-press',[57.5,10],[57.5,9])}),out=S.bezig(c),b=box(out);
+ assert.equal(b.length,2);assert.match(b[0].textContent,/57,5 kg.*10/);assert.match(b[1].textContent,/57,5 kg.*9/);
+ assert.match(b[0].attrs['aria-label'],/57,5 kg × 10/);assert.ok(text(out).includes(S.t(c,'prevHead')));
+ await b[0].fire('click');assert.deepEqual(calls,[],'copying fills in, it does not tick off');
+ assert.deepEqual(inputs(out).slice(0,2).map(n=>n.value),['57.5','10']);
+ await tick(out,0).fire('click');assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:57.5,reps:10,rir:null,rpe:null}}]);
+ // Without weight: only the reps. A set you did not do last time has no box. No earlier training: no column at all.
+ const bw=ctx({exercises:[ex('pushups',null)],log:old('pushups',[null,12])}),o=S.bezig(bw.c);assert.equal(box(o).length,1);
+ await box(o)[0].fire('click');assert.equal(inputs(o)[0].value,'12');assert.doesNotMatch(box(o)[0].textContent,/kg/);
+ const none=S.bezig(ctx().c);assert.equal(box(none).length,0);assert.ok(!text(none).includes(S.t(c,'prevHead')));
+ // A ticked set keeps what was saved: the box still shows last time but cannot overwrite it.
+ const log={...old('barbell-bench-press',[57.5,10]),[TODAY]:{sets:{'own:own-a:fri:0:1':{load:60,reps:8,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
+ assert.ok('disabled' in box(S.bezig(ctx({log}).c))[0].attrs);assert.ok(!('disabled' in b[0].attrs));
 });
 // Testronde 4 (screenshots 35-37): an exercise you hold logs seconds, not reps; the rest bar never hides the next set;
 // the play/pause button sits under the animation, not over the figure.
@@ -111,10 +121,10 @@ test('plank: the log column says seconds (NL/EN/DE) and "vorige keer" is in seco
  const plank={slug:'plank',sets:2,reps:{min:20,max:30},rest:60,load:null};
  for(const [lang,word,unit] of [[0,'Seconden','sec'],[1,'Seconds','sec'],[2,'Sekunden','Sek.']]){
   const {c}=ctx({exercises:[plank],log:{'2026-12-11':{sets:{'own:own-a:fri:0:1':{load:null,reps:25,rpe:null,exercise:'plank'}},done:[],meals:{}}}});c.lang=lang;
-  const out=S.bezig(c),head=find(out,n=>n.className==='setkop')[0];
+  const out=S.bezig(c),head=find(out,n=>/^setkop( |$)/.test(n.className))[0];
   assert.ok(head,'header (kg may stay empty, 2026-12-27)');assert.match(head.textContent,new RegExp(word));assert.doesNotMatch(head.textContent,/Reps|Herhalingen|Wdh/);
   const sec=inputs(out)[1];assert.match(sec.attrs['aria-label'],new RegExp(word,'i'));
-  assert.match(text(out),new RegExp('25 '+unit.replace('.','\\.')));}
+  assert.match(find(out,n=>n.className==='vorig')[0].attrs['aria-label'],new RegExp('25 '+unit.replace('.','\\.')));}
  const {c}=ctx();assert.match(find(S.bezig(c),n=>n.className==='setkop')[0].textContent,/Herhalingen/);
 });
 test('rest bar: the page keeps room under it and the next set scrolls above it; pause button under the figure',()=>{
