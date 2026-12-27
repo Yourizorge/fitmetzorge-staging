@@ -82,8 +82,9 @@ De app is voor mensen van **18 jaar en ouder**. Dat vink je aan als je een accou
 | Gegeven | Verzameld | Waarvoor | Gedeeld met derden |
 |---|---|---|---|
 | Naam, e-mailadres, gebruikersnaam | ja | account | nee (alleen verwerkers) |
-| Gezondheid en fitness (blessures, gewicht, trainingen, voeding) | ja | app-functies, persoonlijk schema | nee |
-| Foto's (voortgang, maaltijd) | ja, alleen als het lid er zelf een kiest | app-functies | nee |
+| Gezondheid en fitness (blessures, gewicht, trainingen, voeding, slaap) | ja | app-functies, persoonlijk schema (personalisatie) | nee (met toestemming verwerkt door Anthropic als verwerker) |
+| Gevoelige informatie (zwanger of net bevallen, gezondheidsvragen) | ja, vrijwillig en met apart vinkje | app-functies, personalisatie | nee (met toestemming verwerkt door Anthropic als verwerker) |
+| Foto's (voortgang, maaltijd) | ja, alleen als het lid er zelf een kiest; de maaltijdfoto wordt niet bewaard | app-functies | nee (met toestemming verwerkt door Anthropic als verwerker) |
 | Berichten aan Youri AI en meldingen over een antwoord | ja | app-functies | nee (verwerkt door Anthropic als verwerker) |
 | Aankopen | ja | betalen | nee (Apple of Google verwerkt de betaling) |
 | Apparaat-ID voor pushmeldingen | ja | meldingen | nee |

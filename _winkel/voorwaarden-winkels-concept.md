@@ -1,5 +1,7 @@
 # Concept: voorwaarden en privacy voor betalen via Apple en Google
 
+> **Vervangen op 27-12-2026** door de uitgewerkte versie 1.2: `_winkel/voorwaarden-1.2/maak.py` (nakijk-pdf's in `Documents/FitMetZorge/_winkel-uploads/voorwaarden-1.2/nakijken/`). Bij verschil geldt het script.
+
 Status: **concept, nog niet online.** Dit gaat online vlak voordat we de apps indienen (na Youri's ja), want de keurders lezen het. `FMZ_BETALEN=winkels` volgt op de lanceerdag.
 Laat het liefst even meelezen door je boekhouder of jurist; de tekst blijft dicht bij wat er nu al staat.
 
