@@ -24,14 +24,14 @@
  const store=()=>{try{return root.localStorage||null;}catch{return null;}};
  const seen=()=>{try{return !!store()?.getItem(KEY);}catch{return true;}};
  const remember=v=>{try{store()?.setItem(KEY,v);}catch{}};
- function start(c){const m=c.mem('tour');m.step=0;remember('gezien');c.go(STEPS[0].screen);c.rerender();}
+ function start(c){const m=c.mem('tour');m.step=0;remember('gezien');c.go(STEPS[0].screen);}
  function end(c,v){const m=c.mem('tour');m.step=null;remember(v);c.rerender();}
  // Returns a node to put over the app, or null.
  function layer(c,{img}={}){
   const {h}=c,m=c.mem('tour');
   if(typeof m.step==='number'){
    const i=m.step,s=STEPS[i],last=i===STEPS.length-1;
-   const move=d=>{m.step=i+d;c.go(STEPS[m.step].screen);c.rerender();};
+   const move=d=>{m.step=i+d;c.go(STEPS[m.step].screen);}; // go() draws the new screen; drawing here too showed the new card on the old screen first
    return h('section',{class:'rondleiding',role:'region','aria-live':'polite','aria-label':tx(c,s.title)},
     h('p','label',tx(c,T.step,{n:i+1,t:STEPS.length})),h('h2',null,tx(c,s.title)),h('p',null,tx(c,s.text)),
     h('div','knoppen',i>0?h('button',{type:'button',class:'knop rand',on:{click:()=>move(-1)}},tx(c,T.prev)):null,

@@ -16,17 +16,28 @@ test('the welcome card waits until the member and the plan are known',t=>{
 test('the tour that was started by hand never waits',()=>{
  const c=ctx({});c.mem('tour').step=0;assert.ok(Tour.layer(c));
 });
-const node=title=>{const s=new Set();return {classList:{add:x=>s.add(x)},querySelector:q=>q==='h2'?{textContent:title}:null,stil:()=>s.has('stil')};};
-test('a pop-up that is already on screen does not move in again',()=>{
- const a=node('Welkom'),b=node('Welkom'),c=node('Stap');
- let key=UI.calmLayer(a,null);assert.equal(a.stil(),false);
- key=UI.calmLayer(b,key);assert.equal(b.stil(),true);
- key=UI.calmLayer(c,key);assert.equal(c.stil(),false,'another card moves in');
- assert.equal(UI.calmLayer(null,key),null);
- const again=node('Stap');UI.calmLayer(again,null);assert.equal(again.stil(),false,'after closing it moves in again');
+const node=html=>({outerHTML:html,removed:0,remove(){this.removed++;}});
+test('a pop-up that is already on screen stays there: the same element, never a new one',()=>{
+ const host={kids:[],append(n){this.kids.push(n);}},keep=UI.layerHost(host);
+ const a=node('<div>Welkom</div>'),b=node('<div>Welkom</div>'),c=node('<div>Stap 1</div>');
+ assert.equal(keep(a),true);assert.deepEqual(host.kids,[a]);
+ assert.equal(keep(b),false,'the same card again: nothing changes on screen');assert.deepEqual(host.kids,[a]);assert.equal(a.removed,0);
+ assert.equal(keep(c),true);assert.equal(a.removed,1);assert.equal(host.kids.at(-1),c);
+ assert.equal(keep(null),false);assert.equal(c.removed,1);
+ assert.equal(keep(node('<div>Stap 1</div>')),true,'after closing it can come back');
 });
-test('the quiet style switches the movement off',()=>{
+test('a step goes to its screen once: no extra redraw on the old screen',()=>{
+ const calls=[],c=ctx({member:{},billing:{}});c.go=s=>calls.push(s);c.rerender=()=>calls.push('rerender');
+ c.h=(tag,attrs,...kids)=>({tag,attrs,kids});
+ globalThis.localStorage={getItem:()=>null,setItem(){}};
+ Tour.start(c);
+ const btn=n=>{const o=[];const w=x=>{if(!x||typeof x!=='object')return;if(x.attrs?.on?.click)o.push(x);(x.kids||[]).forEach(w);};w(n);return o;};
+ btn(Tour.layer(c)).find(x=>x.kids.includes('Volgende')).attrs.on.click();
+ delete globalThis.localStorage;
+ assert.deepEqual(calls,['vandaag','training']);
+});
+test('the card layer has its own place outside the screen that is redrawn',()=>{
  const css=fs.readFileSync(path.join(__dirname,'ui.css'),'utf8');
- assert.match(css,/\.rondleiding\.stil,\.stil \.rondleiding\{animation:none\}/);
- assert.ok(css.indexOf('.rondleiding.stil')>css.indexOf('@keyframes rl-in'));
+ assert.match(css,/\.lm-laag>\.rondleiding\{position:fixed/);
+ assert.doesNotMatch(css,/\.rondleiding\.stil/);
 });

@@ -22,10 +22,12 @@
  // The preferences that are really on: language of the app, theme on <body>, units from the plan state.
  const LANGS=['nl','en','de'],PREF_KEY='fmz-voorkeur';
  const prefNow=(l,theme,p)=>({language:LANGS[l]||'nl',theme:theme==='dark'?'dark':'light',units:p?.units==='imperial'?'imperial':'metric'});
- // A pop-up that was already on screen before this redraw does not slide in again (Youri 2026-12-27). Returns its key.
- function calmLayer(node,last){
-  if(!node)return null;const key=node.querySelector('h2')?.textContent||'';
-  if(key===last)node.classList.add('stil');return key;
+ // The pop-up layer lies beside the screen, not in it (Youri 2026-12-27): the screen is redrawn with every answer that comes
+ // in, and a pop-up that stays the same stays the same element, so it never flashes, jumps or moves in twice.
+ function layerHost(host){
+  let node=null,html='';
+  return next=>{const now=next?next.outerHTML:'';if(now===html)return false;
+   node?.remove();node=next;html=now;if(next)host.append(next);return !!next;};
  }
  function loadPref(store){try{const p=JSON.parse(store?.getItem(PREF_KEY)||'null');return p&&LANGS.includes(p.language)&&['light','dark'].includes(p.theme)?{language:p.language,theme:p.theme}:null;}catch{return null;}}
  function savePref(store,p){try{store?.setItem(PREF_KEY,JSON.stringify({language:p.language,theme:p.theme}));}catch{}}
@@ -305,7 +307,7 @@
   function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
 
   // ---- painting ----
-  let paintQueued=false,layerKey=null;
+  let paintQueued=false;const laag=h('div','lm-laag'),putLayer=layerHost(laag);
   function paint(scrollEnd){
    if(!alive||!shown)return;
    const c=ctx(),IN=globalThis.FMZMemberIntake;
@@ -322,24 +324,22 @@
    if(toastMsg)main.prepend(h('div',{class:'melding'+(toastMsg.err?' fout':''),role:toastMsg.err?'alert':'status'},toastMsg.msg));
    const nav=parts.nav===false?null:navBar(c);
    const col=h('div',{class:'lm-col'+(parts.footer?' lm-chat':'')},main,...(parts.footer||[]),nav);
-   root.replaceChildren(col);
+   for(const n of [...root.children])if(n!==laag)n.remove();
+   root.prepend(col);if(!laag.parentNode)root.append(laag);
    // First-time tour (member_v1/tour.js): the choice card, or the current tour step above the menu.
    const tour=route.screen==='start'||IN?.blocking(c)?null:globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
-   if(tour){col.append(tour);if(tour.classList.contains('rondleiding-scherm'))setTimeout(()=>{try{tour.querySelector('button')?.focus();}catch{}},0);}
    // Youri's gift (member_v1/cadeau.js): jumps on screen once, the moment the 300 AI actions are used up.
    const gift=tour?null:globalThis.FMZMemberGift?.layer(c,{img:IMG.ai});
-   if(gift){col.append(gift);setTimeout(()=>{try{gift.querySelector('button')?.focus();}catch{}},0);}
    // A new record (member_v1/records.js): pop-up with its badge.
    // Youri AI choice pop-up (member_v1/aikeuze.js): opened from the menu by a member without Youri AI.
    const AK=globalThis.FMZMemberAiChoice,ak=mem('aikeuze');
    const choice=ak.open&&AK?AK.layer(c,{img:IMG.ai,close:()=>{ak.open=false;paint();},done:()=>{ak.open=false;const IN=globalThis.FMZMemberIntake,cc=ctx();go(IN&&IN.blocking(cc)?'start':'ai');}}):null;
-   if(choice){col.append(choice);setTimeout(()=>{try{choice.querySelector('button')?.focus();}catch{}},0);}
    // R7: the own consent for the health answers (asked once on opening for existing members, or from the Profiel switch).
    const health=tour||gift||choice?null:globalThis.FMZMemberIntake?.healthLayer?.(c);
-   if(health){col.append(health);setTimeout(()=>{try{health.querySelector('input,button')?.focus();}catch{}},0);}
    const rec=tour||gift||choice||health?null:globalThis.FMZMemberRecords?.layer(c);
-   if(rec){col.append(rec);setTimeout(()=>{try{rec.querySelector('button')?.focus();}catch{}},0);}
-   layerKey=calmLayer(tour||gift||choice||health||rec,layerKey);
+   // The choice (opened by the member) goes over the tour or the gift. A tour step is no dialog: it does not take the focus.
+   const pop=choice||tour||gift||health||rec;
+   if(putLayer(pop)&&!(pop===tour&&!tour.classList.contains('rondleiding-scherm')))setTimeout(()=>{try{pop.querySelector(pop===health?'input,button':'button')?.focus();}catch{}},0);
    if(scrollEnd===true||parts.scrollEnd&&!same)main.scrollTop=main.scrollHeight;else if(same)main.scrollTop=top;
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});if(caret&&again&&typeof again.setSelectionRange==='function')again.setSelectionRange(...caret);}catch{}}
@@ -413,5 +413,5 @@
   }
   return {update,destroy,paint,get shown(){return shown;}};
  }
- return Object.freeze({create,calmLayer,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice,doubleTapGuard});
+ return Object.freeze({create,layerHost,eligible,firstName,CLASSIC,ownerLanding,fitPhoto,prefNow,loadPref,savePref,headerChoice,doubleTapGuard});
 });

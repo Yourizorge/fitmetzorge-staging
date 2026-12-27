@@ -17,8 +17,8 @@ test('text size: normal by default, remembered per device, unknown values ignore
 });
 test('text size: the member app CSS scales everything (tap targets too) per size',()=>{
  const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'ui.css'),'utf8');
- assert.match(css,/\.lm\[data-tekst=groot\] \.lm-col\{zoom:1\.15\}/);
- assert.match(css,/\.lm\[data-tekst=xgroot\] \.lm-col\{zoom:1\.3\}/);
+ assert.match(css,/\.lm\[data-tekst=groot\] :is\(\.lm-col,\.lm-laag\)\{zoom:1\.15\}/);
+ assert.match(css,/\.lm\[data-tekst=xgroot\] :is\(\.lm-col,\.lm-laag\)\{zoom:1\.3\}/);
 });
 
 // ---- 2a. 15 minuten thuis ----
