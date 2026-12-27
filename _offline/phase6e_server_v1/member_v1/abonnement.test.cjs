@@ -56,7 +56,7 @@ test('the panel talks through the app request and reloads billing after a change
  S.abonnement(c);
  assert.deepEqual(await made[0].request('billing_read',{language:'nl'}),{op:'billing_read',input:{language:'nl'}});
  made[0].onChanged({});
- assert.deepEqual(loads.at(-1),['billing']);
+ assert.deepEqual(loads.at(-1),['billing','member','consent']);
  assert.equal(made[0].language(),0);
 });
 

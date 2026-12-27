@@ -192,3 +192,10 @@ test('Training: a chosen day keeps the page as tall as the screen, so the days s
  await dayBtns(S.training(c))[0].fire('click');assert.equal(find(S.training(c),n=>/dagdeel gekozen/.test(n.className||n.attrs.class||'')).length,1);
  assert.match(fs.readFileSync(path.join(__dirname,'ui.css'),'utf8'),/\.dagdeel\.gekozen\{min-height:/);
 });
+test('Abonnement: after a yes to Youri\'s invitation the member and the sharing are read again, so the switch shows at once (2026-12-27)',()=>{
+ let opts=null;const was=globalThis.FMZBilling;globalThis.FMZBilling={takeReturn:()=>null,create:o=>{opts=o;return {destroy(){},refresh(){},reload(){}};}};
+ try{const loads=[];const {c}=ctx({extra:{load:k=>{loads.push(k);return Promise.resolve();}}});S.abonnement(c);loads.length=0;opts.onChanged({});
+  assert.deepEqual([...loads[0]].sort(),['billing','consent','member']);}finally{globalThis.FMZBilling=was;}
+ assert.match(fs.readFileSync(path.join(__dirname,'ui.js'),'utf8'),/profiel:\['member','billing','consent','agenda','coach'\]/);
+ const label=client=>text(S.profiel(ctx({member:{client}}).c)).includes('Je deelt nu niets met Youri');assert.equal(label(true),true);assert.equal(label(false),false);
+});

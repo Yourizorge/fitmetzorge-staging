@@ -675,7 +675,7 @@
    const returned=m.taken?null:B.takeReturn();m.taken=true;
    m.ctrl=B.create({document:c.doc,host:m.host,language:()=>c.lang,returned,
     request:(op,input)=>c.req(op,input),
-    onChanged:()=>c.load(['billing']),
+    onChanged:()=>c.load(['billing','member','consent']), // a yes to Youri's invitation: the sharing switch in Profiel shows at once
     onPaid:()=>{try{globalThis.FMZInstall?.offer({document:c.doc,language:()=>c.lang,reason:'paid'});}catch{}}});
   }
   // New billing data (trial started on Vandaag or in Youri AI, or this panel's own change): the panel reads it again.
