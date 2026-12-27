@@ -129,3 +129,12 @@ test('controle 26-12: gewone Chrome op Android (winkel-API bestaat, maar geen ap
   return byData(host,'fbPackOpen').length;};
  assert.equal(await run(null),1);assert.equal(await run('google'),0);
 });
+// Voorwaarden 1.2 (2026-12-27): vóór de aankoop staat er dat je 14 dagen bedenktijd hebt en hoe je herroept.
+test('14 dagen bedenktijd staat bij elke aankoop via de winkel, ook bij overstappen; niet bij Stripe',async()=>{
+ const sub={id:'x:1',plan:'pro',interval:'month',status:'active',store:'google',product:'fmz_pro_maand',periodEnd:Date.UTC(2027,2,1),cancelAtPeriodEnd:false,accessUntil:Date.UTC(2027,2,1),firstPaidAt:0};
+ for(const [kind,naam,data] of [['apple',/de App Store/,read()],['google',/Google Play/,read()],['google',/Google Play/,read({tier:'pro',source:'subscription',subscription:sub})]]){
+  const s=await mount(data,fakeStore(kind));await wait(4);const p=byData(s.host,'fbStoreCooling');assert.equal(p.length,1);
+  assert.match(p[0].textContent,/14 dagen bedenktijd/);assert.match(p[0].textContent,/herroepen/);assert.match(p[0].textContent,naam);assert.match(p[0].textContent,/info@fitmetzorge\.com/);
+ }
+ assert.equal(byData((await mount(read())).host,'fbStoreCooling').length,0);
+});

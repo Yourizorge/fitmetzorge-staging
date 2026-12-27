@@ -99,6 +99,7 @@
   storeName:{apple:['de App Store','the App Store','den App Store'],google:['Google Play','Google Play','Google Play']},
   storeBuy:['Abonneren via {store}','Subscribe via {store}','Abonnieren über {store}'],
   storeNote:['Je betaalt via {store}. Het abonnement verlengt automatisch; opzeggen kan altijd in {store}, je houdt toegang tot het einde van de periode.','You pay via {store}. The subscription renews automatically; you can cancel any time in {store} and keep access until the end of the period.','Du bezahlst über {store}. Das Abo verlängert sich automatisch; kündigen kannst du jederzeit über {store}, der Zugang bleibt bis zum Ende des Zeitraums.'],
+  storeCooling:['Je hebt 14 dagen bedenktijd. Wil je herroepen? Dat kan via {store} of met een mail naar info@fitmetzorge.com.','You have a 14-day cooling-off period. Want to withdraw? You can do so via {store} or by emailing info@fitmetzorge.com.','Du hast 14 Tage Widerrufsrecht. Möchtest du widerrufen? Das geht über {store} oder per E-Mail an info@fitmetzorge.com.'],
   storeLoading:['Prijzen laden…','Loading prices…','Preise werden geladen…'],
   storeDown:['De winkel is nu even niet bereikbaar. Controleer je internet en probeer het opnieuw.','The store cannot be reached right now. Check your connection and try again.','Der Store ist gerade nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.'],
   storeRetry:['Opnieuw proberen','Try again','Erneut versuchen'],
@@ -221,6 +222,7 @@
     const body=el('span',null,null,lab);el('strong',p==='ai'?t('aiCta'):t('proCta'),null,body);el('span',price+' '+(interval==='year'?t('perYear'):t('perMonth')),'fb-price',body);el('small',p==='ai'?t('aiWhat'):t('proWhat'),null,body);
    }
    el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',form).dataset.fbStoreNote='';
+   el('p',fill(t('storeCooling'),{store:storeName(store.kind)}),'fb-note',form).dataset.fbStoreCooling='';
    terms(form);
    const go=btn(fill(t('storeBuy'),{store:storeName(store.kind)}),'fb-primary',form,()=>buy(pid(plan)));go.dataset.fbStoreBuy='';
    restoreBtn(form);
@@ -262,7 +264,7 @@
     if(store&&store.kind===sub.store){const m=btn(fill(t('storeManage'),{store:storeName(sub.store)}),null,row,()=>{store.manage(sub.product);});m.dataset.fbStoreManage='';
      // Pro → Youri AI: de winkel vervangt het lopende abonnement en verrekent zelf.
      if(sub.plan==='pro'){loadPrices(d);const p='fmz_ai_'+(sub.interval==='year'?'jaar':'maand');if(storePrices?.[p]){btn(fill(t('storeUpgrade'),{price:storePrices[p],per:sub.interval==='year'?t('perYear'):t('perMonth')}),'fb-primary',row,()=>buy(p)).dataset.fbStoreUpgrade='';
-      el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',row);terms(row);}}
+      el('p',fill(t('storeNote'),{store:storeName(store.kind)}),'fb-note',row);el('p',fill(t('storeCooling'),{store:storeName(store.kind)}),'fb-note',row).dataset.fbStoreCooling='';terms(row);}}
      restoreBtn(row);}
     else el('p',fill(t('storeManageElsewhere'),{store:storeName(sub.store)}),'fb-note',row).dataset.fbStoreElsewhere='';
     return;
