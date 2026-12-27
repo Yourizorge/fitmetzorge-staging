@@ -35,7 +35,7 @@
   'y heffen op de buik':'dumbbell-lying-rear-lateral-raise','prone y raise':'dumbbell-lying-rear-lateral-raise','y heben in bauchlage':'dumbbell-lying-rear-lateral-raise',
   'elastiek uit elkaar':'band-pull-apart','band pull apart':'band-pull-apart','band auseinanderziehen':'band-pull-apart',
   'dead bug':'dead-bug','dead bug op de vloer':'dead-bug','floor dead bug':'dead-bug','dead bug am boden':'dead-bug',
-  'farmer walk':'farmer-s-walk','boerenloop':'farmer-s-walk','plank':'plank','planken':'plank','unterarmstutz':'plank',
+  'farmer walk':'farmer-s-walk','boerenloop':'farmer-s-walk','plank':'plank','planken':'plank','unterarmstutz':'plank','hoge plank':'high-plank','high plank':'high-plank','plank gestrekte armen':'high-plank',
   'hip thrust':'hip-thrust','lat pulldown':'wide-grip-lat-pulldown','latzug':'wide-grip-lat-pulldown',
   'leg press':'leg-press','beinpresse':'leg-press','step up':'dumbbell-step-ups','split squat':'split-squats',
   'roemeense deadlift':'romanian-deadlift','rumanisches kreuzheben':'romanian-deadlift','romanian deadlift':'romanian-deadlift',

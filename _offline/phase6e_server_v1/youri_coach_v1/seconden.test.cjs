@@ -37,6 +37,19 @@ test('the tip for next time speaks of seconds',()=>{
 test('Youri reads seconds in the owner list',()=>{
  assert.match(A.lines(plan(ex('crunches',90,90,{sec:true}))).join(),/2×90 sec/);assert.match(A.lines(plan(ex('crunches',25))).join(),/2×25$/);
 });
+test('two planks: on the elbows and on straight arms, both held in seconds with their own animation',()=>{
+ const N=require('../oefeningen_v1/naam.js');
+ assert.equal(N.naam('plank','nl'),'Plank op ellebogen');assert.equal(N.naam('high-plank','nl'),'Plank met gestrekte armen');
+ for(const s of ['plank','high-plank']){assert.equal(R.isTimed(s),true);assert.equal(O.timed(s),true);assert.ok(O.still(s),s);assert.equal(O.bodyweight(s),true);}
+ assert.notEqual(O.still('plank').markup,O.still('high-plank').markup);
+ assert.ok(R.adjustProblems(plan(ex('high-plank',30)),plan(ex('push-up',10)),{health:{blood_pressure:true,bloodPressure:true}}).length===R.adjustProblems(plan(ex('plank',30)),plan(ex('push-up',10)),{health:{blood_pressure:true,bloodPressure:true}}).length);
+});
+test('Youri may put 12 exercises on one day; a new schema by Youri AI keeps 10',()=>{
+ const day=n=>plan(...Array.from({length:n},()=>ex('push-up',10)));
+ assert.equal(R.checkTraining(day(12),slugs,{own:true}).ok,true);assert.equal(S.planOf('training',day(12)),true);
+ assert.equal(R.checkTraining(day(13),slugs,{own:true}).ok,false);
+ assert.ok(R.checkTraining(day(11),slugs).problems.includes('exercises:tue'));
+});
 test('an adjustment by Youri AI keeps the seconds',async()=>{
  const cur=plan(ex('crunches',90,90,{sec:true}),ex('push-up',10)),cat=[...slugs].map(slug=>({slug,name_en:slug,primary:'core',secondary:[],equipment:'Body Only'}));
  const script=[{stop_reason:'tool_use',content:[{type:'tool_use',id:'t',name:'training_aanpassen',input:{name:'Schema',explanation:'Meer.',cardio:'',days:[{day:'tue',exercises:[ex('crunches',90),ex('push-up',12)]}]}}],usage:{input_tokens:1,output_tokens:1}},

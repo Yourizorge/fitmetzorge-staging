@@ -167,7 +167,7 @@
  // Kilos with a comma in Dutch and German ("72,5 kg", testronde 3).
 const kgText=(n,lang)=>lang===1?String(n):String(n).replace('.',',');
 // Exercises you hold: the numbers are seconds (same list as youri_coach_v1/rules.cjs TIMED; testronde 3 "plank 4x8-12").
-const TIMED=Object.freeze(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+const TIMED=Object.freeze(['single-leg-balance','plank','high-plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
 const isTimed=slug=>TIMED.includes(String(slug));
 const SEC=[' sec',' sec',' Sek.'],SEC_WORD=['Seconden','Seconds','Sekunden'],SECS=[10,15,20,30,45,60,75,90,120];
 // On time: an exercise you hold, or one the schema itself puts in seconds (sec:true).

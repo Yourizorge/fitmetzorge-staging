@@ -94,7 +94,7 @@ const HAND={
  'band-hip-adductions':66,'cable-hip-adduction':70,'squats-with-bands':66,'sumo-deadlift-with-bands':52,'weighted-squat':70,'band-good-morning':66,
  'seated-band-hamstring-curl':64,'kettlebell-dead-clean':56,'lying-machine-squat':66,'suspended-split-squat':62,
  // core
- 'plank':97,'crunches':96,'side-bridge':91,'sit-up':90,'hanging-leg-raise':90,'leg-raise':90,'russian-twist':90,'air-bike':89,'mountain-climbers':92,
+ 'plank':97,'high-plank':94,'crunches':96,'side-bridge':91,'sit-up':90,'hanging-leg-raise':90,'leg-raise':90,'russian-twist':90,'air-bike':89,'mountain-climbers':92,
  'cable-crunch':88,'abs-wheel-rollout':88,'ab-roller':86,'ab-crunch-machine':86,'dead-bug':88,'reverse-crunch':88,'oblique-crunches':86,
  'flutter-kicks':84,'scissor-kick':80,'flat-bench-lying-leg-raise':82,'knee-hip-raise-on-parallel-bars':84,'cross-body-crunch':82,'decline-crunch':82,
  'exercise-ball-crunch':80,'pallof-press':82,'cable-russian-twists':74,'standing-cable-wood-chop':80,'rope-crunch':76,'cable-reverse-crunch':72,

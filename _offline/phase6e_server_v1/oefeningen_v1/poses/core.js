@@ -109,6 +109,9 @@
   // (thigh + shin, 74) behind the hip, and a slack knee would bend up, never down to the floor.
   'plank':def([{hip:onLine([152,139],[39,166]),sh:[152,139],hand:[176,165],foot:[39,166]},{hip:add(onLine([152,139],[39,166]),[0,-1]),sh:[152,138.6],hand:[176,165],foot:[39,166]}],
    {gear:[MAT],knee:[80,90],elbow:[150,190],gaze:[1,.6],footDir:[.3,1],timing:HOLD}),
+  // Youri 2026-12-27: the plank on straight arms, hands under the shoulders.
+  'high-plank':def([{hip:onLine([144.6,116.4],[40,166]),sh:[144.6,116.4],hand:[145,166],foot:[40,166]},{hip:add(onLine([144.6,116.4],[40,166]),[0,-1]),sh:[144.6,116.2],hand:[145,166],foot:[40,166]}],
+   {gear:[MAT],knee:[80,90],elbow:[120,140],gaze:[1,.6],footDir:[.3,1],timing:HOLD}),
   'butt-ups':def([{hip:onLine(FA.sh,FA.foot),sh:FA.sh,hand:FA.hand,foot:FA.foot},{hip:[100,124],sh:[138.8,140],hand:FA.hand,foot:FA.foot}],
    {gear:[MAT],knee:[80,200],elbow:[150,190],gaze:[1,.5],footDir:[.3,1]}),
   'side-bridge':def([{hip:[111,155],sh:[150,140],hand:[114,150],handF:[174,165],foot:[40,166]},{hip:[110,146],sh:[150,140],hand:[113,140],handF:[174,165],foot:[40,166]}],

@@ -4,7 +4,7 @@
 const S=require('../member_v1/store.cjs');
 const LIMIT=Object.freeze({training:3,nutrition:3}); // Youri 2026-12-22: 3 and 3 a month
 const COST=Object.freeze({chat:1,adjust:1,training:5,nutrition:5,tracker:1});
-const T=Object.freeze({sets:[1,6],reps:[1,30],rest:[15,300],days:[2,6],ownDays:[1,7],exercises:10});
+const T=Object.freeze({sets:[1,6],reps:[1,30],rest:[15,300],days:[2,6],ownDays:[1,7],exercises:10,ownExercises:12});
 // Standard floor (also never below BMR); a firm cut may go lower only after the member accepted the warning,
 // down to the hard floor and at most LOW_DEFICIT below maintenance. Below the hard floor only with medical care.
 const STANDARD=Object.freeze({m:1700,v:1400,x:1550});
@@ -17,7 +17,7 @@ function checkTraining(plan,slugs,{own=false}={}){
  const problems=[],[a,b]=own?T.ownDays:T.days;
  if(plan.days.length<a||plan.days.length>b)problems.push('days');
  for(const d of plan.days){
-  if(d.exercises.length>T.exercises)problems.push('exercises:'+d.day);
+  if(d.exercises.length>(own?T.ownExercises:T.exercises))problems.push('exercises:'+d.day);
   for(const e of d.exercises){
    if(!slugs.has(e.slug))problems.push('unknown_exercise:'+e.slug);
    if(!inRange(e.sets,T.sets))problems.push('sets:'+e.slug);
@@ -136,7 +136,7 @@ const beginnerLevel=l=>/begin|anf(ä|a)nger/i.test(String(l||''));
 // recently given birth; balance work on every training day from 65 or with the goal "vallen voorkomen / balans".
 const STRETCH=/(^|-)stretch(-|$)/;
 const DIP=/(^|-)dips?(-|$)/;
-const HOLD=/^(plank|side-bridge|push-up-to-side-plank|wall-sit)$/;
+const HOLD=/^(plank|high-plank|side-bridge|push-up-to-side-plank|wall-sit)$/;
 const HEAD_DOWN=/(^|-)decline(-|$)|(^|-)handstand(-|$)|-feet-elevated$|-feet-on-an-exercise-ball$|(^|-)hyperextensions?(-|$)/;
 const CRUNCH=/(^|-)(crunch|crunches|sit-up|sit-ups|jackknife|v-up|toe-touchers|heel-touchers|rollout|ab-roller|fallout|gorilla-chin|leg-raise|leg-pull-in|pull-in|leg-tucks|flutter-kicks|scissor-kick|mountain-climbers|russian-twists?|plate-twist|barbell-twist|full-twist|windmill|wood-chop|side-bend|side-bends)(-|$)/;
 const PRONE=/^(superman|hip-circles-prone)$|-prone$|(^|-)prone-|(^|-)lying-face-down(-|$)/;
@@ -173,7 +173,7 @@ const strainNo=s=>DIP.test(s)||HOLD.test(s)||HEAD_DOWN.test(s)||isJump(s)||STRAI
 const BALANCE=new Set(['single-leg-balance','balance-board','step-up-with-knee-raise','dumbbell-step-ups','barbell-step-ups','kettlebell-one-legged-deadlift',
  'standing-calf-raises','standing-dumbbell-calf-raise','standing-barbell-calf-raise','rocking-standing-calf-raise','calf-raises-with-bands','balance-trainer-squat']);
 // Exercises you hold (seconds, not repetitions): reps.min/max are SECONDS for these (testronde 3: "plank 4x8-12", "Balansbord 3x10-15").
-const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+const TIMED=new Set(['single-leg-balance','plank','high-plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
 const isTimed=slug=>TIMED.has(String(slug));
 // A beginner from 65, or 65+ with high blood pressure/heart/medication: push-ups against the wall or the kitchen counter
 // (incline-push-up), no lunges, split squats or single-leg floor work yet (testronde 3, Ingrid 67).

@@ -338,6 +338,7 @@
 "overhead-stretch":20,
 "pallof-press":82,
 "pallof-press-with-rotation":72,
+"high-plank":94,
 "plank":97,
 "plate-twist":68,
 "press-sit-up":58,

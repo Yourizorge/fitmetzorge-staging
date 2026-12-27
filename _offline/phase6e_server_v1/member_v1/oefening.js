@@ -114,7 +114,7 @@
  // Bodyweight exercise (library equipment 'Body Only'): the set screen shows no kg field (testklanten 2026-12-22).
  // Exercises you hold: the member logs seconds, not reps (testronde 4: the plank said "Reps"). Same list as Youri AI
  // (youri_coach_v1/rules.cjs TIMED), whose plans give these in seconds.
- const TIMED=new Set(['single-leg-balance','plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
+ const TIMED=new Set(['single-leg-balance','plank','high-plank','side-bridge','balance-board','wall-sit','downward-facing-balance','stomach-vacuum']);
  // Exercises on time in the current schema (sec:true, Youri 2026-12-27); set again with every drawing of the app.
  let onTime=new Set();
  function inSeconds(plan){onTime=new Set((plan?.days||[]).flatMap(d=>d.exercises.filter(e=>e.sec).map(e=>e.slug)));}

@@ -327,6 +327,7 @@
 {"slug":"overhead-stretch","name_en":"Overhead Stretch","primary":"core","secondary":["chest","forearms","back","triceps"],"equipment":"Body Only"},
 {"slug":"pallof-press","name_en":"Pallof Press","primary":"core","secondary":["chest","shoulders","triceps"],"equipment":"Cable"},
 {"slug":"pallof-press-with-rotation","name_en":"Pallof Press With Rotation","primary":"core","secondary":["chest","shoulders","triceps"],"equipment":"Cable"},
+{"slug":"high-plank","name_en":"High Plank","primary":"core","secondary":["shoulders"],"equipment":"Body Only"},
 {"slug":"plank","name_en":"Plank","primary":"core","secondary":[],"equipment":"Body Only"},
 {"slug":"plate-twist","name_en":"Plate Twist","primary":"core","secondary":[],"equipment":"Other"},
 {"slug":"press-sit-up","name_en":"Press Sit-Up","primary":"core","secondary":["chest","shoulders","triceps"],"equipment":"Barbell"},
