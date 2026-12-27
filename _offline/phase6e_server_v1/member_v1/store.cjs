@@ -104,7 +104,7 @@ const updateOk=r=>exact(r,['week','kind','at','stats','text','cost'])&&ISO_WEEK.
  &&!!r.stats&&typeof r.stats==='object'&&!Array.isArray(r.stats)&&JSON.stringify(r.stats).length<=3000&&(r.text===null||text(r.text,2000))
  &&exact(r.cost,['month','micro'])&&month(r.cost.month)&&Number.isSafeInteger(r.cost.micro)&&r.cost.micro>=0&&r.cost.micro<=1e9;
 // Duwtjes (spec 2026-12-22 online coach, 3 en 4): what Youri AI already sent (no texts, no health data).
-const NUDGE_KINDS=Object.freeze(['gemist','record','eiwit','stil','w1','w2','w4','w12']),NUDGE_MAX=40;
+const NUDGE_KINDS=Object.freeze(['schema','gemist','record','eiwit','stil','w1','w2','w4','w12']),NUDGE_MAX=40;
 // PT-assistent (spec 2026-12-22-pt-assistent-design.md): concepts the AI made for Youri about his PT client.
 // Only the owner ever reads them (youri_coach_v1/assistent.cjs); no member operation returns doc.assistent.
 // summary: for Youri (nl); message: the draft to the client (msg 'none' = no draft text); adjust: bijsturen proposals (aan 'youri').

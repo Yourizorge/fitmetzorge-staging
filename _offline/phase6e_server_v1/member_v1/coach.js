@@ -681,5 +681,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({CONSENT_TEXT,sleepAsk,PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({MSG_HEAD:F.msgHead,CONSENT_TEXT,sleepAsk,PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

@@ -70,7 +70,7 @@ const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + tes
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).
- 'member_v1/eerste90.js',
+ 'member_v1/eerste90.js','member_v1/schema_open.js',
  // pwa_v1 (fase 12): offline bar + page title for both apps.
  'pwa_v1/pwa.css','pwa_v1/pwa.js',
  // pwa_v1: "Open in Safari / Chrome" banner when the app is opened inside Instagram/Facebook (in-app browser).

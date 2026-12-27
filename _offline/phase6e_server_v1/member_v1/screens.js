@@ -136,7 +136,9 @@
   // Welcome intake not done yet: the card to start it comes first (Youri 2026-12-22).
   const IN=globalThis.FMZMemberIntake;
   if(m&&IN&&IN.forAi(c)&&!IN.done(c))wrap.append(IN.card(c));
-  else if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training'));
+  else{const so=m&&globalThis.FMZSchemaOpen?.card(c); // intake done, schema not made yet (Youri 2026-12-27)
+   if(so)wrap.append(so);
+   if(m&&!m.plans?.training)wrap.append(schemaCta(c,'training',!!so));}
   // 4 weeks with a Youri AI schema: time for the evaluation (Youri 2026-12-22).
   if(m&&c.d.coach?.check&&!globalThis.FMZMemberWeekupdate?.hidesEval(c)){const E=globalThis.FMZMemberCoach?.T?.ev;
    if(E)wrap.append(h('a',{class:'kaart fjord cta',href:K.href('ai')},h('img',{src:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
@@ -201,7 +203,7 @@
 
  // "Mijn schema maken" made visible (Youri 2026-12-22): a big card. With Youri AI it opens the schema questions
  // in the chat; otherwise the member's own schemas (make one yourself).
- function schemaCta(c,kind){
+ function schemaCta(c,kind,onlySelf=false){
   const {h}=c,ai=c.d.billing?.tier==='ai'||c.isOwner;
   // PT client: Youri makes the schema; the first card opens the chat with him.
   const pt=!!c.d.member?.client&&!c.isOwner;
@@ -209,7 +211,7 @@
    if(!ai){if(AK&&AK.needed(c.d.billing,c.isOwner)){c.mem('aikeuze').open=true;c.rerender();}else c.go('schemas');return;}
    c.mem('coach').form={kind};c.go('ai');};
   return h('div','cta-blok',
-   h('a',{class:'kaart fjord cta',href:pt?K.href('chat'):ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:pt?c.img.youri:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
+   onlySelf?null:h('a',{class:'kaart fjord cta',href:pt?K.href('chat'):ai?K.href('ai'):K.href('schemas'),on:{click:open}},h('img',{src:pt?c.img.youri:c.img.ai,alt:'',width:'52',height:'52',class:'intake-foto'}),
     h('div',null,h('h2',null,t(c,pt?'ctaPt':kind==='nutrition'?'ctaNutri':'ctaTitle')),h('p',null,t(c,pt?'ctaPtSub':'ctaSub'))),c.icon('pijl')),
    h('a',{class:'kaart fjord cta cta-zelf',href:K.href('schemas')},h('span','cta-ico',c.icon(kind==='nutrition'?'appel':'dumbbell')),
     h('div',null,h('h2',null,t(c,'ctaSelf')),h('p',null,t(c,kind==='nutrition'?'ctaSelfSubN':'ctaSelfSub'))),c.icon('pijl')));
@@ -700,7 +702,7 @@
  // ---------- Meldingen ----------
  function meldingen(c){
   const {h}=c,items=[];
-  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,...noticeText(c,n),icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':n.category==='weekupdate'?'ster':'lint',href:n.category==='weekupdate'?K.href('ai'):null});
+  for(const n of c.d.achieve?.notifications||[])items.push({key:n.key,day:n.day,...noticeText(c,n),icon:n.category==='afspraak'?'cal':n.category==='streak'?'vuur':n.category==='weekupdate'?'ster':'lint',href:n.category==='weekupdate'||String(n.key).includes('duw-schema-')?K.href('ai'):null});
   for(const n of c.d.notify?.messages||[])items.push({key:'ai:'+(n.id||n.key),day:n.date||n.day||'',title:n.title||t(c,'ai'),body:n.body||n.text||'',icon:'ster'});
   if(c.d.member?.unread)items.unshift({key:'chat',day:today(c),title:t(c,'from'),body:'',icon:'chat',href:K.href('chat')});
   const out=[kop(c,{title:t(c,'notifications'),back:K.href('vandaag')})];

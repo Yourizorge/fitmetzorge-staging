@@ -6,10 +6,10 @@
 // Rules: Youri AI consent, max 1 per day, not 22:00-07:00 Amsterdam, each kind max once a week
 // ('stil' once per 14 days, a 90-day moment once ever), the member can switch them off, push only {lang}.
 // Only for the Youri AI package (also its trial): PT clients have Youri himself as coach (eligible()).
-const E=require('../member_v1/eerste90.js');
+const E=require('../member_v1/eerste90.js'),O=require('../member_v1/schema_open.js');
 const DAY=864e5,WEEK=['mon','tue','wed','thu','fri','sat','sun'],LANGS=['nl','en','de'];
-const ORDER=Object.freeze(['w1','w2','w4','w12','stil','gemist','record','eiwit']); // priority
-const REST=Object.freeze({stil:14,gemist:7,record:7,eiwit:7}); // days between two of a kind
+const ORDER=Object.freeze(['schema','w1','w2','w4','w12','stil','gemist','record','eiwit']); // priority
+const REST=Object.freeze({schema:3,stil:14,gemist:7,record:7,eiwit:7}); // days between two of a kind
 const T={
  gemist:{title:['Even een duwtje','A small nudge','Ein kleiner Schubs'],
   body:['Twee trainingen gemist? Geen probleem, het leven loopt soms anders. Doe vandaag 20 minuten, dat telt ook.',
@@ -97,6 +97,10 @@ function plan(doc,now,{lang='nl',nameFor=()=>null}={}){
  if(sent.some(x=>ams(x.at).day===today))return [];
  const recent=(kind,days)=>sent.some(x=>x.kind===kind&&now-x.at<days*DAY);
  const startDay=ams(start).day,cand=new Map();
+ // Intake done, but no schema yet (Youri 2026-12-27): after 3 hours, at most 3 times; never for a schema the member had and stopped.
+ const open=now-Number(doc.intake?.at)>=3*36e5&&sent.filter(x=>x.kind==='schema').length<3?O.stand({intake:doc.intake,plans:doc.plans,proposals:doc.ai.proposals,chat:doc.ai.chat,
+  skip:(doc.plans?.history||[]).map(p=>p.kind)}):null;
+ if(open)cand.set('schema',O.tekst(open,li(lang)));
  const m=E.moment(start,now);
  // Week 4 is the 4-week evaluation: not again when it was already done in this window.
  if(m&&!sent.some(x=>x.kind===m.kind)&&!(m.kind==='w4'&&Number(doc.ai?.checked)>=start+21*DAY))cand.set(m.kind,{});
@@ -111,7 +115,7 @@ function plan(doc,now,{lang='nl',nameFor=()=>null}={}){
  for(const kind of ORDER){
   if(!cand.has(kind))continue;
   if(REST[kind]&&recent(kind,REST[kind]))continue;
-  return [{kind,key:'duw-'+kind+'-'+today,...text(kind,lang,cand.get(kind))}];
+  return [{kind,key:'duw-'+kind+'-'+today,...(kind==='schema'?cand.get(kind):text(kind,lang,cand.get(kind)))}];
  }
  return [];
 }
