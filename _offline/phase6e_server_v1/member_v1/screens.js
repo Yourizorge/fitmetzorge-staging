@@ -117,7 +117,9 @@
  // Wensen 2026-12-22 (member_v1/wensen.js): a missed workout that is caught up today shows first, marked; the schema stays the same.
  const WN=()=>globalThis.FMZMemberWensen||null;
  const planToday=c=>{const l=plan(c),w=WN();return w?w.withCatchup(l,c.d.member?.catchup):l;};
- const nextToday=list=>list.find(w=>w.caught&&!w.finished)||K.nextWorkout(list);
+ // A workout the member already started today comes first (tip van een klant 2026-12-27: another day first).
+ const startedToday=(c,w)=>Object.keys(c.d.member?.log?.[today(c)]?.sets||{}).some(k=>k.startsWith(w.id+':'));
+ const nextToday=(c,list)=>list.find(w=>!w.finished&&w.recorded&&startedToday(c,w))||list.find(w=>w.caught&&!w.finished)||K.nextWorkout(list);
  // Named after what it trains ("Benen & billen"); "Training A" only when the exercises are unknown.
  function focusName(c,w){return K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter});}
  function workoutName(c,w){return focusName(c,w)+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
@@ -125,7 +127,7 @@
 
  // ---------- Vandaag ----------
  function vandaag(c){
-  const {h}=c,m=c.d.member,list=planToday(c),next=nextToday(list),hour=K.amsHour(Date.now());
+  const {h}=c,m=c.d.member,list=planToday(c),next=nextToday(c,list),hour=K.amsHour(Date.now());
   const name=c.firstName?', '+c.firstName:'';
   const out=[kop(c,{title:t(c,K.greetingKey(hour))+name,sub:K.dateText(today(c),c.lang),big:true})];
   const wrap=h('div','wrap');out.push(wrap);
@@ -226,23 +228,30 @@
   wrap.append(schemaCta(c,'training'));
   const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
   if(WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
-  wrap.append(h('div',{class:'dagen','aria-label':t(c,'week')},...days.map((d,i)=>{
+  // Tap a day to see (and start) that day's workout; the same day again or "Hele week" shows everything.
+  const mem=c.mem('training'),pick=days.includes(mem.dag)?days.indexOf(mem.dag):-1;
+  const onDay=i=>list.filter(x=>x.day===K.DAYS[i]||(i===idx&&x.caught&&!x.finished));
+  wrap.append(h('div',{class:'dagen',role:'group','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i])||(i===idx?list.find(x=>x.caught&&!x.finished):null); // a caught-up workout shows on today
-   const cls=[i===idx?'aan':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
-   return h('span',{class:cls,'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):'')},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
+   const cls=[i===(pick<0?idx:pick)?'aan':'',i===idx?'nu':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
+   return h('button',{type:'button',class:cls,'data-dag':d,'aria-pressed':String(i===pick),'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):''),on:{click:()=>{mem.dag=i===pick?null:d;c.rerender();}}},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
   })));
-  if(!list.length)wrap.append(card(c,'',h('p','leeg',t(c,'restDay'))));
-  for(const w of list){
+  // Its own block, never shorter than the screen when a day is chosen: the page does not shift under your finger.
+  const part=h('div',pick<0?'dagdeel':'dagdeel gekozen');wrap.append(part);
+  const shown=pick<0?list:onDay(pick);
+  if(!shown.length)part.append(card(c,'',h('p','leeg',t(c,list.length?'restDay':'noPlanYet'))));
+  for(const w of shown){
    const done=w.finished;
-   wrap.append(card(c,'',
+   part.append(card(c,'',
     h('div',{class:'rijtje',style:'margin-bottom:6px'},h('div',{style:'flex:1'},h('h2',{style:'font-size:20px'},workoutName(c,w)),
-     h('p','label',w.exercises.length+' '+t(c,'exercises')+' · '+t(c,'setsDone',{a:w.recorded,b:w.total}))),
+     h('p','label',w.exercises.length+' '+t(c,'exercises')+' · '+t(c,'setsDone',{a:w.recorded,b:w.total})),pick>=0&&pick!==idx&&!done?h('p','label',t(c,'otherDay')):null),
      done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},O?.thumb?.(c,e,{done:all?t(c,'done'):null})||h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
       h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
+  if(pick>=0&&list.length)part.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.dag=null;c.rerender();}}},t(c,'allWeek')));
   return out;
  }
 

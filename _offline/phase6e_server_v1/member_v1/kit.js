@@ -26,7 +26,7 @@
   lastTime:['Grijs = je doel van vandaag. Vul in wat je echt deed; onder elke set staat wat je de vorige keer deed.','Grey = your target for today. Fill in what you really did; under each set you see what you did last time.','Grau = dein Ziel für heute. Trag ein, was du wirklich gemacht hast; unter jedem Satz steht, was du letztes Mal gemacht hast.'],
   nextEx:['Volgende oefening','Next exercise','Nächste Übung'],finish:['Training afronden','Finish workout','Training abschließen'],
   finished:['Training opgeslagen. Goed gedaan!','Workout saved. Well done!','Training gespeichert. Gut gemacht!'],
-  wholePlan:['Hele schema bekijken','See whole plan','Ganzen Plan ansehen'],week:['week','week','Woche'],restDay:['Rustdag','Rest day','Ruhetag'],
+  wholePlan:['Hele schema bekijken','See whole plan','Ganzen Plan ansehen'],week:['week','week','Woche'],restDay:['Rustdag','Rest day','Ruhetag'],allWeek:['Hele week','Whole week','Ganze Woche'],otherDay:['Je kunt deze training ook vandaag doen.','You can also do this workout today.','Du kannst dieses Training auch heute machen.'],noPlanYet:['Je hebt nog geen schema.','You have no plan yet.','Du hast noch keinen Plan.'],
   done:['klaar','done','fertig'],saved:['Opgeslagen','Saved','Gespeichert'],notSaved:['Niet opgeslagen. Probeer het opnieuw.','Not saved. Please try again.','Nicht gespeichert. Bitte erneut versuchen.'],
   busy:['Even geduld…','One moment…','Einen Moment…'],save:['Opslaan','Save','Speichern'],cancel:['Annuleren','Cancel','Abbrechen'],close:['Sluiten','Close','Schließen'],
   kcalOf:['van','of','von'],carbs:['Koolhydraten','Carbs','Kohlenhydrate'],fat:['Vet','Fat','Fett'],

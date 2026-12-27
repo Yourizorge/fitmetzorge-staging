@@ -160,3 +160,35 @@ test('Training: each exercise shows its animation, with a tick over it when all 
  assert.equal(find(out,'oef-beeld').length,2);assert.equal(find(out,'nr').length,0);assert.equal(find(out,'oef-klaar').length,0);
  const own=ctx({days:[{day:'wed',exercises:[ex('eigen-ding')]}]}).c;assert.equal(find(S.training(own),'nr').length,1,'no animation: the number stays');
 });
+// Tip van een klant 2026-12-27: tap a day to see that day, and train another day first.
+const dayBtns=out=>find(out,n=>n.tagName==='BUTTON'&&n.attrs['data-dag']);
+const startLinks=out=>find(out,n=>n.tagName==='A'&&/#lid\/bezig/.test(n.attrs.href||'')&&/knop/.test(n.className||n.attrs.class||''));
+test('Training: the seven days are buttons; a tap shows only that day, with its own start button',async()=>{
+ const {c}=ctx();let out=S.training(c),b=dayBtns(out);
+ assert.equal(b.length,7);assert.deepEqual(b.map(x=>x.attrs['aria-pressed']),Array(7).fill('false'));
+ assert.equal(startLinks(out).length,2,'no day chosen: the whole week, as before');
+ await b[4].fire('click');out=S.training(c); // Friday, tomorrow
+ assert.equal(dayBtns(out)[4].attrs['aria-pressed'],'true');
+ assert.equal(startLinks(out).length,1);assert.ok(decodeURIComponent(startLinks(out)[0].attrs.href).includes('own-a:fri'));
+ assert.ok(text(out).includes('Je kunt deze training ook vandaag doen.'));
+});
+test('Training: a day without a workout says rest day; "Hele week" and a second tap show everything again',async()=>{
+ const {c}=ctx();await dayBtns(S.training(c))[0].fire('click');let out=S.training(c);
+ assert.equal(startLinks(out).length,0);assert.ok(text(out).includes('Rustdag'));
+ await button(out,'Hele week').fire('click');assert.equal(startLinks(S.training(c)).length,2);
+ await dayBtns(S.training(c))[2].fire('click');await dayBtns(S.training(c))[2].fire('click');assert.equal(startLinks(S.training(c)).length,2);
+});
+test('Training: without a schema it says so instead of "rest day"; a choice from last week is forgotten',()=>{
+ const {c}=ctx({member:{plans:{training:null,nutrition:null}}});assert.ok(text(S.training(c)).includes('Je hebt nog geen schema.'));
+ const old=ctx().c;old.mem('training').dag='2026-12-09';assert.equal(startLinks(S.training(old)).length,2);
+});
+test('Vandaag: a workout started today comes first, also when an earlier day is still open',()=>{
+ const id='own:own-a:fri';const log={[TODAY]:{sets:{[id+':0:1']:{load:80,reps:8,rpe:null,exercise:'squat'}},done:[],meals:{},extra:[]}};
+ const {c}=ctx({log});assert.ok(startLinks(S.vandaag(c)).some(a=>decodeURIComponent(a.attrs.href).includes('own-a:fri')));
+ assert.ok(startLinks(S.vandaag(ctx().c)).some(a=>decodeURIComponent(a.attrs.href).includes('own-a:wed')));
+});
+test('Training: a chosen day keeps the page as tall as the screen, so the days stay under your finger',async()=>{
+ const {c}=ctx();assert.equal(find(S.training(c),n=>/gekozen/.test(n.className||n.attrs.class||'')).length,0);
+ await dayBtns(S.training(c))[0].fire('click');assert.equal(find(S.training(c),n=>/dagdeel gekozen/.test(n.className||n.attrs.class||'')).length,1);
+ assert.match(fs.readFileSync(path.join(__dirname,'ui.css'),'utf8'),/\.dagdeel\.gekozen\{min-height:/);
+});
