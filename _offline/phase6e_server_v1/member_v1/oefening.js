@@ -120,5 +120,8 @@
  function inSeconds(plan){onTime=new Set((plan?.days||[]).flatMap(d=>d.exercises.filter(e=>e.sec).map(e=>e.slug)));}
  function timed(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label)||ex.exercise;return TIMED.has(String(slug))||onTime.has(String(slug))||onTime.has(String(ex.exercise));}
  function bodyweight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=A?.resolve(ex.exercise,ex.label);return !!slug&&has(N||{},slug)&&N[slug][1]==='Body Only';}
- return Object.freeze({info,name,card,mini,thumb,pickList,still,GROUPS,bodyweight,timed,inSeconds,TIMED});
+ // Core exercises and dips can be done with extra weight (Youri 2026-12-27): the kg field shows and may stay empty.
+ function extraWeight(e){const ex=typeof e==='string'?{exercise:e}:(e||{}),slug=String(A?.resolve(ex.exercise,ex.label)||ex.exercise);
+  return /(^|-)dips?(-|$)/.test(slug)||has(N||{},slug)&&N[slug][2]==='core'&&!/stretch|vacuum|wind-sprints/.test(slug);}
+ return Object.freeze({info,name,card,mini,thumb,pickList,still,GROUPS,bodyweight,extraWeight,timed,inSeconds,TIMED});
 });

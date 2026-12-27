@@ -68,6 +68,18 @@ test('a bodyweight exercise has no kg field and saves reps only',async()=>{
  await tick(out,0).fire('click');
  assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:null,reps:12,rir:null,rpe:null}}]);
 });
+test('core exercises and dips: a kg field that may stay empty (Youri 2026-12-27)',async()=>{
+ for(const slug of ['crunches','dips-triceps-version','plank']){
+  const {c,calls,toasts}=ctx({exercises:[ex(slug,null)]}),out=S.bezig(c),ins=inputs(out);
+  assert.equal(ins.length,4,slug+': kg and reps per set');assert.ok(text(out).includes(S.t(c,'kgOptional')),slug);
+  ins[1].value='12';await ins[1].fire('input');await tick(out,0).fire('click');
+  ins[2].value='7,5';await ins[2].fire('input');ins[3].value='10';await ins[3].fire('input');await tick(out,1).fire('click');
+  assert.deepEqual(calls.map(x=>[x.a.load,x.a.reps]),[[null,12],[7.5,10]],slug);assert.equal(toasts.length,0);
+ }
+ const {c,calls}=ctx({exercises:[ex('crunches',null)]}),out=S.bezig(c),ins=inputs(out);
+ ins[0].value='0';await ins[0].fire('input');ins[1].value='12';await ins[1].fire('input');await tick(out,0).fire('click');
+ assert.equal(calls[0].a.load,null,'0 kg is no weight');
+});
 test('RPE is chosen per set, after ticking it off',async()=>{
  const log={[TODAY]:{sets:{'own:own-a:fri:0:1':{load:60,reps:9,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
  const {c,calls}=ctx({log});
@@ -94,9 +106,9 @@ test('plank: the log column says seconds (NL/EN/DE) and "vorige keer" is in seco
  const plank={slug:'plank',sets:2,reps:{min:20,max:30},rest:60,load:null};
  for(const [lang,word,unit] of [[0,'Seconden','sec'],[1,'Seconds','sec'],[2,'Sekunden','Sek.']]){
   const {c}=ctx({exercises:[plank],log:{'2026-12-11':{sets:{'own:own-a:fri:0:1':{load:null,reps:25,rpe:null,exercise:'plank'}},done:[],meals:{}}}});c.lang=lang;
-  const out=S.bezig(c),head=find(out,n=>n.className==='setkop geen-kg')[0];
-  assert.ok(head,'bodyweight header');assert.match(head.textContent,new RegExp(word));assert.doesNotMatch(head.textContent,/Reps|Herhalingen|Wdh/);
-  const sec=inputs(out)[0];assert.match(sec.attrs['aria-label'],new RegExp(word,'i'));
+  const out=S.bezig(c),head=find(out,n=>n.className==='setkop')[0];
+  assert.ok(head,'header (kg may stay empty, 2026-12-27)');assert.match(head.textContent,new RegExp(word));assert.doesNotMatch(head.textContent,/Reps|Herhalingen|Wdh/);
+  const sec=inputs(out)[1];assert.match(sec.attrs['aria-label'],new RegExp(word,'i'));
   assert.match(text(out),new RegExp('25 '+unit.replace('.','\\.')));}
  const {c}=ctx();assert.match(find(S.bezig(c),n=>n.className==='setkop')[0].textContent,/Herhalingen/);
 });

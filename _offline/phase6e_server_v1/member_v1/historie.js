@@ -5,7 +5,7 @@
   loading:['Laden…','Loading…','Wird geladen…'],failed:['Laden lukte niet. Controleer je internet en probeer het opnieuw.','Loading failed. Check your connection and try again.','Laden fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.'],again:['Opnieuw proberen','Try again','Erneut versuchen'],
   sets:['{n} sets','{n} sets','{n} Sätze'],set1:['1 set','1 set','1 Satz'],done:['Training afgerond','Workout finished','Training abgeschlossen'],part:['Niet afgerond','Not finished','Nicht abgeschlossen'],reps:['{n} herhalingen','{n} reps','{n} Wdh.'],
   appts:['Afspraken met Youri','Appointments with Youri','Termine mit Youri'],noAppts:['Er staan geen afspraken gepland.','There are no appointments planned.','Es sind keine Termine geplant.']};
- const setText=(c,s,secs)=>s.load?c.K.decimal(s.load,Number.isInteger(s.load)?0:1,c.lang)+' kg × '+(s.reps??'–'):secs?(s.reps??'–')+' '+c.K.W.sec[c.lang]:T.reps[c.lang].replace('{n}',s.reps??'–');
+ const setText=(c,s,secs)=>s.load?c.K.decimal(s.load,Number.isInteger(s.load)?0:1,c.lang)+' kg × '+(s.reps??'–')+(secs?' '+c.K.W.sec[c.lang]:''):secs?(s.reps??'–')+' '+c.K.W.sec[c.lang]:T.reps[c.lang].replace('{n}',s.reps??'–');
  // Gelijke sets achter elkaar samen: "3 × 10 herhalingen", "60 kg × 8 (3 sets)".
  const setsText=(c,sets,secs)=>{const out=[];for(const s of sets){const x=setText(c,s,secs),l=out.at(-1);if(l&&l.x===x)l.n++;else out.push({x,n:1,kg:!!s.load});}
   return out.map(o=>o.n===1?o.x:o.kg?o.x+' ('+T.sets[c.lang].replace('{n}',o.n)+')':o.n+' × '+o.x).join(', ');};

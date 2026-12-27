@@ -114,6 +114,9 @@ test('strength per week: the best estimated max (Epley) per week of one exercise
  const log={'2026-12-08':{sets:{a:set(60,8),b:set(60,10)}},'2026-12-11':{sets:{c:set(62.5,8),d:set(30,10,'row')}},'2026-12-16':{sets:{e:set(65,6)}}};
  assert.deepEqual(W.strengthWeeks(log,'bench'),[{week:'2026-12-07',value:80,bw:false},{week:'2026-12-14',value:78,bw:false}]);
  const bw={'2026-12-09':{sets:{a:set(null,12,'pushups'),b:set(null,15,'pushups')}},'2026-12-16':{sets:{c:set(null,16,'pushups')}}};
+ {const d='2026-12-08',l={[d]:{sets:{a:{exercise:'plank',load:10,reps:60},b:{exercise:'plank',load:5,reps:120}}}};
+  assert.equal(W.strengthWeeks(l,'plank',8,true)[0].value,10,'on time: the heaviest weight, no estimated max');
+  assert.match(W.tipText('same',0,true),/seconden/);}
  assert.deepEqual(W.strengthWeeks(bw,'pushups'),[{week:'2026-12-07',value:15,bw:true},{week:'2026-12-14',value:16,bw:true}]);
 });
 test('tip for next time: +2,5 kg when every set reached the top of the range, else more reps',()=>{

@@ -24,6 +24,13 @@ test('per exercise: best now, where it started and how many records',()=>{
  assert.deepEqual(R.rows(p),[{exercise:'bench',best:{load:65,reps:3,day:'2026-12-19'},first:{load:60,reps:8,day:'2026-12-01'},records:2,kg:5}]);
 });
 // Testklanten 2026-12-22: records op geschatte 1RM, één record per oefening per training, één samenvatting na de training.
+test('the first time with weight counts as kilos, never as fewer reps; a hold with weight stays in seconds',()=>{
+ assert.equal(R.gain(0,pr(10,8,{load:null,reps:25})),'+10 kg');
+ globalThis.FMZMemberOefening={timed:x=>x==='plank'};
+ try{assert.equal(R.gain(0,{exercise:'plank',load:5,reps:90,prev:{load:10,reps:40}}),'+50 sec');
+  assert.equal(R.stats({exercises:[{exercise:'plank',sets:[{actual:{load:10,reps:90}}]},{exercise:'dip',sets:[{actual:{load:10,reps:8}}]}]}).volume,80);}
+ finally{delete globalThis.FMZMemberOefening;}
+});
 test('a record on estimated max with a lighter weight shows the estimated gain',()=>{
  assert.equal(R.gain(0,pr(55,12,{load:60,reps:8})),'+1 kg geschat max');
  assert.equal(R.gain(1,pr(55,12,{load:60,reps:8})),'+1 kg est. max');

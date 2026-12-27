@@ -39,8 +39,9 @@
  // A record on estimated max (Epley) with a lighter weight shows how much the estimated max grew.
  const e1=x=>x.load*(1+x.reps/30);
  function gain(lang,p){
+  if(p.load&&p.prev&&!p.prev.load)return '+'+dec(lang,p.load)+' kg'; // first time with weight
   if(p.load&&p.prev?.load&&p.load>p.prev.load)return '+'+dec(lang,p.load-p.prev.load)+' kg';
-  if(p.load&&p.prev?.load&&p.load<p.prev.load)return '+'+dec(lang,e1(p)-e1(p.prev))+' kg '+T.est[lang];
+  if(p.load&&p.prev?.load&&p.load<p.prev.load&&!held(p.exercise))return '+'+dec(lang,e1(p)-e1(p.prev))+' kg '+T.est[lang];
   return '+'+(p.reps-(p.prev?.reps||0))+' '+(held(p.exercise)?T.sec[lang]:T.reps[lang]);
  }
  const heaviest=l=>l.top||l.best;
@@ -83,7 +84,7 @@
  // Names: the exercise library in the member's language (oefeningen_v1/naam.js) if loaded, else the slug made readable.
  const exName=(lang,slug)=>{const own=String(slug).replace(/[-_]+/g,' ').replace(/^./,x=>x.toUpperCase());
   if(root.FMZOefNaam)return root.FMZOefNaam.naam(slug,lang,own);const n=root.FMZOefNames?.[slug];return n?n[0]:own;};
- const setText=(lang,s,ex=s?.exercise)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps:s.reps+' '+(held(ex)?T.sec[lang]:T.reps[lang]);
+ const setText=(lang,s,ex=s?.exercise)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps+(held(ex)?' '+T.sec[lang]:''):s.reps+' '+(held(ex)?T.sec[lang]:T.reps[lang]);
 
  let pending=null;
  // ui.js: after "Training afronden" one summary of that training (testklanten 2026-12-22: only a toast came when there was
@@ -96,7 +97,7 @@
  function stats(w){
   let sets=0,volume=0,reps=0;
   for(const e of w?.exercises||[])for(const r of e.sets||[]){const a=r.actual||{};if(a.reps===null&&a.load===null||a.reps===undefined&&a.load===undefined)continue;
-   sets++;reps+=a.reps||0;volume+=(a.load||0)*(a.reps||0);}
+   sets++;reps+=a.reps||0;if(!held(e.exercise))volume+=(a.load||0)*(a.reps||0);}
   return {sets,reps,volume:Math.round(volume*10)/10,exercises:(w?.exercises||[]).filter(e=>(e.sets||[]).some(r=>r.actual&&(r.actual.reps!==null||r.actual.load!==null))).length};
  }
  const thousands=(lang,n)=>{const s=String(Math.round(n));return s.replace(/\B(?=(\d{3})+(?!\d))/g,lang===1?',':'.');};

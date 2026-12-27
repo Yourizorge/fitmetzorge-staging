@@ -21,7 +21,8 @@ async function open(training){
  const btn=t=>panel.all(n=>n.tagName==='BUTTON'&&n.textContent===t)[0];
  btn(training?A.T.edit:A.T.make).l.click();
  const area=()=>panel.all(n=>n.tagName==='LABEL'&&n.textContent.startsWith(A.T.cardio))[0]?.kids[1];
- return {saved,area,save:async()=>{await btn(A.T.save('Sam')).l.click();await tick();}};
+ const kg=()=>panel.all(n=>n.tagName==='LABEL'&&n.textContent.startsWith(A.T.kg))[0]?.kids[1];
+ return {saved,area,kg,save:async()=>{await btn(A.T.save('Sam')).l.click();await tick();}};
 }
 test('changing a schema keeps the cardio and the explanation',async()=>{
  const o=await open(plan());await o.save();
@@ -32,5 +33,11 @@ test('Youri can change the cardio, and an empty field takes it away',async()=>{
  const o=await open(plan());assert.equal(o.area().value,'Zondag 3000 m hardlopen');
  o.area().l.input({target:{value:' 2 x fietsen '}});await o.save();assert.equal(o.saved[0].cardio,'2 x fietsen');
  const e=await open(plan());e.area().l.input({target:{value:'  '}});await e.save();assert.equal('cardio' in e.saved[0],false);
+});
+test('Youri can set, change and take away a weight; the list shows it',async()=>{
+ const o=await open(plan()),kg=()=>o.kg();assert.equal(kg().value,'');
+ kg().l.input({target:{value:'7,5'}});await o.save();assert.equal(o.saved[0].days[0].exercises[0].load,7.5);
+ const p=plan();p.days[0].exercises[0].load=12.5;const e=await open(p);assert.equal(e.kg().value,'12,5');assert.match(A.lines(p).join(),/12,5 kg/);
+ e.kg().l.input({target:{value:''}});await e.save();assert.equal(e.saved[0].days[0].exercises[0].load,null);
 });
 test('the cardio shows in the list Youri reads',()=>assert.match(A.lines(plan()).join('\n'),/Cardio.*3000 m/));
