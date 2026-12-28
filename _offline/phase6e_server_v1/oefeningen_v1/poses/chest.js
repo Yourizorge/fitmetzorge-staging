@@ -124,8 +124,8 @@
   'incline-cable-flye':lying('incline',{gear:[{id:'cable_stack',x:30,y:150,at:'hand'}],top:[4,6],bot:[-6,26],elbow:[74,80]}),
   'incline-cable-chest-press':lying('incline',{gear:[{id:'cable_stack',x:30,y:140,at:'hand'}],top:[2,4],bot:[-2,4],elbow:[124,118]}),
   // Machines
-  'butterfly':seated([[104,62],[148,62]],{gear:[{id:'pec_deck',at:'hand'}],elbow:[110,110]}),
-  'machine-pec-fly':seated([[100,74],[150,74]],{gear:[{id:'pec_deck',at:'hand'}],elbow:[100,40]}),
+  'butterfly':seated([[116,64],[150,64]],{gear:[{id:'pec_deck',at:'hand'}],elbow:[124,104]}),
+  'machine-pec-fly':seated([[72,90],[110,96],[150,86]],{gear:[{id:'pec_deck',at:'hand'}],elbow:[112,124]}),
   'machine-bench-press':seated([[132,76],[158,78]],{gear:[{id:'machine_press',at:'hand',pivot:[176,24],back:[104,86,-82]}]}),
   'leverage-chest-press':seated([[134,74],[159,74]],{gear:[{id:'machine_press',at:'hand',pivot:[150,150],back:[104,86,-82]}]}),
   'leverage-incline-chest-press':seated([[128,66],[138,38]],{gear:[{id:'machine_press',at:'hand',pivot:[120,160],back:[100,84,-70]}]}),
