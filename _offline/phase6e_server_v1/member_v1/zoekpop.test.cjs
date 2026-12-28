@@ -18,7 +18,7 @@ const K=require('./kit.js'),S=require('./screens.js'),F=require('./fotocheck.js'
 function ctx(voeding={},log={}){
  const {h,icon,svg}=K.dom(doc),store={voeding},calls=[];
  return {calls,store,c:{h,icon,svg,K,lang:0,doc,view:{state:{records:[],active:{training:{sessions:[]},nutrition:{meals:[]}},foodSummary:{totals:null,goal:{totals:{}}},preferences:{language:'nl',theme:'light',units:'metric'}}},
-  d:{member:{today:'2026-12-28',log},billing:{tier:'ai'}},route:{},input:{},img:{},mem:k=>store[k]||(store[k]={}),toast:()=>{},rerender:()=>calls.push('teken'),mealBusy:()=>false,load:()=>{},req:async()=>({ok:true}),
+  d:{member:{today:'2026-12-28',log},billing:{tier:'ai'}},route:{a:'toevoegen'},input:{},img:{},mem:k=>store[k]||(store[k]={}),toast:()=>{},rerender:()=>calls.push('teken'),mealBusy:()=>false,load:()=>{},req:async()=>({ok:true}),
   food:{video:()=>h('video'),openScan:()=>calls.push('open'),closeScan:()=>calls.push('dicht'),add:async()=>true,remove:async()=>true}}};
 }
 const find=(n,p)=>[].concat(n).filter(Boolean).flatMap(x=>x.all(p));
@@ -38,7 +38,7 @@ test('tik op het camerabeeld of op de barcodeknop stopt de camera; anders opent 
 });
 test('kcal-kaart: tikken laat zien wat je vandaag at, maar één keer op het scherm',async()=>{
  const log={'2026-12-28':{extra:[{id:'x1',name:'Magere kwark',grams:200,kcal:60,protein:10,carbs:4,fat:0,meal:'ontbijt'}]}};
- const a=ctx({},log),w=wrapOf(S.voeding(a.c)),knop=find(w,x=>/kcal-open/.test(x.cls))[0];
+ const a=ctx({},log);a.c.route={};const w=wrapOf(S.voeding(a.c)),knop=find(w,x=>/kcal-open/.test(x.cls))[0];
  assert.equal(knop.getAttribute('aria-expanded'),'false');assert.equal(find(w,x=>/kcal-gegeten/.test(x.cls)).length,0);
  await knop.fire('click');assert.equal(a.store.voeding.eaten,true);
  const na=wrapOf(S.voeding(a.c)),lijst=find(na,x=>/kcal-gegeten/.test(x.cls));

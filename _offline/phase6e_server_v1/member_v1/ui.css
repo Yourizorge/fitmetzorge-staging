@@ -924,3 +924,37 @@ body[data-theme=dark] .lm .doel-rij svg{color:var(--nevel)}
 .lm .zoekpop.vol .scanvak > .label,.lm .zoekpop.vol .scanvak > form{display:none}
 .lm form.zoek input:focus-visible{outline:none!important;box-shadow:none!important}
 .lm form.zoek:focus-within{outline:3px solid var(--nevel);outline-offset:1px}
+/* Youri 2026-12-28: Voeding with big buttons (voorbeeld C) and the Youri AI bar after logging food (melding 1). */
+.lm .voed-tegels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.lm .voed-tegel{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-width:0;min-height:140px;padding:16px;border:1px solid var(--lijn);border-radius:18px;background:var(--wit);color:var(--inkt);text-decoration:none}
+.lm .voed-tegel .t{display:grid;gap:2px;min-width:0;font-size:14px;line-height:1.35;color:var(--grijs)}
+.lm .voed-tegel b{font:700 19px/1.2 var(--kop);color:var(--inkt);overflow-wrap:break-word}
+.lm .voed-tegel.vol{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center;min-height:92px;background:var(--fjord);border-color:var(--fjord);color:#F7F8F6}
+.lm .voed-tegel.vol .t{color:#E4EDF1;gap:4px}.lm .voed-tegel.vol b{color:#F7F8F6;font-size:21px}
+.lm .voed-tegel.vol .ico{background:rgba(247,248,246,.16);color:#F7F8F6;flex:none}
+body[data-theme=dark] .lm .voed-tegel.vol{background:#23414F;border-color:#2F5466}
+.lm .voed-tegel:active{transform:scale(.98)}
+.lm .voed-tegel:focus-visible{outline:3px solid var(--nevel);outline-offset:2px}
+.lm .voed-uitleg{margin:2px 4px 12px;font-size:15.5px;line-height:1.45}
+.lm .voed-anders{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;min-height:56px}
+.lm .voed-anders .t{flex:1;min-width:0}.lm .voed-anders svg{width:20px;height:20px;flex:none}
+.lm .voed-deel #rc-titel{display:none}
+.lm-laag .eetmelding{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 12px + var(--vv,0px));left:50%;width:min(calc(100% - 24px),456px);display:flex;align-items:center;gap:12px;padding:12px 16px 12px 12px;border:1px solid var(--lijn);border-radius:20px;background:var(--wit);color:var(--inkt);font:inherit;text-align:left;box-shadow:0 14px 34px rgba(35,65,79,.28);transform:translateX(-50%);animation:eetmelding-in .32s cubic-bezier(.2,.8,.3,1)}
+.lm-laag .eetmelding img{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none}
+.lm-laag .eetmelding .t{display:grid;gap:2px;min-width:0;font-size:15px;line-height:1.4}
+.lm-laag .eetmelding b{font:700 18px/1.2 var(--kop)}
+@keyframes eetmelding-in{from{transform:translate(-50%,calc(-100% - 40px))}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.lm-laag .eetmelding{animation:none}.lm .voed-tegel:active{transform:none}}
+@media (max-width:359px){.lm .macro .rij{flex-wrap:wrap}.lm .macro .rij>span{overflow-wrap:normal}}
+/* Youri 2026-12-28: the tiles must look like buttons: fjord edge, raised, with an arrow; they press in when tapped. */
+.lm .voed-tegel{position:relative;border:1.5px solid var(--nevel);box-shadow:0 3px 0 var(--nevel),0 8px 18px rgba(35,65,79,.10);transition:transform .12s,box-shadow .12s}
+.lm .voed-tegel .ga{position:absolute;top:18px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fjord);color:#F7F8F6}
+.lm .voed-tegel .ga svg{width:18px;height:18px}
+.lm .voed-tegel.vol{border-color:var(--fjord);box-shadow:0 3px 0 var(--diep),0 8px 18px rgba(35,65,79,.18)}
+.lm .voed-tegel.vol .ga{position:static;margin-left:auto;flex:none;background:#F7F8F6;color:#30566A}
+.lm .voed-tegel:active{transform:translateY(3px);box-shadow:0 0 0 var(--nevel)}
+body[data-theme=dark] .lm .voed-tegel{border-color:#44768C;box-shadow:0 3px 0 #2F5466}
+body[data-theme=dark] .lm .voed-tegel .ga{background:#44768C}
+body[data-theme=dark] .lm .voed-tegel.vol .ga{background:#F7F8F6}
+@media (prefers-reduced-motion:reduce){.lm .voed-tegel,.lm .voed-tegel:active{transform:none;transition:none}}
+@media (max-width:359px){.lm .voed-tegel{padding:14px}.lm .voed-tegel:not(.vol) b{font-size:16.5px}}

@@ -67,6 +67,7 @@ const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + tes
  'member_v1/herinneringen.js','member_v1/verzetten.js', // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
  'member_v1/melden.js','member_v1/bronnen.js','member_v1/historie.js', // AI-antwoord melden, bronnen, historie en afspraken (2026-12-26)
  'member_v1/privacy.js', // Mijn gegevens: downloaden en account verwijderen (AVG, R7 wissen)
+ 'member_v1/eetmelding.js', // balk van Youri AI na het invullen van eten (2026-12-28)
  'member_v1/ui.js',
  'member_v1/img/logo-sneeuw.png','member_v1/img/youri-ai.webp','member_v1/img/youri.webp','member_v1/img/houding-front.webp','member_v1/img/houding-side.webp','member_v1/img/houding-back.webp',
  // Youri AI duwtjes: de eerste 90 dagen (card on Vandaag; same rules as youri_coach_v1/duwtjes.cjs).

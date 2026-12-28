@@ -110,7 +110,31 @@
   const day=()=>K.amsDay(Date.now()); // real clock: an app left open overnight writes on the new day
   const viewNow=()=>{globalThis.FMZMemberOefening?.inSeconds?.(d.member?.plans?.training);return K.overlay(getView(),d.member?.log,day(),d.member?.plans);};
   const row=id=>(viewNow()?.state?.records||[]).find(r=>r.id===id);
+  // Youri 2026-12-28: after food is logged Youri AI slides in at the top (member_v1/eetmelding.js). Products added one
+  // after another (a meal from words or a photo) give one message.
+  let meldLijst=[],meldToast=null,meldTimer=null,meldWeg=null;const EM=globalThis.FMZMemberEetmelding,meldPlek=h('div',{class:'eetmelding-plek',role:'status','aria-live':'polite'});
+  function meld(item,info={}){if(!EM)return;meldLijst.push({item,info});win.clearTimeout(meldTimer);meldTimer=win.setTimeout(meldToon,250);}
+  function meldToon(){
+   if(!alive){meldLijst=[];return;}
+   if(mem('maaltijd').saving){meldTimer=win.setTimeout(meldToon,250);return;}
+   const all=meldLijst,last=all[all.length-1]?.info||{};meldLijst=[];if(!shown)return;let msg=null;
+   try{msg=EM.fromView(viewNow(),d.member,K,{lang:lang(),items:all.map(x=>x.item),day:day(),hour:K.amsHour(Date.now()),...last});}catch{}
+   const late=meldToast;meldToast=null;if(!msg){if(late)toast(late);return;}
+   meldPlek.style.setProperty('--vv',Math.round(win.visualViewport?.offsetTop||0)+'px'); // iPhone with the keyboard open: stay in view
+   win.clearTimeout(meldWeg);meldPlek.replaceChildren(EM.bar(ctx(),msg,meldDicht));meldWeg=win.setTimeout(meldDicht,EM.showFor(msg));
+  }
+  function meldDicht(){win.clearTimeout(meldWeg);meldPlek.replaceChildren();}
+  const words=v=>Array.isArray(v)?v[lang()]||v[0]:v;
+  const eatenItem=(r,g)=>({name:words(r.label),kcal:(r.planned?.per100?.energy||0)*g/1e5,protein:(r.planned?.per100?.protein||0)*g/1e5});
   async function record(id,actual){
+   const r=row(id),had=r?.actual?.state==='eaten'?r.actual.grams||0:0,ok=await recordOnly(id,actual);
+   if(ok&&r?.kind==='nutrition'&&actual?.state==='eaten'&&actual.grams>had){const m=mealInfo(r.meal);
+    meld(eatenItem(r,actual.grams-had),{slot:m.slot,plan:actual.grams<=(r.planned?.grams||0)*1.15});}
+   return ok;
+  }
+  function mealInfo(id){const v=viewNow(),nm=v?.state?.active?.nutrition?.meals?.[Number(String(id).split('-')[1])-1]?.name,r=(v?.state?.records||[]).find(x=>x.meal===id);
+   return {name:words(nm)||null,slot:EM?EM.slotOf(Array.isArray(nm)?nm[0]:nm,r?.moment):null};}
+  async function recordOnly(id,actual){
    const r=row(id);if(!r)return false;
    // r.from: the set was logged under the schema's old id this week (K.overlay); untick removes that one too.
    if(r.kind==='training')return actual===null?(async()=>{for(const key of [id,r.from].filter(Boolean)){const on=K.setDayOf(d.member?.log,key,day());if(on&&!await quiet('member_set_remove',{day:on,key}))return false;}return true;})()
@@ -147,12 +171,14 @@
    try{return await mealEach(mealId,eat);}finally{busyMeals.delete(mealId);paint();}
   }
   async function mealEach(mealId,eat){
+   const done=[];
    const ids=(viewNow()?.state?.records||[]).filter(r=>r.kind==='nutrition'&&r.meal===mealId).map(r=>r.id);
    for(const id of ids){const r=row(id);if(!r)return false;
     if(eat&&r.actual.state!=='missing')continue; // keep portions the member already entered
     const actual=eat?{state:'eaten',grams:r.planned.grams}:{state:'missing',grams:null};
     if(r.actual.state===actual.state&&r.actual.grams===actual.grams)continue;
-    if(!await record(id,actual))return false;}
+    if(!await recordOnly(id,actual))return false;if(eat)done.push(eatenItem(r,actual.grams));}
+   if(done.length){const m=mealInfo(mealId);for(const it of done)meld(it,{...m,plan:true});}
    return true;
   }
   async function member(op,data){
@@ -228,7 +254,7 @@
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
     if(String(m.query||'').trim()!==q)return; // a newer search is running
     const items=K.mergeFoods(local,remote,30,q);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
-   typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
+   typed:q=>{meldDicht();const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
    async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');if(!m.camera)food.closeScan(true);m.pick=null; // the camera stays on until the member taps it off
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
     const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=K.foodKey(p);paint();return;}
@@ -241,8 +267,8 @@
     const id='x'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
     const slot=K.FOOD_SLOTS.includes(meal)?meal:K.FOOD_SLOTS.includes(mem('voeding').slot)?mem('voeding').slot:K.slotNow(K.amsHour(Date.now()));
     const ok=await quiet('member_food_add',{day:day(),id,grams,...K.logItem(item),meal:slot});
-    if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;clearTimeout(m.typing);paint();
-     if(route.screen==='voeding'&&!m.scan)try{const q=root.querySelector('form.zoek input[type="search"]');if(q){q.value='';q.focus({preventScroll:true});}}catch{}}
+    if(ok){const li=K.logItem(item);meld({name:li.name,kcal:li.kcal*grams/100,protein:li.protein*grams/100,green:!item.brand&&(globalThis.FMZFoods||[]).some(f=>f.name===li.name&&['fruit','groente'].includes(f.group))},{slot});const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;clearTimeout(m.typing);paint();
+     if(route.screen==='voeding'&&route.a==='toevoegen'&&!m.scan)try{const q=root.querySelector('form.zoek input[type="search"]');if(q){q.value='';q.focus({preventScroll:true});}}catch{}}
     return ok;},
    remove:id=>quiet('member_food_remove',{day:day(),id}),
    async saveProduct(p,grams){
@@ -303,6 +329,7 @@
   function stopRest(repaint){rest.until=0;if(rest.timer){win.clearInterval(rest.timer);rest.timer=null;}if(rest.node){const n=restNode();rest.node.replaceWith?.(n);}if(repaint)paint();}
 
   function toast(msg,err){
+   if(!err&&meldLijst.length){meldToast=msg;return;} // the bar at the top already says it
    toastMsg={msg,err};win.clearTimeout(toastTimer);toastTimer=win.setTimeout(()=>{toastMsg=null;root.querySelector('.melding')?.remove();},err?6000:3000);
    const old=root.querySelector('.melding');const n=h('div',{class:'melding'+(err?' fout':''),role:err?'alert':'status'},msg);
    if(old)old.replaceWith(n);else root.querySelector('.lm-main')?.prepend(n);
@@ -337,7 +364,7 @@
    const nav=parts.nav===false?null:navBar(c);
    const col=h('div',{class:'lm-col'+(parts.footer?' lm-chat':'')},main,...(parts.footer||[]),nav);
    for(const n of [...root.children])if(n!==laag)n.remove();
-   root.prepend(col);if(!laag.parentNode)root.append(laag);
+   root.prepend(col);if(!laag.parentNode)root.append(laag);if(!meldPlek.parentNode)laag.append(meldPlek);
    // First-time tour (member_v1/tour.js): the choice card, or the current tour step above the menu.
    const tour=route.screen==='start'||IN?.blocking(c)?null:globalThis.FMZMemberTour?.layer(c,{img:IMG.ai});
    // Youri's gift (member_v1/cadeau.js): jumps on screen once, the moment the 300 AI actions are used up.
@@ -406,7 +433,7 @@
   function onRoute(){
    const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],herinneringen:['meldingen'],profiel:['member','billing','consent','agenda','coach'],gegevens:['billing'],afspraken:['agenda','verzet','member'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach','maaltijd','member'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
-   if(route.screen!=='voeding')food.closeScan(true);
+   if(!(route.screen==='voeding'&&route.a==='toevoegen'))food.closeScan(true);
   }
   function onHash(){
    if(!alive)return;const r=K.route(location.hash);
@@ -427,7 +454,7 @@
    back.hidden=true;if(!shown)show();else paint();
   }
   function destroy(){
-   alive=false;win.removeEventListener('hashchange',onHash);doc.removeEventListener?.('visibilitychange',onVisible);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);
+   alive=false;win.removeEventListener('hashchange',onHash);doc.removeEventListener?.('visibilitychange',onVisible);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);win.clearTimeout(meldTimer);win.clearTimeout(meldWeg);
    blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();doc.body.classList.remove('lm-open');showBehind();root.remove();back.remove();
    if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
   }

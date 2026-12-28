@@ -38,8 +38,9 @@ const button=(n,re)=>find(n,x=>x.tagName==='BUTTON'&&re.test(x.textContent))[0];
 test('Voeding shows the recipes and the shopping list; filters narrow the list',async()=>{
  globalThis.FMZMemberRecepten=RC;
  try{
-  const {c}=ctx();const out=S.voeding(c);
-  assert.match(text(out),/Recepten/);assert.match(text(out),/Boodschappenlijst/);assert.match(text(out),/Nog leeg/);
+  const {c}=ctx();assert.match(text(S.voeding(c)),/Recepten/);
+  c.route={a:'recepten'};assert.match(text(S.voeding(c)),/Recepten/);
+  c.route={a:'boodschappen'};const out=S.voeding(c);assert.match(text(out),/Boodschappenlijst/);assert.match(text(out),/Nog leeg/);
   const sec=RC.section(c);
   const veg=button(sec,/^Vegan$/);assert.equal(veg.getAttribute('aria-pressed'),'false');
   await veg.fire('click');
@@ -133,7 +134,7 @@ test('voedingsschema: a meal clearly says you can tap it to see what to eat (wen
  const {c,store}=ctx();
  c.view.state.active.nutrition={meals:[{id:'meal-1',name:['Ontbijt','Breakfast','Frühstück']}]};
  c.view.state.records=[{id:'n1',kind:'nutrition',meal:'meal-1',moment:'08:00',label:['Havermout','Oats','Haferflocken'],planned:{grams:60,per100:{energy:1550000},nutrients:{energy:930000}},actual:{}}];
- c.rerender=()=>{};
+ c.rerender=()=>{};c.route={a:'schema'};
  const out=S.voeding(c);
  const head=find(out,x=>x.tagName==='BUTTON'&&x.getAttribute('aria-expanded')!==null&&/maal-open/.test((x.className||'')+' '+(x.getAttribute('class')||'')))[0];
  assert.ok(head,'the meal is a button');assert.equal(head.getAttribute('aria-expanded'),'false');
@@ -148,7 +149,7 @@ test('voedingsschema: a meal clearly says you can tap it to see what to eat (wen
 test('Vandaag gegeten: a plan meal that was eaten can be taken off again with ×',async()=>{
  const {c}=ctx();const undo=[];c.mealAll=async(id,on)=>{undo.push([id,on]);return true;};
  const rec=(i,state)=>({id:'n'+i,kind:'nutrition',meal:'meal-1',moment:'08:00',label:['Havermout','Oats','Haferflocken'],planned:{per100:{energy:371000},nutrients:{energy:241000}},actual:{state,grams:state==='eaten'?65:null}});
- c.view.state.records=[rec(1,'eaten')];c.view.state.active.nutrition.meals=[{name:['Ontbijt','Breakfast','Frühstück']}];
+ c.view.state.records=[rec(1,'eaten')];c.view.state.active.nutrition.meals=[{name:['Ontbijt','Breakfast','Frühstück']}];c.route={a:'gegeten'};
  const out=S.voeding(c);
  const x=find(out,n=>n.tagName==='BUTTON'&&/^Ontbijt weghalen$/.test(n.getAttribute('aria-label')||''))[0];
  assert.ok(x,'× bij Ontbijt');

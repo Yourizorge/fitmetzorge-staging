@@ -485,7 +485,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  // The "ready" note never blocks the chat's text box below it (browsertest nepklanten 2026-12-22): taps go through the dimmed part.
  const FREE='pointer-events:none';
  function donePopup(c,{kind,waiting}){
-  const {h}=c,cm=c.mem('coach'),L=c.lang,close=go=>{cm.done=null;if(go)c.go(kind==='training'?'training':'voeding');else c.rerender(true);};
+  const {h}=c,cm=c.mem('coach'),L=c.lang,close=go=>{cm.done=null;if(go)kind==='training'?c.go('training'):c.go('voeding','schema');else c.rerender(true);};
   if(waiting)return h('div',{class:'rondleiding-scherm schema-pop',style:FREE},h('div',{class:'rondleiding welkom',role:'dialog','aria-modal':'false','aria-labelledby':'sd-titel',style:'pointer-events:auto'},
    h('h2',{id:'sd-titel'},T.waitTitle[L]),h('p',null,T.waitText[kind][L]),
    h('div','knoppen',h('button',{type:'button',class:'knop vol',on:{click:()=>close(false)}},T.ok[L]))));

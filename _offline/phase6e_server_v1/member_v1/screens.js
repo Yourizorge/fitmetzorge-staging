@@ -51,6 +51,12 @@
   rpeOf:['Zwaarte {r} van 10 · {e}','Effort {r}/10 · {e}','Anstrengung {r}/10 · {e}'],effortBtn:['Zwaarte {r} van 10','Effort {r}/10','Anstrengung {r}/10'],
   effortMax:['Blijf op of onder {n} van 10: zo train je veilig.','Stay at or below {n} out of 10: that keeps your training safe.','Bleib bei oder unter {n} von 10: so trainierst du sicher.'],rpeChange:['Zwaarte van deze oefening aanpassen','Change the effort of this exercise','Anstrengung dieser Übung ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
   results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],tapStop:['Tik op het beeld om te stoppen','Tap the picture to stop','Tippe auf das Bild zum Stoppen'],eatenOpen:['Bekijk wat je at','See what you ate','Ansehen, was du gegessen hast'],eatenClose:['Verberg wat je at','Hide what you ate','Ausblenden, was du gegessen hast'],
+  // Voeding with big buttons (Youri 2026-12-28, voorbeeld C): the overview, and one page per button.
+  vAdd:['Eten toevoegen','Add food','Essen hinzufügen'],vAddSub:['Zoeken, scannen of een foto maken','Search, scan or take a photo','Suchen, scannen oder Foto machen'],
+  vElse:['Eet je iets anders dan in je schema? Zoek het hier.','Eating something other than your plan? Find it here.','Isst du etwas anderes als im Plan? Such es hier.'],
+  vPlan:['Mijn schema','My plan','Mein Plan'],vPlanSub:['Wat je vandaag eet','What you eat today','Was du heute isst'],vPlanNone:['Nog geen schema','No plan yet','Noch kein Plan'],
+  vRec:['Recepten','Recipes','Rezepte'],vRecSub:['{n} gerechten','{n} dishes','{n} Gerichte'],vShop:['Boodschappen','Groceries','Einkauf'],vShopSub:['Nog {n} te halen','{n} to get','Noch {n} zu holen'],vShopNone:['Lijst is leeg','List is empty','Liste ist leer'],
+  vAte:['{n} maaltijden','{n} meals','{n} Mahlzeiten'],vAte1:['1 maaltijd','1 meal','1 Mahlzeit'],vAteNone:['Nog niets ingevuld','Nothing logged yet','Noch nichts eingetragen'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
   photoNote:['Korte notitie (mag leeg)','Short note (optional)','Kurze Notiz (optional)'],statusNew:['Youri bekijkt hem nog','Youri will look at it','Youri schaut es sich noch an'],
@@ -92,13 +98,13 @@
  const FEEL=[3,6,9];
 
  // ---------- shared pieces ----------
- function kop(c,{title,sub,back,big,greeting,aside,cls,onBack}){
+ function kop(c,{title,sub,back,backText,big,greeting,aside,cls,onBack}){
   const {h,icon}=c;
   const right=h('div','acties',
    h('a',{class:'rond',href:K.href('meldingen'),'aria-label':t(c,'notifications')},icon('bel'),c.d.badge?h('span','stip'):null),
    c.d.member?.client?h('a',{class:'rond',href:K.href('chat'),'aria-label':t(c,'chatYouri')},icon('chat'),c.d.member.unread?h('span','stip'):null):null,
    h('a',{class:'mini',href:K.href('profiel'),'aria-label':t(c,'profile')},c.initial));
-  const left=back?h('a',{class:'terug',href:back,on:onBack?{click:onBack}:null},icon('terug'),t(c,'back')):h('img',{class:'logo',src:c.img.logo,alt:'FitMetZorge',width:'113',height:'30'});
+  const left=back?h('a',{class:'terug',href:back,on:onBack?{click:onBack}:null},icon('terug'),backText||t(c,'back')):h('img',{class:'logo',src:c.img.logo,alt:'FitMetZorge',width:'113',height:'30'});
   if(aside)return h('header',(big?'kop':'kop klein')+(cls?' '+cls:''),h('div','rij',left,back?null:right),
    h('div','titelrij',h('div','titeltekst',h('h1',null,title),sub?h('p','sub',sub):null),aside),greeting||null);
   return h('header',big?'kop':'kop klein',h('div','rij',left,back?null:right),h('h1',null,title),sub?h('p','sub',sub):null,greeting||null);
@@ -357,7 +363,16 @@
    c.svg(`<circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--zacht)" stroke-width="12"/><circle cx="59" cy="59" r="${r}" fill="none" stroke="var(--fjord)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/>`,{viewBox:'0 0 118 118'}),
    c.h('div','mid',c.h('div',null,c.h('b',null,K.thousands(eaten,c.lang)),c.h('span',null,sub))));
  }
+ // Voeding (Youri 2026-12-28): one overview with big buttons; every button opens its own page (#lid/voeding/<deel>).
+ const VOEDING={toevoegen:['vAdd',voedingToevoegen],gegeten:['eatenToday',(c,wrap)=>wrap.append(card(c,'',...eatenList(c,c.view.state)()))],schema:['vPlan',voedingSchema],
+  recepten:['vRec',(c,wrap)=>{const RC=globalThis.FMZMemberRecepten;if(RC)wrap.append(RC.section(c));}],boodschappen:['vShop',(c,wrap)=>{const RC=globalThis.FMZMemberRecepten;if(RC)wrap.append(RC.listCard(c));}]};
  function voeding(c){
+  const {h}=c,deel=Object.hasOwn(VOEDING,c.route?.a||'')?VOEDING[c.route.a]:null;
+  if(!deel)return voedingHome(c);
+  const wrap=h('div','wrap voed-deel');deel[1](c,wrap);
+  return [kop(c,{title:t(c,deel[0]),sub:K.dateText(today(c),c.lang),back:K.href('voeding'),backText:t(c,'nutrition')}),wrap];
+ }
+ function voedingHome(c){
   const {h}=c,s=c.view.state,fs=s.foodSummary||{},tot=fs.totals||{},goal=fs.goal?.totals||{},mem=c.mem('voeding');
   const out=[kop(c,{title:t(c,'nutrition'),sub:K.dateText(today(c),c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
@@ -366,7 +381,20 @@
   wrap.append(card(c,'kcalkaart',h('button',{type:'button',class:'kcal-open'+(mem.eaten?' open':''),'aria-expanded':String(!!mem.eaten),'aria-label':t(c,mem.eaten?'eatenClose':'eatenOpen'),on:{click:()=>{mem.eaten=!mem.eaten;c.rerender();}}},h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat'))),
     h('span','maal-hint',t(c,mem.eaten?'eatenClose':'eatenOpen'),c.icon('pijl','chev'))),mem.eaten?h('div','kcal-gegeten',...eatenRows()):null,
    K.kcal(goal.energy||0)>0?null:h('a',{class:'link',href:K.href('schemas'),style:'display:inline-flex;align-items:center;min-height:44px;margin-top:6px'},t(c,'noGoal'))));
-  {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
+  const ate=K.eaten(s.records,(c.d.member?.log||{})[today(c)]?.extra),n=new Set(ate.map(e=>e.extra?'x'+(e.slot||''):e.meal)).size;
+  const knop=(deel,icon,title,...sub)=>h('a',{class:'voed-tegel'+(deel==='toevoegen'?' vol':''),href:K.href('voeding',deel)},h('span','ico',c.icon(icon)),h('span','t',h('b',null,title),...sub.map(x=>h('span',null,x))),h('span',{class:'ga','aria-hidden':'true'},c.icon('pijl')));
+  const RC=globalThis.FMZMemberRecepten,open=(c.d.member?.shop?.items||[]).filter(i=>!i.done).length,plan=K.meals(s.records).length;
+  wrap.append(h('nav',{class:'voed-tegels','aria-label':t(c,'nutrition')},
+   knop('toevoegen','plus',t(c,'vAdd'),t(c,'vAddSub'),...(plan?[t(c,'vElse')]:[])),
+   knop('gegeten','vink',t(c,'eatenToday'),n?n===1?t(c,'vAte1'):t(c,'vAte',{n}):t(c,'vAteNone')),
+   knop('schema','appel',t(c,'vPlan'),t(c,plan?'vPlanSub':'vPlanNone')),
+   RC?knop('recepten','boek',t(c,'vRec'),t(c,'vRecSub',{n:RC.RECIPES.length})):null,
+   RC?knop('boodschappen','lijst',t(c,'vShop'),open?t(c,'vShopSub',{n:open}):t(c,'vShopNone')):null));
+  return out;
+ }
+ function voedingToevoegen(c,wrap){
+  const {h}=c,mem=c.mem('voeding');
+  if(K.meals(c.view.state.records).length)wrap.append(h('p','voed-uitleg',t(c,'vElse')));
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
    on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{c.food.typed(ev.target.value);}}});
@@ -387,8 +415,13 @@
    h('span',null,h('b',null,it.name),h('span','label',K.thousands(Math.round(it.kcal*it.grams/100),c.lang)+' kcal · '+it.grams+' g')),
    h('button',{type:'button',class:'knop rand klein','aria-label':t(c,'addAgain',{g:it.grams})+' · '+it.name,on:{click:async ev=>{ev.currentTarget.disabled=true;
     const ok=await c.food.add(it,it.grams);if(ok)c.toast(t(c,'foodAdded',{n:it.name}));else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},c.icon('plus'),it.grams+' g')))));
+ }
+ function voedingSchema(c,wrap){
+  const {h}=c,s=c.view.state,mem=c.mem('voeding'),list=K.meals(s.records);
+  if(!list.length){wrap.append(schemaCta(c,'nutrition'));return;}
+  {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // maaltijden
-  for(const m of K.meals(s.records)){
+  for(const m of list){
    const st=K.mealState(m),open=mem.open===m.id,kc=Math.round(K.mealEnergy(m)/1000);
    const toggle=h('button',{type:'button',class:st==='eaten'?'vinkje':'plus','aria-label':t(c,st==='eaten'?'eaten':'markEaten')+' · '+mealName(c,m),'aria-pressed':String(st==='eaten'),
     disabled:c.mealBusy(m.id)||null,on:{click:async ev=>{ev.currentTarget.disabled=true;const ok=await c.mealAll(m.id,st!=='eaten');if(!ok)c.toast(t(c,'notSaved'),true);}}},c.icon(st==='eaten'?'vink':'plus'));
@@ -399,9 +432,7 @@
    const body=open?h('div',{style:'margin-top:10px'},...m.items.map(r=>itemRow(c,r))):null;
    wrap.append(card(c,'',head,body));
   }
-  if(!mem.eaten)wrap.append(h('h2','sectie',t(c,'eatenToday')),card(c,'',...eatenRows()));
-  {const RC=globalThis.FMZMemberRecepten;if(RC){wrap.append(RC.section(c),RC.listCard(c));}} // recepten + boodschappenlijst (member_v1/recepten.js)
-  return out;
+  wrap.append(h('a',{class:'kaart voed-anders',href:K.href('voeding','toevoegen')},c.icon('zoek'),h('span','t',t(c,'vElse')),c.icon('pijl','chev')));
  }
  // overzicht: wat je vandaag hebt gegeten
  const eatenList=(c,s)=>()=>{

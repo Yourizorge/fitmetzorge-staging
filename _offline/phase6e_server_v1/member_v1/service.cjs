@@ -50,7 +50,9 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    // Testronde 3: the safe effort limit (RPE, out of 10) for this member, null = no limit: heart 6; blood pressure,
    // medication, 65+ or after a birth 7. Same rule as Youri AI (youri_coach_v1/rules.cjs maxRpe).
    // R7: without consent for the health answers: unknown, so the careful 7.
-   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:G.health(d),age:d.profile?.age??null,postpartum:G.postpartum(d)})};
+   maxRpe:require('../youri_coach_v1/rules.cjs').maxRpe({health:G.health(d),age:d.profile?.age??null,postpartum:G.postpartum(d)}),
+   // The bar after logging food may only say "make your next meal lighter" when this is true (2026-12-28).
+   eatLess:require('./eetmelding.js').mayLess({health:G.health(d),postpartum:G.postpartum(d),goal:d.intake?.goal,foodGoal:d.ai?.prefs?.nutrition?.goal,profile:d.profile,body:d.body})};
  }
  // 7 of 7 days of the habit week: the badge (achieve_v1 'habit-7'); never blocks the save.
  async function habitFull(actor,doc){if(doc&&Habit.full(doc,today()))try{await onHabitFull(actor);}catch{}}

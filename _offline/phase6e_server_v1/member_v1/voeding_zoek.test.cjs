@@ -40,7 +40,7 @@ test('portions next to grams where known',()=>{
  assert.deepEqual(K.portionsOf({name:'Iets onbekends'},0),[]);
  const doc=fakeDoc(),{h,icon,svg}=K.dom(doc),store={voeding:{results:{items:[{name:'Banaan',kcal:89,protein:1.1,carbs:20,fat:0.3}]},pick:'Banaan'}};
  const c={h,icon,svg,K,lang:0,view:{state:{records:[],active:{training:{sessions:[]},nutrition:{meals:[]}},foodSummary:{totals:null,goal:{totals:{}}}}},
-  d:{member:{today:'2026-12-18',log:{}},billing:null},route:{},input:{},img:{},initial:'S',mem:k=>store[k]||(store[k]={}),go:()=>{},toast:()=>{},rerender:()=>{},mealBusy:()=>false,food:{}};
+  d:{member:{today:'2026-12-18',log:{}},billing:null},route:{a:'toevoegen'},input:{},img:{},initial:'S',mem:k=>store[k]||(store[k]={}),go:()=>{},toast:()=>{},rerender:()=>{},mealBusy:()=>false,food:{}};
  const out=S.voeding(c);
  const chip=[].concat(out).flatMap(n=>n.all(x=>x.tagName==='BUTTON'&&/1 stuk/.test(x.textContent)))[0];
  assert.ok(chip,'portion chip');
