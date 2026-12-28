@@ -254,7 +254,7 @@
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
     if(String(m.query||'').trim()!==q)return; // a newer search is running
     const items=K.mergeFoods(local,remote,30,q);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
-   typed:q=>{meldDicht();const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
+   typed:q=>{meldDicht();const m=mem('voeding'),what=K.foodTyped(m,q);clearTimeout(m.typing);if(what==='leeg')paint();else if(what==='zoek')m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
    async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');if(!m.camera)food.closeScan(true);m.pick=null; // the camera stays on until the member taps it off
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
     const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=K.foodKey(p);paint();return;}
@@ -433,7 +433,7 @@
   function onRoute(){
    const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],herinneringen:['meldingen'],profiel:['member','billing','consent','agenda','coach'],gegevens:['billing'],afspraken:['agenda','verzet','member'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach','maaltijd','member'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
-   if(!(route.screen==='voeding'&&route.a==='toevoegen'))food.closeScan(true);
+   if(!(route.screen==='voeding'&&route.a==='toevoegen')){food.closeScan(true);const m=mem('voeding');clearTimeout(m.typing);m.query='';m.results=null;m.pick=null;} // a search is done when the member leaves the page
   }
   function onHash(){
    if(!alive)return;const r=K.route(location.hash);

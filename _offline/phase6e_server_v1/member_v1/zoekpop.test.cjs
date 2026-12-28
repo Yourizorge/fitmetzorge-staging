@@ -53,3 +53,11 @@ test('fotocheck: voorbeeldplaatje per houding, de uitleg blijft als alt-tekst, e
  const front=fs.readFileSync(path.join(__dirname,'../durable_local_front.cjs'),'utf8');
  for(const p of F.POSES){assert.ok(fs.existsSync(path.join(__dirname,'img/houding-'+p+'.webp')));assert.ok(front.includes("'member_v1/img/houding-"+p+".webp'"));}
 });
+test('zoekveld weer leeg: de oude resultaten verdwijnen (Youri 2026-12-28)',()=>{
+ const m={query:'kwark',results:{items:[kwark]},pick:'Magere kwark'};
+ assert.equal(K.foodTyped(m,''),'leeg');assert.equal(m.results,null);assert.equal(m.pick,null);assert.equal(m.query,'');
+ assert.equal(K.foodTyped(m,''),null,'niets te wissen: niet opnieuw tekenen');
+ assert.equal(K.foodTyped(m,'kwa'),'zoek');assert.equal(m.query,'kwa');
+ m.results={items:[],busy:true};assert.equal(K.foodTyped(m,'kw '),'leeg','van een langere zoekvraag');
+ m.unknown={barcode:'8712345678906'};K.foodTyped(m,'');assert.ok(m.unknown,'een gescand nieuw product blijft staan');
+});

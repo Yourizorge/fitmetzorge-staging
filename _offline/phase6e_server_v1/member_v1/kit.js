@@ -231,6 +231,9 @@
  const BABY=/\b(baby|babies|knijpzak|knijpzakje|fruithapje|hapje|groentehapje|kinder|peuter|maanden|\d+\s*m\+?|\d+\+)\b/;
  function remoteRank(f,ws){const w=fold(f.name);if(BABY.test(w))return 4;if(ws.some(x=>w===x))return 0;if(ws.some(x=>w.startsWith(x)))return 1;
   return w.split(/[\s,()-]+/).some(p=>ws.includes(p))?2:3;}
+ // Typing in the food search (m = the member's search state): from 3 letters it searches; shorter or empty takes the old
+ // results away (Youri 2026-12-28: they stayed after the text was deleted). A scanned new product is left alone.
+ function foodTyped(m,q){m.query=q;if(String(q).trim().length>=3)return 'zoek';if(!m.results)return null;m.results=null;m.pick=null;return 'leeg';}
  // Usual portions next to grams (browsertest 2026-12-22), for the basic foods.
  const P=(nl,en,de,g)=>({label:[nl,en,de],grams:g});
  const PORTIONS={Banaan:[P('1 stuk','1 piece','1 Stück',120)],Appel:[P('1 stuk','1 piece','1 Stück',150)],Sinaasappel:[P('1 stuk','1 piece','1 Stück',150)],Kiwi:[P('1 stuk','1 piece','1 Stück',75)],
@@ -522,5 +525,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({badgeTitle,workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,foodTyped,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });
