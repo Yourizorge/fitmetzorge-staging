@@ -21,6 +21,7 @@
   tip_front:['Recht vooruit, armen los langs je lichaam.','Face the camera, arms relaxed at your sides.','Gerade nach vorne, Arme locker an der Seite.'],
   tip_side:['Linkerkant naar de camera, recht staan.','Left side to the camera, stand straight.','Linke Seite zur Kamera, gerade stehen.'],
   tip_back:['Rug naar de camera, armen los.','Back to the camera, arms relaxed.','Rücken zur Kamera, Arme locker.'],
+  example:['Voorbeeld','Example','Beispiel'],
   pick:['Kies foto','Choose photo','Foto wählen'],change:['Andere foto','Other photo','Anderes Foto'],
   saveSet:['Fotoset opslaan','Save photo set','Fotoset speichern'],saving:['Foto’s verkleinen en opslaan…','Shrinking and saving photos…','Fotos verkleinern und speichern…'],
   saved:['Fotoset opgeslagen.','Photo set saved.','Fotoset gespeichert.'],
@@ -123,7 +124,8 @@
   // new set
   m.picked=m.picked||{};
   const slots=POSES.map(p=>{const got=m.picked[p];
-   return h('label',{class:'fc-vak'+(got?' gekozen':'')},got?h('img',{src:got.url,alt:''}):c.icon('camera'),h('b',null,t('pose_'+p)),h('span','label',t('tip_'+p)),
+   return h('label',{class:'fc-vak'+(got?' gekozen':'')},// Youri 2026-12-28: an example picture by Youri AI instead of a written pose; the words stay as its alt text.
+    got?h('img',{src:got.url,alt:''}):h('span','fc-voorbeeld',h('img',{src:'/member_v1/img/houding-'+p+'.webp',alt:t('example')+': '+t('tip_'+p),width:'360',height:'480'}),h('i',null,t('example'))),h('b',null,t('pose_'+p)),
     h('span','pil',got?t('change'):t('pick')),
     h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',class:'sr','aria-label':t('pick')+': '+t('pose_'+p),on:{change:async ev=>{
      const f=ev.target.files?.[0];if(!f)return;try{const s=await shrink(c.h('div').ownerDocument,f);if(!s)return c.toast(t('tooBig'),true);m.picked[p]=s;c.rerender();}catch{c.toast(t('failed'),true);}}}}));});

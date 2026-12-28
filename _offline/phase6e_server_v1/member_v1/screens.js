@@ -50,7 +50,7 @@
   kgOptional:['Gewicht mag, maar hoeft niet. Zonder gewicht laat je kg leeg.','Weight is optional. Without weight, leave kg empty.','Gewicht ist freiwillig. Ohne Gewicht lässt du kg leer.'],secHead:['Seconden','Seconds','Sekunden'],howHard:['Hoe zwaar was deze oefening?','How hard was this exercise?','Wie schwer war diese Übung?'],
   rpeOf:['Zwaarte {r} van 10 · {e}','Effort {r}/10 · {e}','Anstrengung {r}/10 · {e}'],effortBtn:['Zwaarte {r} van 10','Effort {r}/10','Anstrengung {r}/10'],
   effortMax:['Blijf op of onder {n} van 10: zo train je veilig.','Stay at or below {n} out of 10: that keeps your training safe.','Bleib bei oder unter {n} von 10: so trainierst du sicher.'],rpeChange:['Zwaarte van deze oefening aanpassen','Change the effort of this exercise','Anstrengung dieser Übung ändern'],otherMeals:['Kies een maaltijd','Choose a meal','Wähle eine Mahlzeit'],
-  results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],
+  results:['Resultaten','Results','Ergebnisse'],stopCam:['Camera stoppen','Stop camera','Kamera stoppen'],tapStop:['Tik op het beeld om te stoppen','Tap the picture to stop','Tippe auf das Bild zum Stoppen'],eatenOpen:['Bekijk wat je at','See what you ate','Ansehen, was du gegessen hast'],eatenClose:['Verberg wat je at','Hide what you ate','Ausblenden, was du gegessen hast'],
   portionSave:['Portie opslaan','Save portion','Portion speichern'],markAll:['Alles gegeten','All eaten','Alles gegessen'],
   bestOf:['Beste','Best','Beste'],feelSaved:['Check-in opgeslagen','Check-in saved','Check-in gespeichert'],
   photoNote:['Korte notitie (mag leeg)','Short note (optional)','Kurze Notiz (optional)'],statusNew:['Youri bekijkt hem nog','Youri will look at it','Youri schaut es sich noch an'],
@@ -362,22 +362,25 @@
   const out=[kop(c,{title:t(c,'nutrition'),sub:K.dateText(today(c),c.lang)})];
   const wrap=h('div','wrap');out.push(wrap);
   const macro=(k,key)=>{const a=K.grams(tot[key]||0),b=K.grams(goal[key]||0);return h('div',null,h('div','rij',h('span',null,t(c,k)),h('b',null,a+(b?' / '+b:'')+' g')),bar(c,K.pct(a,b)));};
-  wrap.append(card(c,'',h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat'))),
+  const eatenRows=eatenList(c,s); // Youri 2026-12-28: tap the kcal card and see at once what you ate today
+  wrap.append(card(c,'kcalkaart',h('button',{type:'button',class:'kcal-open'+(mem.eaten?' open':''),'aria-expanded':String(!!mem.eaten),'aria-label':t(c,mem.eaten?'eatenClose':'eatenOpen'),on:{click:()=>{mem.eaten=!mem.eaten;c.rerender();}}},h('div','rijtje',ring(c,K.kcal(tot.energy||0),K.kcal(goal.energy||0)),h('div','macro',macro('protein','protein'),macro('carbs','carb'),macro('fat','fat'))),
+    h('span','maal-hint',t(c,mem.eaten?'eatenClose':'eatenOpen'),c.icon('pijl','chev'))),mem.eaten?h('div','kcal-gegeten',...eatenRows()):null,
    K.kcal(goal.energy||0)>0?null:h('a',{class:'link',href:K.href('schemas'),style:'display:inline-flex;align-items:center;min-height:44px;margin-top:6px'},t(c,'noGoal'))));
   {const ab=planAbout(c,c.d.member?.plans?.nutrition,false);if(ab)wrap.append(ab);}
   // zoeken + barcode
   const q=h('input',{type:'search',value:mem.query||'',placeholder:t(c,'searchFood'),'aria-label':t(c,'searchFood'),enterkeyhint:'search',
    on:{keydown:ev=>{if(ev.key==='Enter'){ev.preventDefault();c.food.search(ev.target.value);}},input:ev=>{c.food.typed(ev.target.value);}}});
   wrap.append(h('form',{class:'zoek',role:'search',on:{submit:ev=>{ev.preventDefault();c.food.search(q.value);}}},c.icon('zoek'),q,
-   h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),on:{click:()=>c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
+   h('button',{type:'button',class:'scan'+(K.canScan(c.d.billing)?'':' slot'),'aria-label':t(c,'scan')+(K.canScan(c.d.billing)?'':' ('+t(c,'scanLocked')+')'),'aria-pressed':String(!!mem.scan),on:{click:()=>mem.scan?c.food.closeScan():c.food.openScan()}},c.icon('scan'),K.canScan(c.d.billing)?null:h('span',{class:'slotje','aria-hidden':'true'},c.icon('slot')))));
+  // Scanner and results pop up here, right under the search bar (Youri 2026-12-28: they were below the fold).
+  const choose=()=>{const cur=K.FOOD_SLOTS.includes(mem.slot)?mem.slot:K.slotNow(K.amsHour(Date.now()));
+   return h('div',{class:'maaltijd-keuze',role:'group','aria-label':t(c,'addTo')},h('span','label',t(c,'addTo')),
+    h('div','chips',...K.FOOD_SLOTS.map(sl=>h('button',{type:'button','aria-pressed':String(sl===cur),on:{click:()=>{mem.slot=sl;c.rerender();}}},t(c,'slot_'+sl)))));};
+  const found=!!(mem.results||mem.unknown);
+  if(mem.scan||found)wrap.append(h('div',{class:'zoekpop'+(found?' vol':'')},mem.scan?scanPanel(c,mem):null,found&&!mem.results?.error?choose():null,mem.results?resultsPanel(c,mem):null,mem.unknown?unknownPanel(c,mem):null));
   {const ml=globalThis.FMZMemberMaaltijd?.card(c);if(ml)wrap.append(ml);} // eten invoeren met Youri AI (member_v1/maaltijd.js)
   // Bij welke maaltijd (testklanten 2026-12-22): what the member adds goes with this meal; by default the meal of now.
-  {const cur=K.FOOD_SLOTS.includes(mem.slot)?mem.slot:K.slotNow(K.amsHour(Date.now()));
-   wrap.append(h('div',{class:'maaltijd-keuze',role:'group','aria-label':t(c,'addTo')},h('span','label',t(c,'addTo')),
-    h('div','chips',...K.FOOD_SLOTS.map(sl=>h('button',{type:'button','aria-pressed':String(sl===cur),on:{click:()=>{mem.slot=sl;c.rerender();}}},t(c,'slot_'+sl))))));}
-  if(mem.scan)wrap.append(scanPanel(c,mem));
-  if(mem.results)wrap.append(resultsPanel(c,mem));
-  if(mem.unknown)wrap.append(unknownPanel(c,mem));
+  if(!found||mem.results?.error)wrap.append(choose());
   // Recently added: one tap adds the last portion again (Youri 2026-12-22).
   const recent=!mem.results&&!mem.unknown&&!mem.scan?K.recentFoods(c.d.member?.log,5):[];
   if(recent.length)wrap.append(card(c,'',h('p','vraag',t(c,'recentTitle')),...recent.map(it=>h('div','gegeten',
@@ -396,7 +399,13 @@
    const body=open?h('div',{style:'margin-top:10px'},...m.items.map(r=>itemRow(c,r))):null;
    wrap.append(card(c,'',head,body));
   }
-  // overzicht: wat je vandaag hebt gegeten
+  if(!mem.eaten)wrap.append(h('h2','sectie',t(c,'eatenToday')),card(c,'',...eatenRows()));
+  {const RC=globalThis.FMZMemberRecepten;if(RC){wrap.append(RC.section(c),RC.listCard(c));}} // recepten + boodschappenlijst (member_v1/recepten.js)
+  return out;
+ }
+ // overzicht: wat je vandaag hebt gegeten
+ const eatenList=(c,s)=>()=>{
+  const {h}=c;
   const ate=K.eaten(s.records,(c.d.member?.log||{})[today(c)]?.extra),meals=K.meals(s.records);
   // plan items grouped per meal (one row each); food the member added stays one row per item, with remove
   const rows=[];
@@ -417,11 +426,8 @@
     ...its.map(e=>h('div','gegeten sub',h('span',null,h('span',null,e.name),h('span','label','· '+e.grams+' g')),
      h('span','waarde',K.thousands(e.kcal,c.lang)+' kcal',h('button',{type:'button',class:'weg','aria-label':t(c,'removeFood',{n:e.name}),on:{click:async ev=>{ev.currentTarget.disabled=true;if(!await c.food.remove(e.id))c.toast(t(c,'notSaved'),true);}}},c.icon('kruis')))))));
   }
-  wrap.append(h('h2','sectie',t(c,'eatenToday')));
-  wrap.append(card(c,'',...(rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',K.thousands(ate.reduce((a,e)=>a+e.kcal,0),c.lang)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))])));
-  {const RC=globalThis.FMZMemberRecepten;if(RC){wrap.append(RC.section(c),RC.listCard(c));}} // recepten + boodschappenlijst (member_v1/recepten.js)
-  return out;
- }
+  return rows.length?[...rows,h('div','gegeten totaal',h('b',null,t(c,'total')),h('b','waarde',K.thousands(ate.reduce((a,e)=>a+e.kcal,0),c.lang)+' kcal'))]:[h('p','leeg',t(c,'eatenNone'))];
+ };
  function itemRow(c,r){
   const {h}=c,key=r.id+':grams',val=c.input[key]??(r.actual.grams??r.planned.grams);
   const g=h('input',{class:'veld',type:'number',inputmode:'numeric',min:String(r.planned.bounds?.min??0),max:String(r.planned.bounds?.max??5000),value:String(val),'aria-label':label(c,r.label)+' '+t(c,'portion'),on:{input:ev=>{c.input[key]=ev.target.value;}}});
@@ -443,11 +449,11 @@
   if(mem.locked)return card(c,'',h('p','vraag',t(c,'scanLocked')),
    h('a',{class:'knop vol klein',href:K.href('abonnement'),style:'margin-top:10px;display:inline-flex'},t(c,'seeSubs')),
    h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,'close')));
-  return card(c,'',
-   mem.camera?h('div','camera',c.food.video()):null,
+  return card(c,mem.camera?'scanvak':'',
+   mem.camera?h('button',{type:'button',class:'camera','aria-label':t(c,'stopCam'),on:{click:()=>c.food.closeScan()}},c.food.video(),h('span','camera-stop',t(c,'tapStop'))):null,
    h('p','label',mem.camera?t(c,'pointCamera'):mem.starting?t(c,'cameraLoading'):t(c,'noCamera')),
    h('form',{class:'veldrij',style:'margin-top:10px',on:{submit:ev=>{ev.preventDefault();c.food.barcode(code.value);}}},code,h('button',{type:'submit',class:'knop vol klein'},t(c,'find'))),
-   h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,mem.camera?'stopCam':'close')));
+   mem.camera?null:h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,'close')));
  }
  function gramsField(c,key,start){
   const {h}=c;return h('input',{class:'veld',type:'number',inputmode:'numeric',min:'1',max:'5000',value:String(c.input[key]??start),'aria-label':t(c,'portion')+' (g)',on:{input:ev=>{c.input[key]=ev.target.value;}}});

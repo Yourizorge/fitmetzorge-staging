@@ -196,7 +196,9 @@
   }
 
   // ---- food search + barcode ----
-  let video=null,stream=null,scanTimer=null;
+  let video=null,stream=null,scanTimer=null,scanRun=0;
+  // Youri 2026-12-28: what you search or scan pops up right under the search bar; the bar moves to the top of the screen.
+  const showPop=()=>{try{root.querySelector('form.zoek')?.scrollIntoView?.({block:'start'});}catch{}};
   // Search runs on the built-in food list plus the member's own scanned products (no server round trip).
   const products=()=>d.member?.products||[];
   // Barcode reader: the phone's own BarcodeDetector (Chrome on Android) or, on iPhone and others,
@@ -222,12 +224,12 @@
    // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
    async search(raw){raw=String(raw||'');const q=raw.trim(),m=mem('voeding');m.query=raw;m.pick=null;m.unknown=null; // keep what was typed, spaces too
     if(q.length<2){m.results=null;paint();return;}
-    const local=K.searchFoods(q,products());m.results={items:local,busy:true};paint();
+    const local=K.searchFoods(q,products()),first=!m.results;m.results={items:local,busy:true};paint();if(first)showPop();
     let remote=[];try{const r=await R('member_food_search',{q:q.slice(0,80)});if(r?.ok)remote=r.items||[];}catch{}
     if(String(m.query||'').trim()!==q)return; // a newer search is running
     const items=K.mergeFoods(local,remote,30,q);m.results=items.length?{items}:{error:K.W.noFood[lang()]};paint();},
    typed:q=>{const m=mem('voeding');m.query=q;clearTimeout(m.typing);if(String(q).trim().length>=3)m.typing=setTimeout(()=>{if(m.query===q)food.search(q);},350);},
-   async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');food.closeScan(true);m.pick=null;
+   async barcode(code){code=String(code||'').replace(/\D/g,'');const m=mem('voeding');if(!m.camera)food.closeScan(true);m.pick=null; // the camera stays on until the member taps it off
     if(code.length<8||code.length>14){m.results={error:K.W.barcodeBad[lang()]};m.unknown=null;paint();return;}
     const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=K.foodKey(p);paint();return;}
     m.results={items:[],busy:true};m.unknown=null;paint();
@@ -240,29 +242,39 @@
     const slot=K.FOOD_SLOTS.includes(meal)?meal:K.FOOD_SLOTS.includes(mem('voeding').slot)?mem('voeding').slot:K.slotNow(K.amsHour(Date.now()));
     const ok=await quiet('member_food_add',{day:day(),id,grams,...K.logItem(item),meal:slot});
     if(ok){const m=mem('voeding');m.results=null;m.pick=null;m.query='';m.unknown=null;clearTimeout(m.typing);paint();
-     if(route.screen==='voeding')try{const q=root.querySelector('form.zoek input[type="search"]');if(q){q.value='';q.focus({preventScroll:true});}}catch{}}
+     if(route.screen==='voeding'&&!m.scan)try{const q=root.querySelector('form.zoek input[type="search"]');if(q){q.value='';q.focus({preventScroll:true});}}catch{}}
     return ok;},
    remove:id=>quiet('member_food_remove',{day:day(),id}),
    async saveProduct(p,grams){
     const ok=await quiet('member_product_save',p);if(!ok)return false;return food.add(p,grams);},
    async openScan(){
-    const m=mem('voeding');m.scan=true;m.camera=false;m.results=null;m.locked=!K.canScan(d.billing);m.starting=!m.locked;paint();
+    const m=mem('voeding');food.closeScan(true);const run=scanRun,gone=()=>run!==scanRun;
+    m.scan=true;m.results=null;m.unknown=null;m.locked=!!d.billing&&!K.canScan(d.billing);m.starting=!m.locked;paint();showPop();
     if(m.locked)return;
-    const stop=()=>{m.starting=false;m.camera=false;paint();};
+    // Tapped before the subscription was read: wait for it instead of showing the lock.
+    if(!d.billing){for(let i=0;i<40&&!d.billing&&!gone();i++){if(!loading.has('billing'))load(['billing']);await new Promise(ok=>win.setTimeout(ok,150));}
+     if(gone())return;if(!K.canScan(d.billing)){m.locked=true;m.starting=false;paint();return;}}
+    const stop=()=>{if(gone())return;m.starting=false;m.camera=false;paint();};
     if(!win.navigator.mediaDevices?.getUserMedia)return stop();
     try{
      const read=await reader();
-     stream=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
-     if(!m.scan){stream.getTracks().forEach(t=>t.stop());stream=null;return;}
+     const got=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+     if(gone()){got.getTracks().forEach(t=>t.stop());return;}
+     stream=got;
      video=h('video',{playsinline:true,muted:true,autoplay:true,'aria-label':K.W.pointCamera[lang()]});video.setAttribute('playsinline','');video.muted=true;video.srcObject=stream;
-     m.starting=false;m.camera=true;paint();try{await video.play();}catch{}
-     let busy=false;
-     scanTimer=win.setInterval(async()=>{if(busy||!video||video.readyState<2)return;busy=true;
-      try{const code=await read(video);if(code&&scanTimer)food.barcode(code);}catch{}finally{busy=false;}},300);
+     m.starting=false;m.camera=true;paint();showPop();try{await video.play();}catch{}
+     // The same code twice in a row before it counts (one blurry picture can give a wrong number). Reading waits while a
+     // product is on screen, and the product just handled does not come back until it has left the picture.
+     let busy=false,last=null,handled=null,away=0;
+     scanTimer=win.setInterval(async()=>{if(busy||!video||video.readyState<2||m.results||m.unknown)return;busy=true;
+      try{const code=await read(video);if(gone())return;
+       if(!code){last=null;if(++away>5)handled=null;return;}away=0;
+       if(code===handled)return;if(code!==last){last=code;return;}
+       handled=code;last=null;food.barcode(code);showPop();}catch{}finally{busy=false;}},300);
     }catch{stop();}
    },
    closeScan(quiet){
-    const m=mem('voeding');m.scan=false;m.camera=false;m.starting=false;m.locked=false;
+    scanRun++;const m=mem('voeding');m.scan=false;m.camera=false;m.starting=false;m.locked=false;
     if(scanTimer){win.clearInterval(scanTimer);scanTimer=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video=null;
     if(!quiet)paint();
    },
@@ -316,7 +328,7 @@
    const fn=route.screen==='start'&&IN?IN.screen:route.screen==='ai'?AI.ai:route.screen==='chat'?AI.chat:route.screen==='thuis'&&WN?(x=>WN.homeScreen(x,{kop:S.kop,card:(cc,cls,...k)=>cc.h('section','kaart'+(cls?' '+cls:''),...k)})):route.screen==='schemas'&&globalThis.FMZMemberCoach?(x=>globalThis.FMZMemberCoach.schemas(x,{kop:S.kop})):route.screen==='gegevens'&&globalThis.FMZMemberPrivacy?(x=>globalThis.FMZMemberPrivacy.screen(x,{kop:S.kop})):route.screen==='bronnen'&&globalThis.FMZMemberBronnen?(x=>globalThis.FMZMemberBronnen.screen(x,{kop:S.kop})):['historie','afspraken'].includes(route.screen)&&globalThis.FMZMemberHistorie?(x=>globalThis.FMZMemberHistorie[route.screen](x,{kop:S.kop})):S[route.screen]||S.vandaag;
    let out;try{out=fn(c);}catch(e){out=[S.kop(c,{title:K.W.failed[c.lang],back:K.href('vandaag')})];if(win.console)win.console.error('member_v1',route.screen,e&&e.message);}
    const parts=Array.isArray(out)?{main:out,nav:true}:out;
-   const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0;
+   const old=root.querySelector('.lm-main'),same=lastScreen===route.screen+'|'+route.a+'|'+route.b,top=old?old.scrollTop:0,popTop=old?.querySelector?.('.zoekpop')?.scrollTop||0;
    const focusId=doc.activeElement&&root.contains(doc.activeElement)?doc.activeElement.getAttribute('aria-label')||doc.activeElement.textContent:null;
    // Typing while the screen redraws (live food search): keep the cursor where it was, not at the start.
    let caret=null;try{const ae=doc.activeElement;if(focusId&&ae&&typeof ae.selectionStart==='number')caret=[ae.selectionStart,ae.selectionEnd];}catch{}
@@ -344,7 +356,15 @@
    if(!same){lastScreen=route.screen+'|'+route.a+'|'+route.b;(main.querySelector('h1')||main).setAttribute('tabindex','-1');try{(main.querySelector('h1')||main).focus({preventScroll:true});}catch{}}
    else if(focusId){const again=[...root.querySelectorAll('button,a,input,select,textarea')].find(x=>(x.getAttribute('aria-label')||x.textContent)===focusId);try{again?.focus({preventScroll:true});if(caret&&again&&typeof again.setSelectionRange==='function')again.setSelectionRange(...caret);}catch{}}
    back.textContent=K.W.backToApp[c.lang];
+   // The redraw moves the camera picture; iPhones pause it then. Keep it running.
+   const pop2=main.querySelector('.zoekpop');if(pop2&&popTop)pop2.scrollTop=popTop;
+   wakeCam();
   }
+  function wakeCam(){try{if(video&&video.paused)video.play()?.catch?.(()=>{});}catch{}}
+  // Back in the app after another app or a locked phone: the camera goes on where it was.
+  const onVisible=()=>{if(doc.visibilityState!=='visible'||!mem('voeding').camera)return;
+   if(stream?.getTracks().some(t=>t.readyState==='ended')){mem('voeding').results||mem('voeding').unknown?food.closeScan():food.openScan();}else wakeCam();};
+  doc.addEventListener?.('visibilitychange',onVisible);
   function navBar(c){
    const active=NAV_OF[route.screen]===undefined?route.screen:NAV_OF[route.screen];
    // PT client (review 2026-12-22): the middle button is the chat with Youri (his assistant prepares, he answers).
@@ -407,7 +427,7 @@
    back.hidden=true;if(!shown)show();else paint();
   }
   function destroy(){
-   alive=false;win.removeEventListener('hashchange',onHash);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);
+   alive=false;win.removeEventListener('hashchange',onHash);doc.removeEventListener?.('visibilitychange',onVisible);food.closeScan(true);stopRest(false);win.clearTimeout(toastTimer);
    blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();doc.body.classList.remove('lm-open');showBehind();root.remove();back.remove();
    if(/^#lid/.test(location.hash))win.history.replaceState(null,'',location.pathname+location.search);
   }
