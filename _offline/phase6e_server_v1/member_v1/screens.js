@@ -259,7 +259,7 @@
      done?h('span','pil',c.icon('vink'),t(c,'done')):w.caught?h('span','pil',WN().T.caught[c.lang]):null),
     ...w.exercises.map((e,i)=>{const s=e.sets.filter(K.isDone).length,all=s===e.sets.length;
      return h('a',{class:'oef',href:K.href('bezig',w.id,i)},O?.thumb?.(c,e,{done:all?t(c,'done'):null})||h('span',all?'nr ja':'nr',all?c.icon('vink'):String(i+1)),
-      h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+e.sets[0].planned.load+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
+      h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+K.kilo(e.sets[0].planned.load,c.lang)+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
   if(pick>=0&&list.length)part.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.dag=null;c.rerender();}}},t(c,'allWeek')));
@@ -293,18 +293,18 @@
   const prev=K.lastTime(c.d.member?.log,e.exercise,today(c),e.sets.map(r=>r.id));
   // An exercise you hold (plank): the column and "vorige keer" are in seconds (testronde 4).
   const hold=!!O?.timed?.(e),repsHead=hold?t(c,'secHead'):t(c,'reps'),repsUnit=hold?K.W.sec[c.lang]:t(c,'reps').toLowerCase();
-  const fmt=x=>K.decimal(x,1,c.lang);
+  const fmt=x=>K.kilo(x,c.lang);
   const setTxt=x=>x.load!==null&&x.load!==undefined?fmt(x.load)+' kg × '+(x.reps??'—')+(hold?' '+repsUnit:''):(x.reps??'—')+' '+repsUnit;
   const cols=(bw?' geen-kg':'')+(prev?' met-vorig':'');
   const rows=e.sets.flatMap(r=>{
    const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps',hasPlanLoad=r.planned.load!==null&&r.planned.load!==undefined;
    const lv=c.input[keyL]??(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
-   const load=bw?null:h('input',{class:'vak',type:'number',inputmode:'decimal',step:'0.5',min:'0',value:String(lv),placeholder:hasPlanLoad?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
+   const load=bw?null:h('input',{class:'vak',type:'number',inputmode:'decimal',step:'any',min:'0',value:String(lv),placeholder:hasPlanLoad?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
    const reps=h('input',{class:'vak',type:'number',inputmode:'numeric',min:'0',value:String(rv),placeholder:K.repsText(r.planned),'aria-label':t(c,'set')+' '+r.index+' '+repsHead,on:{input:ev=>{c.input[keyR]=ev.target.value;}}});
    const vink=h('button',{type:'button',class:done?'vink ja':'vink','aria-label':t(c,'recordSet')+' '+r.index,'aria-pressed':String(done),on:{click:async()=>{
     if(done){vink.disabled=true;const ok=await c.record(r.id,null);if(!ok){vink.disabled=false;c.toast(t(c,'notSaved'),true);}return;}
     const num=(v,int)=>{if(v===''||v===null||v===undefined)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0&&(!int||Number.isInteger(n))?n:NaN;};
-    const L0=load?num(load.value,false):null,L=kgFree&&L0===0?null:L0,R=num(reps.value,true);
+    const L0=load?num(load.value,false):null,L=kgFree&&L0===0?null:L0===null?null:K.kiloIn(L0),R=num(reps.value,true);
     if(Number.isNaN(L)||Number.isNaN(R))return c.toast(t(c,'notSaved'),true);
     if(R===null||!bw&&L===null&&hasPlanLoad){const f=R===null&&(bw||L!==null||!hasPlanLoad)?'fillReps':'fillSet';c.toast(t(c,f),true);try{(L===null&&load&&hasPlanLoad?load:reps).focus();}catch{}return;}
     vink.disabled=true;
@@ -614,7 +614,7 @@
    wrap.append(...globalThis.FMZMemberRecords.tab(c,m.progress,{card,shortDate:K.shortDate}));
   }else{
    const best=K.bestLifts(c.view.state.records,m.log).map(b=>({name:label(c,b.label),load:b.load,reps:b.reps,unit:b.unit,day:b.day}));
-   wrap.append(card(c,'',!best.length?h('p','leeg',t(c,'noStrength')):null,...best.map(b=>h('div','meting',h('b',null,b.name),h('span','label',t(c,'bestSet')+': '+b.load+' '+b.unit+' × '+b.reps+' · '+K.shortDate(b.day,c.lang))))));
+   wrap.append(card(c,'',!best.length?h('p','leeg',t(c,'noStrength')):null,...best.map(b=>h('div','meting',h('b',null,b.name),h('span','label',t(c,'bestSet')+': '+K.kilo(b.load,c.lang)+' '+b.unit+' × '+b.reps+' · '+K.shortDate(b.day,c.lang))))));
   }
   wrap.append(h('a',{class:'knop rand',href:K.href('metingen'),style:'margin-bottom:12px'},c.icon('plus'),t(c,'addMeasure')));
   // foto's

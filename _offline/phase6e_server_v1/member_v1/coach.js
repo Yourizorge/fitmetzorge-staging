@@ -598,7 +598,7 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
       const s=h('select',{class:'veld klein',on:{change:ev=>set(Number(ev.target.value))}},...list.map(v=>h('option',{value:String(v)},String(v))));s.value=String(cur);return s;};
      const kg=h('input',{class:'veld klein',type:'text',inputmode:'decimal',maxlength:'6',value:x.load===null||x.load===undefined?'':String(x.load).replace('.',c.lang===1?'.':','),placeholder:'—',
       'aria-label':K.W.weight[c.lang]+' (kg) · '+exName(x.slug,c.lang),style:'width:80px',on:{input:ev=>{const v=String(ev.target.value).trim();if(v===''){x.load=null;return;}
-       const n=num(v,0,1000,false);if(n!==null)x.load=Math.round(n*10)/10;}}});
+       const n=num(v,0,1000,false);if(n!==null)x.load=K.kiloIn(n);}}});
      sec.append(h('div',{class:'oefrij',style:'display:grid;grid-template-columns:1fr;gap:6px;padding:8px 0;border-top:1px solid var(--lijn)'},
       h('b',null,exName(x.slug,c.lang)),
       h('div',{class:'rijtje',style:'gap:6px;flex-wrap:wrap'},

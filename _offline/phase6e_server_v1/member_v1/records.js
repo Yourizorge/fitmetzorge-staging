@@ -31,6 +31,7 @@
   startPill:['Startrecord','Start record','Startrekord']
  };
  const tx=(lang,v)=>v[lang]??v[0];
+ const kilo=(lang,x)=>String(Math.round(x*100)/100).replace('.',lang===1?'.':','); // lifted weight: 31,25 stays 31,25
  const dec=(lang,x)=>String(Math.round(x*10)/10).replace('.',lang===1?'.':',');
  const PR_GOALS=[1,5,10,25,50,100],KG_GOALS=[10,25];
  // An exercise you hold (plank) is in seconds (member_v1/oefening.js timed, testronde 4).
@@ -39,8 +40,8 @@
  // A record on estimated max (Epley) with a lighter weight shows how much the estimated max grew.
  const e1=x=>x.load*(1+x.reps/30);
  function gain(lang,p){
-  if(p.load&&p.prev&&!p.prev.load)return '+'+dec(lang,p.load)+' kg'; // first time with weight
-  if(p.load&&p.prev?.load&&p.load>p.prev.load)return '+'+dec(lang,p.load-p.prev.load)+' kg';
+  if(p.load&&p.prev&&!p.prev.load)return '+'+kilo(lang,p.load)+' kg'; // first time with weight
+  if(p.load&&p.prev?.load&&p.load>p.prev.load)return '+'+kilo(lang,p.load-p.prev.load)+' kg';
   if(p.load&&p.prev?.load&&p.load<p.prev.load&&!held(p.exercise))return '+'+dec(lang,e1(p)-e1(p.prev))+' kg '+T.est[lang];
   return '+'+(p.reps-(p.prev?.reps||0))+' '+(held(p.exercise)?T.sec[lang]:T.reps[lang]);
  }
@@ -78,13 +79,13 @@
  function rows(pg){
   const prs=latest(pg);
   return Object.entries(pg?.lifts||{}).map(([exercise,l])=>({exercise,best:l.best,first:l.first,records:prs.filter(p=>p.exercise===exercise).length,
-   kg:Math.round(growth(l)*10)/10}))
+   kg:Math.round(growth(l)*100)/100}))
    .sort((a,b)=>b.records-a.records||b.kg-a.kg||a.exercise.localeCompare(b.exercise));
  }
  // Names: the exercise library in the member's language (oefeningen_v1/naam.js) if loaded, else the slug made readable.
  const exName=(lang,slug)=>{const own=String(slug).replace(/[-_]+/g,' ').replace(/^./,x=>x.toUpperCase());
   if(root.FMZOefNaam)return root.FMZOefNaam.naam(slug,lang,own);const n=root.FMZOefNames?.[slug];return n?n[0]:own;};
- const setText=(lang,s,ex=s?.exercise)=>s.load!==null&&s.load!==undefined?dec(lang,s.load)+' kg × '+s.reps+(held(ex)?' '+T.sec[lang]:''):s.reps+' '+(held(ex)?T.sec[lang]:T.reps[lang]);
+ const setText=(lang,s,ex=s?.exercise)=>s.load!==null&&s.load!==undefined?kilo(lang,s.load)+' kg × '+s.reps+(held(ex)?' '+T.sec[lang]:''):s.reps+' '+(held(ex)?T.sec[lang]:T.reps[lang]);
 
  let pending=null;
  // ui.js: after "Training afronden" one summary of that training (testklanten 2026-12-22: only a toast came when there was
@@ -133,7 +134,7 @@
    h('div',null,h('b',null,exName(L,r.exercise)),
     h('span',{class:'label'},tx(L,T.start)+': '+setText(L,r.first,r.exercise)+' · '+shortDate(r.first.day,L))),
    h('div',{class:'rec-rechts'},h('b',null,setText(L,r.best,r.exercise)),
-    r.kg>0?h('span',{class:'pil groei'},'+'+dec(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):h('span',{class:'pil groei'},tx(L,T.startPill))))))];
+    r.kg>0?h('span',{class:'pil groei'},'+'+kilo(L,r.kg)+' kg'):r.records?h('span',{class:'pil groei'},tx(L,r.records===1?T.n1:T.n).replace('{n}',r.records)):h('span',{class:'pil groei'},tx(L,T.startPill))))))];
  }
  // The record badges: milestones (with progress rings) and one badge per record, newest first.
  function badgeCard(c,pg,{card}){
@@ -148,5 +149,5 @@
     medal(c,'pr','pr',p.start?'✓':gain(L,p)),h('b',{class:'naam'},exName(L,p.exercise)),h('span','label',p.start?tx(L,T.startPill)+' · '+setText(L,p):setText(L,p))))):null,
    prs.length>6&&!mem.all?h('button',{type:'button',class:'link',on:{click:()=>{mem.all=true;c.rerender();}}},tx(L,T.all).replace('{n}',prs.length)):null);
  }
- return Object.freeze({gain,total,milestones,unlocked,rows,latest,session,trigger,open,stats,layer,tab,badgeCard,exName});
+ return Object.freeze({setText,gain,total,milestones,unlocked,rows,latest,session,trigger,open,stats,layer,tab,badgeCard,exName});
 });

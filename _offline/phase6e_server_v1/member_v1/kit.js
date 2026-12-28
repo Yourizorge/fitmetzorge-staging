@@ -156,6 +156,9 @@
  // Steps as typed (testklanten 2026-12-22): "4.500", "4,500" and "4 500" are 4500, not 4,5 (which was refused).
  const stepsIn=v=>{const s=String(v??'').trim().replace(/[\s.,']/g,'');return /^\d{1,6}$/.test(s)?Number(s):NaN;};
  const decimal=(n,digits=1,lang=0)=>num(n,digits,lang);
+ // Lifted weight: at most two decimals and never rounded further (31,25 stays 31,25; Youri 2026-12-28).
+ const kiloIn=n=>Math.round(n*100)/100;
+ const kilo=(n,lang=0)=>{const v=kiloIn(Number(n));return num(v,Number.isInteger(v)?0:Number.isInteger(Math.round(v*1000)/100)?1:2,lang);};
  const litres=(ml,lang=0)=>num(ml/1000,1,lang);
  const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
  const kcal=milli=>Math.round((milli||0)/1000);
@@ -525,5 +528,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({badgeTitle,workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,searchFoods,foodTyped,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,kilo,kiloIn,searchFoods,foodTyped,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

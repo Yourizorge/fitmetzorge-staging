@@ -100,7 +100,7 @@
       sec.append(mk('div',{cls:'ow-exrow'},mk('strong',null,exName(x.slug)),
        n(T.sets,x.sets,1,10,v=>{x.sets=v;}),n((x.sec?T.secs:T.reps)+' min',x.reps.min,1,x.sec?120:50,v=>{x.reps.min=v;}),n((x.sec?T.secs:T.reps)+' max',x.reps.max,1,x.sec?120:50,v=>{x.reps.max=v;}),n(T.rest,x.rest,0,600,v=>{x.rest=v;}),
        field(T.kg,mk('input',{type:'text',inputMode:'decimal',maxLength:6,placeholder:'geen',value:x.load===null||x.load===undefined?'':String(x.load).replace('.',','),cls:'ow-num',
-        on:{input:e=>{const v=Number(String(e.target.value).trim().replace(',','.'));x.load=Number.isFinite(v)&&v>0&&v<=1000?Math.round(v*10)/10:null;}}})),
+        on:{input:e=>{const v=Number(String(e.target.value).trim().replace(',','.'));x.load=Number.isFinite(v)&&v>0&&v<=1000?Math.round(v*100)/100:null;}}})),
        mk('button',{type:'button',cls:'ow-quiet',on:{click:()=>{d.exercises.splice(i,1);drawApp();}}},T.remove)));
      });
      const hits=mk('div',{cls:'ow-chips'});

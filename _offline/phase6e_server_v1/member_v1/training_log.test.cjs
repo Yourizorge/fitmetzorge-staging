@@ -57,3 +57,15 @@ test('after finishing a training the app reloads achievements (streak, first tra
  const fn=src.slice(src.indexOf('async function finish('),src.indexOf('async function saveSet('));
  assert.match(fn,/load\(\[[^\]]*'achieve'/);
 });
+// Youri 2026-12-28: 31,25 kg gaf steeds "Niet opgeslagen". Kwart kilo's (schijven van 1,25, kabelstations) horen gewoon te kunnen.
+test('gewicht met twee cijfers achter de komma wordt opgeslagen en precies zo getoond',async()=>{
+ const svc=Svc.create({store:S.memory(),ownerActor:O,isClient:async()=>false,isMember:m=>m!==O,nameFor:()=>null,notify:async()=>{},now:()=>T});
+ const set=load=>svc.handle(A,{operation:'member_set',day:'2026-12-18',key:'own:a:fri:3:1',load,reps:10,rpe:null,exercise:'triceps-pushdown'});
+ for(let q=1;q<=4000;q++)assert.ok(S.kilo(q/100),String(q/100)); // no floating point surprises
+ for(const l of [31.25,1.25,33.75,22.3,0.57,31]){const r=await set(l);assert.equal(r.ok,true,String(l));assert.equal(r.log['2026-12-18'].sets['own:a:fri:3:1'].load,l);}
+ for(const l of [31.255,-1,1000.25,NaN,'31']){const r=await set(l);assert.equal(r.ok,false,String(l));}
+ const R=require('./records.js'),H=require('./historie.js');
+ assert.match(R.setText(0,{load:31.25,reps:10}),/^31,25 kg/);assert.match(R.setText(0,{load:30,reps:10}),/^30 kg/);
+ assert.equal(K.kilo(31.25,0),'31,25');assert.equal(K.kilo(31.5,0),'31,5');assert.equal(K.kilo(31,0),'31');assert.equal(K.kilo(31.25,1),'31.25');
+ assert.equal(K.kiloIn(31.255),31.26);assert.equal(K.kiloIn(31.25),31.25);
+});

@@ -25,6 +25,9 @@ const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&new Date(x+'T00
 const int=(x,[a,b])=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 const num=(x,[a,b])=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b&&Math.round(x*10)===x*10;
 const opt=(x,r)=>x===null||num(x,r);
+// Lifted weight: up to two decimals, so 31,25 kg (plates of 1,25, cable stacks) is saved too (Youri 2026-12-28).
+const kilo=x=>typeof x==='number'&&Number.isFinite(x)&&x>=RANGE.load[0]&&x<=RANGE.load[1]&&Math.abs(x*100-Math.round(x*100))<1e-6;
+const optKilo=x=>x===null||kilo(x);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;
 const BODY=['day','weight','waist','chest','hips'],MSG=['id','from','text','at','seen'];
@@ -169,10 +172,10 @@ function check(m){
   case 'msg_put':return exact(m,['op','record'])&&exact(r,MSG)&&id(r.id)&&SENDERS.includes(r.from)&&typeof r.text==='string'
    &&r.text.trim().length>0&&r.text.length<=LIMITS.text&&ms(r.at)&&r.seen===false;
   case 'msg_seen':return exact(m,['op','from'])&&SENDERS.includes(m.from);
-  case 'lift':return exact(m,['op','day','key','exercise','load','reps'])&&day(m.day)&&id(m.key)&&id(m.exercise)&&opt(m.load,RANGE.load)&&int(m.reps,[1,RANGE.reps[1]]);
+  case 'lift':return exact(m,['op','day','key','exercise','load','reps'])&&day(m.day)&&id(m.key)&&id(m.exercise)&&optKilo(m.load)&&int(m.reps,[1,RANGE.reps[1]]);
   case 'lift_undo':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
   // exercise (optional, 2026-12-22): which exercise the set was, for "vorige keer" and to keep the week's log when the schema changes.
-  case 'set_put':return (exact(m,['op','day','key','load','reps','rpe'])||exact(m,['op','day','key','load','reps','rpe','exercise'])&&id(m.exercise))&&day(m.day)&&id(m.key)&&opt(m.load,RANGE.load)&&(m.reps===null||int(m.reps,RANGE.reps))
+  case 'set_put':return (exact(m,['op','day','key','load','reps','rpe'])||exact(m,['op','day','key','load','reps','rpe','exercise'])&&id(m.exercise))&&day(m.day)&&id(m.key)&&optKilo(m.load)&&(m.reps===null||int(m.reps,RANGE.reps))
    &&(m.load!==null||m.reps!==null)&&(m.rpe===null||typeof m.rpe==='number'&&m.rpe>=1&&m.rpe<=10&&Number.isInteger(m.rpe*2));
   case 'set_remove':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
   case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
@@ -435,4 +438,4 @@ function remote(call){
   async list(){return need(await call({op:'list'})).docs.map(d=>({key:d.key,doc:{...empty(),...d.doc}}));}
  });
 }
-module.exports=Object.freeze({PRIVACY_STEPS,recordTotal,samenvoegen,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});
+module.exports=Object.freeze({kilo,PRIVACY_STEPS,recordTotal,samenvoegen,SOURCES,LINKS,FOOD_MEALS,PUSH_MAX,pushDeviceOk,EIGENAAR,MELDING,VERZET,DRAFT,waiting,NUDGE_KINDS,NUDGE_MAX,isoWeek,ISO_WEEK,CHECKIN,INTAKE,KEY,LIMITS,AI,WEEK,planOf,RANGE,SENDERS,MEAL_STATES,empty,check,apply,memory,remote,isDay:day});

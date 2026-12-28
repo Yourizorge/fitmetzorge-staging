@@ -156,10 +156,12 @@
    if(ok)load(['achieve']).catch?.(()=>{}); // streak and "Eerste training" on Voortgang (browsertest 2026-12-22)
    return ok;
   }
+  // The app was refreshing itself just then ('changed'): saving the same set again is harmless, so try once more (Youri 2026-12-28).
+  async function saveAgain(go){for(let i=0;;i++){try{return await go();}catch(e){if(e?.message!=='changed'||i>=4||!alive)throw e;await new Promise(ok=>win.setTimeout(ok,300+i*300));}}}
   // A ticked-off set also counts for records (PR's); the pop-up comes after the training (finish).
   async function saveSet(r,id,actual){
    const ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
-   try{const res=await R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex});if(!res?.ok)return false;
+   try{const res=await saveAgain(()=>R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex}));if(!res?.ok)return false;
     d.member=res;paint();return true;}catch{return false;}
   }
   async function quiet(op,data){
