@@ -298,13 +298,13 @@
   const cols=(bw?' geen-kg':'')+(prev?' met-vorig':'');
   const rows=e.sets.flatMap(r=>{
    const done=K.isDone(r),keyL=r.id+':load',keyR=r.id+':reps',hasPlanLoad=r.planned.load!==null&&r.planned.load!==undefined;
-   const lv=c.input[keyL]??(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
-   const load=bw?null:h('input',{class:'vak',type:'number',inputmode:'decimal',step:'any',min:'0',value:String(lv),placeholder:hasPlanLoad?String(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
+   const typ=x=>String(x).replace('.',c.lang===1?'.':','),lv=c.input[keyL]??typ(r.actual.load??''),rv=c.input[keyR]??(r.actual.reps??'');
+   const load=bw?null:h('input',{class:'vak',type:'text',inputmode:'decimal',autocomplete:'off',maxlength:'9',value:String(lv),placeholder:hasPlanLoad?typ(r.planned.load):'—','aria-label':t(c,'set')+' '+r.index+' '+r.unit,on:{input:ev=>{c.input[keyL]=ev.target.value;}}});
    const reps=h('input',{class:'vak',type:'number',inputmode:'numeric',min:'0',value:String(rv),placeholder:K.repsText(r.planned),'aria-label':t(c,'set')+' '+r.index+' '+repsHead,on:{input:ev=>{c.input[keyR]=ev.target.value;}}});
    const vink=h('button',{type:'button',class:done?'vink ja':'vink','aria-label':t(c,'recordSet')+' '+r.index,'aria-pressed':String(done),on:{click:async()=>{
     if(done){vink.disabled=true;const ok=await c.record(r.id,null);if(!ok){vink.disabled=false;c.toast(t(c,'notSaved'),true);}return;}
     const num=(v,int)=>{if(v===''||v===null||v===undefined)return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0&&(!int||Number.isInteger(n))?n:NaN;};
-    const L0=load?num(load.value,false):null,L=kgFree&&L0===0?null:L0===null?null:K.kiloIn(L0),R=num(reps.value,true);
+    const L0=load?K.kiloIn(load.value):null,L=kgFree&&L0===0?null:L0,R=num(reps.value,true);
     if(Number.isNaN(L)||Number.isNaN(R))return c.toast(t(c,'notSaved'),true);
     if(R===null||!bw&&L===null&&hasPlanLoad){const f=R===null&&(bw||L!==null||!hasPlanLoad)?'fillReps':'fillSet';c.toast(t(c,f),true);try{(L===null&&load&&hasPlanLoad?load:reps).focus();}catch{}return;}
     vink.disabled=true;
@@ -314,7 +314,7 @@
    // Last time, left of the set: one tap copies it into the fields (Youri 2026-12-27). Ticking off stays the member's own step.
    const last=prev?.sets[r.index-1],kg=last&&last.load!==null&&last.load!==undefined;
    const old=!prev?null:!last?h('span'):h('button',{type:'button',class:'vorig',disabled:done||null,'aria-label':t(c,'prevCopy',{v:setTxt(last)}),on:{click:()=>{
-    if(load&&kg){load.value=String(last.load);c.input[keyL]=load.value;}
+    if(load&&kg){load.value=typ(last.load);c.input[keyL]=load.value;}
     if(last.reps!==null&&last.reps!==undefined){reps.value=String(last.reps);c.input[keyR]=reps.value;}}}},
     h('b',null,kg?fmt(last.load)+' kg':String(last.reps??'—')),h('span',null,kg?'× '+(last.reps??'—')+(hold?' '+repsUnit:''):hold?repsUnit:t(c,'prevReps')));
    return [h('div',(done?'set klaar':'set')+cols,h('span','n',String(r.index)),old,load,reps,vink)];

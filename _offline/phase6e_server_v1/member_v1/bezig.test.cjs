@@ -102,7 +102,7 @@ test('"vorige" box on the left of each set: what you did last time, one tap copi
  assert.equal(b.length,2);assert.match(b[0].textContent,/57,5 kg.*10/);assert.match(b[1].textContent,/57,5 kg.*9/);
  assert.match(b[0].attrs['aria-label'],/57,5 kg × 10/);assert.ok(text(out).includes(S.t(c,'prevHead')));
  await b[0].fire('click');assert.deepEqual(calls,[],'copying fills in, it does not tick off');
- assert.deepEqual(inputs(out).slice(0,2).map(n=>n.value),['57.5','10']);
+ assert.deepEqual(inputs(out).slice(0,2).map(n=>n.value),['57,5','10']);
  await tick(out,0).fire('click');assert.deepEqual(calls,[{id:'own:own-a:fri:0:1',a:{load:57.5,reps:10,rir:null,rpe:null}}]);
  // Without weight: only the reps. A set you did not do last time has no box. No earlier training: no column at all.
  const bw=ctx({exercises:[ex('pushups',null)],log:old('pushups',[null,12])}),o=S.bezig(bw.c);assert.equal(box(o).length,1);

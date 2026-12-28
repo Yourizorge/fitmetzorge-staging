@@ -25,8 +25,8 @@ const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&new Date(x+'T00
 const int=(x,[a,b])=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 const num=(x,[a,b])=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b&&Math.round(x*10)===x*10;
 const opt=(x,r)=>x===null||num(x,r);
-// Lifted weight: up to two decimals, so 31,25 kg (plates of 1,25, cable stacks) is saved too (Youri 2026-12-28).
-const kilo=x=>typeof x==='number'&&Number.isFinite(x)&&x>=RANGE.load[0]&&x<=RANGE.load[1]&&Math.abs(x*100-Math.round(x*100))<1e-6;
+// Lifted weight: up to three decimals, so every gym's plates and stacks fit (31,25 and 31,125) (Youri 2026-12-28).
+const kilo=x=>typeof x==='number'&&Number.isFinite(x)&&x>=RANGE.load[0]&&x<=RANGE.load[1]&&Math.abs(x*1000-Math.round(x*1000))<1e-6;
 const optKilo=x=>x===null||kilo(x);
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(x);
 const ms=x=>Number.isSafeInteger(x)&&x>=946684800000&&x<4133980800000;

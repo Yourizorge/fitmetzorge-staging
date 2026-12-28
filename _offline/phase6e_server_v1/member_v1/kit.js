@@ -156,9 +156,11 @@
  // Steps as typed (testklanten 2026-12-22): "4.500", "4,500" and "4 500" are 4500, not 4,5 (which was refused).
  const stepsIn=v=>{const s=String(v??'').trim().replace(/[\s.,']/g,'');return /^\d{1,6}$/.test(s)?Number(s):NaN;};
  const decimal=(n,digits=1,lang=0)=>num(n,digits,lang);
- // Lifted weight: at most two decimals and never rounded further (31,25 stays 31,25; Youri 2026-12-28).
- const kiloIn=n=>Math.round(n*100)/100;
- const kilo=(n,lang=0)=>{const v=kiloIn(Number(n));return num(v,Number.isInteger(v)?0:Number.isInteger(Math.round(v*1000)/100)?1:2,lang);};
+ // Lifted weight: every gym has its own numbers, so up to three decimals, shown exactly (Youri 2026-12-28).
+ const kiloRound=n=>Math.round(n*1000)/1000;
+ // What the member typed: comma or point, 'kg' behind it is fine. Empty = null, not a weight = NaN.
+ const kiloIn=v=>{const s=String(v??'').replace(/\s|kg/gi,'').replace(',','.');if(s==='')return /kg/i.test(String(v??''))?NaN:null;return /^(\d+\.?\d*|\.\d+)$/.test(s)?kiloRound(Number(s)):NaN;};
+ const kilo=(n,lang=0)=>{const v=kiloRound(Number(n));let d=0;while(d<3&&Math.round(v*10**d)/10**d!==v)d++;return num(v,d,lang);};
  const litres=(ml,lang=0)=>num(ml/1000,1,lang);
  const sleepText=(m,lang=0)=>m===null||m===undefined?'—':Math.floor(m/60)+(['u ','h ',' Std. '][lang]||'u ')+String(m%60).padStart(2,'0');
  const kcal=milli=>Math.round((milli||0)/1000);

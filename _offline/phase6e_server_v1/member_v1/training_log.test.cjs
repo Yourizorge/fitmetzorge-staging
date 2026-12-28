@@ -58,14 +58,18 @@ test('after finishing a training the app reloads achievements (streak, first tra
  assert.match(fn,/load\(\[[^\]]*'achieve'/);
 });
 // Youri 2026-12-28: 31,25 kg gaf steeds "Niet opgeslagen". Kwart kilo's (schijven van 1,25, kabelstations) horen gewoon te kunnen.
-test('gewicht met twee cijfers achter de komma wordt opgeslagen en precies zo getoond',async()=>{
+test('elk gewicht (tot drie cijfers achter de komma) wordt opgeslagen en precies zo getoond',async()=>{
  const svc=Svc.create({store:S.memory(),ownerActor:O,isClient:async()=>false,isMember:m=>m!==O,nameFor:()=>null,notify:async()=>{},now:()=>T});
  const set=load=>svc.handle(A,{operation:'member_set',day:'2026-12-18',key:'own:a:fri:3:1',load,reps:10,rpe:null,exercise:'triceps-pushdown'});
  for(let q=1;q<=4000;q++)assert.ok(S.kilo(q/100),String(q/100)); // no floating point surprises
- for(const l of [31.25,1.25,33.75,22.3,0.57,31]){const r=await set(l);assert.equal(r.ok,true,String(l));assert.equal(r.log['2026-12-18'].sets['own:a:fri:3:1'].load,l);}
- for(const l of [31.255,-1,1000.25,NaN,'31']){const r=await set(l);assert.equal(r.ok,false,String(l));}
+ for(let q=1;q<=30000;q+=7)assert.ok(S.kilo(q/1000),String(q/1000));
+ for(const l of [31.25,31.125,1.25,33.75,22.3,0.57,22.679,31]){const r=await set(l);assert.equal(r.ok,true,String(l));assert.equal(r.log['2026-12-18'].sets['own:a:fri:3:1'].load,l);}
+ for(const l of [31.2555,-1,1000.25,NaN,'31']){const r=await set(l);assert.equal(r.ok,false,String(l));}
  const R=require('./records.js'),H=require('./historie.js');
  assert.match(R.setText(0,{load:31.25,reps:10}),/^31,25 kg/);assert.match(R.setText(0,{load:30,reps:10}),/^30 kg/);
  assert.equal(K.kilo(31.25,0),'31,25');assert.equal(K.kilo(31.5,0),'31,5');assert.equal(K.kilo(31,0),'31');assert.equal(K.kilo(31.25,1),'31.25');
- assert.equal(K.kiloIn(31.255),31.26);assert.equal(K.kiloIn(31.25),31.25);
+ assert.equal(K.kilo(31.125,0),'31,125');assert.equal(K.kilo(1.05,0),'1,05');
+ // typed: comma or point, spaces or 'kg' behind it; more than three decimals is rounded; nonsense is NaN, empty is null
+ for(const [v,n] of [['31,25',31.25],['31.25',31.25],[' 31,125 kg ',31.125],['31,',31],[',5',0.5],['22,67962',22.68],['40',40],['0',0]])assert.equal(K.kiloIn(v),n,v);
+ assert.equal(K.kiloIn(''),null);assert.equal(K.kiloIn(null),null);for(const v of ['abc','-5','1,2,3','kg','1e3'])assert.ok(Number.isNaN(K.kiloIn(v)),v);
 });

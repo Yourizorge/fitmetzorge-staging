@@ -31,7 +31,7 @@
   startPill:['Startrecord','Start record','Startrekord']
  };
  const tx=(lang,v)=>v[lang]??v[0];
- const kilo=(lang,x)=>String(Math.round(x*100)/100).replace('.',lang===1?'.':','); // lifted weight: 31,25 stays 31,25
+ const kilo=(lang,x)=>String(Math.round(x*1000)/1000).replace('.',lang===1?'.':','); // lifted weight: 31,25 stays 31,25
  const dec=(lang,x)=>String(Math.round(x*10)/10).replace('.',lang===1?'.':',');
  const PR_GOALS=[1,5,10,25,50,100],KG_GOALS=[10,25];
  // An exercise you hold (plank) is in seconds (member_v1/oefening.js timed, testronde 4).
@@ -79,7 +79,7 @@
  function rows(pg){
   const prs=latest(pg);
   return Object.entries(pg?.lifts||{}).map(([exercise,l])=>({exercise,best:l.best,first:l.first,records:prs.filter(p=>p.exercise===exercise).length,
-   kg:Math.round(growth(l)*100)/100}))
+   kg:Math.round(growth(l)*1000)/1000}))
    .sort((a,b)=>b.records-a.records||b.kg-a.kg||a.exercise.localeCompare(b.exercise));
  }
  // Names: the exercise library in the member's language (oefeningen_v1/naam.js) if loaded, else the slug made readable.
