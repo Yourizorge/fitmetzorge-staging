@@ -516,6 +516,17 @@
   const sore=m.sore?.[day],sc=sore===undefined?-1:SORE.indexOf(SORE.reduce((a,b)=>Math.abs(b-sore)<Math.abs(a-sore)?b:a));
   wrap.append(card(c,'',h('p','vraag',t(c,'soreQ')),h('div','chips',...SORE.map((v,j)=>h('button',{type:'button','aria-pressed':String(j===sc),on:{click:()=>c.member('member_sore',{day,value:v})}},K.W.sore[c.lang][j]))),
    sc===3?h('p','notitie',c.icon('info'),t(c,'injuryNote')):null));
+  // gewicht van vandaag: niet verplicht (Youri 2026-12-28). Zelfde meting als bij Voortgang, dus de andere maten van die dag blijven staan.
+  {const row=(m.body||[]).find(b=>b.day===day),was=row?.weight??null;
+   const kg=h('input',{class:'veld',type:'text',inputmode:'decimal',autocomplete:'off',maxlength:'6',name:'dag-gewicht',value:String(mem.weight??(was===null?'':String(was).replace('.',c.lang===1?'.':','))),
+    placeholder:'kg','aria-label':t(c,'weight')+' (kg)',on:{input:ev=>{mem.weight=ev.target.value;}}});
+   wrap.append(card(c,'',h('p','vraag',t(c,'weightQ')),h('form',{class:'veldrij',on:{submit:async ev=>{ev.preventDefault();const s=String(kg.value).trim().replace(',','.');
+     if(s===''&&was===null){mem.weight=undefined;return;}
+     const n=s===''?null:/^\d{2,3}(\.\d+)?$/.test(s)?Math.round(Number(s)*10)/10:NaN;
+     if(n!==null&&!(n>=20&&n<=400))return c.toast(t(c,'notSaved'),true);
+     const rest={waist:row?.waist??null,chest:row?.chest??null,hips:row?.hips??null},leeg=n===null&&Object.values(rest).every(v=>v===null);
+     if(await(leeg?c.member('member_body_remove',{day}):c.member('member_body',{day,weight:n,...rest}))){mem.weight=undefined;c.toast(t(c,'saved'));}}}},
+    kg,h('button',{type:'submit',class:'knop vol klein'},t(c,'save'))),h('p',{class:'label',style:'margin-top:8px'},t(c,'weightOpt'))));}
   // water
   const water=m.water?.[day]||0,goal=m.goals?.water||2000,glasses=Math.max(8,Math.ceil(goal/250)),full=Math.round(water/250);
   wrap.append(card(c,'',h('div',{class:'rijtje',style:'justify-content:space-between'},h('p',{class:'vraag',style:'margin:0'},t(c,'water')),h('p','waarde',K.litres(water,c.lang),h('small',null,' / '+K.litres(goal,c.lang)+' L'))),

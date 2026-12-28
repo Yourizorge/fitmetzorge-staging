@@ -91,3 +91,29 @@ test('photo shrink: steps down in size and quality until it fits 90 KB, else nul
  assert.ok(r&&r.data.length*3/4<=90*1024);assert.deepEqual(seen[0],[1280,0.82]);assert.ok(seen.length>1);
  assert.equal(await M.fitPhoto(async()=>({mime:'image/webp',data:'A'.repeat(200000)}),90*1024),null);
 });
+
+// Youri 2026-12-28: gewicht hoort bij de dagelijkse check-in, maar is niet verplicht.
+const W=n=>n.tagName==='INPUT'&&n.attrs.name==='dag-gewicht';
+const weigh=async(c,v)=>{const out=S.herstel(c),inp=find(out,W)[0],form=find(out,n=>n.tagName==='FORM'&&find([n],W).length)[0];
+ if(v!==undefined){inp.value=v;await inp.fire('input');}await form.fire('submit');};
+test('check-in: gewicht van vandaag invullen, met komma, en het mag leeg blijven',async()=>{
+ for(const lang of [0,1,2]){const {c}=ctx();c.lang=lang;const s=text(S.herstel(c));assert.ok(s.includes(K.W.weightQ[lang]));assert.ok(s.includes(K.W.weightOpt[lang]));}
+ const said=[],{c,calls}=ctx({},{toast:(m,bad)=>said.push([m,!!bad])});
+ await weigh(c);assert.deepEqual(calls,[]);assert.deepEqual(said,[],'leeg is geen fout');
+ await weigh(c,'72,4');
+ assert.deepEqual(calls,[{op:'member_body',data:{day:'2026-12-18',weight:72.4,waist:null,chest:null,hips:null}}]);
+ assert.deepEqual(said,[[S.t(c,'saved'),false]]);
+});
+test('check-in: gewicht houdt de andere maten van die dag; leegmaken haalt alleen het gewicht weg',async()=>{
+ const row={day:'2026-12-18',weight:72.4,waist:80,chest:null,hips:95};
+ let x=ctx({body:[row]});assert.equal(find(S.herstel(x.c),W)[0].value,'72,4');
+ await weigh(x.c,'73');assert.deepEqual(x.calls,[{op:'member_body',data:{...row,weight:73}}]);
+ x=ctx({body:[row]});await weigh(x.c,'');assert.deepEqual(x.calls,[{op:'member_body',data:{...row,weight:null}}]);
+ x=ctx({body:[{day:'2026-12-18',weight:72.4,waist:null,chest:null,hips:null}]});await weigh(x.c,'');
+ assert.deepEqual(x.calls,[{op:'member_body_remove',data:{day:'2026-12-18'}}]);
+ x=ctx({body:[{day:'2026-12-17',weight:72.4,waist:null,chest:null,hips:null}]});assert.equal(find(S.herstel(x.c),W)[0].value,'','gewicht van gisteren staat niet als vandaag');
+});
+test('check-in: onzin wordt niet opgeslagen en een mislukte keer bewaart wat je typte',async()=>{
+ for(const v of ['abc','7','401','72,4,1']){const said=[],{c,calls}=ctx({},{toast:(m,bad)=>said.push(bad)});await weigh(c,v);assert.deepEqual(calls,[],v);assert.deepEqual(said,[true],v);}
+ const {c}=ctx({},{member:async()=>false});await weigh(c,'72,4');assert.equal(find(S.herstel(c),W)[0].value,'72,4');
+});

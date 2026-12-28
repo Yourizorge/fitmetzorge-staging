@@ -51,6 +51,7 @@
   stepsNote:['Kijk op je telefoon of horloge en typ het getal over.','Check your phone or watch and type the number.','Schau auf Handy oder Uhr und gib die Zahl ein.'],
   sinceStart:['Je ontwikkeling','Your progress','Deine Entwicklung'],streak:['Reeks','Streak','Serie'],weeksInRow:['weken op rij getraind','weeks in a row','Wochen in Folge'],
   weekInRow:['week getraind','week trained','Woche trainiert'],noStreak:['Train deze week om je reeks te starten','Train this week to start your streak','Trainiere diese Woche, um deine Serie zu starten'],
+  weightQ:['Wat weeg je vandaag?','What do you weigh today?','Was wiegst du heute?'],weightOpt:['Niet verplicht. Leeg laten mag altijd.','Optional. You can always leave it empty.','Freiwillig. Du kannst es immer leer lassen.'],
   weight:['Gewicht','Weight','Gewicht'],measures:['Metingen','Measurements','Maße'],strength:['Records','Records','Rekorde'],waist:['Taille','Waist','Taille'],chest:['Borst','Chest','Brust'],hips:['Heup','Hips','Hüfte'],
   addMeasure:['Meting toevoegen','Add measurement','Messung hinzufügen'],noMeasure:['Nog geen metingen. Voeg je eerste toe.','No measurements yet. Add your first one.','Noch keine Messungen. Füge deine erste hinzu.'],
   photos:["Voortgangsfoto's","Progress photos",'Fortschrittsfotos'],addPhoto:['Foto toevoegen','Add photo','Foto hinzufügen'],
