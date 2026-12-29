@@ -12,7 +12,7 @@ const Scan=require('./scan.js');
 // fat in it, or more than 100 g per 100 g. Such a product is left out; the member then copies the package. Wide limits on
 // purpose: alcohol, fibre and sweeteners make kcal differ from 4/4/9 (kcal from protein, carbs and fat).
 const SWEET=/eryth|xylit|stevia|zoetst|sweeten|kauwgom|\bgum\b|suikervrij|zonder suiker|sugar ?free|zuckerfrei|konjac|shirataki|alternatief voor/i;
-const NOFOOD=/wasmiddel|wasverzachter|vaatwas|afwasmiddel|shampoo|douchegel|tandpasta|deodorant|handzeep|bodylotion/i;
+const NOFOOD=/wasmiddel|wasverzachter|vaatwas|spoelmiddel|shampoo|douchegel|gel douche|tandpasta|deodorant|zeep|bodylotion|toiletpapier|keukenrol|lipstick|mascara|scheer|conditioner|parfum|luiers|soa.?test|hondenvoer|kattenvoer/i;
 function klopt({name,kcal,protein,carbs,fat}){
  if([kcal,protein,carbs,fat].some(x=>!(x>=0))||protein+carbs+fat>105||kcal>905||NOFOOD.test(name))return false;
  const sum=4*protein+4*carbs+9*fat;
@@ -40,7 +40,7 @@ function load(text,names=''){
   for(const x of items){
    if(!words.every(w=>x.h.includes(' '+w)))continue;
    let s=0;for(const w of words){if(x.n.includes(' '+w+' '))s+=4;else if(x.n.includes(' '+w))s+=2;}
-   if(x.n.startsWith(' '+words[0]))s+=1;
+   if(x.n.startsWith(' '+words[0])||x.n.endsWith(' '+words[words.length-1]+' '))s+=1; // "Halfvolle melk" is as much milk as "Melk hazelnoot"
    hits.push([s,x.n.length,x.it,x.pop]);
   }
   hits.sort((a,b)=>b[0]-a[0]||b[3]-a[3]||a[1]-b[1]);

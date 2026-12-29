@@ -32,7 +32,7 @@ test('barcode: EAN-13, EAN-8 and UPC-A all find the product; unknown gives null'
 });
 test('the real catalog loads and finds common Dutch products',()=>{
  const real=C.shared();
- assert.ok(real.size>56000,'all complete Dutch products of Open Food Facts (Youri 2026-12-29)');
+ assert.ok(real.size>55500,'all complete Dutch products of Open Food Facts (Youri 2026-12-29)');
  assert.ok(real.search('kwark').length>=10);
  assert.equal(real.barcode('00041560').name,'Kip braadworst');
  assert.ok(real.search('kwark').length<=30);
@@ -61,4 +61,22 @@ test('a product without good values is still known by name',()=>{
  const c=C.load('','# kop\n08710400000009\tZoute sticks\tMerk\nkapot\n');
  assert.equal(c.barcode('8710400000009'),null);assert.deepEqual(c.known('8710400000009'),{name:'Zoute sticks',brand:'Merk'});assert.equal(c.known('8710400000010'),null);
  let n=0;for(const l of require('node:fs').readFileSync(require('node:path').join(__dirname,'catalogus_namen.tsv'),'utf8').split('\n').slice(1,400)){const code=l.split('\t')[0];if(code){n++;assert.equal(C.shared().barcode(code),null);assert.ok(C.shared().known(code).name);}}assert.ok(n>300);
+});
+test('the real list: values per 100 g, not per portion; clean names; empty rows only where 0 is right (review 2026-12-29)',()=>{
+ const c=C.shared();
+ // Known products with the kcal on the package (within 10%); by name only is fine, a wrong value is not.
+ for(const [code,kcal] of [['8719587194911',640],['8721201927973',640],['8710522652114',289],['7315122030709',508],['8690504020233',492],['8715700117829',644],['7610700947388',238]]){
+  const x=c.barcode(code);if(x)assert.ok(Math.abs(x.kcal-kcal)<=.1*kcal,code+' '+x.kcal);else assert.ok(c.known(code),code);}
+ const fs=require('node:fs'),path=require('node:path'),rows=f=>fs.readFileSync(path.join(__dirname,f),'utf8').split('\n').filter(l=>l&&l[0]!=='#').map(l=>l.split('\t'));
+ const T=rows('catalogus.tsv'),N=rows('catalogus_namen.tsv');
+ for(const r of [...T,...N])if(/&#?\w+;|<\/?[a-z]|\\/.test(r.slice(1).join(' ')))assert.fail('html: '+r.join(' '));
+ assert.equal(c.size,T.length,'every row can be right');
+ const leeg=T.filter(r=>r.slice(5,9).every(x=>+x===0)).map(r=>r[1].toLowerCase());
+ for(const w of ['stroopwafel','pistache','bonen','burger','zalm','puree'])assert.ok(!leeg.some(n=>n.includes(w)),w);
+ assert.ok(leeg.some(n=>/zeezout/.test(n)),'salt really has 0');
+});
+test('everyday words: the plain product is near the top',()=>{
+ const top=q=>C.shared().search(q).slice(0,6);
+ assert.ok(top('melk').some(x=>/^halfvolle melk/i.test(x.name)&&x.kcal<60));assert.ok(top('cola').some(x=>/coca.cola/i.test(x.name)));
+ for(const [q,a,b] of [['brood',200,300],['pindakaas',550,700],['kwark',45,130]])assert.ok(top(q).filter(x=>x.kcal>=a&&x.kcal<=b).length>=4,q);
 });

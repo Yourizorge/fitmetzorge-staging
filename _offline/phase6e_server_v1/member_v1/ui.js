@@ -269,7 +269,7 @@
     const p=K.findBarcode(code,products());if(p){m.unknown=null;m.results={items:[{...p,own:true}]};m.pick=K.foodKey(p);paint();return;}
     m.results={items:[],busy:true};m.unknown=null;paint();
     let item=null,known=null;try{const r=await R('member_food_barcode',{code});if(r?.ok){item=r.item;known=r.known||null;}}catch{}
-    if(item){m.results={items:[item]};m.pick=K.foodKey(item);}else{m.results=null;m.unknown={barcode:code,known:!!known};input.product=known?{name:(known.brand?known.name+' · '+known.brand:known.name).slice(0,80)}:{};}paint();},
+    if(item){m.results={items:[item]};m.pick=K.foodKey(item);}else{m.results=null;m.unknown={barcode:code,known:!!known};input.product=known?{name:(known.brand?known.name+' · '+known.brand:known.name).slice(0,80)}:{};delete input['add:new'];}paint();},
    // Testklanten 2026-12-22: after adding, the search field is empty and has the focus again (no "banaankwark"),
    // and the food goes with the meal the member picked (K.FOOD_SLOTS; by default the meal of this time of day).
    async add(item,grams,meal){

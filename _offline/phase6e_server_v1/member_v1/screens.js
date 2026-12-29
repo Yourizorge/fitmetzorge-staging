@@ -529,7 +529,7 @@
     const p=K.portion(g.value);if(p.error)return c.toast(t(c,p.error),true);ev.currentTarget.disabled=true;
     const ok=await c.food.saveProduct(r.product,p.grams);if(ok){c.input.product={};delete c.input['add:new'];c.toast(t(c,'foodAdded',{n:r.product.name}));}
     else{ev.currentTarget.disabled=false;c.toast(t(c,'notSaved'),true);}}}},t(c,'saveAndAdd')),
-   h('button',{type:'button',class:'link',on:{click:()=>{mem.unknown=null;c.input.product={};c.rerender();}}},t(c,'close')));
+   h('button',{type:'button',class:'link',on:{click:()=>{mem.unknown=null;c.input.product={};delete c.input['add:new'];c.rerender();}}},t(c,'close')));
  }
 
  // ---------- Herstel ----------
