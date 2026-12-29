@@ -879,6 +879,7 @@ if(require.main===module){
   const server=createServer({backendPort:info.backend_port,youriStore,billingStore,geldStore,growthStore,achieveStore,coachStore,memberStore,cijfersStore,fotocheckStore,directoryStore,privacyStore,
    fotoKey,publicOrigin,hosted,stripe});server.requestTimeout=30000;server.headersTimeout=30000;
   server.on('error',()=>{console.error('durable_front_start_failed');stop();process.exit(1);});
+  if(hosted)require('./member_v1/catalogus.cjs').shared(); // read the products now, not while a member waits
   server.listen(port,bind,()=>console.log(JSON.stringify(hosted?{url:publicOrigin,durable:true,auth:'supabase',hosted:true,proef:hosted.proef}
    :{url:'http://127.0.0.1:'+port,login:'member@example.invalid / fixture-only',
    database:info.database,durable:true,auth:'local_test_login_not_gotrue',hosted:false,full_day21:false,rewards:'process_memory'})));

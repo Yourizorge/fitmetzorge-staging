@@ -155,6 +155,7 @@ test('product catalog: every member can search; the barcode lookup follows the s
  assert.equal((await call(A,'member_food_search',{q:5})).code,'request_invalid');
  assert.equal((await call(A,'member_food_barcode',{code:'00041560'})).item.name,'Kip braadworst');
  assert.deepEqual(await call(A,'member_food_barcode',{code:'8710400999999'}),{ok:true,item:null});
+ assert.deepEqual(await call(A,'member_food_barcode',{code:'8710000059060'}),{ok:true,item:null,known:{name: 'Patatas', brand: 'Ah'}});
  const locked=Svc.create({store:S.memory(),ownerActor:O,canScan:async()=>false,now:()=>T});
  assert.equal((await locked.handle(A,{operation:'member_food_barcode',code:'00041560'})).code,'scan_locked');
  assert.equal((await locked.handle(A,{operation:'member_food_search',q:'kwark'})).ok,true);

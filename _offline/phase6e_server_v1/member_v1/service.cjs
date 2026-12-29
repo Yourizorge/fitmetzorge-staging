@@ -131,7 +131,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    // Product catalog (Open Food Facts): search for everyone, barcode with the scanner rights (Youri 2026-12-22).
    case 'member_food_search':need(['q']);if(typeof input.q!=='string'||input.q.length>80)bad();return {ok:true,items:Cat.shared().search(input.q)};
    case 'member_food_barcode':need(['code']);if(typeof input.code!=='string'||!/^\d{8,14}$/.test(input.code))bad();
-    if(!(await canScan(actor)))return refused('scan_locked');return {ok:true,item:Cat.shared().barcode(input.code)};
+    if(!(await canScan(actor)))return refused('scan_locked');{const item=Cat.shared().barcode(input.code),known=item?null:Cat.shared().known(input.code);return {ok:true,item,...(known?{known}:{})};}
    // Boodschappenlijst: the ingredients of a recipe for 1-8 portions, added up per ingredient; tick; clear the ticked ones or all.
    case 'member_shop_add':{need(['recipe','portions']);const r=Recepten.byId(input.recipe);if(!r||!Number.isSafeInteger(input.portions)||input.portions<1||input.portions>8)bad();
     await change(actor,()=>[{op:'shop_add',recipe:r.id,items:Recepten.itemsFor(r,input.portions)}]);return read(actor);}

@@ -19,7 +19,11 @@
    ['Kreider e.a., ISSN Position Stand: creatine (2017)',doi('10.1186/s12970-017-0173-z')],
    ['Mifflin e.a., A new predictive equation for resting energy expenditure (1990)',doi('10.1093/ajcn/51.2.241')]]},
   {titel:['Slaap en herstel','Sleep and recovery','Schlaf und Erholung'],items:[
-   ['Watson e.a., Recommended Amount of Sleep for a Healthy Adult, SLEEP (2015)',doi('10.5665/sleep.4716')]]}]);
+   ['Watson e.a., Recommended Amount of Sleep for a Healthy Adult, SLEEP (2015)',doi('10.5665/sleep.4716')]]},
+  {titel:['Producten en streepjescodes','Products and barcodes','Produkte und Barcodes'],items:[
+   ['Open Food Facts contributors, productgegevens (licentie ODbL)','https://nl.openfoodfacts.org/'],
+   ['Open Database License (ODbL) 1.0','https://opendatacommons.org/licenses/odbl/1-0/'],
+   ['Onze bewerkte productlijst opvragen (mag je onder dezelfde licentie gebruiken)','mailto:info@fitmetzorge.com']]}]);
  const T={title:['Bronnen','Sources','Quellen'],sub:['Waar de adviezen op gebaseerd zijn','What the advice is based on','Worauf die Ratschläge beruhen'],
   lead:['De uitleg, schema’s en adviezen in de app zijn gebaseerd op deze richtlijnen en onderzoeken, samen met de ervaring van Youri als personal trainer.','The explanations, plans and advice in the app are based on these guidelines and studies, together with Youri’s experience as a personal trainer.','Die Erklärungen, Pläne und Ratschläge in der App beruhen auf diesen Leitlinien und Studien, zusammen mit Youris Erfahrung als Personal Trainer.'],
   arts:['De app geeft geen medisch advies en stelt geen diagnose. Heb je klachten, een aandoening of gebruik je medicijnen, overleg dan eerst met je huisarts.','The app does not give medical advice or a diagnosis. If you have complaints, a condition or take medication, talk to your doctor first.','Die App gibt keinen medizinischen Rat und stellt keine Diagnose. Bei Beschwerden, einer Erkrankung oder Medikamenten sprich zuerst mit deinem Arzt.'],

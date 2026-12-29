@@ -1,9 +1,11 @@
 'use strict';
-// Product catalog for Voeding (Youri 2026-12-22): 24,458 Dutch products from Open Food Facts
-// (ODbL-1.0, "Open Food Facts contributors"), built by catalogus_maken.py into catalogus.tsv.
-// Search runs on the server in memory: the 2 MB file is read once, on the first question.
+// Product catalog for Voeding: all Dutch products of Open Food Facts with complete values (Youri 2026-12-29: 56,000; was 24,458)
+// (ODbL-1.0, "Open Food Facts contributors"), built by catalogus_bijwerken.py into catalogus.tsv;
+// catalogus_namen.tsv has the names of the products whose values are missing or wrong.
+// Search runs on the server in memory: the files are read once (online: at the start).
 const fs=require('node:fs'),path=require('node:path');
-const norm=s=>' '+String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+const plain=s=>/^[\x00-\x7f]*$/.test(s)?s:s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const norm=s=>' '+plain(String(s||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const LIMIT=30;
 const Scan=require('./scan.js');
 // Values that cannot be right (Youri 2026-12-29): members typed these in at Open Food Facts, sometimes kJ as kcal, 0 kcal with
@@ -18,16 +20,18 @@ function klopt({name,kcal,protein,carbs,fat}){
  if(fat>=4&&kcal<.7*sum)return false; // sweets without sugar get this low too, but have hardly any fat
  return kcal<=1.3*sum+80||(sum<60&&kcal<=300);
 }
-function load(text){
- const items=[],byCode=new Map();
+function load(text,names=''){
+ const items=[],byCode=new Map(),byName=new Map();
+ for(const line of String(names).split('\n')){const [code,name,brand]=line.split('\t');if(/^\d{14}$/.test(code)&&name)byName.set(code,[name,brand||'']);}
  for(const line of String(text).split('\n')){
   if(!line||line[0]==='#')continue;
-  const [code,name,brand,size,unit,kcal,protein,carbs,fat,alt]=line.split('\t');
+  const [code,name,brand,size,unit,kcal,protein,carbs,fat,alt,scans]=line.split('\t');
   if(!/^\d{14}$/.test(code||'')||!name||![kcal,protein,carbs,fat].every(x=>x!==undefined&&Number.isFinite(+x)))continue; // a broken row is skipped
   if(!klopt({name,kcal:+kcal,protein:+protein,carbs:+carbs,fat:+fat}))continue;
   const it=Object.freeze({barcode:code,
    name:name.charAt(0).toUpperCase()+name.slice(1),brand:brand||'',size:size||'',unit:unit==='ml'?'ml':'g',kcal:+kcal,protein:+protein,carbs:+carbs,fat:+fat,source:'off'});
-  items.push({it,n:norm(name),h:norm(name+' '+(brand||'')+' '+(alt||''))});byCode.set(code,it);
+  items.push({it,n:norm(name),h:norm(name+' '+(brand||'')+' '+(alt||'')),pop:Math.floor(2*Math.log10(1+(+scans||0)))}); // pop: how often people scan it, in steps
+  byCode.set(code,it);
  }
  function search(q){
   const words=norm(q).trim().split(' ').filter(Boolean);
@@ -37,14 +41,16 @@ function load(text){
    if(!words.every(w=>x.h.includes(' '+w)))continue;
    let s=0;for(const w of words){if(x.n.includes(' '+w+' '))s+=4;else if(x.n.includes(' '+w))s+=2;}
    if(x.n.startsWith(' '+words[0]))s+=1;
-   hits.push([s,x.n.length,x.it]);
+   hits.push([s,x.n.length,x.it,x.pop]);
   }
-  hits.sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  hits.sort((a,b)=>b[0]-a[0]||b[3]-a[3]||a[1]-b[1]);
   return hits.slice(0,LIMIT).map(h=>h[2]);
  }
  function barcode(code){const c=String(code||'').replace(/\D/g,'');if(c.length<8||c.length>14)return null;const u=Scan.long(c);return byCode.get(c.padStart(14,'0'))||(u&&byCode.get(u.padStart(14,'0')))||null;}
- return Object.freeze({search,barcode,size:items.length});
+ // A product without (good) values: only its name, so the member copies just the values.
+ function known(code){const k=byName.get(String(code||'').replace(/\D/g,'').padStart(14,'0'));return k?{name:k[0],brand:k[1]}:null;}
+ return Object.freeze({search,barcode,known,size:items.length});
 }
 let cache=null;
-const shared=()=>cache||(cache=load(fs.readFileSync(path.join(__dirname,'catalogus.tsv'),'utf8')));
+const shared=()=>cache||(cache=load(...['catalogus.tsv','catalogus_namen.tsv'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8'))));
 module.exports=Object.freeze({load,shared,norm,klopt});

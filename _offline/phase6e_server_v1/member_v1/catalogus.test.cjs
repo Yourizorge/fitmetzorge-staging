@@ -32,7 +32,7 @@ test('barcode: EAN-13, EAN-8 and UPC-A all find the product; unknown gives null'
 });
 test('the real catalog loads and finds common Dutch products',()=>{
  const real=C.shared();
- assert.ok(real.size>24000);
+ assert.ok(real.size>56000,'all complete Dutch products of Open Food Facts (Youri 2026-12-29)');
  assert.ok(real.search('kwark').length>=10);
  assert.equal(real.barcode('00041560').name,'Kip braadworst');
  assert.ok(real.search('kwark').length<=30);
@@ -50,4 +50,15 @@ test('values that cannot be right are left out, unusual but real ones stay (Your
  const rij=(c,n,k,p,ch,v)=>[c,n,'','','g',k,p,ch,v,''].join('\t');
  const c=C.load(rij('08710400000001','Goed',46,3.5,4.7,1.5)+'\n'+rij('08710400000002','Fout',0,6.9,4.2,30));
  assert.equal(c.size,1);assert.equal(c.barcode('8710400000002'),null,'the member copies the package instead');
+});
+test('among equally good matches the product people scan most comes first (Youri 2026-12-29: many more products)',()=>{
+ const rij=(c,n,scans)=>[c,n,'','','g','60','10','4','0','',...(scans===undefined?[]:[scans])].join('\t');
+ const c=C.load([rij('08710400000001','Kwark x','2'),rij('08710400000002','Kwark romig','900'),rij('08710400000003','Kwark'),rij('08710400000004','Kwarkbroodje','5000')].join('\n'));
+ assert.deepEqual(c.search('kwark').map(x=>x.name),['Kwark romig','Kwark','Kwark x','Kwarkbroodje']);
+ assert.equal('scans' in c.search('kwark')[0],false,'not sent to the phone');
+});
+test('a product without good values is still known by name',()=>{
+ const c=C.load('','# kop\n08710400000009\tZoute sticks\tMerk\nkapot\n');
+ assert.equal(c.barcode('8710400000009'),null);assert.deepEqual(c.known('8710400000009'),{name:'Zoute sticks',brand:'Merk'});assert.equal(c.known('8710400000010'),null);
+ let n=0;for(const l of require('node:fs').readFileSync(require('node:path').join(__dirname,'catalogus_namen.tsv'),'utf8').split('\n').slice(1,400)){const code=l.split('\t')[0];if(code){n++;assert.equal(C.shared().barcode(code),null);assert.ok(C.shared().known(code).name);}}assert.ok(n>300);
 });

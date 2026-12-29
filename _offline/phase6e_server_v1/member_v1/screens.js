@@ -21,6 +21,7 @@
   offSource:['Productgegevens: Open Food Facts (ODbL). Controleer bij twijfel de verpakking.','Product data: Open Food Facts (ODbL). When in doubt, check the package.','Produktdaten: Open Food Facts (ODbL). Im Zweifel die Verpackung prüfen.'],
   per100ml:['per 100 ml','per 100 ml','pro 100 ml'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
+  newProductKnown:['We kennen dit product, maar de waarden nog niet. Neem ze per 100 gram over van de verpakking; de volgende keer herkent de app hem meteen.','We know this product, but not its values yet. Copy them per 100 grams from the package; next time the app knows it right away.','Wir kennen dieses Produkt, aber die Werte noch nicht. Übernimm sie pro 100 Gramm von der Packung; beim nächsten Mal erkennt die App es sofort.'],
   newProduct:['Nieuw product','New product','Neues Produkt'],newProductHelp:['Barcode {code} staat nog niet in je lijst. Neem de waarden per 100 gram over van de verpakking; de volgende keer herkent de app hem meteen.','Barcode {code} is not in your list yet. Copy the values per 100 grams from the package; next time the app knows it right away.','Barcode {code} ist noch nicht in deiner Liste. Übernimm die Werte pro 100 Gramm von der Verpackung; beim nächsten Mal erkennt die App ihn sofort.'],
   productNameLabel:['Naam','Name','Name'],portionEaten:['Hoeveel gram heb je gegeten?','How many grams did you eat?','Wie viel Gramm hast du gegessen?'],saveAndAdd:['Opslaan en toevoegen','Save and add','Speichern und hinzufügen'],
   addedByYou:['Zelf toegevoegd','Added by you','Selbst hinzugefügt'],addTo:['Toevoegen bij','Add to','Hinzufügen zu'],
@@ -519,7 +520,7 @@
   const {h}=c,u=mem.unknown,v=c.input.product||(c.input.product={});
   const field=(k,lab,mode)=>h('label','veldlabel',h('span','label',lab),h('input',{class:'veld',type:'text',inputmode:mode,value:v[k]??'',on:{input:ev=>{v[k]=ev.target.value;}}}));
   const g=gramsField(c,'add:new',100);
-  return card(c,'',h('p','vraag',t(c,'newProduct')),h('p','label',t(c,'newProductHelp',{code:u.barcode})),
+  return card(c,'',h('p','vraag',t(c,'newProduct')),h('p','label',u.known?t(c,'newProductKnown'):t(c,'newProductHelp',{code:u.barcode})),
    field('name',t(c,'productNameLabel'),'text'),
    h('div','vier',field('kcal','kcal','numeric'),field('protein',t(c,'protein')+' (g)','decimal'),field('carbs',t(c,'carbs')+' (g)','decimal'),field('fat',t(c,'fat')+' (g)','decimal')),
    h('label','veldlabel',h('span','label',t(c,'portionEaten')),g),
