@@ -107,6 +107,7 @@
 00000004279075	Rijstwafels	AH		g	490	6.5	65	22		0
 00000004303299	Bio Pop Corn	Naturaplan		g	468	10	52	22		0
 00000004684855	Zaanse Mayonaise	Van Wijngaarden	750ml	ml	734	1.2	1.4	80.4		0
+00000004751373	Biologische volle melk	Albert Heijn	1 l	ml	65	3.5	4.5	3.8		1
 00000004811282	Basis maaltijd salade Gegrilde kip - Plus	Plus	450 gram	g	137	5.7	9.4	8.1		0
 00000005012053	Blond 0.0	Affligem	300 ml	ml	26	0.4	6	0		1
 00000005126491	Mix voor pannekoeken	Koopmans	400 g	g	175	5	30	3.9		1
@@ -130,6 +131,7 @@
 00000007157196	MoreNutrition ChunkyFlavor PeachCheesecake	MoreNutrition	170 gram	g	229	6.9	34	7.1		0
 00000007298394	Paprika	Epixs		g	515	6.4	54.3	29.3		0
 00000007515101	Kipfilet Blokjes	Albert Heijn		g	76	16.7	0	0.8		0
+00000007577598	Vla speculaas			g	89	1.8	10.3	4.6		0
 00000007841200	Lahmacun Klein	Dalyan Bakkerij		g	211	10.5	31.7	4.7		1
 00000007875861	Bakkers speculaas	Sondey	600g	g	502	5.7	69.8	21.6		1
 00000007886140	Pure chocola met noga	Balance		g	547	7.4	39	38		0
@@ -230,6 +232,7 @@
 00000020001278	Ice cream sticks	Gelatelli	16 x 33 gram	g	301	2	22.7	22.3		3
 00000020001346	Classico	Gelatelli	480 g, 1000 ml	g	220	4.9	29	9	29,6% bourbon vanille-ijs, 29,6% ijs met aardbeiensmaak en 79,6% ljs met chocoladesmaak tussen 11,2% wafel.	1
 00000020003166	Havervlokken fijn / Flocons d'avoine fins	Crownfield	500 g	g	372	13.5	58.7	7	haferflocken extra zart | flocons d'avoine	425
+00000020003333	Baking Powder	Belbake	10pkg	g	86	0.1	21.4	0.1	backpulver	4
 00000020003548	Hazelnoot-chocopasta	Choco Nussa	400 g	g	551	3.7	57.3	33.3	chocolate hazelnut spread	100
 00000020003999	Ananas en morceaux au sirop léger	Freshona	565g	g	64	0.5	15	0.5		20
 00000020004132	Chopped Tomatoes	Baresa	400g	g	26	1.3	4	0.2		176
@@ -1409,6 +1412,7 @@
 00000040737324	Petits oignons	Kühne	330 g	g	37	0.8	6.5	0.1		1
 00000040737331	Cebollas De Amsterdam	Kuhne	330 g	g	55	0.8	11	0.1		1
 00000040737355	Rauwkost crudités	Kühne	330 g	g	38	0.8	6.9	0.2		1
+00000040737379	Kühne Dill Chips Zoetzuur 330 g	Kuhne	330 g	g	44	0.6	8.9	0.1	kühne dill chips zoetzuur	0
 00000040737478	Augurken Cornichons Zoetzuur 330g	Kühne	185 gram	g	30	0.9	4.9	0.2		2
 00000040737508	Kühne Augurken Zoetzuur	Kuhne	670 gram	g	30	0.9	4.9	0.2		9
 00000040737546	Gurkenviertel	Kühne	1pcs	g	44	0.6	8.8	0.1		1
@@ -1483,6 +1487,7 @@
 00000050157808	Go cassis	Heinz		g	2.3	0	0.5	0		1
 00000050171460	Wild Alaskan Red Salmon	John West		g	151	20.4	0	7.8		0
 00000050184385	Marmite	Marmite	125 g ℮	g	260	34	30	0.5		64
+00000050184453	Yeast Extract	Marmite	250 gram	g	260	34	30	0		283
 00000050232833	Ansjovisfilets in olifolie	Princes		g	182	23	0.5	10		1
 00000050457250	Tomato Ketchup	Heinz	700g	g	100	1.2	23.2	0.1		90
 00000050818860	Fisherman's Friend Original			g	381	0	94.7	0		0
@@ -1572,6 +1577,7 @@
 00000080023173	Bolognese rundvlees	Grand'Italia	400 gram	g	102	4	6.3	6.5	bolognese met rundvlees	2
 00000080023180	Basilico	Grand'Italia	400 gram	g	72	1.5	6.1	4.4	tomatensaus met basilicum	4
 00000080023197	Pastasaus Piccante	Grand’Italia	400 gram	g	68	1.5	6.3	3.9	piccante met rode peper	1
+00000080023203	Tomatensaus met kaas	Grand'Italia	400 g	g	70	2.7	6.3	3.6		1
 00000080023234	Bolognese	Grand'Italia	600 g	g	102	4	6.3	6.5		1
 00000080023241	Basilico - Tomatensaus met basilicum	Grand’Italia	600 gram	g	72	1.5	6.1	4.4		1
 00000080023258	4 Formaggi	Grand'Italia	260 g	g	125	3.8	8	8.4		1
@@ -1823,6 +1829,7 @@
 00000087315158	Zeezout molen	Albert Heijn	82g	g	0	0	0	0		1
 00000087315172	Zwarte peper, molen	Albert Heijn	38 gram	g	330	13.3	39.5	7.5		0
 00000087315233	Room Toetje Vanille Smaak	De Zaanse Hoeve	200 g	g	94	2.5	14	3		2
+00000087315257	Room toetje chocolade	Kind	200 g	g	91	2	14	3		1
 00000087317756	Mentos Mint	Mentos	37.5	g	389	0	93	1.9		11
 00000087317763	Mentos - Fruit	Mentos	190 g	g	387	0	92	1.9	chewy dragees | dragees met fruitsmaken | mentos fruit 5-pack	11
 00000087317770	Mentos drop	Mentos	37.5g	g	387	0	93	1.8		3
@@ -1899,6 +1906,7 @@
 00000087367225	ICE Freeze & Pop Citroen	Karvan Cévitam		g	60	0	13.8	0		0
 00000087367232	ICE Freeze & Pops Aarddbei	Karvan Cevitam		g	58.5	0	13.8	0		0
 00000087367515	Melkan C4 21:00 05-03 PICK &MIX NUTRI-SCORE <8736	Melkan		g	61.3	1.7	8.9	1.9		2
+00000087367546	Vla Vanille Chocola	Plus		g	92	2.6	13.3	2.9		0
 00000087367560	Tiramisu	Melkan	80 g	g	234	1.5	30.6	8.8		0
 00000087367607	Italiaanse stijl Tiramisu	Plus	80g	g	234	4.7	30.6	8.8		1
 00000087368185	Defensive Zink + Vit C + Vit B6	Smint	36 g	g	229	0	90	0	defensive zink + vit c + vit b6 lemon | pastilles ter verfrissing van de adem, met zoetstoffen. met toegevoegd zink, vitamine c en vitamine b6.	1
@@ -2033,6 +2041,7 @@
 00024000080947	Mandarin Segments in Juice	Del Monte	300g	g	43	0.5	9.8	0		6
 00024000110170	perziken in schijven op lichte siroop	Del Monte	227g	g	60	0.6	13	0		1
 00024000124948	Halve perziken op sap	Del Monte	235g	g	53	0.4	12	0	pêches demi-fruits au jus / halve perziken op sap	12
+00024000124962	Pear Halves in Juice	Del Monte	415 g	g	56	0.3	13	0	pear halves in pineapple juice	17
 00024000137139	Del Monte - Halve perziken op sap	Del Monte	470g	g	51	0.4	12	0	halve perziken op sap in blik	3
 00024000160618	Peach chunks in juice	Del Monte	4 x 113 g	g	50	0.7	11	0		1
 00024000160717	Fruit express	Del Monte	4 x 113 g	g	49	0	11	0		1
@@ -2059,6 +2068,7 @@
 00031200457011	Cranberry 0% sucres ajoutés	Ocean Spray	1 l	ml	10	0	1.5	0	cranberry | cranberry classic light	11
 00031290855032	Gold Collection	Godiva		g	533	7.2	52	32		0
 00032134215463	Extreme Sour Hard Candy	Warheads		g	312.5	0	81.2	0		0
+00033026406679	High proteine chocolate	Milbona	350 ml	ml	67	10.6	5.3	0.3		0
 00033124515938	Knackerbrod met zonnebloempitten	Tastino	264 g	g	436	14	67	11		0
 00033613028758	Blueberry Blast Soft Drink	Chubby	250 mL	ml	28	0	7.2	0		2
 00033613029052	Purple Power Soft Drink	Chubby	250 mL	ml	28	0	7.2	0		1
@@ -4128,6 +4138,8 @@
 03083681098389	Linzen Bio	Bonduelle	130 g	g	115	9	15	0.7	lentilles | lentils from organic farming prepared under vacuum | linzen bio, vacuüm, met stoom bereid	3
 03083681098419	Linsen Bio	Bonduelle	265 g	g	115	9	15	0.7		4
 03083681100327	Salade de nos producteurs - Laitue	Bonduelle	140 g	g	18	1	2.6	0.1		2
+03083681101843	Bloemkool Rijst	Bonduelle	400 g	g	22	1.3	2.2	0.4	frozen diced cauliflower | gesneden bloemkool, diepgevroren	1
+03083681101874	Broccoli Rijst	Bonduel	400 g	g	24	1.8	2.1	0.4	broccoli gesneden, diepgevroren | frozen diced broccoli	1
 03083681118056	Groene linzen-Service	Bonduelle restauration	2500 g	g	178	11	27	0.7	frozen soaked dried green lentils | geweekte gedroogde groene linzen diepvries | lentille verte service fr	1
 03083681118087	Kikkererwten-Service	Bonduelle restauration	2500 g	g	137	8.8	14	2.2	frozen soaked dried chick peas | geweekte gedroogde kikkererwten diepvries	1
 03083681118117	Parelgerst - Service	Bonduelle restauration	2500 g	g	111	2.9	22	0.5	frozen cooked pearl barley | gekookte parelgerst diepvries | orge perlé service fr	0
@@ -4463,13 +4475,22 @@
 03360101490108	Etui 90g anis bio	Les Anis De Flavigny	90 g	g	398	0	99	0		1
 03360101710107	Fourreau 3 boites ovales bio	Les Anis de Flavigny®	150 g	g	398	0	99	0		0
 03360101760102	Sac 500g anis bio	Les Anis De Flavigny	500 g	g	398	0	99	0		0
+03360101800105	Sac 250g rose	Les Anis de Flavigny®	250 g	g	398	0	99	0		0
 03360101810104	Etui 18g anis	Les Anis De Flavigny	18 g	g	398	0	99	0		2
 03360101820103	Etui 18g réglisse	Les Anis de Flavigny®	18 g	g	398	0	99	0		0
 03360101830102	Etui 18g citron	Les Anis de Flavigny®	18 g	g	398	0	99	0		0
 03360101840101	Etui 18g violette	Les Anis De Flavigny	18 g	g	398	0	99	0		1
 03360101850100	Etui 18g petits anis	Les Anis De Flavigny	18 g	g	401	0	99	0		1
+03360101860109	Etui 18g petits rose	Les anis de flavigny	18 g	g	401	0	99	0		0
+03360101870108	Etui 18g petits citron	Les Anis De Flavigny	18 g	g	401	0	99	0		2
 03360101880107	Etui 18g rose	Les Anis De Flavigny	18 g	g	398	0	99	4		1
+03360101890106	Etui 18g petits réglisse	Les Anis De Flavigny	18 g	g	401	0	99	0		1
+03360101900102	Etui 18g petits violette	les anis de Flavigny	18 g	g	401	0	99	0		1
 03360101910101	Sac 250g petits anis	Les Anis De Flavigny	250 g	g	401	0	99	0		1
+03360101920100	Sac 250g petits violette	Les Anis de Flavigny®	250 g	g	401	0	99	0		0
+03360101930109	Sac 250g petits citron	Les Anis de Flavigny®	250 g	g	401	0	99	0		0
+03360101940108	Sac 250g petits réglisse	Les Anis de Flavigny®	250 g	g	401	0	99	0		0
+03360101950107	Sac 250g petits rose	Les Anis de Flavigny®	250 g	g	401	0	99	0		0
 03360102020014	Coffret 5 étuis 18g original	Les Anis de Flavigny®	90 g	g	398	0	99	0		2
 03360102030013	Coffret 5 étuis 18g petits anis	Les Anis de Flavigny®	90 g	g	401	0	99	0		0
 03360102050103	Boite ronde anis	Les Anis de Flavigny	190 g	g	398	0	99	0		2
@@ -4477,6 +4498,7 @@
 03360102070101	Boite ronde rose	Anis de L'abbaye De Flavigny	190 g	g	398	0	99	0		0
 03360102100013	Etui 18g menthe	Les Anis de Flavigny®	18 g	g	398	0	99	0		1
 03360102110012	Etui 18g anis bio	Les Anis de Flavigny®	18 g	g	398	0	99	3		1
+03360102120011	Etui 18g menthe bio	Les Anis De Flavigny	18 g	g	398	0	99	0		2
 03360102130010	Etui 18g violette bio	Les Anis De Flavigny	18 g	g	398	0	99	0		0
 03360102140019	Etui 18g petits menthe	Les Anis De Flavigny	18 g	g	401	0	99	0		1
 03360102150100	Boite ovale cassis	Les anis de Flavigny	50 g	g	398	0	99	0.1		3
@@ -4487,10 +4509,12 @@
 03360102200300	Assortiment cadeau 30 sachets	Les Anis de Flavigny®	60 g	g	398	0	99	0		0
 03360102210019	Etui 40g menthe bio	Les Anis De Flavigny	40 g	g	398	0	99	0.1		2
 03360102220063	Assortiment cadeau de 6 étuis	Les Anis de Flavigny®	18 g	g	398	0	99	0		0
+03360102260014	Etui 40g citron bio	Les Anis de Flavigny®	40 g	g	398	0	99	0		1
 03360102270013	Sac 1kg petits anis	Les Anis de Flavigny®	1000 g	g	401	0	99	0		0
 03360102280012	Boite ovale eucalyptus bio	Les Anis de Flavigny®	50 g	g	398	0	99	0		1
 03360102290011	Boite ovale cannelle-orange bio	Les Anis de Flavigny	50 g	g	398	0	99	0		1
 03360102300017	Boite ovale citron bio	Les Anis de Flavigny®	50 g	g	398	0	99	0		1
+03360102310016	Etui 18g citron bio	Les Anis de Flavigny®	18 g	g	398	0	99	0		0
 03360102320015	Sac 1kg anis bio	Les Anis de Flavigny®	1000 g	g	398	0	99	0		0
 03360102330014	Sac 1kg menthe	Les Anis de Flavigny®	1000 g	g	398	0	99	0		0
 03360102361001	Présentoir 100 sachets dégustation - Anis	Les Anis de Flavigny®	200 g	g	398	0	99	0		0
@@ -4753,6 +4777,7 @@
 03756587065747	Plantaardige Yakitori Wrap	Albert Heijn		g	180	10	23	4.4		0
 03756587085295	Linzem By Ah Terra	Ah Terra		g	89	6.3	13	0.5		1
 03756587097335	Skyr IJslandse Stijl Perzik	Albert Heijn		g	82	10	10	0.2		1
+03756587099056	Protein Drink Chocolate	Ah		g	57.8	8	2.7	1.4		0
 03756587104491	Groene Pesto	Ah		g	404	5.2	4.6	40		0
 03756587110874	Chips Paprika Smaak	AH		g	522	6	55	30		0
 03756587118054	Pomodoro E Mascarpone	AH		g	99	2	7.7	6.2		0
@@ -4837,6 +4862,7 @@
 03760381261717	Aardappelpuree Àl La Minute	Mousline	200 gram	g	67.5	1.6	12.3	1.1		2
 03760381261724	Mash Potatoes	Mousline	230 g	g	340.6	8	71.1	5		1
 03760381261731	Aardappelpuree voor ovenschotel	Mousline	176 gram	g	85	1.7	16.6	1		0
+03760381261748	Aardappelpuree Creme Fraiche	Mousline	186 g	g	73	1.5	12.3	1.7		1
 03760381261755	Purée Fromage	Mousline		g	71	1.7	12.1	1.5		1
 03760381261762	Aardappelpuree	Mousline		g	77	2.5	14.6	0.6		1
 03760386462294	Perfect Match (Sushi)	Albert Heijn		g	178	5.6	23	6.7		0
@@ -5416,6 +5442,7 @@
 04006220017831	100% Smoothie Guave Banaan Dragonfruit Appel	Fruity Smoothie	750 ml	ml	55	0.4	11.7	0.2		1
 04006220019187	Fruity Juice Sinaasappel Aardbei 1,25L	Fruity Juice		g	38	0.1	9.2	0		0
 04006220019446	Sinaasappel	Fruity juice	2 L	ml	41	0.7	9	0.2	sinaasappel orange	3
+04006220019453	Multi Fruit	Fruite Juice	2 L	ml	45	0.2	10.4	0.1		4
 04006220019460	Suco	Rood fruit	2 L	ml	42	0.1	9.9	0.1		1
 04006220019477	Sinaasappel Mango	Fruity Juice	2 L	ml	54	0.4	12	0.3		1
 04006220019491	Sinaasappel Orange Drink	Fruity Juice	2 L	ml	22	0.4	4.5	0.1		0
@@ -6310,6 +6337,7 @@
 04056489219651	Framboos Siroop	Lidl		g	10	0	2.5	0		1
 04056489219712	Oranje tompouce	Lidl	340 g, 4 tompouces	g	296	2.8	44.6	11.7	bladerdeegproduct met 52% fondant en suikerdecoratie	1
 04056489219835	OSSENWORST PRIJS: ZIE PRISKAART NETTO GEWICHT TEN	Zwagerman	150 g	g	125	19.3	3	4		2
+04056489220046	Runderrookvlees Licht Gezouten	Zwagerman	100 g	g	128	23.7	0.3	3.5		1
 04056489220053	Fijne Cervelaat	Lidl	45 gram	g	332	21	1.2	27		1
 04056489220121	Zeeuws Spek	Zwagerman	125 g	g	357	18.3	1.4	29.7		0
 04056489220145	Voorgebakken frites met gegaard kip shoarmavlees, kaas en knoflooksaus	Lidl		g	206	11.7	12.1	12.2		0
@@ -6995,6 +7023,7 @@
 04056489875246	Scharrel Kipreepjes	JUMBO	125 gram	g	105	17	3.2	2.7		2
 04056489875314	Garnalen Ovenkroketjes	Lidl Deluxe		g	252	6.7	26.4	12.9		0
 04056489875338	Kastanje Champignons Gesneden	Chef Select		g	18	2.3	0.4	0.5		1
+04056489875345	Witte Champignons	Lidl	250 gram	g	16	2.7	0.3	0		0
 04056489875369	Vegan Kip Maaltijdsalade	Chef Select (Lidl)		g	107	5.1	4.1	6.9		0
 04056489875437	Stroopwafels	Lidl		g	443	3.3	60.3	20.8		4
 04056489875598	Baguettes wit	Tastino	300 g	g	250.7	10	49	0.9	baguettes wit/blanc	5
@@ -7311,6 +7340,7 @@
 04065019005213	Vruchtendrink	Aldi		g	58.5	0.4	13.5	0		0
 04065019005237	Ice Tea Gteen	River		g	9.4	0	2.3	0		1
 04065019005268	Tropical Freshness	Rio D'oro		g	27	0.5	6.3	0		1
+04065019005534	Blueberry High Protein	Aldi	200 g	g	71	10	6	0.3		29
 04065019005572	Boter	Bellasan		g	636	0	0	71		1
 04065019006586	NUTRI-SCORE BEDE 222 Bellasan CLIJF Rijk Omega 3 B	Bellasan		g	815	0	0.6	90		1
 04065019006661	Vanilleijs met bosvruchten		600 ml, 480 g	g	159	1.4	24	6.7		0
@@ -7664,6 +7694,7 @@
 04065019032417	ONTBIJT CRACKERS MEERZADEN	Aldi		g	460	12	59	17		1
 04065019032578	Melk Druif Hazelnoot Chocoladereep	Choceur	200 g	g	523	8.2	52	30		4
 04065019032653	Bapao Kip	Snack Fan	240 gram	g	234.2	8.3	36.7	5.7		0
+04065019032752	Room Toetje Chocolade	Ella		g	97	3	15	2.7		0
 04065019032769	Roomtoetje vanille	Ella		g	180	5.8	28	5		1
 04065019032776	Kletskoppen	Heerlijck Banket	26 x	g	522	11	55	28		2
 04065019032844	Chocolate Pindas	Trader Joe's		g	547	16	35	37		0
@@ -9266,6 +9297,7 @@
 04260556638768	heavenly hazelnut	yfood		g	400	25	31	18		0
 04260556638799	Vanilla	YFood		g	100	6.4	8.4	4.2		1
 04260556639499	This Is Food Fruity	Yfood		g	100	5.3	7.7	4.9		2
+04260556639512	Hazelnoot	Yfood	500 ml	ml	100	6	7.5	4.7	yfood hazelnoot	2
 04260559840021	Honigmelone Gurke Minze	VIVA PALETA		g	66	0.7	15	0.2		0
 04260562944976	Clesr proteinshake pornstar martini	Ahead		g	343	82.7	1.3	0.3		0
 04260572773122	Piemonteser Haselnuss Popkorn	Knalle		g	433	5.7	57.1	18.8		0
@@ -10958,6 +10990,7 @@
 05000171059734	John Wedt tonijn met grroenten in tomatensaus	John West		g	114	10.7	7.2	4.7		2
 05000171059987	Tonijn Met Citroen Bas	John West		g	163	25	0.3	6.8		0
 05000171060020	Tuna in Water	John West		g	106	25	0	0.7		0
+05000171060365	Ansjovisfilets in olie	John West	45 g, drained weight	g	226	25	0.5	14	ansjovisfilets	2
 05000171060747	Tuna with a twist	John West	85 g	g	135	18	3.9	5		1
 05000171060754	Tonijn twist met Franse dressing	John West	85 gram	g	146	19	3	6.3	john west twist tonijn met franse dressing	1
 05000171060785	Tonijn twist honing mosterd	John West	85 gram	g	125	20	4.6	2.9	john west twist tonijn met honing & mosterd	0
@@ -10979,11 +11012,13 @@
 05000171061898	Protein Tonijnmoot Met Een Vleugje Water	John West	120 g	g	120	28	0	0.9	john west protein tonijnmoot water	1
 05000171061904	Protein Tonijnmoot	John West	120 g	g	180	28	0	7.6	john west protein tonijnmoot olijfolie | protein tuna	1
 05000171061911	Tonijnstukken In Water	John West	145 gram	g	106	25	0	0.7		8
+05000171061928	Tonijn olie	John West	145 g	g	235	25	0	15	john west tonijnstukken in zonnebloemolie	1
 05000171061935	Tonijn	John West	145 gram	g	234.2	25	0	15		2
 05000171061942	Tonijn in Water	John West	145 gram	g	113.8	25	0	0.7		7
 05000171061959	Tonijn in zonnebloemolie	John West	3 x 145 g	g	234.2	25	0	15		1
 05000171061966	Tonijn In Olijfolie	John West	3 x 145 g	g	234.2	25	0	15	john west tonijn in olijfolie 3-pack	3
 05000171061973	Tonijstukken In Water	John West	77 gram	g	106	25	0	0.7	tonijn water john west	1
+05000171061980	Tonijn Olie	John West		g	234.2	25	0	15		1
 05000171061997	TONIJN BOWL	JOHN WEST Natural	220 g	g	162	13.2	7.3	8.2		8
 05000171062000	Protein Tuna Bowl	John West	220 gram	g	151.8	13.2	8.2	6.8	tonijn bowl	4
 05000171062086	Tonijnpate	John West	125 g	g	285	16	0.3	24		2
@@ -11764,6 +11799,7 @@
 05060081115500	Mint chocolate	Jude's	460 ml	ml	152	0.9	21	6.6		9
 05060081116163	Fruit Twister	Jude's		g	81	0.1	17	0.5		1
 05060081117115	Chocolate Brownie	Jude's		g	116	4.1	15	3.8		2
+05060081117122	Caramel Biscuit	Jude's	460 ml	ml	123	4.1	17	3.6	jude's protein caramel biscuit speculoos	2
 05060081117191	Jude’s	Sicilian Lemon		g	122	0.7	16	5.5		1
 05060081117986	Vanilla Ice Cream with Cherry Sauce	Jude's		g	145	2.2	17	7.4		2
 05060082182587	Classic Sausage Roll	Toppings		g	306	5.9	21.4	21.6		0
@@ -12101,6 +12137,7 @@
 05060906160173	Habanero & Smokey-Pineapple Flavour Potato Crisps	Tabasco		g	526	5.9	53	31		0
 05060925290615	Protein shake	Huel	1 pouch	g	362.1	69	11	3.4		2
 05060925294569	Vanilla	Huel	0,5 l	ml	80	4	6.8	3.8		4
+05060925294576	Huel Drinkmaaltijd chocolade	Huel	0,5 l	ml	77	3.9	6.2	3.7	chocolate complete meal	1
 05060925294583	Huel Drinkmaaltijd banaan	Huel	0,5 l	ml	77	3.8	6.4	3.7	banana shake	1
 05060925294606	Vegan Chocolate Drink Meal	Huel		g	80	6.7	4.5	3.3		0
 05060925296921	Huel Diet Banana Flavour	Huel		g	384.6	38.5	32.7	9.6		1
@@ -12192,6 +12229,7 @@
 05063270101681	Morocco mint & spices	Lipton	20 stuks	g	4	0.5	0.5	0.5		4
 05063270101766	Green tea	Lipton	32 g	g	4	0.5	0.5	0.5		23
 05063270101797	Lipton Spectacular Sencha Groene Thee	Lipton	20 stuks	g	4.9	0	1	0		6
+05063270103586	Lipton English breakfast	Lipton	50 stuks	g	1.3	0	0.3	0		1
 05063270109557	Lipton Forest fruits	Lipton	30 g	g	4	0.5	0.5	0		18
 05063270109854	zwarte thee met perzik en mango	Lipton	34 g	g	4	0.5	0.5	0.5		3
 05063270111512	Pukka Lemon ginger manuka honey	pukka	34 g	g	4	0.5	0.5	0.5	lemon, ginger & a touch of manuka honey herbal tea	15
@@ -12321,6 +12359,7 @@
 05201077010519	Bucatini No.5	Stella		g	354	12	72.1	1.5		0
 05201168215649	Feta	DODONI SINGLE MEMBER SA – AGRICULTURAL D	400 g	g	257.3	17	0	21	feta authentic greek cheese (pdo) in brine | feta cheese	45
 05201168218114	FETA	DODONI	1 kg	g	266.7	17	0	21	feta cheese	7
+05201168415315	Griekse Yoghurt 0%	Dodoni	1 kg	g	47	9	2.8	0		11
 05201168415803	Griekse Yoghurt	Dodoni	170	g	125	5.9	2.9	10		1
 05201168415827	Authentic sheep's yoghurt	Dodoni	170 g	g	95	5.3	5	6		1
 05201168415865	Authentieke Griekse yoghurt	Dodoni	1000 gram	g	125	5.9	2.9	10		10
@@ -12778,6 +12817,7 @@
 05410146417887	Aardbei	Activia	500 gram	g	89	3.9	11.8	2.8	yoghurt (melk) met bifidus actiregularis | activia aardbei	6
 05410146417894	Activia vijg	Danone	500 g	g	90.4	3.9	11.9	2.9		1
 05410146417917	Yoghurt met Bifidus ActiRegularis en fruit	Danone	500 g (4 x 125 g)	g	89	3.9	11.6	2.9		1
+05410146422263	Fibre Mix&go Chocolade	Activia	165 gram	g	113.3	5.7	15	3	fibre mix&go	1
 05410148351608	Roomijs Met Verse Melk	Hertog		g	203	3	25	10		0
 05410153043307	Pastasaus	Casa del sud	520g	g	53	0.9	9.5	1		1
 05410153194603	Pastasaus basilicum		490 g	g	60	0.7	9	2.2		1
@@ -12915,6 +12955,7 @@
 05411123903140	Chatar Kip worst	Chatar	250 g	g	240	11	4	20		2
 05411123903201	Chatar	Chatar	250 g	g	240	11	4	20		1
 05411123905458	Chatar Pikante Worst	Le Regal	280 g	g	240	11	4	20		7
+05411128087845	Soya chocolate	Provamel	1 L	ml	69.2	3.4	7.9	2.4		0
 05411146223188	Pâte à tartiner chocolat noir sans sucre 400g	Boerinneke	400 gram	g	469.9	1.7	53	28	chocolat | pure chocoladepasta met zoetstof	13
 05411153009133	Cocktail de crevettes	Délio	180g	g	252	6.5	7.1	21.8		1
 05411153010184	Champignons à la grecque	Delio	200 g	g	95	1.5	7.1	6.2		1
@@ -12987,6 +13028,7 @@
 05411188128625	Skyr Alternative Mango aus Soja	alpro	400 g	g	84	5.2	8.4	3		31
 05411188128649	Alpro Fermentiertes Sojaprodukt, Erdbeere, Skyr style 400g	Danone Belux nv	0.4 kg	g	85	5.2	8.5	3	alpro fermentiertes sojaprodukt, erdbeere, skyr style 4	106
 05411188128977	Alpro Sojadessert, Vanille-Geschmack, 525g	alpro	0.525 kg	g	75	3	11.3	1.7	soya custard, vanilla flavour, with added calcium and vitamins	13
+05411188129189	Alpro dessert chocolat	alpro	500g	g	76	3	11.1	1.7	dessert chocolate flavour	1
 05411188129332	Caffe plant based baristas	Alpro		g	35	1.5	4.9	0.8		2
 05411188130055	Alpro Sojadrink, Schokoladen-Geschmack, Protein 1L	alpro	1045 g	g	69	5	5.3	2.8	soya drink protein - chocolate flavour	222
 05411188133377	kwark no sugars	alpro	400 gram	g	60	5.8	0	3.4		7
@@ -12996,6 +13038,7 @@
 05411188134527	Plantaardige Variatie OP Vla (Vanillesmaak)	alpro	525 g	g	75	3	11.3	1.7	alpro plantaardige variatie vla vanillesmaak | sojadessert, vanillesmaak, met toegevoegde calcium en vitaminen	2
 05411188134985	ALPRO This is Not Milk vol	alpro	1 l	ml	59	0.7	5.6	3.5	not milk	101
 05411188135005	Not Milk 1,8	alpro	1 l	ml	44	0.7	5.6	1.8	alpro not milk halfvol / demi plantaardig - végétal	63
+05411188135142	Alpro Plant Protein	alpro	1 L	ml	57	5	2.5	2.9	plant protein	30
 05411188136026	Not milk	alpro	1l	ml	59	0.7	5.7	3.5		1
 05411188136040	Not Milk	Alpro		g	44	0.7	5.7	1.8		3
 05411188136774	Mild&Creamy Naturel	alpro	750 g	g	48	4	2.2	2.3	mild & creamy nature	11
@@ -13096,6 +13139,7 @@
 05411788042475	Algenflocken	Bio+	40g	g	216	17	17	1.6		10
 05411788042550	Rice drink natural	Lima	1 L	ml	51	0	10	1	biologische drank op basis van rijst | organic rice drink	10
 05411788043212	Soupe Traditionnelle Japonnaise Au Miso & Gingembre	Lima	4 x 15 g	g	123	8.4	12.1	3.8		6
+05411788043267	Rice drink chocolate	Lima	3 x 200 ml	ml	65	1.8	9.8	1.7	rice drink choco	1
 05411788043274	Rice drink choco à base de riz au soja et cacao	Lima	1L	ml	65	1.8	9.8	1.7		1
 05411788043328	Seitan	Lima	500g	g	117	21.3	4.1	1.3	organic vegetable protein preparation	2
 05411788043731	Rice drink Calcium bio à base de riz malté	Lima	1l	ml	51	0.1	10.4	1		1
@@ -13216,6 +13260,7 @@
 05413362208802	Paturain cuisine	Paturain	185 g	g	219	4.2	5.6	20		2
 05413408121980	Oriantal mix	fresh frozen		g	28	2.4	3.6	0.5		0
 05413408913103	Country Mix	Darta		g	32	1.4	4.7	0.5		0
+05413471095928	Chocolademelk Protein	Chocovit		g	51.2	6.4	4.2	0.8		1
 05413476964496	Pistolet Bruin	Vandemoortele		g	244	8.7	47	1.3		0
 05413476966384	Pistolet	Vandemoortele		g	263	8.3	51	2		0
 05413476976628	Grilled Panini Pre Sliced	Banquet D’or		g	351	9.4	59	7.9		0
@@ -13698,6 +13743,7 @@
 05690649044128	Kúlu-súkk	Sambó		g	478	5.1	59	25		0
 05690845000324	Lemon Cheesecake	Ísey	170 gram	g	59	9.5	4.8	0.2		18
 05690845000331	Skyr Licht Gezouten Karamel	Ísey	400 gram	g	55	9.6	3.7	0.2	isey skyr licht gezouten karamel | skyr licht gezouten caramel | isey skyr caramel légèrement salé	4
+05690845000973	Skyr Aardbei-Witte chocolade	Ísey	400 gram	g	85	8.5	4.3	3.7		14
 05690845001147	Toffee	Ísey	140 gram	g	70	9	3.7	2.1		4
 05690845001321	Isey Skyr	Ísey Skyr	400 gram	g	62	9.6	5.2	0.3	isey skyr bosbessen cheesecake	8
 05690845001604	Skyr pêche	Ísey	400 gram	g	68	8.8	3.9	2		4
@@ -13929,6 +13975,7 @@
 05711941208015	Nestea Lemon	Nestea		g	18	0	4.5	0		0
 05711941990040	Fanta	Fanta		g	17	0	4.1	0		0
 05711941990118	Mango Loco	Monster Energy		g	48	0	12	0		0
+05711953013065	Queso Emmental	Arla	150 g	g	381	29	0	29	emmental cheese slices	2
 05711953023972	Cappuccino Chilled Coffee	Starbucks	220 gram	ml	70	2.8	8.9	2.4	cappuccino	21
 05711953043031	APETINA kaasblokjes olie glas	APETINA	265g	g	540	10	0.5	55	apetina herbs &spices	4
 05711953046032	Herbs & Spices	Apetina	265 g	g	540	10	0.5	55		1
@@ -13968,6 +14015,7 @@
 05711953194054	Protein Drink With Coffee	Starbucks	330 ml	ml	51	6.1	4.1	1.1		3
 05711953194085	PROTEIN DRINK CHOCOLATE MOCHA FLAVOUR	STARBUCKS	330 ml	ml	52	6.1	4.1	1.1		5
 05711953194115	PROTEIN DRINK WITH COFFEE	STARBUCKS	330 gram	ml	51	6.1	4	1.1		5
+05711953194276	Vanille hazelnoot	melkunie PROTEIN	0,5 l	ml	77	6.2	7.3	2	food to go vanilla hazelnut flavour	1
 05711953194306	Protein food to go	Melkunie	500 ml	ml	78	6.2	7.3	2.1		4
 05711953194627	Oat Caramel Macchiato	Starbucks	220ml	ml	42	0.5	7.3	1.1		1
 05711953195310	protein chocolate fudge mousse	Melkunie	200 gram	g	81.7	10	8.7	1.8		4
@@ -14178,6 +14226,7 @@
 05900852926297	Olvarit Doperwten Kalkoen Rijst	Olvarit		g	73	3.1	7.7	3		0
 05900852926334	Olvarit	Nutricia	200g	g	59.1	2.7	7.7	1.3		1
 05900852926365	Olvarit 8+	Nutricia	200 g	g	70	4.2	9.9	1.3		0
+05900852926419	Tomaat, kip, rijst	Nutricia	250 g	g	66	2.6	9.5	1.7	laat je kleintje genieten van deze complete maaltijd. olvarit 12m+ tomaat kip rijst heeft een herkenbare tomatensmaak, die je kindje helpt de smaak te herkennen	1
 05900852926426	Olvarit 6+ Maanden Tomaat Rundvlees Aardappel 200g	Olvarit	200g	g	74.7	3.6	8.8	2.3	laat je kleintje genieten van deze complete maaltijd. olvarit 6m+ tomaat rundvlees aardappel wortel heeft een herkenbare tomatensmaak, die je kindje helpt de sm	0
 05900852926532	Spinazie kip aardappel	Olvarit	250g	g	76	3.4	9.4	2.5	laat je kleintje genieten van deze complete maaltijd. olvarit 12m+ spinazie kip aardappel heeft een herkenbare spinaziesmaak, die je kindje helpt de smaak te he	1
 05900852926556	Olvarit 4+M Bloemkool	Olvarit	125 g	g	26.2	1.8	2.1	0.7		1
@@ -14186,6 +14235,7 @@
 05900852926624	Babyvoeding wortel, kip, aardappel	Olvarit	200g	g	63	2.3	8	1.9	laat je kleintje genieten van deze complete maaltijd. olvarit 8m+ wortel kip aardappel heeft een herkenbare wortelsmaak, die je kindje helpt de smaak te herkenn	0
 05900852926648	Pompoen kip aardappel	Olvarit	200g	g	54	2.5	7.5	1.2	olvarit 6+m pompoen kip aardappel is een complete maaltijd voor je kindje. de herkenbare pompoensmaak helpt je kindje de smaak te herkennen en waarderen.	1
 05900852926693	Olvarit Spaghetti Bolognese 8+ Maanden 200 g	Olvarit	200g	g	42.4	4.7	14.7	1.4	laat je kleintje genieten van deze complete maaltijd. olvarit 8m+ spaghetti bolognese heeft een herkenbare tomatensmaak, die je kindje helpt de smaak te herkenn	0
+05900852926723	Broccoli rundvlees rijst	Olvarit		g	66	3.3	7	2.4		0
 05900852926785	Olvarit 4+M Pompoen Rijst Maaltijdpotje	Olvarit	125 gram	g	33	0.7	6.9	0.2	potje | vanaf 4 maanden staat je kindje open voor nieuwe smaken, naast borst- of flesvoeding*. olvarit 4m+ pompoen rijst heeft een herkenbare pompoensmaak, die	1
 05900864735108	Sandkuchen		600g	g	426	4.2	60	19		0
 05900919052365	Gołąbki W Sosie Pomidorowym	Rolnik		g	55	2.3	6.9	1.8		0
@@ -14691,6 +14741,7 @@
 06410840070066	Vadelmahillo	Herkkumaa		g	175	0.3	41	0.1		0
 06411200000976	Oat Drink	Elovena		g	65	0.9	8.4	3		12
 06411200000990	Oat Drink Naturel	Elovena	1 liter	ml	52	0.9	8.4	1.5		1
+06411200001928	Oat Drink Chocolate	Elovena		g	59.5	1.5	9.8	1.2		3
 06411200005728	Smoothie	Elovena		g	80.3	1.3	14	1.8		0
 06411200005872	Porridge Vitalité Ananas & Papaya	Vitalité		g	360	11.4	60	6.6		1
 06413300019247	Protein strawberry	Melkunie	200 gram	g	72	10	6.6	0.2	lactosevrije magere kwark met aardbei en citroenmelisse en natuurlijke zoetstof | strawberry quark	11
@@ -15246,6 +15297,7 @@
 07411460013531	Ginger 100% raw powder	Biotona		g	299	8.5	58	0.9		0
 07413593017431	Xocolata Negra	bon àrea	250 gr	g	557	8.3	46.6	36		1
 07414663043657	Crunchy pistachio meal replacement bars	We care	124g (2x62g)	g	338	25	41	11		1
+07415788137764	Chocolate Pudding Protein	Alpro	200 g	g	97	10.2	7	2.9		0
 07423414547580	Kipfilet Populair	De Bakker & De Vries		g	87	19.3	0.1	1.2		0
 07423428794765	Kip Cordon Bleu	Kipperie		g	204	14.5	14.8	9.6		0
 07423428827821	Kiphaasjes	De Bakker & De Vries		g	91.6	20.6	0.1	0.9		0
@@ -15589,6 +15641,7 @@
 07622201735470	PHILADELPHIA plantaardig	PHILADELPHIA	145g	g	219	3.2	2.5	21	philadelphia plantbased	16
 07622201751685	sensationOreo Cream	Milka	208 g	g	519.2	4.2	61.5	28.5	milka sensationoreo cream	3
 07622201751708	Choco sensations	Milka	208 g	g	514	4.5	62	27	milka choco sensations	37
+07622201803469	PHILADELPHIA extra protein	PHILADELPHIA	175g	g	87	11	4.9	2.5	philadel extra protein	76
 07622201817589	Oreo enrobed white	Oreo		g	507	4.8	66	25		0
 07622202028724	Chips ahoy	Mondelez	300 gram	g	493	5.5	63	24		1
 07622202034107	Milka Creme	Milka	85gr	g	556	6	55	34	milka crème. hazelnoot	7
@@ -15842,6 +15895,7 @@
 07711508002580	Italiaanse Roerbakgroenten	EkoPlaza		g	30	1.6	4	0.4		0
 07712127461116	O2 Life redfruit cranberry	O2	750 ml	ml	90	0	21	0		0
 07712852984317	Spicy Chicken Flavoured Topokki	Noodlicious		g	269	4.3	49.8	4.5		0
+07712868002661	Protein	Chocomel	300 ml	ml	60	8.4	4.8	0.5		1
 07712942623140	Jamon	Albert Heijn		g	228	30	0.1	12		0
 07713611000200	Gevulde Kano's	Aviateur		g	376	5.3	58.6	13.2		0
 07715327060370	Filet americain mager	Albert Heijn	150 gram	g	193	14	2.5	14		0
@@ -17795,6 +17849,7 @@
 08710161532297	Sajoer Boontjes	Kokki Djawa	100 g	g	114	7.5	23.5	0.5		1
 08710161532631	Gebakken uitjes	Kokki Djawa		g	590	6	42	44		0
 08710161532662	Seroendeng Sadap	Kokki Djawa		g	585	14	23	51		1
+08710161532723	Kokki Djawa Djahe	Kokki Djawa	30 g	g	345	12.3	37.7	10.4	kokki djawa djahe (gember)	1
 08710161532730	Kokki Djawa Djinten	Kokki Djawa	30 g	g	427	17.8	33.7	22.3		0
 08710161532839	Ketjap Asin	Kokki Djawa	100 ml	ml	82	4.4	16.2	0		2
 08710161532914	Tamarinde Pasta	Kokki Djawa	200 g	g	104	1.8	23.1	0.5		1
@@ -18093,6 +18148,7 @@
 08710395947584	Chocoladehagel Puur	De Ruijter	300 gram	g	428	5	67	15		1
 08710395948147	Melk chocoladehagel met witte sterretjes limited edition	De Ruijter		g	450	0	72	15		0
 08710395948284	Framboos 0%	Karvan Cévitam		g	34	0.2	7.5	0		2
+08710395948307	aardbei 0% suiker	karvan cevitam	750 ml	ml	34	0.2	7.5	0	karvan cérvitam aardbei	1
 08710395948628	Aardbei siroop zero	Karvan Cévitam	600ml	ml	9	0	0.7	0	sirope de fresa zero	11
 08710395948635	Karvan Cévitam Zero Framboos Siroop 600 ml	Karvan Cevitam	600 gram	g	6	0	0.5	0		3
 08710395948659	multivruchten zero	Karvan Cévitam	600 ml	ml	8	0	0.5	0		5
@@ -19042,6 +19098,7 @@
 08710400379430	Cholcolade Melk	Albert Heijn	6 x 200 ml	ml	76	3.6	8.1	3.1		0
 08710400379454	AH Drinkyoghurt aardbeismaak 6-pack	Albert Heijn	1200 ml	ml	38	1.9	7.7	1		1
 08710400379478	Drink yoghurt Frambozensmaak	Albert Heijn		g	36	2	7	0		0
+08710400379492	Perziksmaak	Albert Heijn	200 ml	ml	38	2	7.7	0		0
 08710400379539	Knabbelspek	Albert Heijn	100 g	g	571	55	0.1	39		4
 08710400380511	Verse smoothie	Albert Heijn		g	42	0.6	9.5	0		0
 08710400382416	Saté zelf water toevoegen	Albert Heijn	500 g	g	225	6.5	19	13		1
@@ -19949,6 +20006,7 @@
 08710448638155	Curry Saus	Gauda‘s Glorie	750ml	ml	95	0.1	22	0.4		0
 08710448638162	Mayonaise vol & romig	Gouda's Glorie	750 mL	ml	624	0.9	3.1	67		1
 08710448638179	Remia mosterd	Remia		g	383	1.9	12	36		1
+08710448639169	Naural Dressing	Remia	450 ml	ml	35	0.1	7.4	0.1	saus - slaolie natural	1
 08710448639176	Magere yoghurt dressing	Remia	450 gram	ml	281	1.5	10	26		5
 08710448639183	Fijne Kruiden Dressing	Remia	450 ml	ml	230	0.7	9.6	21		1
 08710448639190	Ketchup zero	Remia	500 ml	ml	60	1.1	14	0.5	tomaten ketchup zero	3
@@ -20657,6 +20715,7 @@
 08710508770917	Spookkoekjes	Smoeltjes		g	499	7.5	65	22.5		0
 08710508771051	Kluskoekjes, Speculoos, Speculaas	Hellema		g	478	5	71	18.5		1
 08710508913444	Smoeltjes	Smoeltjes		g	488	7.2	65.2	21.2		0
+08710508918197	Smoeltjes Ufo's 6 x 2 Stuks 140 g	Hellema	140 g	g	502	6	64	24	ufos	0
 08710508918210	Speculoos Stroop	Smoeltjes	300 gram	g	647	2.6	46.5	50.1		3
 08710508918326	Spook Koekjes	Smoeltjes	25 gram	g	499	7.5	65	22.5		0
 08710508920756	Speculaas Poppetjes	De Ruiter's Bakkerij		g	478	5	71	18.5		0
@@ -21593,6 +21652,7 @@
 08710624288754	Appel aardbei peer	Bon bebe		g	54	0.6	11	0.2		1
 08710624288853	Appel banaan sinaasappel	Bon bebe		g	60	0.5	13	0.1		0
 08710624288914	Biologische babyvoeding	Bon bébé		g	59	0.6	12.2	0.2		0
+08710624288938	Banaan appel koek	Bon bebe	200 Gram	g	68	1	14	0.5		1
 08710624288990	Fruithapje	Bon bébé		g	66	0.8	13.9	0.3		0
 08710624289072	Fruithapje	Bon bébé		g	64	1.2	12.2	0.8		0
 08710624289232	Biologische groentebouillonblokjes	Bio	6 stuks, totaal 60 g	g	288	1.9	23.7	19.2		3
@@ -21841,6 +21901,7 @@
 08710624328764	Roerbak groenten oosterse stijl	Spar		g	25	1.1	3.8	0.1		0
 08710624328788	Roerbak groenten Thaise stijl			g	28	1.4	4	0.1		0
 08710624328962	Soepgroenten			g	29	1.2	4.1	0.3		0
+08710624329228	Courgette spaghetti	Superuni	400 g	g	29	2	5	0		1
 08710624329280	Crème fraîche 30% vet	Melkan	200 g	g	269	2.9	2.9	26		3
 08710624329303	Biologische gebroken sperziebonen	Bio	450 gram	g	34	1.8	5.4	0.1		1
 08710624329327	Tuinbonen fijn	g'woon	450 g	g	45	5	4	0		0
@@ -23008,6 +23069,7 @@
 08710646700258	Boon Linzen in Kruidige Tomatensaus 190 g	Boon	190 g	g	119	5.1	11.8	4.7	linzen in kruidige tomatensaus	0
 08710646700272	Bruinen Bonen In Stoof	Boon		g	86	3.1	8.8	3.4		2
 08710646700296	Zwarte bonen in teriyakisaus	Boon	200 g	g	101	4.4	17.7	0.5		0
+08710646900023	Boon Kikkererwt 380 g	Boon	380 g	g	140	7.9	17.9	2.5	kikkererwt	1
 08710646900030	Kidneybonen	Boon	100 gram	g	116	8.2	15.1	0.7		1
 08710646900054	Bruine bonen	Boon	100 gram	g	105.7	6.5	18	0.7		0
 08710646900061	Lupine Boon	Boon	380 g	g	124	14.4	9.1	2.7		2
@@ -23173,8 +23235,9 @@
 08710739502493	Suiker wafel	De Lekkerste		g	470	5.4	57	24		0
 08710739502516	Roze Cake	De Lekkerste		g	429	4.6	49.1	23.9		0
 08710742020038	Rinse appelstroop			g	286	1.7	67	0		1
+08710742020076	Timson Rinse appelstroop	Timson	450 g	g	286	1.7	67	0		14
 08710742021783	Dattel Sirup	Basra	450g	g	304	1.2	73	0.2	basra dadelstroop	4
-08710742023480	Maestrichter stroop	Frutesse	450g	g	271	1	66	0	appelstroop | maes.fr.sirup	0
+08710742023480	Maestrichter stroop	Frutesse	450 gram	g	271	1	66	0	appelstroop | maes.fr.sirup	7
 08710742023572	Stroop van peren en appels	Frutesse	450 g	g	277	1.2	65.2	0.2		1
 08710742201024	Rins appelstroop	Timson	850 g	g	291	2	69	0		1
 08710742233407	frutesse stroop (Peer Appel Druif)	Frutesse	450 g	g	275	0.8	66.1	0.1	stroop van peer, appel en fruit	1
@@ -23813,6 +23876,7 @@
 08710871325233	Gourmande Vrij Vastkokend Aardapplen	1 De Beste		g	88	2	19	0		0
 08710871325356	Aardappel Wedges Gekruid	1de Beste		g	109	1.4	14.9	4.5		0
 08710871325394	Krieltjes met schil gekruid	1 De Beste		g	102	1.4	15	3.5		0
+08710871325677	Aardappelen Kruimig	1ste de Beste	2.5 kg	g	88	2	19	0		0
 08710871327275	Kruidmoppen			g	425	5.5	67.9	14.4		0
 08710871328388	Boeren Veltkorn	Dirk		g	302	12.4	37	10.1		1
 08710871328876	Luxe Fruitsalade Vers Gesneden	Dirk		g	47	0.5	10.4	0		0
@@ -24423,6 +24487,7 @@
 08710871408301	Bleu d'Auvergne	Bits & Bites		g	342	21	1.5	28		1
 08710871408387	Goat Cheese	Dirk		g	281	15.4	1.6	23.4		0
 08710871408400	Grana Padano	Bits & Bites		g	398	33	0	29		0
+08710871408745	Bloemkool rijst	1de Beste	400 g	g	26	1.9	3	0.2		0
 08710871408769	Gesneden groentemix	Dirk		g	29	1.7	3.3	0.4		1
 08710871408806	Luchtige Kruidenboter	Brookland Products		g	602	1.2	3.7	64.5		0
 08710871408936	Mix van gezouten, gebrande cashewnoten, amandelen en ongezouten, ongebrande hazelnoten	1 de Beste		g	360	12	6	31		0
@@ -25486,10 +25551,13 @@
 08711399023151	Yaourt grecque avec fraises et granola et anneaux d'avoines	Zuivelhoeve		g	119	4.7	15	4.1		2
 08711399023175	Yoghurt Griekse stijl			g	104	4.9	11	4.2		0
 08711399023199	proteïne aardbei	Zuivelhoeve		g	89	10	7.9	1.6		5
+08711399023236	Vanille Yoghurt Protein	Zuivelhoeve		g	88	10	7.7	1.6		2
+08711399023250	Zuivelhoeve protein	Zuivelhoeve		g	89	10	8	1.6		0
 08711399023274	Vanille choco pudding	Zuivelhoeve		g	85	10	8.4	0.9		1
 08711399023298	Protein pudding	Zuivelhoeve		g	85	10	8.4	0.9		1
 08711399023533	Boer'n yoghurt vanille	Zuivelhoeve	750 gram	g	93	4.3	11	3.5	boer'n yoghurt vanille	3
 08711399023595	Boeren yoghurt Aardbei muesli	Zuivelhoeve	170g	g	135	3.8	18	4.9		1
+08711399023632	Protein	Zuivelhoeve		g	86	10	8.7	0.9		0
 08711399023670	Boer’n Yoghurt Vanille & Hagelslag	Zuivelhoeve		g	131	4.8	17	4.7		0
 08711399023694	Vla hapjes smaak	Zuivelhoeve	450 gram	g	116	4.7	17	3.2		2
 08711399023717	Banan'n split	Zuivelhoeve	450 gram	g	108	4.1	15	3.4		1
@@ -25502,6 +25570,7 @@
 08711399024837	Fitquark strawberry	XXL Nutrition	205 gram	g	67	12	3.3	0.4		7
 08711399024875	Fitdrink Chocolate Protein Drink	XXL Nutrition	330 ml	ml	62.4	10	3.6	0.8		3
 08711399024912	Vanilla Shake	Zuivelhoeve	300 ml	ml	61	10	3.5	0.8	proteïne drankje	1
+08711399024974	proteine mousse chocolate	XXL Nutrition	200 gram	g	84	10	3.9	2.7	fit mousse chocolate flavor	3
 08711399024998	Fitmousse	XXL Nutrition	200 gram	g	80	10	3.9	2.6		5
 08711399025131	Stevige Trek Vanillesmaak	Zuivelhoeve	310 gram	g	86	4.9	11	2.1		0
 08711399025155	Stevige Trek Yoghurt Aardbei	Zuivelhoeve		g	82	4.9	10	2.1		1
@@ -25866,6 +25935,7 @@
 08711521923151	Gesneden kokos	Ekoplaza	100 g	g	621	6.5	40.5	51		0
 08711521923168	Ontbijtmix tropisch	Ekoplaza	250 g	g	572	16.2	22.2	47.6		0
 08711521923175	Ontbijt mix cranberry & amandel	Ekoplaza	200 g	g	464	14.8	32.2	30.5		0
+08711521924035	Tomatensap met zeezout	Demeter	700 ml	ml	17	0.8	2.9	0.1		0
 08711521924080	Appelsap	Demeter	1000 ml	ml	50	0.1	11.5	0.1		0
 08711521924097	Appelsap	Demeter	200 ml	ml	50	0.1	11.5	0.1		0
 08711521924103	Rode druivensap	Demeter	700 ml	ml	74	0.2	17.8	0		0
@@ -26128,6 +26198,7 @@
 08711576306718	Gerookte Noorse zalm, kort gesneden, diepvries	Makro		g	203	19.7	0.5	13.5		0
 08711578000003	Gewassen en gesneden groente met rode sla	Dirk		g	22	1.3	2.7	0.2		0
 08711578509094	OVENSCHOTEL WITLOF HAM KAAS	fresh & easy	425 g	g	66	4.2	3.3	3.8		0
+08711578568848	Broccoli rijst			g	27	2.9	0.8	0.7		1
 08711578569036	Zoete aardappelfriet	Picnic	400 gram	g	98	1.2	21.3	0.3		0
 08711578571442	Jonge bladsla met veldsla	BVA	80 g	g	17	1.7	1.3	0.2	jonge bladsla	0
 08711578571602	Wraps Mexicaanse Stijl	Picnic		g	125	3.5	20	2.9		0
@@ -26393,6 +26464,7 @@
 08711715898067	Gembersiroop	Jumbo		g	302	0.3	74	0.2		0
 08711723100732	Sofra	Sofra		g	66	3.5	2.5	3.8		0
 08711723112308	Yoghurt	Den Eelder		g	46	2.3	2.7	2.7		0
+08711723112315	Yogurt with muesli	Den Eelder	170 gram	g	106	4.1	9.8	5.6		0
 08711723112339	Boeren Vanille Yoghurt	Den Eelder	150 gram	g	58	2.2	6.9	2.4		0
 08711723115316	Boerenyoghurt	Den eerder		g	122.5	3.7	16	4.8		1
 08711723116207	Boeren halfvolle melk	Den Eelder		g	46	3.5	4.5	1.5		1
@@ -27088,6 +27160,7 @@
 08712144004760	Mayonnaise	Van ton		g	740	1.2	0.5	81		0
 08712153027118	La Bio Idea tomatenpuree	La Bio Idea	100 gr	g	73	4.6	13	0.1	tomatenpuree | concentré de tomates	1
 08712153027125	Concentré de tomates	La Bio Idea	200 g	g	125	4.7	23.8	0.5		3
+08712153027194	Sugo per pizza	La Bio Idea	300 g	g	21	1.2	3.8	0.2		0
 08712153027255	Pizza base	La Bio Idea	300 g	g	247	8.2	45.3	2.1		2
 08712153372003	Aceto Balsamico	la Bio Idea	250 ml	ml	178	0.8	39	0		1
 08712153627103	Passata di pomodori	La bio idea	680 g	g	29	1.2	4.8	0.5	passata	1
@@ -27108,6 +27181,7 @@
 08712200073808	Karwijzaad	Verstegen	41gr.	g	334.2	19.8	11.9	14.6		2
 08712200077158	Kaneel gemalen	Verstegen	37 g	g	243	3.9	27.5	1.2		7
 08712200078339	Honey Mustard Sauce	Verstegen		g	257	2	23.5	16.9		0
+08712200080646	Knoflookpoeder	Verstegen	50 g	g	346	16.6	63.7	0.7		2
 08712200082121	kruidnagel gemalen	Verstegen	20g	g	335	6	31.6	13		1
 08712200082138	Kruidnagel gemalen	Verstegen	1pcs	g	335	6	31.6	13		4
 08712200082688	Verstegen Munt 15 g	Verstegen	15 g	g	57.6	3.5	5.3	0.8		0
@@ -27269,6 +27343,7 @@
 08712247231216	Piadina	Bertolli	300 g	g	313	8.4	49	8.7		6
 08712247231230	Tradizionale Sugo per pasta	Bertolli	670 gr	g	50	1.9	6.5	1.5		1
 08712247231254	Basilico	Bertolli	670 g	g	48	1.6	4.5	2.4		2
+08712247231483	Salsa per pizza	Bertolli	180 gram	g	52	1.9	7.6	1.2		3
 08712247231520	Bertolli Pizzasaus Piccante 180g	Bertolli		g	70	1.8	7.7	3.2		2
 08712247231544	Fond de pizza	Bertolli	280 g	g	282	7.7	47	6.3		5
 08712247231612	Bertolli Peperoni Gegrilde Paprika 180 g	Bertolli	180 g	g	68	0.3	5.1	4.7	peperoni gegrilde paprika	0
@@ -27561,6 +27636,7 @@
 08712800000549	Plant Based	Chocomel	1l	ml	59	1.8	8.3	1.8	plantaardige cacaodrank (uht), verrijkt met calcium	4
 08712800000594	Fromage frais maigre			g	82	8.8	2.9	3		1
 08712800000600	Fromage frais	Campina	500g	g	129	7.8	2.9	8.8		4
+08712800000709	Vla Chocolade	Campina	500 ml	ml	99	3.1	14.5	2.9		4
 08712800000716	Hopjes vla	Campina	500 ml	ml	93	2.3	14.5	2.8		1
 08712800000723	magere kwark bosbes	Optimel	450 gram	g	47	6.5	4	0		2
 08712800000815	vla vanille smaak	Campina	100 ml	ml	91	2.8	13.4	2.8		1
@@ -27583,6 +27659,7 @@
 08712800001270	Plant-based Chocomel	FrieslandCampina	0.5 L	ml	59	1.8	8.4	1.8		1
 08712800001331	Vla blank	Campina	1 l	ml	140	4.4	20.6	4.2		1
 08712800001348	Dubbel vla vanille chocolade	Campina	1000 ml	ml	63.3	2	9.3	1.9		4
+08712800001386	Oranjevla sinaasappelsmaak	Campina	1000 ml	ml	87	1.8	10	4.6		1
 08712800001447	Crunchy tenders	Valess	160g	g	271	13	21	14	crunchy tenders blended with gouda	1
 08712800001461	Mozzarella burger			g	251	14	18	13		1
 08712800001539	Vanille	Campina	680 ml	ml	89	1.8	10.3	4.6	vanille vla	1
@@ -27766,6 +27843,7 @@
 08712800188315	Chocomel	Chocomel	6 x 200 ml	ml	69	3.4	10	1.6	chocomel halfvol 6-pack	1
 08712800188322	Chocomel	Campina	1000 ml	ml	87.2	3.2	12	2.7		15
 08712800188339	Chocomel Halfvol	Campina	1000 ml	ml	70	3.3	10	1.6		6
+08712800188346	Chocomel Dark	Chocomel	1l	ml	80	3.5	9.7	2.7	chocolademelk (uht) met de smaak van pure chocolade	2
 08712800189930	Chocomel Original	Chocomel	1 l	ml	85.9	3.4	12	2.7		2
 08712800192039	Chocomel			g	48	3.3	4.8	1.5		1
 08712800196440	Chocolademelk	FrieslandCampina	250 ml	ml	87	3.3	12	2.7		8
@@ -27777,6 +27855,7 @@
 08712800500957	Drinkyoghurt Rood Fruit	Fristi	200 ml	ml	43	2	7.7	0		0
 08712800502487	Rood Fruit Blik	Fristi	250 ml	ml	44	1.8	8	0		0
 08712800502494	Vol blik 4 x	Chocomel	250 ml	ml	87	3.3	12	2.7		0
+08712800504191	Protein	Chocomel	300 ml	ml	60	8.4	4.8	0.5		0
 08712800527671	Goedemorgen! Drinkontbijt Aardbei/Kiwi/Banaan	Vifit	400 ml	ml	58	3.3	7.7	0.8		0
 08712800587644	Vol Voordeel	Chocomel	1,5 l	ml	87	3.3	11.9	2.7		0
 08712800678687	Chocomel Voordeelpak 0% Suiker	Chocomel	1.5 L	ml	53	3.7	5.3	1.7		0
@@ -27810,6 +27889,7 @@
 08712857980900	Honey BBQ	Herr's	28.4 g	g	528	6	56	32		0
 08712857981075	Chupa Chups - Sparkling Strawberry & Cream Soda - 24x 345ml	Chupa	345 ml	ml	49	1	12.2	0		1
 08712857982157	Sparkling Sour	Chupa Chups		g	44	0	11	0		0
+08712857982423	Konjac Beef	Noodle Poodle		g	35	0.6	6.4	0		0
 08712857982447	Konjac noodle vegetables	Noodle poodle	150 gram	g	33	0.4	6.1	0.2		0
 08712857982799	Japanese teriyaki	Noodle poodle		g	128	3.7	26.9	0.8		0
 08712857983147	Hot Spicy Chicken Flavour	Noodllicious		g	406	9.9	64.3	12		1
@@ -28070,6 +28150,7 @@
 08713300459332	Langlekker drinkyoghurt perzik abrikoos	Optimel	200 ml	ml	32	2.6	4.3	0.5		0
 08713300801551	Halfvolle Melk	Friesche Vlag		g	49	3.8	4.8	1.5		0
 08713300802503	Chocomel	Campina	1 L e	ml	87	3.2	12	2.7	chocolademelk (uht)	0
+08713300802534	Chocomel Dark	Cecemel	1L	ml	78.7	3.5	10.1	2.7		0
 08713304941802	Vitamina c	Roter	400unknown	g	40.6	10	0	0		3
 08713305814624	Quick pasta tomate & basilic	Quick pasta		g	351	12	72	0.7		2
 08713305815683	Truffle bread	Becky’s	150g	g	517	8.8	54	29		3
@@ -28296,6 +28377,7 @@
 08713500011248	Aardbeien Minder Zoet	Hero	295 g	g	47	0.8	12.3	0.2	aardbeien jam	4
 08713500011262	Bosvruchten minder zoet	Hero		g	124	0.7	28	0.5		1
 08713500011279	Frambozen jam	Hero	295 g	g	121	0.7	27	0.3		1
+08713500011538	Mangue poire granola	BONAVENTURA SALES AS	100g	g	68	0.9	14	0.6	het organix mango, peer, granola 6+m knijpfruit is een lekker 100% biologisch fruithapje in een handig knijpzakje, ideaal voor onderweg. er zijn geen suikers to	5
 08713500011712	Cassis zero	Hero	250 ml	ml	4	0	1	0	frisdrank met het sap van zwarte bessen, gezoet met zoetstoffen	4
 08713500011880	Just apple, strawberry & quinoa	Organix	100g	g	47	0.7	10	0.2	het organix appel, aardbei & quinoa 12+m knijpfruit is een lekker 100% biologisch fruithapje in een handig knijpzakje, ideaal voor onderweg. er zijn geen suiker	2
 08713500011897	Organix 12+M Havermout, Abrikoos & Banaan Knijpfruit	Organix	100g	g	60	1.2	12	0.5	het organix haver, abrikoos & banaan 12+m knijpfruit is een lekker 100% biologisch fruithapje in een handig knijpzakje, ideaal voor onderweg. er zijn geen suike	3
@@ -28627,6 +28709,7 @@
 08713788123930	High protein pudding	HiPro	200 gram	g	73	10.2	6.1	0.8		4
 08713788123961	romige kwark pistache smaak	Danio	450g	g	101	5.5	13.1	2.9		1
 08713788123992	Zuivelproduct	Danone	2 x 115 g	g	149	2.8	15.9	8.2		1
+08713788124029	25g protein	Hi-Pro	300 gram	g	59.7	8.3	5.4	0.5		4
 08713788124036	Perzik Passievrucht Kwark	Danio	2 x 125 g	g	139	4.5	17.7	5.6		1
 08713788124050	0% Naturel	Actimel	800 ml	ml	24	2.7	3	0.1	actimel 0% naturel	2
 08713788124074	Danio Duo Chocolade Balletjes	Danone	100 g	g	147	3.3	15.7	7.8		0
@@ -28816,6 +28899,7 @@
 08713834098649	Vloer Wit	Dekavers		g	251	8.8	50.7	0.9		0
 08713834099608	Mueslibollen	DekaVers		g	291	9.8	48.7	5.4		0
 08713834101738	Gerookte Noorse Zalm	Dekamarkt		g	154	21.1	0.1	7.3		0
+08713834102544	Goelash Met Rijst	Deka		g	91	4.5	14.3	1.7		0
 08713834102612	Erwtensoep	Deka's Keuken		g	85	5	12.7	1.7		0
 08713834102629	Bruine Bonensoep	Deka's Keuken (Dekamarkt)		g	69	4.1	7.9	2.4		0
 08713834102636	Pastasaus Bolognese	Dekamarkt		g	81	4.9	6.6	3.7		0
@@ -29538,6 +29622,7 @@
 08714779000292	Baba Anoush	Maza	200 g	g	320	1	6.6	31.9	maza baba anoesh	9
 08714779000490	Hoemoes zongedroogde tomaat	Maza	60 g	g	288	5.5	7.1	25.6		0
 08714779000599	Hoemoes kerrie	Maza	200 g	g	322	6.1	7.7	28.9	maza hoemoes kerrie	2
+08714779000674	Falafel Tomaat/Paprika 250gr	Maza	250 g	g	259	8.9	19.6	14.3	falafel tomaat/paprika	1
 08714779000704	Hoemoes zondegroogde tomaat	Maza	200 gram	g	288	5.5	7.1	25.6	hoemoes zongedroogde tomaat	5
 08714779001053	Falafel	Maza Mediterranean Delicacies	250g	g	232	9.4	19.5	11.8		3
 08714779001190	Puree De Pois Chiches (Hoemoes)	Maza	200 gram	g	326	6.2	6.5	30	hoemoes | maza hoemoes	24
@@ -29965,6 +30050,7 @@
 08715266000030	Emping melindjo	Udang Mas	110 g	g	538	9.1	48.8	33		1
 08715266000085	Rempejek	Udang-mas		g	600	18	24	46		0
 08715295000803	Egg White	Eggstra		g	39	9.3	0.5	0		0
+08715295001824	Eiwit	Eggstra	15 vloeibare scharre	g	44	10.5	0.4	0		1
 08715300100719	Grasboter	Campina	250 g	g	744	0.5	1	82		5
 08715300105318	Butter	Campina	100 g	g	636	0.8	3	70		2
 08715300202963	mon chou	mon chou	200g	g	257	6.5	3.3	24		1
@@ -29976,6 +30062,7 @@
 08715300445018	Sandwichspread mediterrane		300 gram	g	200	1.6	16	14		0
 08715300460806	Klop Klop	Koopmans		g	535	4.4	63.4	29.3		0
 08715300470249	Elk 4 sachets magere melkpoeder	Campina		g	354.4	35.4	50.5	0.6		1
+08715300505743	Lait demi-écremé	Campina	500 ml	ml	48	3.6	4.8	1.5		1
 08715331000385	Tasty Chicken Roasted	Muscle Meat		g	115	23.4	1.2	1.8		0
 08715331005052	Roasted Chicken	Tasty Chicken		g	115	23.5	1.8	1.6		0
 08715331006165	Kippenspies	Muscle meat		g	116	22.7	1.6	2.1		0
@@ -30657,6 +30744,7 @@
 08716276001635	Jimmy's popcorn	Jimmys		g	468	5.7	57	22.6		0
 08716316000031	Groene olijven gevuld met kaas	Dirk		g	506	1.7	0.7	54.8		0
 08716371068205	AH Roomboter picolientje	Albert Heijn	per stuk	g	449.6	6.9	50.2	23.7		0
+08716376000002	magere Franse kwark naturel	PLUS	500 gram	g	46	8	3.4	0		1
 08716376000026	Crème fraîche	Konings	200 g	g	290	2.8	2.8	30		1
 08716376000569	Halfvolle vanillekwark	Konings	450 g	g	107	6.3	14.7	2.5		1
 08716376000705	Griekse stijl	Konings	1000 gram	g	121	3.2	4.5	10		2
@@ -32076,6 +32164,7 @@
 08717982005337	Müllermilk Banaan	Müller	400 g / 378 ml	g	67	3.2	10.5	1.4	melkdrank met bananensmaak	9
 08717982005368	Mascarpone yoghurt op perzik-abrikoos	Almhof		g	132	2.6	13.1	7.4		0
 08717982005436	Muller Milk Aaedbei	Müller	400 g	g	64	3.2	9.5	1.4	müllermilk strawberry flavour	2
+08717982005450	Müllermilk chocolate	Müller		g	71	3.5	10.7	1.6		1
 08717982005764	Roomyoghurt met ananas-passievruchtenbereiding	Almhof	500 g	g	138	2.7	12.9	8.1		1
 08717982006037	choco karamel met slagroom	Almhof	180 g	g	168	3.4	17.9	9.1		1
 08717982006433	Chocolademousse original	Almhof	210g	g	178	5.3	24.8	6.3	mousse au chocolat	1
@@ -32094,6 +32183,7 @@
 08717982008772	Mullermilk Raspberry	Mullermilk		g	68	3.2	10.9	1.3		1
 08717982009236	Müllermilk Protein Chocolate Flavour	Müller	380 ml	g	65	6.7	5.5	1.7		5
 08717982009250	Müllermilk Banana Protein Shake	müller	382 ml	ml	62	6.5	5.4	1.5		6
+08717982009434	Raspberry Protein	Müllermilk		g	62	6.5	5.5	1.5		0
 08717982009564	Yoghurt Mousse	Almhof	190 gram	g	140	4.5	14.9	6.6		2
 08717982009588	Yoghurt Mousse Aardbei	Almhof	190 gram	g	136	4.4	14.5	6.4		0
 08717982009731	Volle Kwark Banaan	Almhof	500 g	g	128	5.5	13.7	5.4		0
@@ -32771,6 +32861,7 @@
 08718265132863	AH Greenfields Runder sukadelappen	AH Greenfields	ca. 700 g	g	240	32.1	0	12.4		0
 08718265132924	Biefstuk	AH Excellent	ca. 150 g	g	240	32.1	0	12.4	ah excellent biefstuk	0
 08718265132931	AH Excellent Biefstuk	AH Excellent	ca. 280 g	g	240	32.1	0	12.4		0
+08718265132962	AH Excellent Entrecôte	AH Excellent	ca. 320 g	g	165	23	0	8.1		0
 08718265132993	Ribeye	AH Excellent	ca. 375 g	g	240	32.1	0	12.4	ah excellent ribeye	0
 08718265133167	AH Riblap	AH		g	240	32.1	0	12.4		0
 08718265133327	AH Runderhart	Albert Heijn	ca. 240 g	g	240	32.1	0	12.4		0
@@ -33578,6 +33669,7 @@
 08718452251766	Romige kokosmelk	JUMBO		g	167	1.3	2.2	17		1
 08718452251803	Pijnboompitten	Jumbo		g	665	19.4	10.3	59		0
 08718452252138	Yoghurtje Fruit met Aardbeien	JUMBO	200 gram	g	89	3.9	11.9	2.8		3
+08718452252152	Yoghurtje fruit	JUMBO	200 g	g	91	3.8	12.5	2.8		1
 08718452252374	Biologische Basilicum Pastasaus	JUMBO	340 g	g	40	1.2	8	0.2	biologische pastasaus met basiilicum	1
 08718452252398	Basilicum pastasaus	JUMBO		g	63	1	7.5	3		0
 08718452252527	Rode linzen	JUMBO	500 gram	g	306	21	43	1.5		1
@@ -34745,6 +34837,7 @@
 08718452537303	Cola zero sugar	JUMBO	250 ml	ml	0.5	0.1	0.1	0	cola	4
 08718452537396	Helder Bruisend Water Citroen	JUMBO	500 ml	ml	1	0	0.2	0		0
 08718452537488	Ice Tea Zero Sugar	JUMBO	1,5 liter	ml	1	0	0.1	0		1
+08718452537563	Jumbo Green Ice Tea Pure 6 x 500 ml	JUMBO	500 ml	ml	15	0	3.6	0	green ice tea pure	0
 08718452537570	Green ice tea pure	Jumbo		g	15	0	3.6	0		1
 08718452537662	Fresh Lemon Drink	JUMBO	1.5 L	ml	0.5	0.1	0	0		2
 08718452537709	sinas			g	32	0.1	7.6	0.1		0
@@ -34856,6 +34949,7 @@
 08718452550722	JUMBO Smaakmaker ZONNEBLOEM & POMPOENPITTEN	Jumbo		g	658	26.3	5.6	57.3		1
 08718452551446	Burger gepaneerd Cajun	Jumbo	250 g	g	170	14.8	12.2	6.5		1
 08718452551873	Gegrilde Artisjokken	Jumbo		g	61	1.8	2.3	4.2		0
+08718452551897	Jalapeño plakjes peper	JUMBO	225 g	g	17	0.1	2.9	0.1		1
 08718452552009	Gerookte zalm	Jumbo		g	182	21	0.3	10.6		0
 08718452552320	Sandwich Brood	JUMBO	250 g	g	257	8	46.1	3.2		1
 08718452552368	Popcorn crunchy	Jumbo		g	435	9	67.6	13.1		1
@@ -35133,6 +35227,7 @@
 08718452604852	Jumbo Pommes Duchesse Aardappel 180 g	JUMBO	180 g	g	153.5	2.1	32.8	1.3		0
 08718452605026	Aardbeibavaroi Vlaai Half	Jumbo		g	276	2.4	31.6	15.5		0
 08718452605200	Kwark	JUMBO	100 gram	g	46	6.5	4.8	0		1
+08718452605217	Magere kwark met yoghurt vanille	JUMBO	500 ml	ml	42	6.5	3.9	0		2
 08718452605231	Magere Kwark met Yoghurt: Appel-Kaneel	JUMBO	500 gram	g	54	7	5.7	0		1
 08718452605293	Milde tomatensaus met groene en rode paprika	JUMBO	300 g	g	39	1	8	0.1		2
 08718452605309	Dip Hot	JUMBO	300 g	g	39	1	8	0.1		3
@@ -35423,6 +35518,7 @@
 08718452644278	Rijstwafel meergranen	JUMBO	120 gram	g	383	9	74.6	4.3		5
 08718452644285	Rijst Wagels	Jumbo	120 gram	g	376	9.3	73.7	3.1		1
 08718452644322	Dunne rijstwafels met zeezout - Jumbo	JUMBO	108 gram	g	376	9.3	73.7	3.1		1
+08718452644339	Maiswafels	JUMBO	3.6 gram	g	368	9.4	73.2	2.5		1
 08718452644346	Rijstwafel melkchocolade	JUMBO	172 g	g	487	5.9	67.4	21		1
 08718452644353	Rijstwafels met kokos	Jumbo		g	500	7.1	60.4	25.3		0
 08718452644483	Mini rijst & mais wafels	JUMBO	30 g	g	415	8	75.5	8.6		1
@@ -35483,6 +35579,7 @@
 08718452648320	Aardappelsalade	Jumbo		g	178	1.7	14.9	11.9		0
 08718452648337	rundvleessalade	Jumbo		g	136	3.2	15.3	6.6		1
 08718452648344	Huzarensalade	Jumbo	600 g	g	145	1.9	15.9	7.9	salde	0
+08718452648443	Jumbo Biologisch Diksap Appel 400 ml	JUMBO	400 ml	ml	293	1	72.2	0	biologisch diksap appel	0
 08718452648467	Biologisch Diksap Tropisch Fruit	JUMBO	400 ml	ml	18	0.1	4.5	0		1
 08718452648528	Rijstwafels	JUMBO	130 gram	g	384.6	8.7	77	3.2	rijstwafels zeezout	5
 08718452648535	MAÏS WAFELS ZEEZOUT	JUMBO	130 gram	g	325	7	85	1.4		1
@@ -35834,6 +35931,7 @@
 08718452691739	Stukjes Pompoen Vriezer	JUMBO	2 gram	g	15	0.7	2	0.2		1
 08718452691746	Snijbonen (vriesvers)	Jumbo		g	22	1.9	2	0		0
 08718452691753	Gemengde groenten	JUMBO		g	39	2.1	5.7	0.1		1
+08718452691777	Bloemkool rijst	JUMBO		g	26	1.9	3	0.2		0
 08718452691883	Chocolade-assortiment	La Place	190 g	g	584	8.2	42.2	41.5		0
 08718452693856	Erwten Drink	Jumbo		g	49	3.3	1.9	2.5		1
 08718452693870	Ongezoet haverdrink	Jumbo	1 l	ml	29	0.9	3.7	1	haverdrink ongezoet, met toegevoegd calcium, vitamine b2, b12 en d, door verhitting langer houdbaar gemaakt (uht)	1
@@ -36153,6 +36251,7 @@
 08718452727162	Soepballetjes	JUMBO	200 gram	g	157	8.1	1.7	13.1		1
 08718452727186	Kroepoek	JUMBO	75 gram	g	527	2.7	66.9	27.1		1
 08718452727612	Tapenade Zongedroogde Tomaten	JUMBO	140 g	g	165	2.7	11.3	11.5		1
+08718452727629	Jumbo Tapenade Zwarte Olijven 140 g	JUMBO	140 g	g	376	2	4.1	38.8	tapenade zwarte olijven	0
 08718452727636	Tapenade (olives vertes)	JUMBO	130 g	g	373	0.8	2.2	39.6		0
 08718452727643	Tapenade met Truffel	JUMBO	130 g	g	303	3.6	3.9	28.6		0
 08718452727780	Gember	Jumo		g	376	1.1	9.8	36.8		1
@@ -36189,6 +36288,7 @@
 08718452730773	Bossche Bol	JUMBO		g	352	3	21	28.5		1
 08718452730797	Soesjes	JUMBO		g	408	4.5	32.8	28.5		0
 08718452730957	Jumbo Kippensoep 300ML	JUMBO	300ml	ml	21	1.6	2.1	0.6		2
+08718452730964	Kippensoep Met Vermicelli	JUMBO	800 ml	ml	21	1.6	2.1	0.6		1
 08718452731077	NATUREL SMEERKAAS	JUMBO	200 g	g	250	13	2.2	21	smeerkaas 48+	2
 08718452731084	Smeerkaas Sambal 48+	JUMBO	200 gram	g	252	13	2.1	21		1
 08718452731107	Smeerkaas	JUMBO	200 gram	g	135	16.9	1.5	5.7	smeerkaas 15+	2
@@ -36441,6 +36541,7 @@
 08718452757244	Gevulde Pepers	Jumbo		g	424	1.8	7.8	42.5		0
 08718452757251	Halfgedroogde Tomaten	JUMBO	130 gram	g	356	3.1	7	34.1		0
 08718452757275	Champignons Knoflook	JUMBO	100 g	g	446	2.3	1.1	47.6		0
+08718452757282	Jumbo Tapenade Formaggio met Zongedroogde Tomaat 150 g	JUMBO	150 g	g	429	7.4	19.5	34.6	tapenade formaggio met zongedroogde tomaat	0
 08718452757299	Tapenade van tomaat	JUMBO	150 gram	g	302	3.9	15.3	24.2		1
 08718452757305	Pesto kaas	Jumbo	15 gram	g	470	6.7	2.4	48		1
 08718452757312	Jumbo Tapenade Tricolore 150 g	JUMBO	150 g	g	245	3.9	12.5	19.3	tapenade tricolore	0
@@ -36783,6 +36884,7 @@
 08718452795291	Wokgroente Oosters	JUMBO	400 gram	g	37	2.6	4	0.7		0
 08718452795307	Wokgroenten Oosters	Jumbo		g	37	2.6	4	0.7		0
 08718452795321	Courgette	JUMBO	400 g	g	18	1.3	2.3	0.2		0
+08718452795338	Broccoli Rijst	Jumbo		g	27	2.9	0.7	0.7		0
 08718452795529	Pizza 4 kazen	JUMBO	340 g	g	246	11.3	24.6	10.9		1
 08718452795543	Hagelslag Blondiemix	Jumbo	20 gram	g	458	3.4	79	14.2		0
 08718452795628	Gerookte zalm	Jumbo	90 g	g	197	22	1.6	11.3		1
@@ -37062,6 +37164,7 @@
 08718452811410	Jumbo's framboos extra jam	JUMBO	430 g	g	225	0.7	53.9	0.1	extra jam framboos	3
 08718452811519	Gemarineerde speklappen	Jumbo		g	347	15.4	0.3	31.6		0
 08718452811595	Jumbo Taart & Vlaaifruit Aardbeien 560 g	JUMBO	560 g	g	81	0.4	19	0	taart & vlaaifruit aardbeien	0
+08718452811601	Jumbo Taart & Vlaaifruit Kersen 560 g	JUMBO	560 g	g	99	0.5	24	0	taart & vlaaifruit kersen	0
 08718452811625	Eiwit Jumbo	Jumbo		g	48	10.9	0.7	0.2		0
 08718452811632	Boeren Volkoren Tijger	JUMBO	805 gram	g	222	9.8	38.8	1.4		5
 08718452811649	Boeren Volkoren Tijger	JUMBO		g	222.9	9.8	38.8	1.4		1
@@ -38029,6 +38132,7 @@
 08718452876327	Oats barista milk	JUMBO	1 L	ml	52	1.4	7.7	1.5	haverdrink met toegevoegd calcium, vitamine b2, b12 en d, door verhitting langer houdbaar gemaakt (uht)	2
 08718452876334	Soda Barista Opschuimbaar	JUMBO		g	33	3.2	1.1	1.7		3
 08718452876341	Oats Ongezoet	JUMBO	1000 ml	ml	29	0.9	3.7	1		3
+08718452876358	Oats Naturel	JUMBO	1 L	ml	36	0.7	5.2	1.3		1
 08718452876365	Peas Erwtendrink	JUMBO	1 l	ml	49	3.3	1.9	2.5	drink met erwteneiwit	1
 08718452876372	Rijstdrink Naturel	JUMBO	1 l	ml	51	0.3	10	1.1		1
 08718452876389	Sojadrink	JUMBO	1 L	ml	53	3.3	5.7	1.7		0
@@ -38160,6 +38264,7 @@
 08718452884377	Tuinerwten En Wortelen Diepvries	JUMBO	450 g	g	52	2.8	7.9	0.2		0
 08718452884414	Broccoli Roosjes	JUMBO	450 g	g	28	2.7	2.8	0		0
 08718452884421	Paprika Reepjes	JUMBO	450 g	g	10	0.9	3.8	0.1		1
+08718452884438	Broccoli Rijst	JUMBO	450 g	g	28	2.7	2.8	0		0
 08718452884476	Jumbo Milkshake Koekjes met Cacao- en Melkcrème 200 g	JUMBO	200 g	g	546	7.7	56	32		0
 08718452884575	Kipfiletplakjes Italiaanse Stijl	Jumbo	135 gram	g	116	22.2	2.5	1.8		0
 08718452884858	Salty Choco Mix	JUMBO	200 g	g	507	15.4	38.3	31		0
@@ -38580,6 +38685,7 @@
 08718452908417	Jumbo Magere Kwark met Yoghurt Appel Kaneel 0% Vet 500 g	JUMBO	500 gram	g	54	7	5.7	0	jumbo magere kwark met yoghurt appel kaneel 0% vet 500	1
 08718452908424	Magere Kwark Met Yoghurt Mango Passievrucht	JUMBO	500 gram	g	53	7.1	5.3	0		1
 08718452908547	Ginger Beer 0%	JUMBO	1 L	ml	0.4	0	0	0		1
+08718452908615	Seizoensvla Speculaas	JUMBO	1 l	ml	99	2.3	16.2	2.7		0
 08718452908622	Passievrucht Perzik Vla	JUMBO	1 L	ml	99	2.3	16.2	2.7		0
 08718452908677	Jumbo Tikka Masala Rijst met Kip 475 g	JUMBO	475 gram	g	91	4.5	12.8	2.1	tikka masala rijst met kip	0
 08718452908684	Jumbo Bami Goreng Noodles met Kip 475 g	JUMBO	475 g	g	122.3	6.7	16.2	3		0
@@ -39030,10 +39136,12 @@
 08718452940271	Jumbo Gedroogde Rode Linzen 500 g	JUMBO	500 g	g	306	21	43	1.5		2
 08718452940288	Jumbo Gedroogde Groene Linzen 500 g	JUMBO	500 g	g	306	21	43	1.5	gedroogde groene linzen	1
 08718452940295	Jumbo Popcorn Maïs 500 g	JUMBO	500 g	g	374	12.9	63.3	4.5	popcorn maïs	0
+08718452940301	Jumbo Gedroogde Linzenmix 500 g	JUMBO	500 g	g	306	21	43	1.5	gedroogde linzenmix	0
 08718452940318	Gedroogde Bruine Bonen	JUMBO	500 g	g	315	20.1	44.2	2.4		0
 08718452940325	Jumbo Gedroogde Kikkererwten 500 g	JUMBO	500 g	g	289	20	43	2	gedroogde kikkererwten	0
 08718452940332	Gedroogde Rode Kidneybonen	JUMBO	500 g	g	295	22.1	36.9	1.4		0
 08718452940349	Gedroogde Witte Bonen	JUMBO	500 g	g	315	20.1	44.2	2.4		0
+08718452940356	Jumbo Gedroogde Spliterwten 500 g	JUMBO	500 g	g	359	22	61	2	gedroogde spliterwten	0
 08718452940363	Gedroogde Zwarte Bonen	JUMBO	500 g	g	315	20.1	44.2	2.4		0
 08718452940516	Mosterdsoep Pakket	Jumbo		g	68	1.5	3.1	5.3		0
 08718452940547	Geitenkaas Bolletjes Naturel	JUMBO	100 g	g	274	15.8	3	21.1		0
@@ -39212,6 +39320,7 @@
 08718452965687	Aardbeien op Lichte Siroop	JUMBO	410g	g	63	1	14	0		0
 08718452965700	Jumbo Zoetzuur Gurken Topf	JUMBO	1550 g	g	30	0.3	6.1	0.1		0
 08718452965717	Zoetzuur Plakken Augurk	JUMBO	300 gram	g	50	0.3	11	0.1		1
+08718452965724	Jumbo Party Sticks Zoetzuur 360 g	JUMBO	360 g	g	33	0.3	6.7	0.1	party sticks zoetzuur	0
 08718452965779	Tumtum Mix Zoet & Zacht	JUMBO	300 g	g	346	0.1	86.3	0		0
 08718452965786	Tumtum Mix Uitdeelzak	JUMBO	30 g	g	350	0.1	86	0		0
 08718452965847	Krokante Digestive Biscuit	Jumbo		g	481	6.4	66.2	20.5		0
@@ -39644,6 +39753,7 @@
 08718452996933	Mini krieltjes Bistro	JUMBO		g	81	1.8	17.1	0.1		1
 08718452996971	Jumbo Smeuige Kruidenboter 150 g	JUMBO	100 gram	g	692	1.1	2.9	75		0
 08718452997008	Pindasaus Indonesisch Recept	Jumbo		g	244	7.1	16.8	15.8		0
+08718452997039	Marokkaanse Couscous	JUMBO	1100 gram	g	104	6.5	13.7	2.2		0
 08718452997404	Ribbelfriet	JUMBO	1 kg	g	123	2.3	20.4	3.1		0
 08718452997411	Patat Frites	JUMBO	2500 g	g	104	1.9	18.5	1.9		0
 08718452997428	Gecoate, voorgebakken zoete aardappelfriet	JUMBO		g	141	1.5	20.7	5.1		0
@@ -40133,6 +40243,7 @@
 08718774012991	Smart protein choco	Body&fit		g	313	61.3	5.8	2.1		0
 08718774013493	Body &fit, Smart Spaghetti	Body & Fit	270g	g	9	0.2	0.2	0.1		2
 08718774013509	Smart Noodles	Body&Fit	270g	g	9	0.2	0.2	0.1		1
+08718774013516	Smart Rice	Body & Fit	270g	g	9	0.2	0.2	0.1		1
 08718774013905	Chocolate Flavor Natural Flavoring	Body & Fit		g	8	0	2	0		0
 08718774014353	Protein snack mix	body&fit	55g	g	504	35	14	32		1
 08718774014865	Wey isolate XP banana flavour			g	363	89	1.4	0.3		0
@@ -40418,6 +40529,7 @@
 08718836331077	Cheese & Onion	Lisa's Choice		g	394.1	4.8	41.3	22.6		0
 08718836331091	Cheese & Poppy seed	Lisa's Choice		g	419.5	6.3	39.7	25.1		0
 08718836338007	Pocket Protein salty peanut	Nxt Level		g	361.8	36.2	27.6	13.5		0
+08718836390227	Slim Rijst	Body&Fit	270g	g	9	0.2	0	0		1
 08718836393372	Dieet pro cappuccino			g	352	76.9	7.7	1.5		0
 08718836393730	Dieetpro	Dieetpro	500 g	g	350	77.7	6.2	1.5		1
 08718836394034	Raspberry Cheesecake Flavour Pocket Protein	NXT LEVEL	55 gram	g	365	36	29	14		3
@@ -41026,6 +41138,7 @@
 08718906371521	Sesam soja	Albert Heijn	150 ml	ml	120	2	19	3.5		0
 08718906374195	Kiełbaski Koktailowe	Albert Heijn	400 g	g	220.2	11	3.5	18	ah cocktailworstjes	0
 08718906376007	Framboise	Albert Heijn	225 gram	g	31	1.5	4.5	1		2
+08718906377394	Courgette spaghetti	Albert Heijn	400 g	g	29	2	5	0		2
 08718906377424	Bloemkool als alternatief voor rijst	Albert Heijn	400 gram	g	26	1.9	3	0.2		2
 08718906377929	Crosta Croccante Pizza Tonno	Albert Heijn	380 g	g	220	9.5	26	8.5		0
 08718906377967	Salami piccante	Albert Heijn		g	240	8	31	9		0
@@ -41690,6 +41803,7 @@
 08718906922327	Banana cake	Albert Heijn		g	445	5.5	44	27		0
 08718906923331	AH Biologisch Fruithapje peer 4m+	AH Biologisch	125 g	g	55.4	0.5	10.9	0.3		0
 08718906923348	AH Biologisch Fruithapje appel 4m+	AH Biologisch	125 g	g	48.9	0.3	10.7	0.1		0
+08718906923355	Pompoen, Rijst	AH Biologisch	125 g	g	33	0.7	6.9	0.2		1
 08718906923362	Ah fruithapje	Albert Heijn	200 g	g	59	0.5	12	0.3		0
 08718906923379	FruithapjePeer Blauwe Bes	Albert Heijn Bio		g	60	0.5	12	0.3		0
 08718906923409	Apple, mango, peach presnidavka	Albert Heijn	200 g	g	55	0.5	11	0.5		1
@@ -42137,6 +42251,7 @@
 08718907177757	Cranberries	AH		g	330	0.5	74	2		1
 08718907177818	Sultana rozijnen	Ah		g	285	3	64	1		1
 08718907177863	Moerbeien	Albert Heijn	150 g	g	345	3	73	2		1
+08718907177924	Carpaccio truffel mayonaise	GREENFIELDS	100 gram	g	150	19	0.5	7.9	carpaccio truffelmayo	1
 08718907178105	AH Gehakt met ui	AH		g	173.4	20.5	7.3	6.9		0
 08718907178648	Uitgebakken ontbijtspek	Albert Heijn	80 g	g	455	35	0.5	35	ah uitgebakken ontbijtspek	1
 08718907178785	Abrikozen	Albert Heijn	350 gram	g	185	2	37	0.5		1
@@ -42770,6 +42885,7 @@
 08718907437912	Ochtendmelange	Albert Heijn	40 g	g	1	0	0.2	0		3
 08718907437929	AH Biologisch Moment rust melange	Albert Heijn	30 g	g	1	0	0.2	0		3
 08718907438018	Munt	Albert Heijn	35 g	g	2	0	0.6	0		0
+08718907438049	Biologisch Rooibos puur	AH Biologisch	20 zakjes	g	1	0	0.2	0		2
 08718907438070	AH Biologisch Rooibos sinaasappel	Albert Heijn	20 stuks	g	1	0	0.2	0		2
 08718907438117	Green tea cheerful matcha	Albert Heijn		g	1	0	0.2	0		1
 08718907439459	Zoete Drop Met Winegums	AH		g	330	5.1	77	0.2		0
@@ -43785,6 +43901,7 @@
 08718907766500	Miso pasta	Albert Heijn	200 g	g	160	11	15	5.6	miso paste	3
 08718907766517	Nori vellen	Albert Heijn	5 x ~2,5 g = 14 g	g	287	41	0.7	3.4		3
 08718907766548	AH Kokosmelk	Albert Heijn	500 ml	ml	172	1.8	2.5	17	kokosmelk	1
+08718907766555	Veggie wraps	Albert Heijn	500 ml	ml	61	0.6	0.8	6	kokosmelk light	3
 08718907766562	Kokos melk 18% vet	Albert Hein	0.5 l	ml	183	1.9	2.7	18	organic coconut milk	2
 08718907766616	Voorgekookte udon noodles	Albert Heijn	200 g	g	142	4.9	29	0.4	voorgekookte udonnoedels	1
 08718907766913	Melk Choco Protein Bar	Albert Heijn	55 gram	g	392	33	24	20		3
@@ -43801,6 +43918,7 @@
 08718907768016	Protein kwark met yoghurt perzik passie	Albert Heijn	200 gram	g	33.3	6	1.8	0.2		2
 08718907768030	Protein kwark framboos	Albert Heijn	200 ml	ml	70	13	3.4	0.4		2
 08718907768054	Protein pudding karamel ah	Albert Heijn	209 gram	g	76	10	5.5	1.5	protein pudding karamel smaak	4
+08718907768078	Proteïne pudding chocolade	Albert Heijn	200 gram	g	77	10	5.5	1.5		3
 08718907768092	Protein mousse karamel	Albert Heijn	200 g	g	72	10	5	1.3		1
 08718907768115	Protein mousse chocoladesmaak	Albert Heijn	200 gram	g	77	10	5	1.6		2
 08718907768139	Protein drink vanille	Albert Heijn	250 ml	ml	60	8.3	5.2	0.4	ah protein drink vanillesmaak	1
@@ -44027,6 +44145,7 @@
 08718907825054	Indiase Linzencurry	AH		g	104	2.7	14	3.7		0
 08718907825085	Wokgroente			g	116	4.1	18	2.3		0
 08718907825153	Indische pinda spread	AH Terra	150 g	g	251	9.4	13	17		3
+08718907825177	Maaltijdsalade mango hazelnoten	Albert Heijn	400 gram	g	146	2.3	12	9.4		1
 08718907825191	Green Genius salade	Albert Heijn Terra	200 g	g	103	3.7	10	4		0
 08718907825214	Kikkererwt munt groentespread			g	79	1.6	6.5	4.7		0
 08718907825221	Hummus paprika chipotle	Albert Heijn Terra	175 g	g	234	4.7	8.6	19		1
@@ -44670,6 +44789,7 @@
 08718907978705	Plantaardige flakes pittig	Albert Heijn Terra	150 g	g	276	0.9	25	19	ah terra plantaardige flakes pittig	1
 08718907978811	Grillworst minder vet	AH	6 gram	g	180	12	7.6	10		0
 08718907978828	Scharrel Kipfilet Pikant Minder Vet	Albert Heijn	125 gram	g	112	20	2.4	2.4		1
+08718907978835	Achterham Minder Zout	Albert Heijn		g	106	18	3.1	2.4		1
 08718907978842	Surimi salade	Albert Heijn	300 g	g	301	4.6	12	26	ah surimi salade	2
 08718907978859	Kipsalade Salade	Albert Heijn	300 g	g	225	7.6	14	15		0
 08718907978866	Jamon crurado	Albert Hein		g	248	34	1	12		1
@@ -46453,6 +46573,7 @@
 08718989875749	Stercakejes	Plus		g	414	5.1	55.1	19.4		0
 08718989876111	Doperwten & Wortelen Extra Fijn	PLUS		g	44	2.5	5.5	0.5		1
 08718989876159	Sperziebonen Gebroken	Plus		g	23	1.5	2.6	0.1		0
+08718989876173	Sperzie Bonen Heel	Plus		g	23	1.5	2.6	0.1		0
 08718989876234	Maaltijdsalade Gerookte Kip	Plus		g	117	5.7	15.9	3.1		1
 08718989876456	Minikrieltjes Bbq	Plus		g	81	1.9	17.1	0.1		0
 08718989876562	Ovenfriet Zoete aardappel	Plus		g	98	1.2	21.3	0.3		0
@@ -48009,6 +48130,7 @@
 08719327106044	Natural Whey Protein Smooth Cacao	EkoPura		g	380	76	6.4	6		0
 08719327108680	Halfvolle melk			g	46.8	5.5	4.7	1.2		0
 08719327127124	Echt verse friet	Friethoes		g	137	2.6	22.9	3		1
+08719327143407	Erwt met rookworst	Oma's soep	500 ml	ml	53	2.3	4.8	2.5		1
 08719327143490	Soep tomaat met verse basilicum	Oma’s	500 gram	g	37	0.6	4.7	1.7		1
 08719327155615	Protein pancake mix	Personal protein		g	362	63	22.6	2.9		0
 08719327155622	Vegan Soy Protein	Personal Protein		g	370	90	0	0.2		0
@@ -50849,6 +50971,7 @@
 08720165455072	Gezouten Karamel Ijs	Ijsboerderij De Morgen		g	215.1	3.5	30.3	9.3		0
 08720165455430	Chocolade Ijs	Ijsboerderij De Morgen		g	232.5	5.3	27.8	11.4		0
 08720165461035	Boeren la Vanille	De Klef		g	108.5	3.1	15.9	3.6		0
+08720165461066	Boerenvla Chocolade	De Klef		g	111.6	3.4	15.6	3.7		0
 08720165461929	Boerenkwark	De Klef Zuivel		g	168.3	10.5	4.5	12		1
 08720165517015	100% plantaardige worsten	Upside	200g	g	234	26.1	5.7	11.5		2
 08720165517077	Cevapcici	Eatwildr		g	205	25	5.2	8.5		1
@@ -51968,6 +52091,7 @@
 08720326084165	Bio spinazie	Picnic		g	27	2.9	1.6	0.4		0
 08720326084189	Created Spinach	Picknic	450 gram	g	50	2.6	3.5	2.4		0
 08720326084202	High Protein Pudding Vanile	Picnic		g	79	10	6.3	1.5		0
+08720326084226	High Protein Chocolade	Picnic	200 gram	g	79	10	6	1.5	high protein pudding chocolate	0
 08720326084240	High Protein Yoghurt & Mango	Picnic	250 ml	ml	58	8.3	5.2	0.4	high protein yoghurt & mango	0
 08720326084264	High Protein Drink	Picnic		g	60	8.3	5.2	0.4		0
 08720326084301	Knäckebröd Pumkinseed	Picnic		g	442	16	68	10		0
@@ -52632,6 +52756,7 @@
 08720600608926	sperziebonen fijn, gebroken	HAK	185 gram	g	25	1.8	2.2	0.4		1
 08720600608940	Spinazie	HAK	245g	g	25	2.9	0.7	0.9		1
 08720600608964	Spinazie met room	HAK	345 gram	g	38	2.4	1.8	2.1		1
+08720600608988	Tuinboontjes	HAK	220 gram	g	45	5	4	0		1
 08720600608995	Witte Bonen in Tomatensaus	HAK	185 g	g	87	5	12.1	0.6		0
 08720600609008	Witte bonen in tomatensaus	HAK	360 gram	g	85	4.9	11.9	0.6		4
 08720600609022	Fagioli bianchi	HAK	365g	g	113	7.8	13.4	1		3
@@ -53319,6 +53444,7 @@
 08720828249574	Whey Milkshake Banaan	Upfront	1000 g	g	393	73	7.3	6.6		1
 08720828249628	Citroencake Vegan Eiwitreep	Upfront	60 gram	g	431	27	24	22		1
 08720828249642	Upfront eiwitreep kokos	Upfront		g	427	24	29	21		0
+08720828249680	Collageen	Upfront	15 gram	g	368	92	0	0		0
 08720828249796	Upfront Vegan Protein Bar - Choco	Upfront		g	397.2	25	24	21		0
 08720828249819	Whey Milkshake	UPFRONT	1000 gram	g	388.6	71.4	5.7	7.4		2
 08720828277386	Linde honing	Honinghuis	350g	g	326	0.4	81	0	lindehoning	3
@@ -53690,6 +53816,8 @@
 08720986892650	Upfront eiwit limonade appel-kiwi	Upfront	500 ml	ml	14	3.2	0.5	0.5	upfront eiwit limonade	2
 08720986892674	Eiwit limonade Citroën munt smaak	Upfront	500 ml	ml	15	3.2	0.5	0.5		0
 08720986892698	Eiwit limonade	Upfront	500 ml	ml	14	3.2	0.2	0.1		2
+08720986892735	Eiwit Milkshake Chocolade	Upfront		g	69.1	7.6	5.5	1.7		2
+08720986892834	Eiwit Yoghurt Granola	Upfront	205	g	126	8	8.7	6.4		1
 08720986892858	Eiwit Yoghurt Granola Chocolade	Upfront	205 gram	g	123	8	8.4	6.2		1
 08720986892872	eiwit cereals chocolade	upfront	40 gram	g	375	30	55	3.1		0
 08720986892926	Hazelnootpasta	Upfront		g	554	13	34	39		1
@@ -55628,6 +55756,7 @@
 08850389117064	Mango flavord water	Mogu mogu	1 l	ml	36	0	8.9	0		1
 08850389117088	Mogu Mogu	Mogu mogu	1 l	ml	50	0	12	0		2
 08850643073365	Konjac Noodle	Thai Delight		g	9	0	0.6	0		0
+08850643073372	Konjak Rice	Thai Delight		g	9	0	0.6	0		0
 08850987101090	Oriental Style Instant Noodles	MAMA	55 g	g	61	1.2	8.1	2.6		14
 08850987123412	Cup Chicken Flavour	MAMA	70 g	g	81	1.7	11.8	3		4
 08850987123528	Cup Oriental Style Instant Noodles Shrimp Tom Yum Flavour	Mama	70g	g	85	1.7	11.8	3.4		3

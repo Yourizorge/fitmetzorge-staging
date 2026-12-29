@@ -56,6 +56,16 @@ def klopt(naam, k, p, c, f):
     if som > 30 and k < .6 * som - 15 and not SWEET.search(naam): return False
     if f >= 4 and k < .7 * som: return False
     return k <= 1.3 * som + 80 or (som < 60 and k <= 300)
+ALC = re.compile(r'alcohol|beer|wine|spirit|liqueur|bier|wijn|likeur|aperol|whisk|vodka|rum\b', re.I)
+def vet_uit_rest(kcal, kj, p, c, fib, tekst):
+    """Fat left empty because it is 0: the energy leaves nothing over. Only when kcal and kJ agree and there is no
+    alcohol. Checked on 5,224 known products: right within 1 g in 97.6%. For protein and carbs it is not (76-87%), and
+    an amount above 0 is not either (vinegar: the acid gives the energy)."""
+    if None in (kcal, kj, p, c) or kcal < 5 or abs(kj / 4.184 - kcal) > max(2, .02 * kcal) or ALC.search(tekst): return None
+    x, marge = kcal - 4 * p - 4 * c - 2 * fib, max(3, .03 * kcal)
+    return 0.0 if abs(x) <= marge else None
+# Brands that make no food: not in the list of names either.
+MERKNF = re.compile(r'(cerave|nivea|vaseline|vaselina|sanex|colgate|elmex|dove|axe|rexona|essence|catrice|pampers|diadermine|palmolive|corine de farme|cantu|mielle|borotalco|av[eè]ne|la roche.?posay|l.or[eé]al|garnier|maybelline|oral.?b|sensodyne|parodontax|always|zwitsal|andr[eé]lon|head ?& ?shoulders|gillette|cien|catisfactions|whiskas|felix|sheba|gourmet|pedigree|dreft|ariel|robijn|sun|bic)$', re.I)
 woorden = lambda n: re.findall(r'[a-zà-ÿ]{4,}', n.lower())
 def kern(naam):
     """The last word of a short name says what it is (volkoren brood); None for 'chocolade vla' (too short) or 'melk 6%'."""
@@ -95,7 +105,9 @@ def main(pad, oudpad=None):
     for l in open(oudpad or here / 'catalogus.tsv', encoding='utf-8'):
         if l[0] != '#':
             r = [clean(x) for x in l.rstrip('\n').split('\t')]; oud[r[0]] = (r + [''] * 10)[:10]
-    tel = collections.Counter(); uit = {}; namen = {}
+    tel = collections.Counter(); uit = {}; namen = {}; vast = {}
+    for l in open(here / 'catalogus_nagelezen.txt', encoding='utf-8'):
+        if l[0] != '#': r = l.rstrip('\n').split('\t'); vast[r[0]] = [float(x) for x in r[2:6]]
     for r in csv.DictReader(open(pad, encoding='utf-8', newline=''), delimiter='\t', quoting=csv.QUOTE_NONE):
         tel['regels'] += 1
         g = gtin(r['code'])
@@ -107,6 +119,10 @@ def main(pad, oudpad=None):
         merk = clean(r['brands'].split(',')[0])[:40]
         p, c, f = (num(r[k]) for k in ('proteins_100g', 'carbohydrates_100g', 'fat_100g'))
         kcal, kj = num(r['energy-kcal_100g']), num(r['energy-kj_100g'])
+        if g in vast and f is None and vast[g][3] == 0: f = 0.0
+        if f is None:
+            f = vet_uit_rest(kcal, kj, p, c, num(r['fiber_100g']) or 0, naam + ' ' + r['categories_tags'])
+            if f is not None: tel['vet uitgerekend'] += 1
         if None in (p, c, f) or (kcal is None and kj is None):
             tel['waarden niet compleet'] += 1; namen[g] = [naam[:90], merk]; continue
         k = energie(kcal, kj, p, c, f, num(r['fiber_100g']) or 0, num(r['polyols_100g']) or 0, num(r['alcohol_100g']) or 0)
@@ -123,20 +139,23 @@ def main(pad, oudpad=None):
             if o and nul(o): del oud[g]
             continue
         tel['goed'] += 1
+    zeker = {g for g in vast if g in uit and all(abs(float(a) - b) <= .15 for a, b in zip(uit[g][5:9], vast[g]))}
+    tel['nagelezen'] = len(zeker)
+    for g in zeker: oud.pop(g, None)
     gewoon = soort(uit.values())
     for g, o in oud.items():
         if g not in uit or not klopt(o[1], *map(float, o[5:9])): continue
         k = kies(o, uit[g], kj_van[g], gewoon); tel['oud tegen nieuw: ' + k] += 1
         if k == 'oud': uit[g] = o[:10] + [uit[g][10]]
         if k == 'weg': namen[g] = [o[1], o[2]]
-    weg = {g for g in uit if g in namen}
+    weg = {g for g in uit if g in namen and g not in zeker}
     for g, r in uit.items():  # clearly less than all other bread, peanut butter, ...: per portion
-        if not nul(r) and gewoon.get(kern(r[1]), 0) >= 200 and float(r[5]) < .3 * gewoon[kern(r[1])]: weg.add(g); namen[g] = [r[1], r[2]]; tel['veel te laag voor zijn soort'] += 1
+        if g not in zeker and not nul(r) and gewoon.get(kern(r[1]), 0) >= 200 and float(r[5]) < .3 * gewoon[kern(r[1])]: weg.add(g); namen[g] = [r[1], r[2]]; tel['veel te laag voor zijn soort'] += 1
     for g in weg: uit.pop(g, None); oud.pop(g, None)
     for g, o in oud.items():
         if g not in uit and not (nul(o) and not mag_nul(o[1])) and klopt(o[1], *map(float, o[5:9])): uit[g] = (o + ['0'])[:11]; tel['uit oude lijst gehouden'] += 1
     for g in uit: namen.pop(g, None)
-    namen = {g: x for g, x in namen.items() if not NOFOOD.search(x[0])}
+    namen = {g: x for g, x in namen.items() if not NOFOOD.search(x[0]) and not MERKNF.match(x[1])}
     schrijf = lambda n, kop, rijen: (here / n).write_text(kop + '\n'.join('\t'.join(x) for x in rijen) + '\n', encoding='utf-8', newline='\n')
     schrijf('catalogus.tsv', KOP, [uit[g] for g in sorted(uit)])
     schrijf('catalogus_namen.tsv', KOPN, [[g, *namen[g]] for g in sorted(namen)])

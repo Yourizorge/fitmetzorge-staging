@@ -1,0 +1,109 @@
+# Read one by one on 2026-12-29: the values of the export (Open Food Facts, ODbL-1.0) are right although the rules refused them.
+# gtin14	name	kcal	protein	carbs	fat. A row counts only while the export still has these values.
+08713788124029	25g protein	59.7	8.3	5.4	0.5
+03760381261748	Aardappelpuree Creme Fraiche	73	1.5	12.3	1.7
+08718907978835	Achterham Minder Zout	106	18	3.1	2.4
+08718265132962	AH Excellent Entrecôte	165	23	0	8.1
+05000171060365	Ansjovisfilets in olie	226	25	0.5	14
+00000020003333	Backpulver	86	0.1	21.4	0.1
+08710624288938	Banaan appel koek	68	1	14	0.5
+08718452648443	Biologisch Diksap Appel	293	1	72.2	0
+08718907438049	Biologisch Rooibos puur	1	0	0.2	0
+00000004751373	Biologische volle melk	65	3.5	4.5	3.8
+03083681101843	Bloemkool rijst	22	1.3	2.2	0.4
+08718452691777	Bloemkool rijst	26	1.9	3	0.2
+08710871408745	Bloemkool rijst	26	1.9	3	0.2
+04065019005534	Blueberry High Protein	71	10	6	0.3
+08720165461066	Boerenvla Chocolade	111.6	3.4	15.6	3.7
+08711578568848	Broccoli rijst	27	2.9	0.8	0.7
+03083681101874	Broccoli rijst	24	1.8	2.1	0.4
+08718452795338	Broccoli Rijst	27	2.9	0.7	0.7
+08718452884438	Broccoli Rijst	28	2.7	2.8	0
+05900852926723	Broccoli rundvlees rijst	66	3.3	7	2.4
+08718907177924	CARPACCIO TRUFFELMAYO	150	19	0.5	7.9
+08712800188346	Chocolademelk (UHT) met de smaak van p	80	3.5	9.7	2.7
+05413471095928	Chocolademelk Protein	51.2	6.4	4.2	0.8
+05060925294576	Chocolate Complete Meal	77	3.9	6.2	3.7
+07415788137764	Chocolate Pudding Protein	97	10.2	7	2.9
+08713300802534	Chocomel Dark	78.7	3.5	10.1	2.7
+08718906377394	Courgette Spaghetti	29	2	5	0
+08710624329228	Courgette spaghetti	29	2	5	0
+05411188129189	Dessert Chocolate Flavour	76	3	11.1	1.7
+08720986892735	Eiwit Milkshake Chocolade	69.1	7.6	5.5	1.7
+08720986892834	Eiwit Yoghurt Granola	126	8	8.7	6.4
+05711953013065	Emmental Cheese Slices	381	29	0	29
+08719327143407	Erwt met rookworst	53	2.3	4.8	2.5
+08714779000674	Falafel Tomaat/Paprika	259	8.9	19.6	14.3
+05410146422263	Fibre mix&go	113.3	5.7	15	3
+05711953194276	FOOD TO GO VANILLA HAZELNUT FLAVOUR	77	6.2	7.3	2
+08718452940301	Gedroogde Linzenmix	306	21	43	1.5
+08718452940356	Gedroogde Spliterwten	359	22	61	2
+08713834102544	Goelash Met Rijst	91	4.5	14.3	1.7
+08718452537563	Green Ice Tea Pure	15	0	3.6	0
+08720326084226	High Protein Pudding Chocolate	79	10	6	1.5
+00033026406679	High proteine chocolate	67	10.6	5.3	0.3
+08718452551897	Jalapeño plakjes peper	17	0.1	2.9	0.1
+05000171061928	John West Tonijnstukken in zonnebloemo	235	25	0	15
+05060081117122	Jude's Protein caramel biscuit speculo	123	4.1	17	3.6
+08710395948307	Karvan Cérvitam aardbei	34	0.2	7.5	0
+08710646900023	Kikkererwt	140	7.9	17.9	2.5
+08718452730964	Kippensoep Met Vermicelli	21	1.6	2.1	0.6
+08712200080646	Knoflookpoeder	346	16.6	63.7	0.7
+08710161532723	Kokki Djawa Djahe (gember)	345	12.3	37.7	10.4
+08718907766555	Kokosmelk Light	61	0.6	0.8	6
+08712857982423	Konjac Beef	35	0.6	6.4	0
+08850643073372	Konjak Rice	9	0	0.6	0
+00000040737379	Kühne Dill Chips Zoetzuur	44	0.6	8.9	0.1
+08715300505743	Lait demi-écremé	48	3.6	4.8	1.5
+05063270103586	Lipton English breakfast	1.3	0	0.3	0
+08718907825177	Maaltijdsalade mango hazelnoten	146	2.3	12	9.4
+08718452644339	Maiswafels	368	9.4	73.2	2.5
+08718452997039	Marokkaanse Couscous	104	6.5	13.7	2.2
+04006220019453	Multi Fruit	45	0.2	10.4	0.1
+08717982005450	Müllermilk chocolate	71	3.5	10.7	1.6
+06411200001928	Oat Drink Chocolate	59.5	1.5	9.8	1.2
+08718452876358	Oats Naturel	36	0.7	5.2	1.3
+08712800001386	Oranjevla sinaasappelsmaak	87	1.8	10	4.6
+08713500011538	Organix Mango/Pear/Oats 6md	68	0.9	14	0.6
+08718452965724	Party Sticks Zoetzuur	33	0.3	6.7	0.1
+00024000124962	Pear Halves in Juice	56	0.3	13	0
+07622201803469	Philadel Extra Protein	87	11	4.9	2.5
+05411188135142	Plant Protein	57	5	2.5	2.9
+08718906923355	Pompoen, Rijst	33	0.7	6.9	0.2
+08711399023632	Protein	86	10	8.7	0.9
+07712868002661	Protein	60	8.4	4.8	0.5
+08712800504191	Protein	60	8.4	4.8	0.5
+03756587099056	Protein Drink Chocolate	57.8	8	2.7	1.4
+08711399024974	Proteine mousse chocolate	84	10	3.9	2.7
+08718907768078	Proteïne pudding chocolade	77	10	5.5	1.5
+08717982009434	Raspberry Protein	62	6.5	5.5	1.5
+05411788043267	Rice drink choco	65	1.8	9.8	1.7
+00000087315257	Room toetje chocolade	91	2	14	3
+04065019032752	Room Toetje Chocolade	97	3	15	2.7
+04056489220046	Runderrookvlees Licht Gezouten	128	23.7	0.3	3.5
+08712247231483	Salsa per pizza	52	1.9	7.6	1.2
+08710448639169	Saus - Slaolie Natural	35	0.1	7.4	0.1
+08718452908615	Seizoensvla Speculaas	99	2.3	16.2	2.7
+05690845000973	Skyr Aardbei-Witte chocolade	85	8.5	4.3	3.7
+08718836390227	Slim Rijst	9	0.2	0	0
+08718774013516	Smart Rice	9	0.2	0.2	0.1
+05411128087845	Soya chocolate	69.2	3.4	7.9	2.4
+08718989876173	Sperzie Bonen Heel	23	1.5	2.6	0.1
+08712153027194	Sugo per pizza	21	1.2	3.8	0.2
+08718452811601	Taart & Vlaaifruit Kersen	99	0.5	24	0
+08718452757282	Tapenade Formaggio met Zongedroogde To	429	7.4	19.5	34.6
+08718452727629	Tapenade Zwarte Olijven	376	2	4.1	38.8
+05900852926419	Tomaat, kip, rijst	66	2.6	9.5	1.7
+08711521924035	Tomatensap met zeezout	17	0.8	2.9	0.1
+00000080023203	Tomatensaus met kaas	70	2.7	6.3	3.6
+05000171061980	Tonijn Olie	234.2	25	0	15
+08710508918197	ufos	502	6	64	24
+08711399023236	Vanille Yoghurt Protein	88	10	7.7	1.6
+08712800000709	Vla Chocolade	99	3.1	14.5	2.9
+00000007577598	Vla speculaas	89	1.8	10.3	4.6
+00000087367546	Vla Vanille Chocola	92	2.6	13.3	2.9
+04260556639512	Yfood Hazelnoot	100	6	7.5	4.7
+08718452252152	Yoghurtje fruit	91	3.8	12.5	2.8
+08711723112315	Yogurt  with muesli	106	4.1	9.8	5.6
+08711399023250	Zuivelhoeve protein	89	10	8	1.6
+00000050184453	Marmite yeast extract	260	34	30	0
