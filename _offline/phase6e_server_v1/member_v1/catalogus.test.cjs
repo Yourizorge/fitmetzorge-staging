@@ -41,3 +41,13 @@ test('a broken row is skipped instead of breaking the whole catalog (review 2026
  const c=C.load('# kop\nkapot\n00000000041560\tKip\n'+MINI.split('\n').slice(1).join('\n'));
  assert.equal(c.size,5);assert.equal(c.barcode('00041560').name,'Kip braadworst');
 });
+test('values that cannot be right are left out, unusual but real ones stay (Youri 2026-12-29)',()=>{
+ const f=(name,kcal,protein,carbs,fat)=>({name,kcal,protein,carbs,fat});
+ for(const x of [f('Witte wijn',653.1,0,0,0),f('Sojasaus',0,6.9,4.2,3.8),f('Gerookte zalm',730,23,0,10),f('Cashewnoten',51.7,16.6,22.4,52.5),f('Chili crunch',112.9,0,40,70),f('Vloeibaar wasmiddel',10,0,2,0)])
+  assert.equal(C.klopt(x),false,x.name);
+ for(const x of [f('Rode wijn',85,0.1,2.6,0),f('Jenever',222,0,0,0),f('Erythritol',0,0,99.8,0),f('Halfvolle melk',46,3.5,4.7,1.5),f('Zonnebloemolie',900,0,0,100),f('Volkorencrackers',380,11,60,8),f('Water',0,0,0,0),f('Kauwgom suikervrij',160,0,62,0),f('Kidneybonen',100,7.5,13,0.5)])
+  assert.equal(C.klopt(x),true,x.name);
+ const rij=(c,n,k,p,ch,v)=>[c,n,'','','g',k,p,ch,v,''].join('\t');
+ const c=C.load(rij('08710400000001','Goed',46,3.5,4.7,1.5)+'\n'+rij('08710400000002','Fout',0,6.9,4.2,30));
+ assert.equal(c.size,1);assert.equal(c.barcode('8710400000002'),null,'the member copies the package instead');
+});

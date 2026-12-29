@@ -483,6 +483,7 @@
   return card(c,mem.camera?'scanvak':'',
    mem.camera?h('button',{type:'button',class:'camera','aria-label':t(c,'stopCam'),on:{click:()=>c.food.closeScan()}},c.food.video(),h('span','camera-stop',t(c,'tapStop'))):null,
    h('p','label',mem.camera?t(c,'pointCamera'):mem.starting?t(c,'cameraLoading'):t(c,'noCamera')),
+   mem.camera?h('p','label scan-tip',t(c,'scanTip')):null,
    h('form',{class:'veldrij',style:'margin-top:10px',on:{submit:ev=>{ev.preventDefault();c.food.barcode(code.value);}}},code,h('button',{type:'submit',class:'knop vol klein'},t(c,'find'))),
    mem.camera?null:h('button',{type:'button',class:'link',on:{click:()=>c.food.closeScan()}},t(c,'close')));
  }

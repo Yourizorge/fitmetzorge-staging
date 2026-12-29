@@ -186,7 +186,7 @@ body[data-theme=dark] .lm .vorig:not(:disabled){color:var(--nevel)}
 .lm .zoek svg{width:20px;height:20px;flex:none}
 .lm .camera{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:10px}
 .lm .camera video{width:100%;height:100%;object-fit:cover;display:block}
-.lm .camera::after{content:"";position:absolute;left:12%;right:12%;top:40%;height:20%;border:3px solid rgba(247,248,246,.9);border-radius:12px}
+.lm .camera::after{content:"";position:absolute;left:8%;right:8%;top:16%;height:58%;border:3px solid rgba(247,248,246,.9);border-radius:12px}
 /* herstel */
 .lm .vraag{font-weight:700;font-size:16px;margin-bottom:10px}
 .lm .stepper{display:flex;align-items:center;justify-content:space-between;gap:10px}

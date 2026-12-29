@@ -34,6 +34,7 @@
   eaten:['Gegeten','Eaten','Gegessen'],planned:['Gepland','Planned','Geplant'],markEaten:['Als gegeten opslaan','Save as eaten','Als gegessen speichern'],
   notEaten:['Niet gegeten','Not eaten','Nicht gegessen'],portion:['Portie (gram)','Portion (grams)','Portion (Gramm)'],
   scan:['Barcode scannen','Scan barcode','Barcode scannen'],typeCode:['Of typ de barcode','Or type the barcode','Oder Barcode eingeben'],find:['Zoeken','Search','Suchen'],
+  scanTip:['Houd de telefoon zo\'n 15 cm van de verpakking, met genoeg licht.','Hold your phone about 15 cm from the package, with enough light.','Halte dein Handy etwa 15 cm von der Packung entfernt, mit genug Licht.'],
   noCamera:['Je camera kan hier geen barcode lezen. Typ de cijfers onder de streepjes.','Your camera cannot read barcodes here. Type the digits under the bars.','Deine Kamera kann hier keine Barcodes lesen. Gib die Ziffern ein.'],
   pointCamera:['Richt je camera op de barcode','Point your camera at the barcode','Richte deine Kamera auf den Barcode'],
   scanLocked:['Barcode scannen zit in Pro en Youri AI.','Barcode scanning is part of Pro and Youri AI.','Barcode-Scannen gibt es mit Pro und Youri AI.'],seeSubs:['Bekijk abonnementen','See subscriptions','Abos ansehen'],cameraLoading:['Camera starten…','Starting camera…','Kamera startet…'],
@@ -356,7 +357,7 @@
   const m={};for(const k of ['protein','carbs','fat']){const x=n(v[k]);if(!Number.isFinite(x)||x<0||x>100)return {error:'productMacro'};m[k]=Math.round(x*10)/10;}
   return {product:{barcode:String(v.barcode),name,kcal:Math.round(kcal),...m}};
  }
- const findBarcode=(code,products)=>(products||[]).find(p=>p.barcode===String(code))||null;
+ const findBarcode=(code,products)=>(products||[]).find(p=>String(p.barcode).padStart(14,'0')===String(code).padStart(14,'0'))||null;
  // Barcode scanning: Pro, Youri AI (trial too), Personal Coaching and the owner; never free.
  const canScan=b=>!!b&&(b.isOwner===true||b.tier==='pro'||b.tier==='ai'||b.source==='personal_coaching');
  // The latest day of this week on which a set was logged (to remove it again), or null.

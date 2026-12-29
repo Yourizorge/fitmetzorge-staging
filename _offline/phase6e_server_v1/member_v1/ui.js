@@ -232,10 +232,11 @@
   // Barcode reader: the phone's own BarcodeDetector (Chrome on Android) or, on iPhone and others,
   // the bundled zxing-wasm 3.1.9 (member_v1/vendor/zxing), loaded on the first scan only.
   let zxing=null;
+  const Scan=globalThis.FMZMemberScan;
   async function reader(){
    if('BarcodeDetector' in win){try{const f=await win.BarcodeDetector.getSupportedFormats();
     if(f.includes('ean_13')){const det=new win.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e'].filter(x=>f.includes(x))});
-     return async v=>(await det.detect(v))[0]?.rawValue||null;}}catch{}}
+     return async v=>({code:(await det.detect(v))[0]?.rawValue||null});}}catch{}}
    zxing=zxing||new Promise((ok,fail)=>{
     if(win.ZXingWASM)return ok(win.ZXingWASM);
     const sc=doc.createElement('script');sc.src='/member_v1/vendor/zxing/zxing-reader.js';sc.async=true;
@@ -243,10 +244,15 @@
    }).then(Z=>{Z.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?'/member_v1/vendor/zxing/zxing_reader.wasm':pre+p},fireImmediately:true});return Z;});
    zxing.catch(()=>{zxing=null;});
    const Z=await zxing,cv=doc.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
-   const opts={formats:['EAN13','EAN8','UPCA','UPCE'],tryHarder:true,maxNumberOfSymbols:1};
-   return async v=>{const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)return null;
-    const sc=Math.min(1,960/w);cv.width=Math.round(w*sc);cv.height=Math.round(hh*sc);g.drawImage(v,0,0,cv.width,cv.height);
-    const r=await Z.readBarcodes(g.getImageData(0,0,cv.width,cv.height),opts);return r.find(x=>x.isValid!==false&&x.text)?.text||null;};
+   // Youri 2026-12-29: the middle at full detail (was: everything at 960 wide, too coarse for small codes), sharpened
+   // for a blurry picture, and turned 45 degrees for a code held at a slant. Every picture gets the next way.
+   let turn=0;
+   return async v=>{const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)return {code:null};
+    const way=turn++%4,strong=way===1?5:way===3?9:0,a=Scan.area(w,hh,strong>0),s=Math.min(1,1512/a.w);cv.width=Math.round(a.w*s);cv.height=Math.round(a.h*s);
+    if(way===2){g.translate(cv.width/2,cv.height/2);g.rotate(Math.PI/4);g.translate(-cv.width/2,-cv.height/2);}
+    g.drawImage(v,a.x,a.y,a.w,a.h,0,0,cv.width,cv.height);g.setTransform(1,0,0,1,0,0);
+    const im=g.getImageData(0,0,cv.width,cv.height);
+    return {code:Scan.number(await Z.readBarcodes(strong?Scan.sharpen(im,strong):im,Scan.OPTIONS),strong),weak:strong>0};};
   }
   const food={
    // Basics and own products show at once; the product catalog (server, Open Food Facts) follows (Youri 2026-12-22).
@@ -286,19 +292,19 @@
     if(!win.navigator.mediaDevices?.getUserMedia)return stop();
     try{
      const read=await reader();
-     const got=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+     const got=await win.navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
      if(gone()){got.getTracks().forEach(t=>t.stop());return;}
      stream=got;
+     // Keep focusing while the phone moves (Chrome on Android; iPhones do this by themselves).
+     try{const tr=got.getVideoTracks()[0];if(tr.getCapabilities?.().focusMode?.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});}catch{}
      video=h('video',{playsinline:true,muted:true,autoplay:true,'aria-label':K.W.pointCamera[lang()]});video.setAttribute('playsinline','');video.muted=true;video.srcObject=stream;
      m.starting=false;m.camera=true;paint();showPop();try{await video.play();}catch{}
-     // The same code twice in a row before it counts (one blurry picture can give a wrong number). Reading waits while a
+     // The same code twice before it counts (scan.js vote: one blurry picture can give a wrong number). Reading waits while a
      // product is on screen, and the product just handled does not come back until it has left the picture.
-     let busy=false,last=null,handled=null,away=0;
+     const vote=Scan.vote();let busy=false;
      scanTimer=win.setInterval(async()=>{if(busy||!video||video.readyState<2||m.results||m.unknown)return;busy=true;
-      try{const code=await read(video);if(gone())return;
-       if(!code){last=null;if(++away>5)handled=null;return;}away=0;
-       if(code===handled)return;if(code!==last){last=code;return;}
-       handled=code;last=null;food.barcode(code);showPop();}catch{}finally{busy=false;}},300);
+      try{const {code,weak}=await read(video);if(gone())return;const sure=vote.see(code,Date.now(),weak);
+       if(sure){food.barcode(sure);showPop();}}catch{}finally{busy=false;}},150);
     }catch{stop();}
    },
    closeScan(quiet){
