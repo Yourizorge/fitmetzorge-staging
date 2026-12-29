@@ -235,7 +235,7 @@
  // Catalog order: the plain product first (name starts with the word), then other matches; baby food and
  // drinks/snacks that only mention the word go last.
  const BABY=/\b(baby|babies|knijpzak|knijpzakje|fruithapje|hapje|groentehapje|kinder|peuter|maanden|\d+\s*m\+?|\d+\+)\b/;
- function remoteRank(f,ws){const w=fold(f.name);if(BABY.test(w))return 4;if(ws.some(x=>w===x))return 0;if(ws.some(x=>w.startsWith(x)))return 1;
+ function remoteRank(f,ws){const w=fold(f.name);if(f.source==='bls'&&w.split(',')[0]===ws.join(' '))return -1;if(BABY.test(w))return 4;if(ws.some(x=>w===x))return 0;if(ws.some(x=>w.startsWith(x)))return 1;
   return w.split(/[\s,()-]+/).some(p=>ws.includes(p))?2:3;}
  // Typing in the food search (m = the member's search state): from 3 letters it searches; shorter or empty takes the old
  // results away (Youri 2026-12-28: they stayed after the text was deleted). A scanned new product is left alone.

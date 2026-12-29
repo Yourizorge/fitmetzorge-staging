@@ -195,3 +195,8 @@ test('steps as typed: thousands separators are fine (testklanten 2026-12-22)',()
  assert.deepEqual(['4.500','4,500','4 500','12000'].map(K.stepsIn),[4500,4500,4500,12000]);
  assert.ok(Number.isNaN(K.stepsIn(''))&&Number.isNaN(K.stepsIn('veel')));
 });
+test('basic foods without a brand (BLS) come before brands with the same name',()=>{
+ const f=(name,brand,source,barcode)=>({name,brand,source,barcode,kcal:200,protein:20,carbs:0,fat:12,unit:'g',size:''});
+ const r=K.mergeFoods([],[f('Zalm','AH','off','08710400000001'),f('Zalmsalade','Johma','off','08710400000002'),f('Gerookte zalm','','bls',''),f('Zalm, rauw','','bls',''),f('Zalm, uit de oven','','bls','')],30,'zalm').map(x=>x.name);
+ assert.deepEqual(r.slice(0,3),['Zalm, rauw','Zalm, uit de oven','Zalm']);
+});
