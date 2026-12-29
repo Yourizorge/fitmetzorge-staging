@@ -71,3 +71,9 @@ test('the frame on the camera picture is high enough for a whole barcode (Youri 
  const css=fs.readFileSync(path.join(__dirname,'ui.css'),'utf8'),r=css.match(/\.lm \.camera::after\{[^}]*top:(\d+)%;height:(\d+)%/);
  assert.ok(r&&+r[2]>=50,'height');assert.ok(Math.abs(2*+r[1]+ +r[2]-100)<=12,'about in the middle');
 });
+test('the way of reading changes per picture, but a number just read is confirmed right away',()=>{
+ const f=(hits,n=5)=>{let w=0;const o=[w];for(let i=0;i<n;i++)o.push(w=Scan.next(w,!!hits[i]));return o;};
+ assert.deepEqual(f([]),[0,1,2,3,0,1],'nothing read: plain, sharpened, turned, sharpened more');
+ assert.equal(Scan.next(0,true),0);assert.equal(Scan.next(2,true),2);
+ assert.equal(Scan.next(1,true),3,'sharpened: the other strength');assert.equal(Scan.next(3,true),1);
+});

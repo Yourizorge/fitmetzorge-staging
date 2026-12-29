@@ -36,6 +36,9 @@
   if(strong){const p=r.position,w=p?Math.hypot(p.topRight.x-p.topLeft.x,p.topRight.y-p.topLeft.y):0;if(!(w/(BARS[String(r.format).replace(/[^A-Z0-9]/gi,'').toUpperCase()]||95)>=4))return null;}
   return r.text;
  }
+ // The next way to read (0 plain, 1 sharpened, 2 turned, 3 sharpened more): something new after nothing, the same way after a
+ // number so it is confirmed at once (sharpened: the other strength, that is the check).
+ const next=(way,hit)=>hit?way%2?4-way:way:(way+1)%4;
  const digit=s=>(10-[...s].reverse().reduce((t,c,i)=>t+c*(i%2?1:3),0)%10)%10;
  const withCheck=s=>s+digit(s);
  const adds=s=>digit(s.slice(0,-1))===+s.at(-1);
@@ -59,5 +62,5 @@
    seen=code;at=now;sure+=weak?2:3;if(sure<6)return null;
    handled=code;last=now;seen=null;return code;}};
  }
- return Object.freeze({OPTIONS,area,sharpen,number,withCheck,valid,long,vote});
+ return Object.freeze({OPTIONS,area,sharpen,number,next,withCheck,valid,long,vote});
 });
