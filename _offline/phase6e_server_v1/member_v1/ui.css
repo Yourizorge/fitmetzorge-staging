@@ -304,6 +304,8 @@ body[data-theme=dark] .lm .voorstel .label{color:var(--nevel)}
 .lm .gegeten{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--lijn)}
 .lm .gegeten:first-child{border-top:0;padding-top:0}
 .lm .gegeten>span:first-child{display:flex;flex-direction:column;min-width:0}
+/* Een lange naam drukt de knop ernaast niet plat (Youri 2026-12-29) */
+.lm .gegeten>.knop{flex:none;white-space:nowrap}
 .lm .gegeten.totaal{border-top:1.5px solid var(--fjord);padding-bottom:0}
 /* Voeding: eten toevoegen + nieuw product */
 .lm .vondst{padding:10px 0;border-top:1px solid var(--lijn)}

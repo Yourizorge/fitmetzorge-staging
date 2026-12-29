@@ -200,3 +200,11 @@ test('basic foods without a brand (BLS) come before brands with the same name',(
  const r=K.mergeFoods([],[f('Zalm','AH','off','08710400000001'),f('Zalmsalade','Johma','off','08710400000002'),f('Gerookte zalm','','bls',''),f('Zalm, rauw','','bls',''),f('Zalm, uit de oven','','bls','')],30,'zalm').map(x=>x.name);
  assert.deepEqual(r.slice(0,3),['Zalm, rauw','Zalm, uit de oven','Zalm']);
 });
+test('a brand that is already in the name is not written twice (Youri 2026-12-29)',()=>{
+ const v={kcal:236,protein:9,carbs:27,fat:10};
+ assert.equal(K.logItem({name:'DR.OETKER RISTORANTE Diavola',brand:'DR.OETKER RISTORANTE',...v}).name,'DR.OETKER RISTORANTE Diavola');
+ assert.equal(K.logItem({name:'Skyr naturel',brand:'Arla',...v}).name,'Skyr naturel · Arla');
+ assert.equal(K.logItem({name:'Sinasappel',brand:'Sina',...v}).name,'Sinasappel · Sina');
+ const log={'2026-12-29':{extra:[{name:'DR.OETKER RISTORANTE Diavola · DR.OETKER RISTORANTE',...v,grams:350},{name:'Skyr naturel · Arla',...v,grams:200}]}};
+ assert.deepEqual(K.recentFoods(log).map(x=>x.name),['Skyr naturel · Arla','DR.OETKER RISTORANTE Diavola']);
+});

@@ -262,15 +262,19 @@
   for(const f of remote||[]){if(f.barcode&&own.has(String(f.barcode).padStart(14,'0')))continue;const k=[f.name.toLowerCase(),String(f.brand||'').toLowerCase(),Math.round(f.kcal)].join('|');if(seen.has(k))continue;seen.add(k);out.push(f);}
   return out.slice(0,max);
  }
+ // 'Skyr · Arla', but no brand that the name already has as whole words.
+ const plainWords=s=>' '+String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+ const withBrand=(name,brand)=>brand&&!plainWords(name).includes(plainWords(brand))?name+' · '+brand:name;
+ const shortName=n=>{const i=n.lastIndexOf(' · ');return i>0?withBrand(n.slice(0,i),n.slice(i+3)):n;};
  // Recently added foods (the member's own diary), newest first, for one-tap adding again.
  function recentFoods(log,max=6){
   const out=[],seen=new Set();
   for(const day of Object.keys(log||{}).sort().reverse())for(const x of [...(log[day]?.extra||[])].reverse()){
-   const k=x.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
-   out.push({name:x.name,kcal:x.kcal,protein:x.protein,carbs:x.carbs,fat:x.fat,grams:x.grams,recent:true});if(out.length>=max)return out;}
+   const name=shortName(x.name),k=name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+   out.push({name,kcal:x.kcal,protein:x.protein,carbs:x.carbs,fat:x.fat,grams:x.grams,recent:true});if(out.length>=max)return out;}
   return out;
  }
- const logItem=f=>({name:(f.brand?f.name+' · '+f.brand:f.name).slice(0,80),kcal:Math.round(f.kcal),protein:f.protein,carbs:f.carbs,fat:f.fat});
+ const logItem=f=>({name:withBrand(f.name,f.brand).slice(0,80),kcal:Math.round(f.kcal),protein:f.protein,carbs:f.carbs,fat:f.fat});
  // Mini-Youri: the badge head (big head, bold outline, flat cel shading, buzz cut, big smile, short beard) on the
  // animation body of oefeningen_v1/rig.js, in a pose per badge kind. Static SVG, no scripts.
  const SK='#F3C4A0',SH='#DE9F7B',OL='#3B2A21',HR='#4A3527',HR2='#6E5241';
