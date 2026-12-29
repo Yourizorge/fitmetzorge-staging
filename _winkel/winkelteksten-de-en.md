@@ -1,6 +1,12 @@
 # Winkelteksten Duits en Engels
 
-Vertaling van de goedgekeurde tekst in `winkelteksten.md`. Zelfde inhoud, zelfde prijzen. Pas in de winkels zetten na Youris ja.
+Vertaling van de goedgekeurde tekst in `winkelteksten.md`. Zelfde inhoud, zelfde prijzen. Opgeslagen bij Google en Apple op 29-12-2026 (Youris ja), nog niet ingestuurd.
+Google heeft precies de tekst hieronder (koppen zonder sterretjes). Apple volgt de uitgebreidere Nederlandse Apple-tekst:
+koppen in hoofdletters, "Apple Account" in plaats van store-account, een regel 18+, de zin over de vorige keer in plaats van
+"zwaarder nemen", en een extra stukje over dagdoelen:
+- DE: "TAGESZIELE, DIE PASSEN: Du bekommst Ziele für Schritte, Wasser und Schlaf, die zu deinem Tag passen. Läuft es gut, schlägt Youri AI jeden Monat eine kleine Steigerung vor."
+- EN: "DAILY GOALS THAT FIT: You get goals for your steps, water and sleep that fit your day. If it's going well, Youri AI suggests a small step up every month."
+
 De naam blijft in elke taal **FitMetZorge Coaching App**.
 
 # DEUTSCH (Google: de-DE, Apple: German)
