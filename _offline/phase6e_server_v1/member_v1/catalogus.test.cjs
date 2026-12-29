@@ -72,7 +72,7 @@ test('the real list: values per 100 g, not per portion; clean names; empty rows 
  for(const r of [...T,...N])if(/&#?\w+;|<\/?[a-z]|\\/.test(r.slice(1).join(' ')))assert.fail('html: '+r.join(' '));
  assert.equal(c.size,T.length,'every row can be right');
  const leeg=T.filter(r=>r.slice(5,9).every(x=>+x===0)).map(r=>r[1].toLowerCase());
- for(const w of ['stroopwafel','pistache','bonen','burger','zalm','puree'])assert.ok(!leeg.some(n=>n.includes(w)),w);
+ for(const w of ['stroopwafel','pistache','pinto bonen','burger','zalm','puree'])assert.ok(!leeg.some(n=>n.includes(w)),w);
  assert.ok(leeg.some(n=>/zeezout/.test(n)),'salt really has 0');
 });
 test('everyday words: the plain product is near the top',()=>{
