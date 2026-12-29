@@ -58,7 +58,7 @@ developer.apple.com/app-store/small-business-program → *Enroll*.
 ---
 
 ## Stap 6a: Abonnementen in App Store Connect
-App aanmaken: **My Apps → +** → platform iOS · naam *FitMetZorge: AI fitness coach* · taal Dutch · Bundle ID nl.fitmetzorge.app · SKU `fmz-ios-1`.
+App aanmaken: **My Apps → +** → platform iOS · naam *FitMetZorge Coaching App* · taal Dutch · Bundle ID nl.fitmetzorge.app · SKU `fmz-ios-1`.
 
 **Subscriptions → Subscription Group** aanmaken: naam `FitMetZorge`. Alle vier de abonnementen komen in dezelfde groep. Dan kan een lid upgraden of downgraden en betaalt nooit twee keer.
 
@@ -78,7 +78,7 @@ Bij elk abonnement ook een schermafbeelding voor de keurder (het abonnementssche
 **App Store Server Notifications** (App Information): versie **2**, URL voor productie én sandbox: `https://appfmz.nl/api/winkel/apple`
 
 ## Stap 6b: Abonnementen in Google Play Console
-App aanmaken: **Create app** → naam *FitMetZorge: AI fitness coach* · Dutch · App · Free · verklaringen aanvinken.
+App aanmaken: **Create app** → naam *FitMetZorge Coaching App* · Dutch · App · Free · verklaringen aanvinken.
 Pas na de eerste upload van `FitMetZorge-1.0.0.aab` (in `C:\Users\Fitme\Documents\FitMetZorge\_winkel-uploads`) kun je abonnementen maken: **Monetize → Subscriptions → Create subscription**.
 
 | Product ID | Naam | Basisabonnement (base plan) ID | Periode | Prijs | Verlengen |

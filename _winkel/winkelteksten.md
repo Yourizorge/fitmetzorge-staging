@@ -3,7 +3,7 @@
 Klaar om te plakken. Youri leest alles na voordat het in een winkel komt.
 
 ## Algemeen
-- **Naam in de winkel:** FitMetZorge: AI fitness coach
+- **Naam in de winkel:** FitMetZorge Coaching App
 - **Naam onder het icoon:** FitMetZorge
 - **Categorie:** Gezondheid en fitness (Health & Fitness)
 - **Taal:** Nederlands (de app zelf kan ook in het Engels en Duits)

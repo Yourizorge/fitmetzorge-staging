@@ -29,7 +29,7 @@ Wat jij zelf moet regelen, op volgorde. Claude heeft de app, de betalingen en de
 ## Week 1 tot 2: winkels invullen (Claude helpt per stap)
 
 ### App Store Connect
-- [ ] Nieuwe app aanmaken met bundle-ID `nl.fitmetzorge.app` en naam "FitMetZorge: AI fitness coach". De teksten staan in `_winkel/winkelteksten.md`.
+- [ ] Nieuwe app aanmaken met bundle-ID `nl.fitmetzorge.app` en naam "FitMetZorge Coaching App". De teksten staan in `_winkel/winkelteksten.md`.
 - [ ] Abonnementsgroep "FitMetZorge" aanmaken met 4 producten: `fmz_pro_maand` € 9,99, `fmz_pro_jaar` € 99,99, `fmz_ai_maand` € 19,99 en `fmz_ai_jaar` € 199,99. Youri AI komt boven Pro.
 - [ ] Server Notifications V2 instellen op `https://appfmz.nl/api/winkel/apple` (bij Production én Sandbox).
 - [ ] Schermafbeeldingen uploaden: `_winkel-uploads/beelden/apple-1..5`.
