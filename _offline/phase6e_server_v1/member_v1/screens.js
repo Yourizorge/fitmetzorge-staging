@@ -18,6 +18,7 @@
   badgeCount:['{n} van {m} behaald','{n} of {m} earned','{n} von {m} erreicht'],badgeGot:['Behaald','Earned','Erreicht'],badgeOpen:['Nog te halen','Still to earn','Noch offen'],badgeNow:['Nu {n} van {m}','Now {n} of {m}','Jetzt {n} von {m}'],
   ownProduct:['eigen product','own product','eigenes Produkt'],recentTitle:['Recent toegevoegd','Recently added','Kürzlich hinzugefügt'],addAgain:['{g} g opnieuw toevoegen','Add {g} g again','{g} g erneut hinzufügen'],
   searchingMore:['Meer producten zoeken…','Searching more products…','Weitere Produkte suchen…'],
+  blsSource:['Basisproducten: Max Rubner-Institut, BLS 4.0 (CC BY 4.0).','Basic foods: Max Rubner-Institut, BLS 4.0 (CC BY 4.0).','Grundlebensmittel: Max Rubner-Institut, BLS 4.0 (CC BY 4.0).'],
   offSource:['Productgegevens: Open Food Facts (ODbL). Controleer bij twijfel de verpakking.','Product data: Open Food Facts (ODbL). When in doubt, check the package.','Produktdaten: Open Food Facts (ODbL). Im Zweifel die Verpackung prüfen.'],
   per100ml:['per 100 ml','per 100 ml','pro 100 ml'],add:['Toevoegen','Add','Hinzufügen'],foodAdded:['{n} toegevoegd aan vandaag.','{n} added to today.','{n} zu heute hinzugefügt.'],
   guideValues:['Richtwaarden per 100 gram. Staat iets op de verpakking? Scan de barcode voor de precieze waarden.','Guide values per 100 grams. Got a package? Scan the barcode for exact values.','Richtwerte pro 100 Gramm. Hast du eine Verpackung? Scanne den Barcode für genaue Werte.'],
@@ -512,7 +513,7 @@
    }),
    res.busy?h('p',{class:'label','aria-live':'polite',style:'margin-top:10px'},t(c,'searchingMore')):null,
    h('p',{class:'label',style:'margin-top:10px'},t(c,'guideValues')),
-   off?h('p',{class:'label bron'},t(c,'offSource')):null,
+   off?h('p',{class:'label bron'},t(c,'offSource')):null,items.some(it=>it.source==='bls')?h('p',{class:'label bron'},t(c,'blsSource')):null,
    h('button',{type:'button',class:'link',on:{click:()=>{mem.results=null;mem.pick=null;c.rerender();}}},t(c,'close')));
  }
  // A barcode the member has not saved yet: copy the values from the package once.

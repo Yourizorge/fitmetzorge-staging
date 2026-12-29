@@ -22,6 +22,8 @@
    ['Watson e.a., Recommended Amount of Sleep for a Healthy Adult, SLEEP (2015)',doi('10.5665/sleep.4716')]]},
   {titel:['Producten en streepjescodes','Products and barcodes','Produkte und Barcodes'],items:[
    ['Open Food Facts contributors, productgegevens (licentie ODbL)','https://nl.openfoodfacts.org/'],
+   ['Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS) 4.0: basisproducten, namen vertaald (licentie CC BY 4.0)','https://doi.org/10.25826/Data20251217-134202-0'],
+   ['Creative Commons BY 4.0','https://creativecommons.org/licenses/by/4.0/'],
    ['Open Database License (ODbL) 1.0','https://opendatacommons.org/licenses/odbl/1-0/'],
    ['Onze bewerkte productlijst opvragen (mag je onder dezelfde licentie gebruiken)','https://fitmetzorge.com/']]}]);
  const T={title:['Bronnen','Sources','Quellen'],sub:['Waar de adviezen op gebaseerd zijn','What the advice is based on','Worauf die Ratschläge beruhen'],

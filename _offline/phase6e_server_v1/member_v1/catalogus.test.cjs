@@ -70,13 +70,21 @@ test('the real list: values per 100 g, not per portion; clean names; empty rows 
  const fs=require('node:fs'),path=require('node:path'),rows=f=>fs.readFileSync(path.join(__dirname,f),'utf8').split('\n').filter(l=>l&&l[0]!=='#').map(l=>l.split('\t'));
  const T=rows('catalogus.tsv'),N=rows('catalogus_namen.tsv');
  for(const r of [...T,...N])if(/&#?\w+;|<\/?[a-z]|\\/.test(r.slice(1).join(' ')))assert.fail('html: '+r.join(' '));
- assert.equal(c.size,T.length,'every row can be right');
+ const B=rows('basisproducten.tsv');assert.equal(c.size,T.length+B.length,'every row can be right');
+ for(const r of B)assert.ok(C.klopt({name:r[1],kcal:+r[2],protein:+r[3],carbs:+r[4],fat:+r[5]}),r.join(' '));
  const leeg=T.filter(r=>r.slice(5,9).every(x=>+x===0)).map(r=>r[1].toLowerCase());
  for(const w of ['stroopwafel','pistache','pinto bonen','burger','zalm','puree'])assert.ok(!leeg.some(n=>n.includes(w)),w);
  assert.ok(leeg.some(n=>/zeezout/.test(n)),'salt really has 0');
 });
 test('everyday words: the plain product is near the top',()=>{
  const top=q=>C.shared().search(q).slice(0,6);
- assert.ok(top('melk').some(x=>/^halfvolle melk/i.test(x.name)&&x.kcal<60));assert.ok(top('cola').some(x=>/coca.cola/i.test(x.name)));
+ assert.ok(top('melk').filter(x=>x.kcal<70).length>=4,'milk, not chocolate (half-fat milk itself is in the app: foods.js)');assert.ok(top('cola').some(x=>/coca.cola/i.test(x.name)));
  for(const [q,a,b] of [['brood',200,300],['pindakaas',550,700],['kwark',45,130]])assert.ok(top(q).filter(x=>x.kcal>=a&&x.kcal<=b).length>=4,q);
+});
+test('plain foods without a brand (BLS 4.0): first in the search, right values, no doubles',()=>{
+ const c=C.shared();
+ for(const [q,name,kcal] of [['kipfilet gebakken','Kipfilet, gebakken zonder vet',137],['witte rijst','Witte rijst, gekookt',117],['zalm','Zalm, rauw',180],['broccoli','Broccoli, gekookt',33],['volkoren broodje','Volkoren broodje',288]]){
+  const x=c.search(q).slice(0,5).find(y=>y.name===name);assert.ok(x,q);assert.equal(Math.round(x.kcal),kcal,name);assert.equal(x.source,'bls');assert.equal(x.barcode,'');}
+ const F=require('node:fs').readFileSync(require('node:path').join(__dirname,'basisproducten.tsv'),'utf8').split('\n').slice(1).filter(Boolean).map(l=>l.split('\t')[1].toLowerCase());
+ assert.ok(F.length>600);assert.equal(new Set(F).size,F.length);
 });

@@ -1,0 +1,636 @@
+# BLS	naam	kcal	eiwit	koolh	vet  (per 100 g; Max Rubner-Institut (2025), Bundeslebensmittelschlüssel 4.0, CC BY 4.0; names translated, selection made by FitMetZorge)
+F302100	Frambozen	43	1	5.2	0.3
+F303100	Bramen	49	1.3	10.2	0.2
+F321100	Rode bessen	39	1.4	4.3	0.2
+F323100	Zwarte bessen	57	1.4	8.7	0.2
+F407100	Cranberry's	69	0.4	9.9	0.7
+F305100	Kruisbessen	50	0.9	9.8	0.1
+F081100	Rabarber, rauw	20	0.6	1.4	0.1
+F110100	Appel met schil	58	0.4	11.7	0.5
+F110400	Appel met schil, gedroogd	242	1.3	53.4	0
+F120100	Appel zonder schil	43	0.3	8.9	0.1
+F120152	Appel zonder schil, gestoofd	51	0.2	11	0.3
+F201100	Abrikoos	42	0.8	8.2	0.1
+F201400	Abrikoos, gedroogd	216	2.7	44	0.2
+F220100	Pruim	48	0.3	10.7	0.2
+F220400	Pruim, gedroogd	205	2.3	44.2	0
+F503400	Banaan, gedroogd	290	4.9	58.9	1.5
+F504100	Dadels	140	1.5	31.6	0.1
+F504400	Dadels, gedroogd	356	2.6	79.3	0.4
+F505100	Vijg	52	1.3	9.6	0.5
+F505400	Vijg, gedroogd	276	3.5	55.2	1.3
+F506100	Granaatappel	79	0.7	16.1	0.6
+F507100	Kaki	67	0.7	14.1	0.3
+F508100	Passievrucht	57	0.7	9.5	0.2
+F515100	Lychee	83	0.9	18.4	0.3
+F516100	Mango	60	0.7	12	0.5
+F516400	Mango, gedroogd	322	3.8	65	2.4
+F517100	Papaja	46	0.7	9.6	0.1
+F532100	Cantaloupe meloen	25	0.8	4.5	0.2
+F533100	Honingmeloen	46	0.5	10.1	0.1
+F535100	Watermeloen	35	0.6	7	0.4
+F553100	Stervrucht	27	1.2	3.5	0.5
+F130100	Peer	58	0.3	13.2	0.3
+F130400	Peer, gedroogd	231	1.2	52.4	1.2
+F130152	Peer, gestoofd	60	0.3	13.6	0.3
+F203100	Perzik	39	0.7	8	0.1
+F545100	Bakbanaan, rauw	130	1.2	29.5	0.1
+F545182	Bakbanaan, gebakken zonder vet	193	1.8	44	0.1
+F545132	Bakbanaan, gekookt	112	1.2	25.4	0.1
+F604100	Grapefruit	35	0.5	6.5	0.1
+F606100	Mandarijn	53	1	10.1	0.3
+F601100	Citroen	40	0.7	3.2	0.4
+F602100	Limoen	28	0.5	1.9	0.2
+F605100	Pomelo	46	0.9	7.8	0.4
+F501100	Ananas	46	0.5	9.4	0.1
+F211100	Kersen	70	0.9	15.3	0.3
+F310100	Druiven	61	0.8	12.2	0.3
+F311100	Rode druiven	80	0.6	17.5	0.1
+F312100	Witte druiven	72	0.7	15.5	0.2
+F091100	Fruitsalade	62	0.8	12.3	0.4
+F840100	Rozijnen	288	2.7	61.8	1
+F840300	Krenten	309	2.2	67.5	1
+F090400	Gedroogd fruit, gemengd	261	2.6	55.5	0.3
+F850100	Bananenchips	490	1.9	49.4	30.3
+F923900	Appelmoes zonder suiker	63	0.4	14.1	0.3
+F5A1902	Ananas op sap uit blik, uitgelekt	41	0.7	8.1	0.1
+F206902	Perzik op sap uit blik, uitgelekt	41	0.8	8.2	0.2
+F6A6902	Mandarijn op sap uit blik, uitgelekt	48	1.4	8.1	0.4
+F603600	Sinaasappelsap	41	0.8	8.5	0
+F110600	Appelsap	44	0.1	10.6	0
+F310600	Druivensap	68	0.2	16.4	0
+F501600	Ananassap	47	0.4	10.7	0.1
+F604600	Grapefruitsap	37	0.5	7.3	0.1
+F601600	Citroensap	30	0.6	1.7	0.3
+F602600	Limoensap	24	0.5	1.5	0.2
+F130600	Perensap	64	0.3	15.8	0.2
+F010600	Multifruitsap	48	0.4	10.7	0.1
+F033600	Smoothie, geel fruit	50	0.7	9.7	0.2
+F034600	Smoothie, fruit en groente	46	1.3	8	0.3
+G130100	Rucola	21	3.6	0	0.4
+G541100	Paprika groen, rauw	38	1.1	6.9	0.2
+G541082	Paprika groen, gebakken zonder vet	65	1.8	11.7	0.4
+G541032	Paprika groen, gekookt	38	1.1	7	0.2
+G541072	Paprika groen, gegrild	41	1.1	7.4	0.3
+G543100	Paprika rood, rauw	36	1	6.2	0.2
+G543082	Paprika rood, gebakken zonder vet	61	1.7	10.5	0.3
+G543032	Paprika rood, gekookt	24	1	3.3	0.1
+G543072	Paprika rood, gegrild	39	1.1	6.7	0.2
+G542100	Paprika geel, rauw	28	0.8	4.4	0.2
+G542182	Paprika geel, gebakken zonder vet	48	1.4	7.5	0.3
+G542132	Paprika geel, gekookt	28	0.8	4.5	0.2
+G542172	Paprika geel, gegrild	30	0.8	4.8	0.2
+G554100	Rode peper, rauw	40	1.9	6.2	0.4
+G553100	Groene peper, rauw	41	2	6.9	0.2
+G611100	Koolraap, rauw	22	1.2	2.3	0.2
+G611132	Koolraap, gekookt	38	0.7	7	0.1
+G660100	Knolselderij, rauw	30	1.6	2.8	0.3
+G660132	Knolselderij, gekookt	26	1.4	2.4	0.3
+G614100	Meiraap, rauw	40	1	6.6	0.2
+G614132	Meiraap, gekookt	39	1	6.4	0.2
+G061000	Basilicum	23	3.1	0.3	0.6
+G081100	Bieslook	29	2.6	1.5	0.7
+G250100	Peterselie	33	4.1	1.3	0.4
+G104100	Veldsla	18	1.9	0.8	0.4
+G105100	Kropsla	18	1.5	1.7	0.2
+G103100	IJsbergsla	15	0.8	1.6	0.2
+G107100	Romaine sla	14	1.2	1.3	0.1
+G106100	Radicchio	20	1.4	2.6	0.2
+G102100	Andijvie, rauw	13	1.2	0.8	0.2
+G280100	Tuinkers	31	4.2	0.2	0.7
+G211100	Spinazie, rauw	18	2.1	0.9	0.3
+G211152	Spinazie, gestoofd	22	2.5	1.1	0.4
+G210132	Spinazie, gekookt	18	2.4	0.5	0.3
+G211182	Spinazie, gebakken zonder vet	28	3.1	1.4	0.4
+G311100	Bloemkool, rauw	35	2.4	5.3	0.3
+G311132	Bloemkool, gekookt	37	1.9	5.1	0.9
+G311182	Bloemkool, gebakken zonder vet	71	4.8	10.7	0.6
+G311162	Bloemkool, uit de oven	50	3.4	7.5	0.4
+G312100	Broccoli, rauw	35	3.6	2.3	0.6
+G312132	Broccoli, gekookt	33	3.3	2.5	0.5
+G312182	Broccoli, gebakken zonder vet	71	7.2	4.6	1.2
+G312162	Broccoli, uit de oven	50	5.1	3.3	0.8
+G341100	Rodekool, rauw	28	1.6	3.7	0.2
+G341132	Rodekool, gekookt	24	1.4	3	0.2
+G342100	Wittekool, rauw	32	1.4	4.5	0.2
+G342132	Wittekool, gekookt	29	1.3	4.2	0.2
+G345902	Zuurkool, uitgelekt	34	1.1	2.4	0.4
+G450100	Asperges, rauw	28	2	4	0.2
+G450132	Asperges, gekookt	16	1.7	1.3	0.1
+G451082	Asperges, gebakken zonder vet	53	3.7	7.5	0.3
+G470100	Prei, rauw	36	2.1	5	0.2
+G470132	Prei, gekookt	26	2	3	0.2
+G470182	Prei, gebakken zonder vet	57	3.4	8	0.4
+G530100	Okra, rauw	32	2.1	3	0.2
+G530132	Okra, gekookt	23	1.8	2	0.2
+G561100	Tomaat, rauw	22	0.9	3.2	0.1
+G561132	Tomaat, gekookt	22	1	3.4	0.1
+G561082	Tomaat, gebakken zonder vet	36	1.6	5.5	0.2
+G561072	Tomaat, gegrild	26	1.1	4	0.1
+G568900	Gepelde tomaten uit blik	24	1.2	3.2	0.3
+G567702	Zongedroogde tomaten in olie, uitgelekt	293	6.5	23.3	16.3
+G570100	Mais, rauw	67	3.3	9.4	1.2
+G570132	Mais, gekookt	61	3	8.6	1.1
+G570172	Mais, gegrild	72	3.5	10.1	1.3
+G570902	Mais uit blik, uitgelekt	79	2.7	10.8	1.9
+G581100	Pompoen, rauw	36	1.1	5.8	0.1
+G581132	Pompoen, gekookt	38	1.2	6.1	0.1
+G581182	Pompoen, gebakken zonder vet	66	2	10.8	0.2
+G581000	Hokkaido pompoen, rauw	30	1.4	5.3	0.2
+G581032	Hokkaido pompoen, gekookt	30	1.4	5.3	0.2
+G581082	Hokkaido pompoen, gebakken zonder vet	56	2.6	9.8	0.4
+G582100	Courgette, rauw	22	1.3	3	0.3
+G582182	Courgette, gebakken zonder vet	41	2.2	6	0.5
+G582132	Courgette, gekookt	22	1.3	3	0.3
+G582172	Courgette, gegrild	46	2.8	6	0.6
+G510100	Aubergine, rauw	19	0.6	3	0.2
+G510182	Aubergine, gebakken zonder vet	32	1	5.1	0.3
+G510132	Aubergine, gekookt	23	0.7	3	0.5
+G510172	Aubergine, gegrild	38	1.1	6	0.4
+G613100	Rode biet, rauw	43	2.1	7.2	0.1
+G613132	Rode biet, gekookt	58	1.6	11	0.3
+G620100	Wortel, rauw	40	0.8	6.5	0.4
+G620132	Wortel, gekookt	34	0.5	5.4	0.5
+G620182	Wortel, gebakken zonder vet	74	1.6	12	0.7
+G620152	Wortel, gestoofd	42	0.9	6.7	0.4
+G332100	Spruitjes, rauw	40	4.5	2.3	0.3
+G332132	Spruitjes, gekookt	47	3.8	5	0.4
+G332182	Spruitjes, gebakken zonder vet	81	8.9	4.5	0.7
+G332162	Spruitjes, uit de oven	48	5.2	2.7	0.4
+G480100	Ui, rauw	34	1.2	6	0.1
+G480182	Ui, gebakken zonder vet	53	1.8	9.5	0.2
+G480132	Ui, gekookt	27	0.7	4.1	0.3
+G485100	Sjalot, rauw	33	2	3.2	0.1
+G485082	Sjalot, gebakken zonder vet	53	3.2	5.1	0.2
+G482100	Bosui, rauw	27	1.9	3	0.2
+G482182	Bosui, gebakken zonder vet	43	3	4.7	0.3
+G490100	Knoflook, rauw	97	6	3	0.4
+G520802	Augurk, uitgelekt	33	0.9	5.5	0
+G890902	Cornichons, uitgelekt	33	0.9	5.6	0.2
+G640100	Pastinaak, rauw	59	2.7	9.7	0.4
+G640132	Pastinaak, gekookt	72	1.2	13.7	0.7
+G640182	Pastinaak, gebakken zonder vet	109	5	17.9	0.8
+G710100	Sperziebonen, rauw	28	2.2	3.4	0.2
+G710132	Sperziebonen, gekookt	34	2.1	4.1	0.3
+G710182	Sperziebonen, gebakken zonder vet	32	2.6	3.9	0.3
+G710902	Sperziebonen uit blik, uitgelekt	21	1.7	2.1	0.1
+G730100	Tuinbonen, rauw	63	5.4	6.2	0.6
+G730132	Tuinbonen, gekookt	62	5.2	6	0.6
+G760100	Doperwten, rauw	88	5.9	12.3	0.5
+G760132	Doperwten, gekookt	87	5.6	12	0.5
+G760902	Doperwten uit blik, uitgelekt	61	5	6.6	0.5
+G761100	Peultjes, rauw	38	3.6	4.4	0.2
+G761032	Peultjes, gekookt	40	3.3	5	0.4
+G101100	Witlof, rauw	20	2.4	1.3	0.2
+G101182	Witlof, gebakken zonder vet	38	4.5	2.4	0.3
+G220100	Bleekselderij, rauw	17	1.2	1.5	0.1
+G220132	Bleekselderij, gekookt	17	1.2	1.5	0.1
+G230100	Snijbiet, rauw	17	1.9	0.9	0.3
+G230132	Snijbiet, gekookt	16	1.8	0.8	0.3
+G410100	Artisjok, rauw	44	2.4	2.7	0.1
+G410132	Artisjok, gekookt	54	2.9	3.3	0.1
+G350100	Romanesco, rauw	35	2.4	5.3	0.3
+G350132	Romanesco, gekookt	30	2.1	4.5	0.2
+G322100	Boerenkool, rauw	53	4.2	3.3	0.7
+G322132	Boerenkool, gekookt	38	2.7	2	1.3
+G343100	Savooiekool, rauw	37	2.8	4.1	0.3
+G343132	Savooiekool, gekookt	32	2.5	3.6	0.3
+G344100	Spitskool, rauw	31	1.2	4.5	0.2
+G344132	Spitskool, gekookt	29	1.1	4.2	0.2
+G344182	Spitskool, gebakken zonder vet	58	2.3	8.6	0.3
+G321100	Chinese kool, rauw	18	1.8	1.4	0.2
+G321132	Chinese kool, gekookt	20	2	1.6	0.2
+G324100	Paksoi, rauw	16	1.8	1	0.2
+G324132	Paksoi, gekookt	15	1.7	1	0.2
+G324182	Paksoi, gebakken zonder vet	31	3.4	1.9	0.4
+G331100	Koolrabi, rauw	28	1.9	3.9	0.2
+G331132	Koolrabi, gekookt	28	1.9	3.8	0.2
+G650100	Schorseneren, rauw	61	1.4	8.8	0.4
+G650132	Schorseneren, gekookt	51	1.3	6.6	0.4
+G430100	Venkel, rauw	27	1.4	3.4	0.2
+G430132	Venkel, gekookt	27	1.4	3.4	0.2
+G430182	Venkel, gebakken zonder vet	51	2.6	6.5	0.4
+G691100	Radijs	18	1.1	2.3	0.1
+G680100	Rettich, rauw	21	1.1	3	0.1
+G750100	Edamame, rauw	146	13	6.2	6.8
+G093100	Soepgroenten, rauw	33	2.2	3.4	0.3
+G093132	Soepgroenten, gekookt	31	2	3.3	0.3
+G994100	Wokgroenten, Aziatisch, rauw	30	2	3.6	0.3
+G994132	Wokgroenten, Aziatisch, gekookt	28	1.9	3.3	0.3
+G994182	Wokgroenten, Aziatisch, gebakken zonder vet	44	3	5.4	0.4
+G992100	Doperwten en wortels, rauw	64	3.4	9.4	0.4
+G992132	Doperwten en wortels, gekookt	62	3.3	9.1	0.4
+G993100	Groentemix, Mexicaans, rauw	59	3.3	7.8	0.5
+G993132	Groentemix, Mexicaans, gekookt	58	3.3	7.7	0.5
+G993182	Groentemix, Mexicaans, gebakken zonder vet	87	4.9	11.6	0.7
+G012902	Kappertjes, uitgelekt	22	2.1	0	0.4
+G860192	Gebakken uitjes	575	5.9	34.4	44.5
+G560600	Tomatensap	18	0.8	3	0
+G620600	Wortelsap	22	0.6	3.7	0.3
+G898400	Ajvar	68	0.9	5	4.4
+H742132	Kidneybonen, gekookt	129	8.6	15.2	1
+H742902	Kidneybonen uit blik, uitgelekt	128	8.5	15.1	1
+G770432	Kikkererwten, gekookt	151	8.4	17.4	3
+H720902	Kikkererwten uit blik, uitgelekt	136	7.5	15.5	2.7
+H730902	Linzen uit blik, uitgelekt	119	9	15.4	0.7
+H730000	Rode linzen, droog	334	25.6	48.8	2.2
+H730032	Rode linzen, gekookt	113	8.8	16.3	0.8
+H740132	Witte bonen, gekookt	131	9.1	17.8	0.6
+H900900	Witte bonen in tomatensaus	94	5.1	12.9	1.3
+H770132	Mungbonen, gekookt	111	8.6	14.5	0.7
+G750432	Sojabonen, gekookt	157	15.4	2.5	7.5
+G760432	Spliterwten, gekookt	117	8.7	14.9	0.6
+H861082	Tofu, gebakken zonder vet	157	21.6	0	7.4
+H861100	Zijden tofu	46	4.6	0	2.9
+H650100	Taugé, rauw	19	3.2	0.3	0.3
+C558000	Seitan	199	28.4	4	7.2
+H765000	Sojastukjes, droog	351	50.2	13.5	6.7
+H841100	Sojadrink ongezoet	30	3.2	0.4	1.3
+H842400	Sojadrink gezoet met smaak	58	3	5.7	2.2
+H800000	Amandeldrink ongezoet	24	0.9	0.2	2.2
+C660000	Haverdrink ongezoet	29	0.7	4	1
+C650000	Rijstdrink ongezoet	59	0	12.3	1
+H844000	Sojayoghurt ongezoet	44	4.2	0.3	2.7
+H154000	Kokosmelk	227	2.8	2.1	21.9
+H151000	Kokoswater	10	0.2	1.3	0.4
+H150400	Geraspelde kokos, gedroogd	676	7.4	7.8	65.2
+H110600	Pinda's, geroosterd	620	29	9.9	49.7
+H110700	Pinda's, geroosterd en gezouten	614	28.7	9.9	49.2
+H810100	Borrelnoten	509	15.3	40.7	30.5
+H110800	Pindakaas 100% pinda	620	29	9.9	49.7
+H130100	Hazelnoten	667	16.2	4.2	63.3
+H170100	Cashewnoten	618	21	26	47.1
+H170700	Cashewnoten, geroosterd en gezouten	594	19.6	15.8	49.5
+H180100	Paranoten	704	17	2.8	68.1
+H250100	Pistachenoten	599	20.8	7.6	51.6
+H250700	Pistachenoten, geroosterd en gezouten	588	23	8.6	49.3
+H160100	Pecannoten	723	11	3	72
+H190100	Macadamianoten	736	8.8	5.2	73
+H320100	Pijnboompitten	660	16.4	6.2	61.9
+H210600	Amandelen, geroosterd	550	22	3.9	46.6
+H212800	Amandelpasta	559	25.3	4.5	46.6
+F960800	Cashewpasta	623	17.6	26	49.4
+H130800	Hazelnootpasta 100% noot	669	16.4	4.3	63.9
+H810000	Studentenhaver	485	12.3	32.3	32.2
+H230132	Kastanjes, gekookt	197	2.8	38.3	1.8
+H230162	Kastanjes, uit de oven	229	3.2	44.8	2.1
+H310100	Pompoenpitten	588	35.5	2.8	46.3
+H430100	Zonnebloempitten	564	26.1	4.8	47.6
+H410100	Lijnzaad	470	22.3	1.7	36.5
+H480100	Chiazaad	479	22.1	3.7	32.8
+H420100	Sesamzaad	565	20.9	1.4	50.4
+Q901000	Tahin	595	18	0.7	56
+H510802	Groene olijven, uitgelekt	132	1.2	0	13.6
+H520800	Zwarte olijven, uitgelekt	140	0.8	0	14.8
+K110100	Aardappel zonder schil, rauw	83	1.9	17.9	0.1
+K110132	Aardappel zonder schil, gekookt	76	2	15.8	0.1
+K110182	Aardappel zonder schil, gebakken zonder vet	115	2.7	24.9	0.1
+K110162	Aardappel zonder schil, uit de oven	117	2.7	25.2	0.1
+K120100	Aardappel met schil, rauw	86	2	18.5	0.1
+K120134	Aardappel met schil, gekookt	71	1.8	13.6	0.6
+K120184	Aardappel met schil, gebakken zonder vet	111	2.7	24	0.1
+K120164	Aardappel met schil, uit de oven	100	2.5	20.7	0.2
+K420100	Zoete aardappel, rauw	119	1.6	25.2	0.6
+K420182	Zoete aardappel, gebakken zonder vet	135	1.9	28.6	0.7
+K420162	Zoete aardappel, uit de oven	152	2.1	32.4	0.8
+K280100	Chips	526	5.5	45.9	34.3
+K130362	Friet uit de oven, gezouten	167	3	27.3	4.3
+K270000	Gnocchi, rauw	152	3.9	31.9	0.6
+K270032	Gnocchi, gekookt	140	3.6	29.1	0.5
+K701100	Champignons, rauw	28	3.7	2.9	0.3
+K701182	Champignons, gebakken zonder vet	47	6	4.8	0.4
+K701132	Champignons, gekookt	39	5	4	0.4
+K701172	Champignons, gegrild	44	5.6	4.5	0.4
+K701902	Champignons uit blik, uitgelekt	43	5.5	3.2	0.8
+K713100	Cantharellen, rauw	26	3.9	0.6	0.3
+K713182	Cantharellen, gebakken zonder vet	43	6.4	0.9	0.4
+K724100	Shiitake, rauw	30	2.5	2.4	0.2
+K724182	Shiitake, gebakken zonder vet	48	4.1	3.9	0.3
+K740100	Oesterzwam, rauw	32	3.3	1.3	0.2
+K740182	Oesterzwam, gebakken zonder vet	52	5.4	2.1	0.4
+K718100	Eekhoorntjesbrood, rauw	46	5.4	3.3	0.4
+K718182	Eekhoorntjesbrood, gebakken zonder vet	76	8.9	5.4	0.7
+K718400	Eekhoorntjesbrood, gedroogd	270	31.5	19.1	2.3
+K410100	Cassave, rauw	146	1	33.5	0.2
+K410432	Cassave, gekookt	146	1	33.5	0.2
+K410182	Cassave, gebakken zonder vet	166	1.1	38	0.3
+K762400	Edelgistvlokken	305	48.7	6.2	4.5
+C133000	Havervlokken, droog	348	13.2	53.3	6.7
+C138000	Haverzemelen	371	15.6	53.3	7.7
+C233000	Havermeel	360	14.2	53.2	7.2
+C217000	Tarwezemelen	266	17.2	18.9	4
+C114000	Tarwekiemen	324	28.5	24.5	8.3
+C352000	Witte rijst, rauw	351	7.9	77.1	0.6
+C352032	Witte rijst, gekookt	117	3.3	24.8	0.3
+C359000	Parboiled rijst, rauw	333	8.1	72.1	1
+C359032	Parboiled rijst, gekookt	110	2.7	23.8	0.3
+C351000	Zilvervliesrijst, rauw	360	8.4	73.4	2.7
+C351032	Zilvervliesrijst, gekookt	128	3	26.3	0.9
+C559000	Rijstnoedels, rauw	365	7.2	81.9	0.6
+C559032	Rijstnoedels, gekookt	91	1.9	20.4	0.1
+H030400	Glasnoedels, rauw	350	0.2	85.9	0.1
+H030432	Glasnoedels, gekookt	92	0.1	22.2	0
+C118000	Quinoa, rauw	361	12.6	59.6	6.3
+C119100	Bulgur, rauw	353	12.4	68	2
+C119132	Bulgur, gekookt	152	5.5	29.1	0.9
+C119200	Couscous, rauw	350	11.7	68.9	1.7
+C322000	Boekweit, rauw	339	13.1	61.9	3.1
+C320032	Boekweit, gekookt	115	4.4	21	1
+C332000	Gierst, rauw	352	11.8	67.6	3.1
+C334032	Gierst, gekookt	139	4.7	26.8	1.2
+C148032	Parelgort, gekookt	114	3.8	22.9	0.5
+C214100	Tarwebloem	348	10.5	71.8	0.9
+C211000	Volkoren tarwemeel	339	12.8	61.8	1.8
+C235000	Volkoren speltmeel	335	13.4	60.1	2.3
+C446000	Maizena	348	0.4	85.9	0.1
+C526000	Polenta, gekookt	114	1.7	12.4	6
+C515400	Cornflakes zonder suiker	376	7.2	83	0.8
+C515000	Cornflakes	366	6.2	79.3	1.8
+C514200	Cruesli	421	9	56.4	15.9
+C514600	Cruesli met chocolade	421	8.9	56.8	15.1
+C512300	Muesli met gedroogd fruit, zonder suiker	327	9	55.9	4.9
+C532700	Rijstwafels, ongezouten	371	8	77.5	2.4
+C532800	Rijstwafels, gezouten	372	8.1	76.5	2.9
+C532900	Rijstwafels met chocolade	475	7.1	61	21.4
+C533100	Maiswafels	389	8	79.4	3.9
+C533000	Popcorn, naturel	338	12	55.3	4.4
+C519000	Popcorn, zoet	406	6	64.4	12.6
+C518000	Popcorn, zout	395	7.5	54.7	14.7
+C546000	Tortillachips	471	6	61.9	21.2
+S830000	Mueslireep	428	8.4	58.5	15.4
+E401000	Pasta, rauw	346	12.4	68.8	1.6
+E510000	Volkoren pasta, rauw	356	14.3	62.9	2.9
+E432000	Eiernoedels of eierpasta, rauw	342	13.2	66.1	2
+E432032	Eiernoedels of eierpasta, gekookt	130	5.2	24.7	0.9
+E811000	Verse pasta, rauw	145	6.2	23.2	2.6
+E811032	Verse pasta, gekookt	82	3.6	12.9	1.6
+E612000	Glutenvrije pasta, rauw	343	8.4	68.7	2.2
+E612032	Glutenvrije pasta, gekookt	143	3.7	28.4	1
+E111100	Ei, rauw	135	13.2	0.3	9
+E111182	Ei, gebakken zonder vet	151	14.5	0.4	10.1
+E113100	Eiwit van een ei, rauw	42	9.9	0.4	0
+E113132	Eiwit van een ei, gekookt	42	9.9	0.4	0
+E112100	Eidooier, rauw	345	15.6	0.2	31.3
+E112132	Eidooier, gekookt	345	15.6	0.2	31.3
+B251000	Lichtbruin brood	207	8.6	37.3	1.5
+B111500	Volkorenbrood met zaden	235	9.3	38	3.2
+B111600	Volkorenbrood met zonnebloempitten	236	9.3	38	3.4
+B291000	Meergranenbrood met zaden	248	7.9	42	3.6
+B121000	Volkoren roggebrood	193	6	32.5	1.8
+B221000	Roggebrood, licht	220	6	43	1.2
+B780500	Pumpernickel	176	4.8	31.1	1.5
+B710500	Speltbrood	221	8.4	38	2.4
+B231000	Haverbrood	212	6.6	39	1.6
+B881100	Eiwitbrood	226	23.4	11	8.2
+B8A9000	Volkorenbrood glutenvrij	227	6.6	32	6
+B309000	Witbrood glutenvrij	224	3.2	45	3.1
+B314000	Witte toast (casinobrood)	261	8.3	46.8	3.6
+B111200	Volkoren toast (casinobrood)	249	8.8	41	3.7
+B511000	Wit broodje	280	10.1	54	1.8
+B411000	Volkoren broodje	288	10.5	49	3.3
+B591000	Meergranenbroodje	302	9.8	50	5.4
+B781200	Stokbrood wit	253	8.3	50	1.3
+B781500	Stokbrood volkoren	229	8.4	41	1.7
+B782100	Turks brood	248	8.2	47	2.3
+B783012	Tortillawrap	296	8.8	46.6	7.8
+B6A2100	Knäckebröd volkoren	327	9.4	59.3	1.4
+B821000	Paneermeel	364	11.6	67.5	4
+D771600	Croissant	426	8	44	23.6
+M111300	Volle melk	62	3.5	4	3.5
+M111100	Magere melk	34	3.4	4.8	0.1
+M114200	Halfvolle melk lactosevrij	44	3.5	4.1	1.5
+M150000	Karnemelk	39	3.2	4.7	0.6
+M021000	Geitenmelk	67	3.6	4.2	3.9
+M206200	Chocolademelk halfvol	63	3.6	8.4	1.6
+M206300	Chocolademelk vol	78	3.7	7.6	3.5
+M141300	Volle yoghurt	67	4	4.1	3.5
+M141200	Halfvolle yoghurt	62	5	6	1.6
+M141500	Roomyoghurt 10% vet	124	3.3	4.5	10
+M241300	Vruchtenyoghurt vol	96	3	13	3
+M241100	Vruchtenyoghurt mager	75	3.5	13.3	0.4
+M130300	Kefir vol	63	3.2	4.1	3.5
+M130200	Kefir halfvol	46	3.2	4.2	1.5
+M2S8300	Ayran	39	2.3	2.7	2
+M713300	Halfvolle kwark	110	12.2	3	5.1
+M713500	Volle kwark	159	10.9	2.6	11.4
+M711300	Hüttenkäse	109	13.3	3.6	4.3
+M711100	Hüttenkäse mager	73	11.8	3	1.2
+M173900	Slagroom, ongezoet	363	2.2	3	38
+M171500	Koffieroom 10% vet	124	3	4	10.5
+M176800	Crème fraîche	265	2.4	2.5	27
+M172500	Zure room	119	3.1	4.1	10
+M402600	Goudse kaas 48+	379	22.5	0	31.6
+M402400	Goudse kaas 30+	266	29.6	0	16
+M401500	Edammer kaas 40+	317	25.9	0	23.4
+M304600	Emmentaler kaas	374	27.5	0	29.1
+M305700	Gruyère kaas	399	26.9	0	32.1
+M306400	Parmezaanse kaas	391	35.6	0.1	27.4
+M303700	Cheddar kaas	387	23	0.2	32.2
+M601800	Brie 60+	329	15.2	0	29.7
+M601700	Brie 50+	341	22.1	0.1	27.9
+M602600	Camembert 45+	257	19.6	0.1	19.8
+M012200	Feta	284	15.7	0	24.1
+M032100	Mozzarella	259	17.1	0	21
+M0A1000	Mozzarella light	158	19.9	0	8.5
+M7A6800	Mascarpone	395	4.5	3.4	40.3
+M741600	Ricotta	159	8.6	3.4	12.3
+M5B1600	Gorgonzola	329	18.6	0	28.1
+M012100	Roquefort	363	21.5	0	30.6
+M524582	Halloumi, gebakken zonder vet	307	21.7	0.1	24
+M524572	Halloumi, gegrild	320	22.1	0.1	25.3
+M6A9600	Zachte geitenkaas	285	17.9	1.9	22.7
+M6A3700	Geitenkaas, plakken	384	19.2	0	33.6
+M710800	Roomkaas naturel	252	6.6	3.7	23.2
+Q630000	Roomboter, ongezouten	747	0.6	0.6	82.5
+Q6A4000	Roomboter, gezouten	732	1.2	0.6	80.6
+Q640000	Halfvolle boter	377	4	0.6	39.8
+Q683000	Ghee	897	0.2	0	99.5
+Q656000	Kruidenboter	587	4.5	2	62
+Q440000	Halvarine	371	0.3	3.1	39.7
+Q400000	Margarine	718	0.1	0.2	79.6
+Q320000	Zonnebloemolie	900	0	0	100
+Q180000	Koolzaadolie	900	0	0	100
+Q550000	Kokosolie	900	0	0	100
+Q230000	Sesamolie	900	0	0	100
+Q160000	Lijnzaadolie	900	0	0	100
+Q210000	Arachideolie	899	0	0	99.9
+Q991000	Mayonaise	750	1.5	2.3	81.2
+Q999000	Remouladesaus	567	0.8	5	60
+U020100	Varkensgehakt, rauw	271	17.9	0	22.1
+U020182	Varkensgehakt, gebakken zonder vet	339	25.4	0	26.4
+U010100	Rundergehakt, rauw	224	19.1	0	16.4
+U010182	Rundergehakt, gebakken zonder vet	303	26.6	0	21.9
+U050100	Half-om-halfgehakt, rauw	236	18.8	0	17.8
+U050182	Half-om-halfgehakt, gebakken zonder vet	333	27.1	0	24.9
+U070100	Tartaar, rauw	115	22	0	3
+U070182	Tartaar, gebakken zonder vet	148	28.5	0	3.7
+U131100	Biefstuk, rauw	130	22.4	0	4.5
+U131182	Biefstuk, gebakken zonder vet	166	29.1	0	5.5
+U131172	Biefstuk, gegrild	151	26.3	0	5.1
+U216100	Ossenhaas, rauw	121	21.2	0	4
+U216182	Ossenhaas, gebakken zonder vet	157	27.9	0	5
+U216172	Ossenhaas, gegrild	144	25.4	0	4.7
+U211162	Ossenhaas, heel, uit de oven	136	25.1	0	4
+U221100	Rosbief, rauw	130	22.4	0	4.5
+U221162	Rosbief, uit de oven	160	29.1	0	4.8
+U151100	Runderstoofvlees, rauw	128	20.2	0	5.3
+U611100	Varkenshaas, rauw	118	22.8	0	3
+U611172	Varkenshaas, gegrild	154	30	0	3.8
+U611162	Varkenshaas, uit de oven	144	28.9	0	3.2
+U511182	Varkenshaas, medaillon, gebakken zonder vet	144	28.9	0	3.2
+U541100	Varkensschnitzel zonder paneer, rauw	106	22.2	0	1.9
+U541082	Varkensschnitzel zonder paneer, gebakken zonder vet	144	31	0	2.2
+U624100	Karbonade, rauw	115	23.6	0	2.4
+U624172	Karbonade, gegrild	151	31	0	3
+U624162	Karbonade, uit de oven	142	29.8	0	2.5
+U642100	Speklap, rauw	324	17.7	0	28.1
+U642172	Speklap, gegrild	421	23.6	0	36.2
+U642132	Speklap, gekookt	357	22.5	0	29.6
+U342100	Kalfsschnitzel zonder paneer, rauw	89	20.7	0	0.7
+U342182	Kalfsschnitzel zonder paneer, gebakken zonder vet	126	29.2	0	1
+U727100	Lamskotelet, rauw	217	18.5	0	15.9
+U727182	Lamskotelet, gebakken zonder vet	253	24.1	0	17.4
+U727172	Lamskotelet, gegrild	292	25.4	0	21.1
+U867100	Lamsschouder, rauw	121	19.8	0	4.6
+U867162	Lamsschouder, uit de oven	155	26.9	0	5.3
+V531100	Runderlever, rauw	131	19.2	5.3	3.7
+V531182	Runderlever, gebakken zonder vet	159	22.8	6.6	4.6
+V634100	Kippenlever, rauw	112	17.4	1.2	4.2
+V634182	Kippenlever, gebakken zonder vet	159	24.4	1.8	6.1
+V416100	Kipfilet, rauw	109	23.2	0	1.8
+V416182	Kipfilet, gebakken zonder vet	137	30.8	0	1.6
+V416132	Kipfilet, gekookt	116	26.2	0	1.2
+V416172	Kipfilet, gegrild	140	30.3	0	2
+V416162	Kipfilet, uit de oven	144	31.9	0	1.9
+V4A5100	Kippendij met vel, rauw	212	17.2	0	16
+V4A5182	Kippendij met vel, gebakken zonder vet	243	25.5	0	15.7
+V4A5172	Kippendij met vel, gegrild	309	27.4	0	22.1
+V4A5162	Kippendij met vel, uit de oven	256	24.9	0	17.4
+V4B5100	Drumstick met vel, rauw	151	18.6	0	8.6
+V4B5182	Drumstick met vel, gebakken zonder vet	178	26.4	0	8.1
+V4B5172	Drumstick met vel, gegrild	200	26.2	0	10.5
+V4B5162	Drumstick met vel, uit de oven	174	24.4	0	8.5
+V417100	Kipvleugels met vel, rauw	199	18.3	0	13.9
+V417182	Kipvleugels met vel, gebakken zonder vet	219	25.7	0	12.9
+V417172	Kipvleugels met vel, gegrild	286	28.8	0	19
+V417162	Kipvleugels met vel, uit de oven	226	24.8	0	14.1
+V414100	Hele kip met vel, rauw	186	18.4	0	12.5
+V414162	Hele kip met vel, uit de oven	208	24.2	0	12.4
+V414172	Hele kip met vel, gegrild	239	25.6	0	15.2
+V486100	Kalkoenfilet, rauw	105	24.1	0	1
+V486182	Kalkoenfilet, gebakken zonder vet	148	33.7	0	1.4
+V486172	Kalkoenfilet, gegrild	139	31.7	0	1.3
+V486162	Kalkoenfilet, uit de oven	164	37.9	0	1.4
+V486132	Kalkoenfilet, gekookt	104	24.6	0	0.6
+V485100	Kalkoendij zonder vel, rauw	114	20.5	0	3.6
+V485182	Kalkoendij zonder vel, gebakken zonder vet	166	29.5	0	5.3
+V485162	Kalkoendij zonder vel, uit de oven	189	34.7	0	5.6
+T410100	Zalm, rauw	180	19.9	0	11.2
+T410082	Zalm, gebakken zonder vet	208	23.6	0	12.6
+T410062	Zalm, uit de oven	198	22.8	0	11.9
+T410072	Zalm, gegrild	206	22.9	0	12.6
+T410600	Gerookte zalm	170	21.2	0.2	9.2
+T410902	Zalm uit blik, uitgelekt	165	21.1	0	8.9
+T422100	Forel, rauw	156	21.6	0	7.6
+T420182	Forel, gebakken zonder vet	181	25.6	0	8.6
+T420162	Forel, uit de oven	197	28	0	9.2
+T422600	Forel, gerookt	137	21.2	0	5.5
+T107100	Makreel, rauw	149	18.6	0	8.3
+T107600	Makreel, gerookt	338	18.9	0	29.2
+T107182	Makreel, gebakken zonder vet	164	21	0	8.9
+T102100	Haring, rauw	150	17.2	0	9
+T102182	Haring, gebakken zonder vet	159	18.8	0	9.3
+T811100	Maatjesharing	177	14.6	0	12.6
+T204100	Kabeljauw, rauw	79	17.8	0	0.8
+T204182	Kabeljauw, gebakken zonder vet	93	21.1	0	0.9
+T204162	Kabeljauw, uit de oven	92	20.9	0	0.9
+T204172	Kabeljauw, gegrild	106	23.9	0	1.1
+T207100	Koolvis, rauw	99	19.3	0	2.4
+T207182	Koolvis, gebakken zonder vet	116	22.9	0	2.7
+T207162	Koolvis, uit de oven	134	26.6	0	3
+T213100	Alaska koolvis, rauw	57	12.3	0	0.8
+T213182	Alaska koolvis, gebakken zonder vet	67	14.6	0	0.9
+T213162	Alaska koolvis, uit de oven	77	16.9	0	1.1
+T305100	Schol, rauw	76	17.2	0	0.8
+T305182	Schol, gebakken zonder vet	90	20.4	0	0.9
+T305162	Schol, uit de oven	104	23.7	0	1
+T309100	Tong, rauw	87	17.5	0	1.9
+T309182	Tong, gebakken zonder vet	102	20.8	0	2.1
+T507100	Pangasius, rauw	76	14.9	0	1.8
+T507182	Pangasius, gebakken zonder vet	89	17.7	0	2
+T603100	Snoekbaars, rauw	86	20	0	0.7
+T603182	Snoekbaars, gebakken zonder vet	102	23.8	0	0.7
+T206100	Schelvis, rauw	74	17.1	0	0.6
+T206182	Schelvis, gebakken zonder vet	87	20.3	0	0.7
+T306100	Heilbot, rauw	133	20.1	0	5.8
+T306182	Heilbot, gebakken zonder vet	155	23.9	0	6.6
+T070100	Zeeduivel, rauw	66	14.9	0	0.8
+T070182	Zeeduivel, gebakken zonder vet	79	17.7	0	0.9
+T121100	Tonijn, rauw	139	22.4	0	5.5
+T121182	Tonijn, gebakken zonder vet	153	25	0	5.8
+T121172	Tonijn, gegrild	169	27.4	0	6.6
+T121902	Tonijn in water uit blik, uitgelekt	95	22.9	0	0.4
+T121702	Tonijn in olie uit blik, uitgelekt	207	28.3	0	10.4
+T105100	Sardines, rauw	151	19.4	0	8.2
+T105182	Sardines, gebakken zonder vet	175	23	0	9.2
+T105172	Sardines, gegrild	201	26	0	10.7
+T105702	Sardines in olie uit blik, uitgelekt	222	24.1	0	13.9
+T107702	Makreel in olie uit blik, uitgelekt	212	15.1	0	16.8
+T104702	Ansjovis in olie uit blik, uitgelekt	170	16.9	0	11.4
+T041600	Gerookte paling	329	17.9	0	28.6
+T753100	Garnalen, rauw	87	18.6	0	1.4
+T753132	Garnalen, gekookt	94	19.1	0	2
+T753182	Garnalen, gebakken zonder vet	112	22.4	0	2.4
+T792132	Mosselen, gekookt	61	9.9	0	2.4
+T020100	Inktvis, rauw	73	16.1	0	1
+T020182	Inktvis, gebakken zonder vet	87	19.1	0	1.2
+T020172	Inktvis, gegrild	107	23.5	0	1.5
+T890100	Surimi	89	7.8	6.2	3.6
+S111000	Suiker	400	0	100	0
+S112000	Bruine suiker	387	0	96.7	0
+S151100	Ahornsiroop	240	0	59.9	0.1
+S145000	Hazelnootpasta met chocolade	530	6.9	54.8	30.6
+S142200	Appelstroop	231	0.9	52.1	1
+S660000	Hagelslag	475	4.1	68	19.7
+S539900	Melkchocolade	555	6.3	52	35.1
+S536000	Melkchocolade met hazelnoten	577	8.1	43.4	40.4
+S570000	Pure chocolade, extra puur	563	9.1	33.7	41.3
+S580000	Witte chocolade	554	6.2	56.8	33.4
+S713000	Cacaopoeder, mager	311	25.5	12.3	11.2
+S361000	Winegums	312	4.8	70.7	0.3
+S410000	Drop	311	5.2	70.6	0.5
+S372000	Marshmallows	373	1.8	84	0.2
+S420000	Marsepein	407	4	68.6	12.4
+S241000	Vanille-ijs	194	2.4	22.6	10.2
+S242000	Chocolade-ijs	232	3.6	29.2	10.5
+S220000	Waterijs met fruit	128	0.3	30.3	0.1
+N410100	Koffie, zwart	1	0.1	0	0
+N410200	Koffie met melk	3	0.2	0.1	0.1
+N410600	Koffie met suiker	9	0.1	1.9	0
+N410300	Koffie met melk en suiker	10	0.2	1.9	0.1
+N411100	Espresso	2	0.4	0	0
+N414000	Cappuccino met volle melk	50	2.9	3.2	2.8
+N418000	Latte macchiato met volle melk	50	2.9	3.2	2.8
+N610100	Groene thee	0	0.1	0	0
+N630000	Zwarte thee	0	0	0	0
+N630600	Zwarte thee met suiker	7	0	1.9	0
+N330000	Cola met suiker	41	0	10.3	0
+N310300	Sinas met suiker	33	0	8.3	0
+N310400	Citroenlimonade met prik	38	0	9.3	0
+N019000	IJsthee met suiker	25	0	6.2	0
+N259000	Sportdrank	18	0.1	4.2	0
+P163000	Bier (pils)	38	0.4	2.2	0
+P163100	Bier alcoholvrij	18	0.4	3.7	0
+P151100	Witbier of weizen	42	0.6	2.5	0
+P192000	Radler	38	0.2	5.7	0
+P2A3000	Rode wijn, droog	70	0.2	0.7	0
+P210000	Witte wijn, droog	64	0.1	0.3	0
+P230000	Witte wijn, zoet	77	0.1	2.4	0
+P273000	Rosé, droog	64	0.1	0.7	0
+P2A6000	Mousserende wijn	75	0	2.1	0
+P712000	Wodka	225	0	0	0
+P722000	Gin	246	0	0	0
+P741000	Rum	214	0	0	0
+P733000	Whisky	231	0	0	0
+P431000	Port	161	0.1	11.9	0
+P546000	Advocaat	294	4	27.1	7
