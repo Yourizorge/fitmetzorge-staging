@@ -11,7 +11,7 @@ Het project is gemaakt met Google's Bubblewrap en is een Trusted Web Activity. P
 **Al klaar**
 - Project en iconen (`twa-manifest.json`, opent `/?bron=android`).
 - Uploadsleutel: `_lokaal/fmz-android-upload.keystore`, met een reservekopie ernaast. Het wachtwoord staat in `_lokaal/android-upload.env`. Alles is geheim en komt nooit in git. **Raak je de sleutel kwijt, dan moet je bij Google een nieuwe aanvragen.** Zet daarom een kopie op een USB-stick of in een wachtwoordkluis.
-- Vingerafdruk uploadsleutel: SHA-256 `0C:C4:1A:31:F7:A9:DB:56:45:93:E0:35:D5:1F:5B:0A:E8:6F:A3:5C:D4:88:DF:F1:5A:45:F5:62:82:05:17:7B`. Die staat in `assetlinks.json`.
+- Vingerafdruk uploadsleutel: SHA-256 `0C:C4:1A:31:F7:A9:DB:56:45:93:E0:35:D5:1F:5B:0A:E8:6F:A3:5C:D4:88:DF:F1:5A:45:F5:62:82:05:17:7B`. Die staat in `assetlinks.json`, net als die van Google (Play App Signing): `1E:85:9E:A3:D7:2C:4A:7B:21:E1:C1:38:61:90:FB:1D:37:EE:A8:97:65:75:86:D5:B3:B6:B5:AD:47:05:8B:05`.
 - Bouwen: `powershell -File _winkel\bouw-android.ps1`. Dat maakt `app-release.aab` (voor de Play Store) en een `.apk` (om zelf te testen).
 - Winkelteksten en privacy-antwoorden: `winkelteksten.md`.
 

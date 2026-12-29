@@ -26,7 +26,8 @@ test('het Android-project hoort bij dezelfde pakketnaam en opent appfmz.nl',()=>
  const m=JSON.parse(fs.readFileSync(path.join(__dirname,'../../../_winkel/android/twa-manifest.json'),'utf8'));
  assert.equal(m.packageId,'nl.fitmetzorge.app');assert.equal(m.host,'appfmz.nl');assert.equal(m.enableNotifications,true);
 });
-test('de vingerafdruk van de uploadsleutel staat erin (Play App Signing komt erbij na de eerste upload)',()=>{
+test('de vingerafdruk van de uploadsleutel staat erin en die van Google (Play App Signing) ook',()=>{
  const f=JSON.parse(fs.readFileSync(FILE,'utf8'))[0].target.sha256_cert_fingerprints;
  assert.ok(f.includes('0C:C4:1A:31:F7:A9:DB:56:45:93:E0:35:D5:1F:5B:0A:E8:6F:A3:5C:D4:88:DF:F1:5A:45:F5:62:82:05:17:7B'));
+ assert.ok(f.includes('1E:85:9E:A3:D7:2C:4A:7B:21:E1:C1:38:61:90:FB:1D:37:EE:A8:97:65:75:86:D5:B3:B6:B5:AD:47:05:8B:05'),'zonder deze toont de app uit de Play Store een adresbalk');
 });
