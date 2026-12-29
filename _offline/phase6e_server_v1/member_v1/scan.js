@@ -51,16 +51,18 @@
  function valid(code){const s=String(code??'');if(!/^(\d{8}|\d{12,14})$/.test(s))return false;if(adds(s))return true;const u=long(s);return !!u&&adds(u);}
  // A number counts when it is read twice, at most 2.5 s apart (a missed picture in between is fine), and its check digit is right.
  // From a sharpened picture (weak) three reads are needed: sharpening now and then gives a wrong number that still adds up.
- // The product just handled does not come back until it has been out of the picture for 1.5 s.
+ // The product just handled does not come back until pictures without it
+ // have been seen for 1.5 s (time with a card open, when nothing is read, does not count).
  const WITHIN=2500,AWAY=1500;
  function vote(){
-  let seen=null,at=0,sure=0,handled=null,last=0;
+  let seen=null,at=0,sure=0,handled=null,gone=null;
   return {see(code,now,weak=false){
-   if(!code||!valid(code)){if(handled&&now-last>AWAY)handled=null;return null;}
-   if(code===handled&&now-last<=AWAY){last=now;return null;}
+   if(!code||!valid(code)){if(gone===null)gone=now;else if(now-gone>AWAY)handled=null;return null;}
+   gone=null;
+   if(code===handled)return null;
    if(code!==seen||now-at>WITHIN)sure=0;
    seen=code;at=now;sure+=weak?2:3;if(sure<6)return null;
-   handled=code;last=now;seen=null;return code;}};
+   handled=code;seen=null;return code;}};
  }
  return Object.freeze({OPTIONS,area,sharpen,number,next,withCheck,valid,long,vote});
 });

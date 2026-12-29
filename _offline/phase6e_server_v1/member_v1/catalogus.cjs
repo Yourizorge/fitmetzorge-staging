@@ -15,6 +15,7 @@ function klopt({name,kcal,protein,carbs,fat}){
  if([kcal,protein,carbs,fat].some(x=>!(x>=0))||protein+carbs+fat>105||kcal>905||NOFOOD.test(name))return false;
  const sum=4*protein+4*carbs+9*fat;
  if(sum>30&&kcal<.6*sum-15&&!SWEET.test(name))return false;
+ if(fat>=4&&kcal<.7*sum)return false; // sweets without sugar get this low too, but have hardly any fat
  return kcal<=1.3*sum+80||(sum<60&&kcal<=300);
 }
 function load(text){

@@ -248,7 +248,7 @@
    // for a blurry picture, and turned 45 degrees for a code held at a slant. Every picture gets the next way.
    let way=0;
    return async v=>{const w=v.videoWidth,hh=v.videoHeight;if(!w||!hh)return {code:null};
-    const strong=way===1?5:way===3?9:0,a=Scan.area(w,hh,strong>0),s=Math.min(1,1512/a.w);cv.width=Math.round(a.w*s);cv.height=Math.round(a.h*s);
+    const strong=way===1?5:way===3?9:0,a=Scan.area(w,hh,strong>0),s=Math.min(1,(strong?1080:1512)/a.w);cv.width=Math.round(a.w*s);cv.height=Math.round(a.h*s);
     if(way===2){g.translate(cv.width/2,cv.height/2);g.rotate(Math.PI/4);g.translate(-cv.width/2,-cv.height/2);}
     g.drawImage(v,a.x,a.y,a.w,a.h,0,0,cv.width,cv.height);g.setTransform(1,0,0,1,0,0);
     const im=g.getImageData(0,0,cv.width,cv.height);

@@ -50,7 +50,7 @@ test('two reads of the same number count, also with a missed picture in between;
  assert.equal(v.see(B,700),null);assert.equal(v.see(B,900),B,'another product does');
  const w=Scan.vote();assert.equal(w.see(A,0),null);assert.equal(w.see(A,4000),null,'too long ago');
  const x=Scan.vote();assert.equal(x.see('8710400145980',0),null);assert.equal(x.see('8710400145980',100),null,'check digit wrong');
- const y=Scan.vote();y.see(A,0);y.see(A,100);assert.equal(y.see(null,5000),null);y.see(A,5100);assert.equal(y.see(A,5200),A,'after leaving the picture it may come back');
+ const y=Scan.vote();y.see(A,0);y.see(A,100);y.see(null,5000);y.see(null,6600);y.see(A,6700);assert.equal(y.see(A,6800),A,'after leaving the picture it may come back');
 });
 test('a number read from a sharpened picture is less sure: it needs three reads (sharpening can turn a bar)',()=>{
  const A='8710400145981',B='036000291452',v=Scan.vote();
@@ -76,4 +76,9 @@ test('the way of reading changes per picture, but a number just read is confirme
  assert.deepEqual(f([]),[0,1,2,3,0,1],'nothing read: plain, sharpened, turned, sharpened more');
  assert.equal(Scan.next(0,true),0);assert.equal(Scan.next(2,true),2);
  assert.equal(Scan.next(1,true),3,'sharpened: the other strength');assert.equal(Scan.next(3,true),1);
+});
+test('after adding a product (reading paused a while) the same one does not pop up again by itself',()=>{
+ const A='8710400145981',v=Scan.vote();v.see(A,0);assert.equal(v.see(A,200),A);
+ for(const t of [8000,8200,8400])assert.equal(v.see(A,t),null);
+ v.see(null,8600);for(const t of [8800,9000,20000])assert.equal(v.see(A,t),null,'one missed picture is not away');
 });
