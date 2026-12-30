@@ -225,6 +225,8 @@ function check(m){
   case 'habit_put':case 'habit_tick':case 'habit_clear':return Habit.check(m); // gewoonte van de week
   // Gemiste training (wensen 2026-12-22): today's choice for yesterday's missed workout; the schema itself never changes.
   case 'catchup':return exact(m,['op','day','workout','choice'])&&day(m.day)&&id(m.workout)&&['inhalen','overslaan'].includes(m.choice);
+  // Vaste trainingsdagen uit (Youri 2026-12-30): the workouts of the schema are not tied to a weekday; schema and log stay as they are.
+  case 'losse_dagen':return exact(m,['op','on'])&&typeof m.on==='boolean';
   case 'shop_add':case 'shop_tick':case 'shop_clear':return Recepten.check(m); // boodschappenlijst (member_v1/recepten.js)
   case 'health_put':return exact(m,['op','kind','day','value','source'])&&['steps','sleep'].includes(m.kind)&&day(m.day)&&int(m.value,m.kind==='steps'?RANGE.steps:[0,1440])&&LINKS.includes(m.source);
   case 'pt_draft_put':return exact(m,['op','record'])&&draftOk(r); // PT-assistent
@@ -386,6 +388,7 @@ function apply(doc,key,mutations){
     s.profile={sex:m.record.sex,age:m.record.age,height:m.record.height,excluded:m.record.excluded.map(x=>x.trim()),...(t!==null?{target:Math.round(t*10)/10}:{})};break;}
    case 'plan_clear':{const pl=plans(s),old=pl[m.kind];if(old){pl.history.unshift({kind:m.kind,...old});if(pl.history.length>AI.history)pl.history.length=AI.history;}pl[m.kind]=null;break;}
    case 'habit_put':case 'habit_tick':case 'habit_clear':Habit.apply(s,m);break; // gewoonte van de week
+   case 'losse_dagen':if(m.on)s.losseDagen=true;else delete s.losseDagen;break;
    case 'catchup':s.catchup={day:m.day,workout:m.workout,choice:m.choice};break; // gemiste training: only the latest choice
    case 'shop_add':case 'shop_tick':case 'shop_clear':Recepten.apply(s,m);break; // boodschappenlijst
    case 'pt_draft_put':{const a=assistent(s);if(!s.ai?.consent||a.drafts.some(x=>x.id===m.record.id||x.key===m.record.key))fail('store_conflict');

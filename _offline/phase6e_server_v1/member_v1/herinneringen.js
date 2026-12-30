@@ -11,6 +11,7 @@
    'Ein Hinweis, wenn er dir hilft. Nie zwischen 21:30 und 8:00 und höchstens einer pro Tag (Termine zählen nicht).'],
   eten:['Eten bijhouden','Logging food','Essen eintragen'],etenSub:['Rond 19:30 als je vandaag nog niets hebt gelogd','Around 19:30 if you haven\'t logged anything today','Gegen 19:30, wenn du heute noch nichts eingetragen hast'],
   training:['Trainingsdag','Training day','Trainingstag'],trainingSub:['In de ochtend van een geplande trainingsdag','On the morning of a planned training day','Am Morgen eines geplanten Trainingstags'],
+  trainingLos:['Alleen als je vaste trainingsdagen aan hebt staan','Only when your fixed training days are on','Nur wenn deine festen Trainingstage an sind'],
   tijd:['Hoe laat?','What time?','Um wie viel Uhr?'],
   afspraak:['Afspraak met Youri','Appointment with Youri','Termin mit Youri'],afspraakSub:['24 uur en 2 uur van tevoren','24 hours and 2 hours before','24 Stunden und 2 Stunden vorher'],
   pushOn:['Je krijgt ze ook als pushbericht op je telefoon.','You also get them as a push message on your phone.','Du bekommst sie auch als Push-Mitteilung aufs Handy.'],
@@ -110,7 +111,7 @@
    const r=await c.req('meldingen_set',body).catch(()=>null);m.busy=false;
    if(r?.ok){c.d.meldingen=r;c.toast(T.saved[l]);}else{c.toast(T.failed[l],true);c.load?.(['meldingen']);}
    c.rerender();};
-  const row=(k)=>h('div','r',h('span','t',h('b',{id:'hr-'+k},T[k][l]),h('span',null,T[k+'Sub'][l])),
+  const row=(k)=>h('div','r',h('span','t',h('b',{id:'hr-'+k},T[k][l]),h('span',null,(k==='training'&&c.d.member?.losseDagen&&c.d.member.plans?.training?T.trainingLos:T[k+'Sub'])[l])),
    h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(d.prefs[k]===true),'aria-labelledby':'hr-'+k,disabled:!!m.busy,on:{click:()=>save({[k]:!d.prefs[k]})}}));
   return h('section',{class:'kaart herinneringen','aria-labelledby':'hr-titel'},
    h('h2',{id:'hr-titel'},T.title[l]),h('p','label',T.sub[l]),

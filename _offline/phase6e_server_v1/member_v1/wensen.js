@@ -26,6 +26,10 @@
   missedTitle:['Gisteren gemist — vandaag inhalen?','Missed yesterday — catch up today?','Gestern verpasst — heute nachholen?'],
   missedSub:['Dat gebeurt. Doe hem vandaag, of ga gewoon verder met je schema.','It happens. Do it today, or simply carry on with your plan.','Das passiert. Mach es heute oder mach einfach mit deinem Plan weiter.'],
   catchUp:['Inhalen','Catch up','Nachholen'],skip:['Overslaan','Skip','Überspringen'],caught:['Vandaag ingehaald','Caught up today','Heute nachgeholt'],
+  dayTable:['Gewicht deze week','Weight this week','Gewicht diese Woche'],dayTableSub:['Elke maandag begint hier een nieuwe week.','A new week starts here every Monday.','Jeden Montag beginnt hier eine neue Woche.'],
+  weekTable:['Gewicht per week','Weight per week','Gewicht pro Woche'],weekTableSub:['Het gemiddelde van alle dagen die je invulde.','The average of all days you filled in.','Der Durchschnitt aller Tage, die du eingetragen hast.'],
+  colDay:['Dag','Day','Tag'],colWeek:['Week','Week','Woche'],colWeight:['Gewicht','Weight','Gewicht'],colAvg:['Gemiddeld','Average','Durchschnitt'],colDiff:['Verschil','Change','Differenz'],until:['t/m','to','bis'],
+  moreWeeks:['Alle {n} weken bekijken','See all {n} weeks','Alle {n} Wochen ansehen'],lessWeeks:['Minder weken','Fewer weeks','Weniger Wochen'],
   weekAvg:['Weekgemiddelde','Weekly average','Wochendurchschnitt'],weekNote:['Dagwaarden schommelen, het weekgemiddelde telt.','Daily values go up and down, the weekly average is what counts.','Tageswerte schwanken, der Wochendurchschnitt zählt.'],
   weekOf:['week van','week of','Woche vom'],days:['dagwaarden','daily values','Tageswerte'],avgLine:['weekgemiddelde','weekly average','Wochendurchschnitt'],
   strength:['Sterker worden','Getting stronger','Stärker werden'],estMax:['Geschat: zoveel kun je 1 keer tillen (per week)','Estimate: what you could lift once (per week)','Schätzung: so viel könntest du 1 Mal heben (pro Woche)'],estNote:['Dit is geen gewicht om mee te trainen. Gaat het omhoog, dan word je sterker.','This is not a weight to train with. When it goes up, you are getting stronger.','Das ist kein Trainingsgewicht. Steigt es, wirst du stärker.'],
@@ -173,6 +177,21 @@
    out.push(`<text x="${x}" y="152" text-anchor="middle" font-size="12" fill="var(--grijs)">${xml(K.shortDate(weeks[i].week,L))}</text>`);});
   return out.join('');
  }
+ // Voortgang → Gewicht (Youri 2026-12-30): every day of this week, and a separate table with the average per week that stays.
+ const SHOW_WEEKS=8;
+ function weightTables(c,body,{card}){
+  const {h}=c,L=c.lang,mon=K.weekOf(c.d.member.today),rows=(body||[]).filter(b=>typeof b?.weight==='number'&&K.isDayLike(b.day)).sort((a,b)=>a.day<b.day?-1:1),kg=v=>K.decimal(v,1,L)+' kg';
+  const diff=(v,was)=>{if(was===null||was===undefined)return '';const x=r1(v-was);return (x>0?'+':x<0?'\u2212':'')+kg(Math.abs(x));};
+  const table=(kind,cols,list)=>h('table',{class:'gewicht-tabel','data-tabel':kind,'aria-labelledby':'gt-'+kind},h('thead',null,h('tr',null,...cols.map(x=>h('th',{scope:'col'},tx(x,L))))),
+   h('tbody',null,...list.map(r=>h('tr',{class:r.cls||''},h('th',{scope:'row'},r.name),h('td',null,r.value),h('td',{class:'verschil'},r.diff)))));
+  const days=mon.map((d,i)=>{const at=rows.findIndex(b=>b.day===d),b=rows[at];
+   return {name:K.W.weekdaysLong[L][i]+' '+K.shortDate(d,L),value:b?kg(b.weight):'—',diff:b?diff(b.weight,rows[at-1]?.weight):'',cls:d===c.d.member.today?'nu':''};});
+  const weeks=weekAverages(rows),mem=c.mem('gewicht'),all=weeks.map((w,i)=>({name:K.shortDate(w.week,L)+' '+tx(T.until,L)+' '+K.shortDate(K.addDays(w.week,6),L),value:kg(w.value),diff:diff(w.value,weeks[i-1]?.value)})).reverse();
+  const head=(k,title,sub)=>[h('h2',{class:'gewicht-kop',id:'gt-'+k},tx(title,L)),h('p','label',tx(sub,L))];
+  return [card(c,'',...head('dag',T.dayTable,T.dayTableSub),table('dag',[T.colDay,T.colWeight,T.colDiff],days)),
+   all.length?card(c,'',...head('week',T.weekTable,T.weekTableSub),table('week',[T.colWeek,T.colAvg,T.colDiff],mem.alle?all:all.slice(0,SHOW_WEEKS)),
+    all.length>SHOW_WEEKS?h('button',{type:'button',class:'knop rand','aria-expanded':String(!!mem.alle),style:'margin-top:12px',on:{click:()=>{mem.alle=!mem.alle;c.rerender();}}},mem.alle?tx(T.lessWeeks,L):tx(T.moreWeeks,L).replace('{n}',String(all.length))):null):null].filter(Boolean);
+ }
  // Voortgang → Gewicht: weekly average line over faint daily dots.
  function weightCard(c,pts,{card}){
   const {h}=c,L=c.lang,weeks=weekAverages(pts.map(p=>({day:p.day,weight:p.value})));
@@ -226,5 +245,5 @@
   return h('section',{class:'kaart uitnodig-kaart',lang:['nl','en','de'][c.lang]||'nl'},h('h2',{class:'sr'},tx(T.invite,c.lang)),m.host);
  }
  return Object.freeze({T,SIZES,SIZE_KEY,loadSize,saveSize,HOME_ID,HOME_SETS,homeWorkout,homeSeconds,lowImpact,painWeek,missed,CHOICES,withCatchup,
-  weekAverages,weekText,strengthWeeks,tip,tipText,homeButton,homeScreen,missedCard,weightCard,strengthCard,sizeRow,inviteBlock});
+  weekAverages,weekText,strengthWeeks,tip,tipText,homeButton,homeScreen,missedCard,weightTables,weightCard,strengthCard,sizeRow,inviteBlock});
 });

@@ -422,7 +422,9 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
  // "Your previous plan stays" only when there is one (browsertest 2026-12-22).
  const whereText=(L,where,hasPrev)=>{const s=T.popWhere[where][L]??T.popWhere[where][0];return hasPrev?s:s.replace(/ (Je vorige schema blijft bewaard bij Mijn schema's|Your previous plan stays under My plans|Dein vorheriger Plan bleibt unter Meine Pläne)\./,'');};
  function planLines(c,p){
-  if(p.days)return p.days.map(d=>dayName(c,d.day)+': '+d.exercises.map(e=>exName(e.slug,c.lang)+' '+e.sets+'×'+repsOf(e,c.lang)).join(', '));
+  // Loose training days: named after what they train, like the Training screen.
+  const los=c.d?.member?.losseDagen===true,naam=(d,i)=>los&&K.workoutFocus(d.exercises.map(e=>({exercise:e.slug})),c.lang)||(los?T.training?.[c.lang]||'Training':'')+' '+(i+1);
+  if(p.days)return p.days.map((d,i)=>(los?naam(d,i):dayName(c,d.day))+': '+d.exercises.map(e=>exName(e.slug,c.lang)+' '+e.sets+'×'+repsOf(e,c.lang)).join(', '));
   return [p.kcal+' kcal'].concat(p.meals.map(m=>m.moment+' '+m.name+': '+m.items.map(i=>i.name+' '+Math.round(i.grams)+' g').join(', ')));
  }
  // Yes or no to a proposal. After a yes to a schema the member is told where it now is.

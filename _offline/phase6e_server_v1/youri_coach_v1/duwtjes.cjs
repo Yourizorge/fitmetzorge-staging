@@ -52,6 +52,12 @@ function trainingDays(doc){
 // The last two planned days before today (from the schema start) both passed without any training since.
 function missedTwo(doc,today,from){
  const days=new Set(trainingDays(doc));if(!days.size)return false;
+ // Loose training days (Youri 2026-12-30): no weekday to miss, so only a whole week without training counts.
+ if(doc.losseDagen===true&&doc.plans?.training){
+  if(days.size<2||from>addDays(today,-7))return false;
+  for(let n=0;n<7;n++)if(trained(doc.log?.[addDays(today,-n)]))return false;
+  return true;
+ }
  const planned=[];
  for(let d=addDays(today,-1);d>=from&&d>=addDays(today,-14)&&planned.length<2;d=addDays(d,-1))if(days.has(weekday(d)))planned.push(d);
  if(planned.length<2)return false;

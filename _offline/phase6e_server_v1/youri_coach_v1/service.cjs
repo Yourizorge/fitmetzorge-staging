@@ -142,7 +142,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
   return JSON.stringify({health_screening:screeningFor(d),max_rpe:R.maxRpe({health:G.health(d),age:p.age??null,postpartum:G.postpartum(d)}),intake:intakeFor(d),protein_target_g:protein,schemas_left:R.left(d,now()),pt_client:await isClient(actor).catch(()=>false),
    person:{sex:p.sex,age:p.age,height_cm:p.height,weight_kg:p.weight,target_weight_kg:p.target??null},excluded_foods:p.excluded,member_prefs:d.ai.prefs||{training:null,nutrition:null},kcal_floor:R.floorKcal(p),kcal_hard_floor:R.hardFloorKcal(p),kcal_firm_cut_min:R.firmCutMinKcal(p),sex_known:['m','v'].includes(p.sex),open_proposals:visible(d).map(q=>({kind:q.kind,name:q.data?.plan?.name??null,status:q.status})),body_known:known,
    trackers_last_7_days:{water_ml:recent(d.water),steps:recent(d.steps),soreness_0_10:recent(d.sore),...(sleepOk(d)?{sleep_minutes:recent(d.sleep)}:{})},...rhythm(),daily_goals:goalsOf(),diary_last_7_days:diary,week_totals:weekTotals(),progress:progressOf(),
-   body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
+   body:(d.body||[]).slice(-3),own_training:plan(d.plans.training),...(d.losseDagen&&d.plans.training?{training_days_flexible:'the member picks the day for each workout; the weekdays in own_training and in the diary workout names are only slots, do not name them, a workout on another day is never missed'}:{}),own_nutrition:plan(d.plans.nutrition),...await summaryExtra(actor,d).catch(()=>({}))});
  }
  // Spend the credit for one turn: 5 per new schema, else 1. A schema that cannot be paid is dropped.
  async function pay(actor,proposals){

@@ -98,6 +98,29 @@ test('Voortgang: weight per week with the note and a text alternative',()=>{
  const svgs=find(out,n=>n.attrs.role==='img'&&/Weekgemiddelde/.test(n.attrs['aria-label']||''));
  assert.equal(svgs.length,1);assert.match(svgs[0].attrs['aria-label'],/79,9 kg/);
 });
+const gew=(day,weight)=>({day,weight,waist:null,chest:null,hips:null});
+const tabel=(out,k)=>{const n=find(out,x=>x.tagName==='TABLE'&&x.attrs['data-tabel']===k)[0];return n&&n.all(x=>x.tagName==='TR').slice(1).map(r=>r.children.map(x=>x.textContent.trim()));};
+test('Voortgang (Youri 2026-12-30): a table with every day of this week and a separate table per week',()=>{
+ const body=[gew('2026-12-07',80.2),gew('2026-12-09',79.6),gew('2026-12-14',79.4),gew('2026-12-16',79.1),{...gew('2026-12-17',null),waist:80}];
+ const out=S.voortgang(ctx({member:{body}}).c),d=tabel(out,'dag'),w=tabel(out,'week');
+ assert.deepEqual(d.map(r=>r[0]),['maandag 14 dec','dinsdag 15 dec','woensdag 16 dec','donderdag 17 dec','vrijdag 18 dec','zaterdag 19 dec','zondag 20 dec']);
+ assert.deepEqual(d.map(r=>r[1]),['79,4 kg','—','79,1 kg','—','—','—','—']);
+ assert.deepEqual(d.map(r=>r[2]),['−0,2 kg','','−0,3 kg','','','',''],'against the weighing before it, also from last week');
+ assert.deepEqual(w,[['14 dec t/m 20 dec','79,3 kg','−0,6 kg'],['7 dec t/m 13 dec','79,9 kg','']],'newest first');
+});
+test('the day table starts empty on Monday; last week stays in the week table and nothing is removed',()=>{
+ const body=[gew('2026-12-14',79.4),gew('2026-12-20',79)],m=ctx({member:{body,today:'2026-12-21'}}).c,out=S.voortgang(m);
+ const d=tabel(out,'dag');assert.equal(d[0][0],'maandag 21 dec');assert.ok(d.every(r=>r[1]==='—'));
+ assert.deepEqual(tabel(out,'week').map(r=>r[1]),['79,2 kg']);assert.equal(m.d.member.body.length,2);
+});
+test('weight tables: no weighing yet = the week with an invitation, no week table; more than 8 weeks behind a button',async()=>{
+ const o0=S.voortgang(ctx().c);assert.equal(tabel(o0,'dag').length,7);assert.equal(tabel(o0,'week'),undefined);
+ assert.equal(find(o0,n=>n.tagName==='A'&&n.attrs.href===K.href('metingen')).length>0,true);
+ const body=Array.from({length:12},(_,i)=>gew(K.addDays('2026-09-28',i*7),85-i*0.5)),{c}=ctx({member:{body}});
+ let out=S.voortgang(c);assert.equal(tabel(out,'week').length,8);
+ await button(out,'Alle 12 weken bekijken').fire('click');out=S.voortgang(c);assert.equal(tabel(out,'week').length,12);
+ await button(out,'Minder weken').fire('click');assert.equal(tabel(S.voortgang(c),'week').length,8);
+});
 test('Bezig: estimated max per week and the tip for next time (not with pain this week)',()=>{
  const log={'2026-12-10':{sets:{'own:old:wed:0:1':{load:60,reps:10,rpe:null,exercise:'barbell-bench-press'},'own:old:wed:0:2':{load:60,reps:10,rpe:null,exercise:'barbell-bench-press'}},done:[],meals:{}}};
  const {c}=ctx({log,route:{a:'own:own-a:wed',b:'0'}});

@@ -7,7 +7,7 @@ const S=require('./store.cjs'),G=require('./gezondheid_toestemming.cjs'),Cat=req
 const OPS=Object.freeze(['member_read','member_water','member_steps','member_sore','member_sleep','member_feel','member_body','member_body_remove','member_goals',
  'member_history','member_chat_read','member_chat_send','member_chat_seen','member_set','member_set_remove','member_workout_done','member_meal','member_food_add','member_food_remove','member_product_save','member_intake_save','member_food_search','member_food_barcode',
  'member_habit_set','member_habit_tick','member_habit_clear', // gewoonte van de week (2026-12-22)
- 'member_catchup','member_shop_add','member_shop_tick','member_shop_clear','member_health_sync',
+ 'member_catchup','member_losse_dagen','member_shop_add','member_shop_tick','member_shop_clear','member_health_sync',
  'member_health_consent']); // R7: own consent for the health answers (AVG art. 9) // gemiste training inhalen of overslaan (wensen 2026-12-22)
 const OWNER_OPS=Object.freeze(['member_chat_list','member_chat_thread','member_chat_reply']);
 const DAY=86400000,BACK=400,SHOW=120,CHAT=200;
@@ -43,6 +43,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    progress:d.progress?S.samenvoegen(d.progress):{lifts:{},prs:[],count:0}, // old-slug records merged (oefeningen_v1/dubbel.js)
    intake:d.intake||null,ritme:d.ritme||null,habit:Habit.view(d,today()),habitSuggest:Habit.suggest(d,today()),
    // Wensen 2026-12-22: today's catch-up choice, and only yes/no for "no jumps" (the injury text itself stays with Youri AI).
+   losseDagen:d.losseDagen===true,
    catchup:d.catchup?.day===today()?{workout:d.catchup.workout,choice:d.catchup.choice}:null,
    lowImpact:Wens.lowImpact({injury:d.ai?.consent?d.ai.injury:null,health:G.health(d),sore:d.sore,today:today()}),
    // R7: the member's own consent for the health answers, and whether to ask it now (existing members, imported PT clients).
@@ -70,6 +71,7 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
    case 'member_habit_tick':need(['day','done']);if(input.day!==today()&&input.day!==dayOf(now()-DAY)||typeof input.done!=='boolean')bad();
     await habitFull(actor,await change(actor,d=>{if(!d.habit)bad();return [{op:'habit_tick',day:input.day,done:input.done}];}));return read(actor);
    case 'member_habit_clear':need([]);await change(actor,d=>d.habit?[{op:'habit_clear'}]:[]);return read(actor);
+   case 'member_losse_dagen':need(['on']);if(typeof input.on!=='boolean')bad();await change(actor,()=>[{op:'losse_dagen',on:input.on}]);return read(actor);
    case 'member_catchup':need(['workout','choice']);if(!Wens.CHOICES.includes(input.choice))bad();
     await change(actor,()=>[{op:'catchup',day:today(),workout:input.workout,choice:input.choice}]);return read(actor);
    case 'member_sleep':need(['day','minutes']);if(!okDay(input.day))bad();await change(actor,()=>[{op:'sleep',day:input.day,minutes:input.minutes}]);return read(actor);

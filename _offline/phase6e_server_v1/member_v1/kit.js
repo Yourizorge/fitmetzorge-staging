@@ -193,6 +193,20 @@
   return list;
  }
  const isDone=r=>r.kind==='training'?r.actual&&(r.actual.reps!==null||r.actual.load!==null):r.actual&&r.actual.state!=='missing';
+ // Loose training days (Youri 2026-12-30): the workout that was longest ago first (never = first, then the order of the
+ // schema), finished this week last. A skipped workout so opens the next week. A day logged under an older schema id
+ // counts for the workout that shares at least half of its exercises (not for the weekday: an adjustment may move it).
+ function rotation(list,log,today){
+  const last=new Map(),see=(w,d)=>{if(w&&d>(last.get(w.id)||''))last.set(w.id,d);},own=id=>list.find(w=>w.id===id);
+  for(const [d,e] of Object.entries(log||{})){if(d>today)continue;
+   for(const id of e?.done||[])see(own(id),d);
+   const old=new Map();
+   for(const [k,v] of Object.entries(e?.sets||{})){const m=/^(own:.+?:(?:mon|tue|wed|thu|fri|sat|sun)):/.exec(k);if(!m)continue;
+    if(own(m[1]))see(own(m[1]),d);else if(v?.exercise){if(!old.has(m[1]))old.set(m[1],new Set());old.get(m[1]).add(v.exercise);}}
+   for(const did of old.values()){const hit=list.map(w=>({w,n:(w.exercises||[]).filter(x=>did.has(x.exercise)).length})).sort((a,b)=>b.n-a.n)[0];if(hit&&hit.n*2>=did.size)see(hit.w,d);}}
+  const at=w=>last.get(w.id)||'';
+  return list.map((w,i)=>({w,i})).sort((a,b)=>(a.w.finished?1:0)-(b.w.finished?1:0)||(at(a.w)<at(b.w)?-1:at(a.w)>at(b.w)?1:a.i-b.i)).map(x=>x.w);
+ }
  const nextWorkout=list=>list.find(w=>!w.finished&&w.recorded<w.total)||null;
  // The member's own diary (member_read.log) laid over the plan: training sets from this week
  // (the latest day wins), meals and the food totals from today only. Pure; the view is copied.
@@ -535,5 +549,5 @@
   return n.p?pick('push'):n.t?pick('pull'):pick('core');
  }
  return Object.freeze({badgeTitle,workoutFocus,ownRecords,SCREENS,W,DAYS,ICONS,route,href,greetingKey,num,stepsIn,thousands,decimal,FOOD_SLOTS,slotNow,litres,sleepText,kcal,grams,pct,dayIndex,addDays,weekOf,
-  workouts,isDone,nextWorkout,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,kilo,kiloIn,searchFoods,foodTyped,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
+  workouts,isDone,nextWorkout,rotation,overlay,setDayOf,lastTime,eaten,bestLifts,portion,foodKcal,kilo,kiloIn,searchFoods,foodTyped,mergeFoods,portionsOf,foodKey,logItem,recentFoods,findBarcode,canScan,productInput,badges,mini,badgePose,rigDef,head,headSide,FOODS,minutes,repsText,meals,mealEnergy,mealState,chart,dateText,chatBlocks,shortDate,isDayLike,amsDay,amsTime,amsHour,dom});
 });

@@ -47,7 +47,8 @@ function daily(doc,now,prefs=prefsOf(doc)){
  const {day,hhmm}=ams(now);
  if(quiet(hhmm))return null;
  if(sentList(doc).some(x=>x.kind!=='afspraak'&&ams(x.at).day===day))return null; // max 1 a day
- if(prefs.training&&D.trainingDays(doc).includes(weekday(day))&&!trained(doc.log?.[day])){
+ // Loose training days (Youri 2026-12-30): no planned day, so no "today is your training day".
+ if(prefs.training&&!(doc?.losseDagen===true&&doc.plans?.training)&&D.trainingDays(doc).includes(weekday(day))&&!trained(doc.log?.[day])){
   const from=prefs.tijd>QUIET_TO?prefs.tijd:QUIET_TO;
   if(hhmm>=from&&hhmm<plusMin(from,TRAIN_WINDOW_MIN))return {kind:'training',key:'training-'+day};
  }

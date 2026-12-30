@@ -4,6 +4,9 @@
 // from FMZMember (ui.js). All writes go through c.act (plan data) or c.req (extensions).
 (function(root,factory){const api=factory(root.FMZMemberKit||(typeof require==='function'?require('./kit.js'):null));if(typeof module==='object'&&module.exports)module.exports=api;else root.FMZMemberScreens=api;})(globalThis,K=>{
  const X={
+  fixedDays:['Vaste trainingsdagen','Fixed training days','Feste Trainingstage'],
+  fixedDaysOn:['Elke training staat op een vaste dag.','Every workout has its own day.','Jedes Training hat seinen festen Tag.'],
+  fixedDaysOff:['Kies zelf welke training je wanneer doet. Bovenaan staat de training die het langst geleden is.','Choose which workout you do when. The one you did longest ago is at the top.','Wähle selbst, welches Training du wann machst. Oben steht das Training, das am längsten her ist.'],
   privacyDoc:['Privacyverklaring','Privacy statement','Datenschutzerklärung'],privacyDocSub:['Wat FitMetZorge met je gegevens doet','What FitMetZorge does with your data','Was FitMetZorge mit deinen Daten macht'],
   aiConsentRow:['Toestemming Youri AI','Youri AI consent','Zustimmung Youri AI'],aiConsentOn:['Aan · bekijk of trek in','On · view or withdraw','An · ansehen oder widerrufen'],aiConsentOff:['Uit · zet aan bij Mijn schema\'s','Off · switch on in My plans','Aus · unter Meine Pläne einschalten'],
   aiGiftDash:['Cadeau van Youri: nog {left} van {all} extra AI-acties','Gift from Youri: {left} of {all} extra AI actions left','Geschenk von Youri: noch {left} von {all} extra KI-Aktionen'],
@@ -122,17 +125,26 @@
  const beforeIntake=c=>{const IN=globalThis.FMZMemberIntake,m=c.d?.member;return !!m&&!!IN&&!!IN.forAi?.(c)&&!IN.done?.(c)&&!m.plans?.training;};
  // Testronde 4: also after the intake, a member without a schema of their own sees no sample workout; a PT client sees Youri's plan.
  const noSchema=c=>{const m=c.d?.member;return !!m&&!c.isOwner&&!m.client&&!m.plans?.training;};
+ // Vaste trainingsdagen uit (Youri 2026-12-30): the member picks which workout when; only with a schema of their own.
+ const loose=c=>c.d?.member?.losseDagen===true&&!!c.d.member.plans?.training;
  const plan=c=>{if(beforeIntake(c)||noSchema(c))return [];const fin=c.view.state.finishedWorkouts||[],list=K.workouts(c.view.state.records,c.view.state.active?.training?.sessions);
-  for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;return list;};
+  for(const w of list)w.finished=fin.includes(w.id)||w.recorded===w.total;
+  if(!loose(c))return list;
+  // Two workouts with the same focus get a number: without the weekday they would read the same.
+  const names=list.map(w=>focusName(c,w));list.forEach((w,i)=>{if(names.filter(n=>n===names[i]).length>1)w.nr=names.slice(0,i+1).filter(n=>n===names[i]).length;});
+  const order=K.rotation(list,c.d.member?.log,today(c)),now=order.filter(w=>!w.finished&&startedToday(c,w));
+  return [...now,...order.filter(w=>!now.includes(w))];};
  // Wensen 2026-12-22 (member_v1/wensen.js): a missed workout that is caught up today shows first, marked; the schema stays the same.
  const WN=()=>globalThis.FMZMemberWensen||null;
- const planToday=c=>{const l=plan(c),w=WN();return w?w.withCatchup(l,c.d.member?.catchup):l;};
+ const planToday=c=>{const l=plan(c),w=WN();return w&&!loose(c)?w.withCatchup(l,c.d.member?.catchup):l;};
  // A workout the member already started today comes first (tip van een klant 2026-12-27: another day first).
- const startedToday=(c,w)=>Object.keys(c.d.member?.log?.[today(c)]?.sets||{}).some(k=>k.startsWith(w.id+':'));
+ const startedToday=(c,w)=>{const sets=c.d.member?.log?.[today(c)]?.sets||{};
+  // r.from: a set logged under the id the schema had before it was adjusted (kit.js overlay).
+  return Object.keys(sets).some(k=>k.startsWith(w.id+':'))||w.exercises.some(e=>e.sets.some(r=>r.from&&Object.hasOwn(sets,r.from)));};
  const nextToday=(c,list)=>list.find(w=>!w.finished&&w.recorded&&startedToday(c,w))||list.find(w=>w.caught&&!w.finished)||K.nextWorkout(list);
  // Named after what it trains ("Benen & billen"); "Training A" only when the exercises are unknown.
- function focusName(c,w){return K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter});}
- function workoutName(c,w){return focusName(c,w)+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
+ function focusName(c,w){return (K.workoutFocus(w.exercises,c.lang)||t(c,'trainingX',{x:w.letter}))+(w.nr?' '+w.nr:'');}
+ function workoutName(c,w){return loose(c)?focusName(c,w):focusName(c,w)+' · '+K.W.weekdaysLong[c.lang][K.DAYS.indexOf(w.day)];}
  function mealName(c,m){const i=Number(String(m.id).split('-')[1])-1;const meal=c.view.state.active?.nutrition?.meals?.[i];return meal?.name?label(c,meal.name):m.id;}
 
  // ---------- Vandaag ----------
@@ -154,7 +166,7 @@
   const WU=globalThis.FMZMemberWeekupdate;if(m&&WU){const n=WU.card(c);if(n)wrap.append(n);} // weekupdate van Youri AI (member_v1/weekupdate.js)
   // Eerste 90 dagen met Youri AI (week 1, 2, 4, 12; week 4 = the evaluation card above, never twice).
   {const N90=m&&globalThis.FMZEerste90?.card(c);if(N90)wrap.append(N90);}
-  {const mc=m&&WN()?.missedCard(c,list,w=>workoutName(c,w));if(mc)wrap.append(mc);} // gisteren gemist: inhalen of overslaan
+  {const mc=m&&!loose(c)&&WN()?.missedCard(c,list,w=>workoutName(c,w));if(mc)wrap.append(mc);} // gisteren gemist: inhalen of overslaan
   if(!m){
    wrap.append(card(c,'fjord',h('p',{class:'label','aria-live':'polite'},t(c,'loading'))));
   }else if(next){
@@ -241,10 +253,15 @@
   const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
   {const dg=globalThis.FMZMemberDoelen?.kaart(c);if(dg)wrap.append(dg);} // dagdoelen bij het schema (Youri 2026-12-27)
   if(WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
+  const free=loose(c);
+  if(own)wrap.append(h('div','lijst vaste-dagen',h('div','r',h('span','ico',c.icon('cal')),
+   h('span','t',h('b',{id:'vaste-dagen'},t(c,'fixedDays')),h('span',{id:'vaste-dagen-uitleg'},t(c,free?'fixedDaysOff':'fixedDaysOn'))),
+   h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(!free),'aria-labelledby':'vaste-dagen','aria-describedby':'vaste-dagen-uitleg',on:{click:async ev=>{
+    const b=ev.currentTarget;b.disabled=true;c.mem('training').dag=null;if(!await c.member('member_losse_dagen',{on:!free}))b.disabled=false;}}}))));
   // Tap a day to see (and start) that day's workout; the same day again or "Hele week" shows everything.
-  const mem=c.mem('training'),pick=days.includes(mem.dag)?days.indexOf(mem.dag):-1;
+  const mem=c.mem('training'),pick=!free&&days.includes(mem.dag)?days.indexOf(mem.dag):-1;
   const onDay=i=>list.filter(x=>x.day===K.DAYS[i]||(i===idx&&x.caught&&!x.finished));
-  wrap.append(h('div',{class:'dagen',role:'group','aria-label':t(c,'week')},...days.map((d,i)=>{
+  if(!free)wrap.append(h('div',{class:'dagen',role:'group','aria-label':t(c,'week')},...days.map((d,i)=>{
    const w=list.find(x=>x.day===K.DAYS[i])||(i===idx?list.find(x=>x.caught&&!x.finished):null); // a caught-up workout shows on today
    const cls=[i===(pick<0?idx:pick)?'aan':'',i===idx?'nu':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
    return h('button',{type:'button',class:cls,'data-dag':d,'aria-pressed':String(i===pick),'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):''),on:{click:()=>{mem.dag=i===pick?null:d;c.rerender();}}},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
@@ -598,6 +615,7 @@
   const body=(m.body||[]).slice().sort((x,y)=>x.day.localeCompare(y.day));
   if(tab==='weight'){
    const pts=body.filter(b=>b.weight!==null).map(b=>({day:b.day,value:b.weight}));
+   if(c.d.member&&WN())wrap.append(...WN().weightTables(c,body,{card}));
    if(!pts.length)wrap.append(card(c,'',h('p','leeg',t(c,'noMeasure'))));
    else{
     const ch=K.chart(pts,340,130,14),first=pts[0].value,last=pts.at(-1).value,diff=K.decimal(last-first,1,c.lang);

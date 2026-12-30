@@ -235,7 +235,15 @@ body[data-theme=dark] .lm .vorig:not(:disabled){color:var(--nevel)}
 .lm .lijst select{border:0;background:none;color:var(--grijs);font-size:15px;min-height:44px;text-align:right}
 .lm .toggle{width:52px;height:32px;border-radius:999px;background:var(--lijn);position:relative;flex:none;border:6px solid transparent;padding:0;box-sizing:content-box;background-clip:padding-box;margin:-6px} /* testronde 3: the button itself is 64 x 44 (the switch looks 52 x 32) */
 .lm .toggle::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
-.lm .toggle[aria-checked=true]{background:var(--fjord)}.lm .toggle[aria-checked=true]::after{left:25px}
+.lm .toggle[aria-checked=true]{background-color:var(--fjord)}.lm .toggle[aria-checked=true]::after{left:25px}
+.lm .vaste-dagen .r .t span{display:block;line-height:1.4;margin-top:2px}
+.lm .gewicht-kop{font-size:20px}
+.lm .gewicht-tabel{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+.lm .gewicht-tabel th,.lm .gewicht-tabel td{padding:10px 0;border-top:1px solid var(--lijn);text-align:right;font-size:15px;white-space:nowrap}
+.lm .gewicht-tabel th:first-child{text-align:left;font-weight:500;white-space:normal;padding-right:8px}
+.lm .gewicht-tabel thead th{border-top:0;padding-top:0;font-size:13px;font-weight:500;color:var(--grijs)}
+.lm .gewicht-tabel td:nth-child(2){font-weight:700}.lm .gewicht-tabel td.verschil{color:var(--grijs);padding-left:10px}
+.lm .gewicht-tabel tr.nu th,.lm .gewicht-tabel tr.nu td{background:var(--zacht)}.lm .gewicht-tabel tr.nu th{font-weight:700;box-shadow:-8px 0 0 var(--zacht)}.lm .gewicht-tabel tr.nu td:last-child{box-shadow:8px 0 0 var(--zacht)}
 .lm .profielkop{display:flex;align-items:center;gap:14px;margin-top:12px}
 .lm .avatar{width:60px;height:60px;border-radius:50%;background:#C9DAE1;color:#23414F;display:grid;place-items:center;font:700 24px var(--kop);flex:none}
 .lm .rood{color:var(--let)!important}
