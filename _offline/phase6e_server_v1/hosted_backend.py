@@ -128,6 +128,7 @@ class HostedApplication(Application):
     def login(self,data):
         if set(data)!={'email','password'} or not all(isinstance(v,str) and 0<len(v)<=320 for v in data.values()):
             raise Denied('payload')
+        data={'email':data['email'].strip(),'password':data['password']}   # a phone keyboard adds a space after the address
         if '@' not in data['email']:
             # A username: look up its e-mail. Unknown name = same answer as a wrong password.
             email=None

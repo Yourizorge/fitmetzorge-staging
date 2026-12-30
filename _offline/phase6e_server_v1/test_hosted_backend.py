@@ -333,6 +333,15 @@ class HostedBackend(unittest.TestCase):
         _,(s,b)=self.signup('a@b')
         self.assertEqual((s,b['code']),(403,'username_invalid'))
 
+    def test_login_email_with_a_space_around_it(self):
+        # Phone keyboards put a space after a suggested address; that must not look like a wrong password.
+        email,(s,_)=self.signup('sp'+uuid.uuid4().hex[:8])
+        self.assertEqual(s,200)
+        for typed in (email+' ',' '+email):
+            self.assertEqual(Client(self.port).req('POST','/api/login',{'email':typed,'password':'geheim123'})[0],200,repr(typed))
+        # The password itself is never changed.
+        self.assertEqual(Client(self.port).req('POST','/api/login',{'email':email,'password':'geheim123 '})[0],403)
+
     def test_login_with_username_any_case(self):
         name='Yan'+uuid.uuid4().hex[:8]
         email,(s,_)=self.signup('  '+name+' ')
