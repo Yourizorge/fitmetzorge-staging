@@ -452,7 +452,9 @@
  function lastTime(log,slug,today,ids=[]){
   const keys=new Set(ids),no=k=>Number(String(k).split(':').at(-1))||0,D=dubbel(),same=s=>D?D.canon(s)===D.canon(slug):s===slug;
   for(const d of Object.keys(log||{}).filter(x=>x<today).sort().reverse()){
-   const hit=Object.entries(log[d]?.sets||{}).filter(([k,v])=>v&&(v.reps!==null||v.load!==null)&&(v.exercise?same(v.exercise):keys.has(k)));
+   let hit=Object.entries(log[d]?.sets||{}).filter(([k,v])=>v&&(v.reps!==null||v.load!==null)&&(v.exercise?same(v.exercise):keys.has(k)));
+   // Done with the schema and loose (los.js) on one day: the schema sets, never a mix.
+   {const own=hit.filter(([k])=>!k.startsWith('los:'));if(own.length)hit=own;}
    if(hit.length)return {day:d,sets:hit.sort((a,b)=>no(a[0])-no(b[0])).map(([,v])=>({load:v.load,reps:v.reps}))};
   }
   return null;

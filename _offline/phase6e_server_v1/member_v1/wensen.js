@@ -161,6 +161,8 @@
   // Only for the member's own schema that already existed before yesterday (testklanten 2026-12-22: a new account got
   // "Gisteren gemist — Training A · maandag" from the sample plan).
   const since=m.plans?.training?.since;if(!m.plans?.training||!Number.isSafeInteger(since))return null;
+  // Trained without the schema yesterday (los.js): nothing was missed.
+  {const e=(m.log||{})[K.addDays(m.today,-1)];if([...Object.keys(e?.sets||{}),...(e?.done||[])].some(k=>k.startsWith('los:')))return null;}
   const w=missed({list:(list||[]).filter(x=>/^own:/.test(String(x.id))),today:m.today,catchup:m.catchup,since});
   if(!w||m.catchup?.workout===w.id)return null;
   const pick=choice=>async ev=>{ev.currentTarget.disabled=true;if(!await c.member('member_catchup',{workout:w.id,choice}))ev.currentTarget.disabled=false;};

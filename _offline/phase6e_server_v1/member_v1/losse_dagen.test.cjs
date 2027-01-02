@@ -58,10 +58,10 @@ test('Training: the switch "Vaste trainingsdagen" is on by default; one tap turn
  await b.fire('click');
  assert.deepEqual(calls.find(x=>x.op),{op:'member_losse_dagen',data:{on:true}});
 });
-test('Training with loose days: no weekdays, no day strip, every workout can be started; the switch turns it back on',async()=>{
+test('Training with loose days: no workout is tied to a weekday (the days are only for filling in, 2027-01-02), every workout can be started; the switch turns it back on',async()=>{
  const {c,calls}=vrij();const out=S.training(c),[b]=toggle(out);
  assert.equal(b.attrs['aria-checked'],'false');
- assert.equal(find(out,n=>n.attrs['data-dag']).length,0);
+ assert.ok(find(out,n=>n.attrs['data-dag']).every(n=>!/\bplan\b/.test(n.className)));
  assert.ok(!WEEKDAG.test(text(out)),text(out));
  assert.equal(cards(out).length,3);
  await b.fire('click');

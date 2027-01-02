@@ -156,3 +156,16 @@ test('App Store-betaler: loyaliteit en vriendbeloning zijn gratis dagen die klaa
  const r=(await call(t.growth,A,'growth_read')).rewards;assert.deepEqual(r.map(x=>[x.form,x.days,x.cents,x.status]),[['grant',7,null,'used']]);
  const st=await t.billing.store.load(A);assert.deepEqual([st.day_bank[0].source,st.day_bank[0].status,st.grants.length],['loyalty','saved',0]);
 });
+test('a loose workout filled in afterwards counts on its own day: at most 7 days back, never ahead',async()=>{
+ const t=setup(),now=()=>t.billing.stripe.sim.now(),D=n=>new Date(now()+n*DAY).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
+ const days=async()=>(await t.growth.store.load(A)).days;
+ await t.growth.record(A,{sets:3,day:D(-2)});assert.deepEqual(await days(),[D(-2)]);
+ await t.growth.record(A,{sets:3,day:D(-7)});assert.deepEqual(await days(),[D(-7),D(-2)]);
+ for(const day of [D(-8),D(3),undefined,'x'])await t.growth.record(A,{sets:3,day});
+ assert.deepEqual(await days(),[D(-7),D(-2),D(0)]);
+});
+test('a day taken back no longer counts; other days stay',async()=>{
+ const t=setup();await t.growth.record(A,{sets:3});await t.days(1);await t.growth.record(A,{sets:3});
+ const days=async()=>(await t.growth.store.load(A)).days,[a,b]=await days();
+ await t.growth.unrecord(A,{day:b});assert.deepEqual(await days(),[a]);await t.growth.unrecord(A,{day:b});assert.deepEqual(await days(),[a]);
+});

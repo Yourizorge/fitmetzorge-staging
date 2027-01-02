@@ -30,6 +30,7 @@ function check(m,owner){
    ||m.op==='sim_shift'&&exact(m,['op','ms'])&&Number.isSafeInteger(m.ms)&&m.ms>0;
   switch(m.op){
    case 'code_put':return exact(m,['op','code'])&&code(m.code);
+   case 'day_remove':
    case 'day_add':return exact(m,['op','day'])&&day(m.day);
    case 'invite_put':return exact(m,['op','by','at'])&&actorId(m.by)&&ms(m.at);
    case 'referral_status':return exact(m,['op','status','at'])&&['pending','valid','invalid'].includes(m.status)&&ms(m.at);
@@ -58,6 +59,7 @@ function apply(doc,key,mutations){
     if(!s.codes[m.code]&&Object.keys(s.codes).length>=LIMITS.codes)fail('store_capacity');s.codes[m.code]=m.actor;break;
    case 'privacy_wipe':for(const k of Object.keys(s))delete s[k];Object.assign(s,emptyMember());break;
    case 'code_put':if(s.code&&s.code!==m.code)fail('store_conflict');s.code=m.code;break;
+   case 'day_remove':s.days=s.days.filter(d=>d!==m.day);break;
    case 'day_add':if(!s.days.includes(m.day)){if(s.days.length>=LIMITS.days)s.days.shift();s.days.push(m.day);s.days.sort();}break;
    case 'invite_put':if(s.invited_by)fail('store_conflict');s.invited_by=m.by;s.invited_at=m.at;break;
    case 'referral_status':if(!s.invited_by)fail('store_conflict');s.referral={status:m.status,at:m.at};break;

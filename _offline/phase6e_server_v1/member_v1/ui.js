@@ -143,13 +143,15 @@
   }
   // Records (PR's) show once, after "Training afronden": one summary of that training (testklanten 2026-12-22).
   const shownPr=new Set();
-  async function finish(workout){
+  // los: a workout without a schema (member_v1/los.js): its own day and the exercises of that day.
+  async function finish(workout,los=null){
+   const on=los?.day||day();
    // The workout as the member sees it now (sets of this week, also those logged under an older schema id).
-   const w=K.workouts(viewNow()?.state?.records,viewNow()?.state?.active?.training?.sessions).find(x=>x.id===workout)||null;
+   const w=los?.w||K.workouts(viewNow()?.state?.records,viewNow()?.state?.active?.training?.sessions).find(x=>x.id===workout)||null;
    const keys=new Set(w?w.exercises.flatMap(e=>e.sets.flatMap(r=>[r.id,r.from].filter(Boolean))):[]);
-   const ok=await quiet('member_workout_done',{day:day(),workout});
+   const ok=await quiet('member_workout_done',{day:on,workout});
    const R=globalThis.FMZMemberRecords;
-   if(ok&&R?.session){const pg=d.member?.progress,exs=new Set(w?w.exercises.map(e=>e.exercise).filter(Boolean):[]),s=R.session(pg,day(),workout,keys,exs),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
+   if(ok&&R?.session){const pg=d.member?.progress,exs=new Set(w?w.exercises.map(e=>e.exercise).filter(Boolean):[]),s=R.session(pg,on,workout,keys,exs),fresh=s.list.filter(p=>!shownPr.has(p.day+'|'+p.key+'|'+p.load+'|'+p.reps));
     for(const p of s.list)shownPr.add(p.day+'|'+p.key+'|'+p.load+'|'+p.reps);
     const firsts=(s.firsts||[]).filter(p=>!shownPr.has('start|'+p.day+'|'+p.exercise));for(const p of firsts)shownPr.add('start|'+p.day+'|'+p.exercise);
     R.trigger(fresh,s.before,pg,R.stats?R.stats(w):null,firsts);paint();}
@@ -163,6 +165,10 @@
    const ex=typeof r.exercise==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(r.exercise)?{exercise:r.exercise}:{};
    try{const res=await saveAgain(()=>R('member_set',{day:day(),key:id,load:actual.load,reps:actual.reps,rpe:actual.rpe??null,...ex}));if(!res?.ok)return false;
     d.member=res;paint();return true;}catch{return false;}
+  }
+  // Loose sets (los.js): like saveSet, for any day of the diary.
+  async function bewaar(op,data){
+   try{const r=await saveAgain(()=>R(op,data));if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
   }
   async function quiet(op,data){
    try{const r=await R(op,data);if(!r?.ok)return false;d.member=r;paint();return true;}catch{return false;}
@@ -349,7 +355,7 @@
    const l=lang(),v=viewNow();
    return {h,icon,svg,K,doc,lang:l,view:v,d,route,img:IMG,isOwner,input,pref:prefNow(l,doc.body?.dataset?.theme,v?.state?.preferences),
     firstName:firstName(d.member?.name),initial:(firstName(d.member?.name)||'?').charAt(0),
-    textSize,setTextSize,mem,go,act,req:R,load,toast,rerender:paint,record,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
+    textSize,setTextSize,mem,go,act,req:R,load,toast,rerender:paint,record,bewaar,finish,mealAll,mealBusy:id=>busyMeals.has(id),member,prefs,consent,photo,photoImg,food,startRest,stopRest,restNode,
     classic:(tab,full)=>goClassic(tab,full),logout:()=>{Promise.resolve(globalThis.FMZMemberWeekupdate?.pushOff?.(R)).catch(()=>{}).finally(()=>logout());}, /* push off first (review 2026-12-22) */openOwner:()=>openOwner()};
   }
   function go(screen,a,b){const next=K.href(screen,a===undefined?null:a,b);if(location.hash===next)paint();else location.hash=next;}
@@ -440,6 +446,7 @@
   }
   function hide(){if(!shown)return;shown=false;root.hidden=true;doc.body.classList.remove('lm-open');showBehind();}
   function onRoute(){
+   if(route.screen!=='training')mem('training').week=0; // Training opens on this week
    const need={ai:['day','billing','coach','member','chat'],schemas:['coach','member'],chat:['chat','coach'],voortgang:['photos','fotocheck','achieve','member','billing'],meldingen:['achieve','notify','member','meldingen'],herinneringen:['meldingen'],profiel:['member','billing','consent','agenda','coach'],gegevens:['billing'],afspraken:['agenda','verzet','member'],thuis:['member'],abonnement:['billing'],voeding:['billing','coach','maaltijd','member'],start:['billing','coach','member'],training:['billing'],vandaag:['billing','coach','weekupdate','verzet']}[route.screen];
    if(need)load(need).then(()=>{if(route.screen==='chat'&&d.chat&&d.member?.unread)R('member_chat_seen',{}).then(r=>{if(r?.ok){d.chat=r;load(['member']);}}).catch(()=>{});});
    if(!(route.screen==='voeding'&&route.a==='toevoegen')){food.closeScan(true);const m=mem('voeding');clearTimeout(m.typing);m.query='';m.results=null;m.pick=null;} // a search is done when the member leaves the page

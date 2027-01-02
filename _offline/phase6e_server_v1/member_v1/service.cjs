@@ -17,7 +17,7 @@ const refused=code=>({ok:false,code});
 const bad=()=>{throw Error('request_invalid');};
 
 // koppeling: FMZ_GEZONDHEID_KOPPELING (default off): without it member_health_sync is refused ('koppeling_uit').
-function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null,koppeling=false,nameReady=null}){
+function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,nameFor=()=>null,notify=async()=>{},now=()=>Date.now(),onWorkoutDone=null,onWorkoutUndone=null,canScan=async()=>true,onHabitFull=async()=>{},onChat=null,koppeling=false,nameReady=null}){
  const dayOf=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Amsterdam'});
  const today=()=>dayOf(now());
  // Today, tomorrow (time zones) and up to 400 days back.
@@ -90,10 +90,21 @@ function create({store,isClient=async()=>false,isMember=()=>true,ownerActor,name
     const pr=(doc.progress?.prs||[]).find(same)||null;
     // Only a new record (or a set changed into a bigger one) is celebrated; the same set saved again is not.
     return {...await read(actor),pr:pr&&!(old&&old.load===pr.load&&old.reps===pr.reps)?pr:null};}
-   case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'set_remove',day:input.day,key:input.key},{op:'lift_undo',day:input.day,key:input.key}]);return read(actor);
-   case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
+   case 'member_set_remove':need(['day','key']);if(!logDay(input.day))bad();
+    // The last set of a loose workout (member_v1/los.js) gone: that day is not finished any more.
+    let weg=false;
+    await change(actor,doc=>{const los='los:'+input.day,e=doc.log?.[input.day],left=Object.keys(e?.sets||{}).some(k=>k!==input.key&&k.startsWith(los+':'));
+     return [{op:'set_remove',day:input.day,key:input.key},{op:'lift_undo',day:input.day,key:input.key},...(String(input.key).startsWith(los+':')&&!left&&(e?.done||[]).includes(los)?(weg=e.done.length===1,[{op:'workout_undo',day:input.day,workout:los}]):[])];});
+    if(weg&&onWorkoutUndone){try{await onWorkoutUndone(actor,{day:input.day});}catch{}}
+    return read(actor);
+   case 'member_workout_done':{need(['day','workout']);if(!logDay(input.day))bad();
+    const los=String(input.workout).startsWith('los:'),losSets=los?Object.keys((await store.load(actor)).log?.[input.day]?.sets||{}).filter(k=>k.startsWith(input.workout+':')).length:0;
+    if(los&&(input.workout!=='los:'+input.day||!losSets))bad();
+    await change(actor,()=>[{op:'workout_done',day:input.day,workout:input.workout}]);
     // A workout finished today goes into the training log (week streak, achievements), like finish_workout did.
-    if(onWorkoutDone&&input.day===dayOf(now())){
+    // A loose workout filled in afterwards (at most 7 days) counts on the day it was done.
+    if(onWorkoutDone&&los){try{await onWorkoutDone(actor,{sets:losSets,finished:true,day:input.day});}catch{}}
+    else if(onWorkoutDone&&input.day===dayOf(now())){
      // An own schema changed this week has a new id: its sets of this weekday under the old id count too (2026-12-22).
      const d=await store.load(actor),prefix=input.workout+':',keys=new Set(),own=/^own:.+:(mon|tue|wed|thu|fri|sat|sun)$/.exec(input.workout);
      const ours=key=>key.startsWith(prefix)||!!own&&new RegExp('^own:[^:]+:'+own[1]+':\\d+:\\d+$').test(key);

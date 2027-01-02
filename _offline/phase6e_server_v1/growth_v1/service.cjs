@@ -71,11 +71,18 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
   });
  }
 
- async function record(actor,{sets}){
+ // day: a workout filled in afterwards, at most 7 days back; anything else counts as today.
+ async function record(actor,{sets,day:on=null}){
   if(!isActor(actor)||!Number.isSafeInteger(sets)||sets<3)return {ok:false,code:'not_counted'};
-  const day=R.amsDay(now());
+  const day=typeof on==='string'&&on<R.amsDay(now())&&on>=R.amsDay(now()-7*86400000)?on:R.amsDay(now());
   await change(actor,d=>d.days.includes(day)?null:[{op:'day_add',day}]);
   await checkReferral(actor);
+  return {ok:true};
+ }
+
+ async function unrecord(actor,{day}){
+  if(!isActor(actor)||typeof day!=='string')return {ok:false,code:'not_counted'};
+  await change(actor,d=>d.days.includes(day)?[{op:'day_remove',day}]:null);
   return {ok:true};
  }
 
@@ -168,6 +175,6 @@ function create({store,billing,phaseFor=()=>null,ownerActor,nameFor=()=>null,now
   const doc=await store.load(actor),l=await loyaltyOf(actor,doc);
   return {days:[...doc.days],monthsCounted:l.counted,rewardsUsed:doc.rewards.filter(r=>r.status==='used').map(r=>({id:r.id,form:r.form,percent:r.percent,cents:r.cents,days:r.days,used_at:r.used_at}))};
  }
- return Object.freeze({OPS,handle,record,tick,simShift,checkReferral,summary});
+ return Object.freeze({OPS,handle,record,unrecord,tick,simShift,checkReferral,summary});
 }
 module.exports=Object.freeze({create,OPS,REFERRAL_DAYS});

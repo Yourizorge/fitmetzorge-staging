@@ -550,9 +550,11 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   :{name:t(c,'makeOwn'),kcal:2000,meals:[{name:'Ontbijt',moment:'08:00',items:[]}]};
  function num(v,min,max,int=true){const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=min&&n<=max&&(!int||Number.isInteger(n))?n:null;}
  // Separate screen to choose an exercise, with the picture of its animation (Youri 2026-12-22).
- function picker(c,mem,d){
-  const {h}=c,O=root.FMZMemberOefening,pk=mem.pick,L=c.lang;
-  const close=()=>{mem.pick=null;c.rerender();};
+ const picker=(c,mem,d)=>kiezer(c,{pk:mem.pick,title:t(c,'add')+' · '+dayName(c,mem.pick.day),close:()=>{mem.pick=null;c.rerender();},
+  pick:x=>{d.exercises.push({slug:x.slug,sets:3,reps:{min:8,max:12},rest:60,load:null});mem.pick=null;c.toast(t(c,'pickAdded').replace('{n}',x.name));c.rerender();}});
+ // Also used by member_v1/los.js (an exercise for one day, without a schema).
+ function kiezer(c,{pk,title,close,pick}){
+  const {h}=c,O=root.FMZMemberOefening,L=c.lang;
   const list=O?O.pickList(pk.q,pk.g,L):[];
   const field=h('input',{class:'veld',type:'search',placeholder:t(c,'search'),value:pk.q,'aria-label':t(c,'search'),enterkeyhint:'search',
    on:{input:ev=>{pk.q=ev.target.value;pk.n=30;pk.focus=true;c.rerender();}}});
@@ -561,12 +563,11 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
   return h('div',{class:'oefkiezer',role:'dialog','aria-modal':'true','aria-labelledby':'ok-titel'},
    h('div','oefkiezer-kop',
     h('button',{type:'button',class:'link terug',on:{click:close}},c.icon('terug'),t(c,'pickBack')),
-    h('h2',{id:'ok-titel'},t(c,'add')+' · '+dayName(c,pk.day)),field,
+    h('h2',{id:'ok-titel'},title),field,
     h('div','chips oefkiezer-filter',chip(null,t(c,'pickAll')),...(O?O.GROUPS:[]).map(g=>chip(g.key,g.t[L])))),
    h('div','oefkiezer-lijst',
     ...list.slice(0,pk.n).map(x=>{const st=O.still(x.slug);
-     return h('button',{type:'button',class:'oefkeus',on:{click:()=>{d.exercises.push({slug:x.slug,sets:3,reps:{min:8,max:12},rest:60,load:null});
-       mem.pick=null;c.toast(t(c,'pickAdded').replace('{n}',x.name));c.rerender();}}},
+     return h('button',{type:'button',class:'oefkeus',on:{click:()=>pick(x)}},
       st?c.svg(st.markup,{viewBox:st.viewBox,'aria-hidden':'true',class:'oefkeus-plaatje'}):h('span','oefkeus-plaatje'),
       h('span','t',h('b',null,x.name),h('span',null,x.gearText)),h('span','plus',c.icon('plus')));}),
     list.length>pk.n?h('button',{type:'button',class:'knop rand',on:{click:()=>{pk.n+=30;pk.focus=false;c.rerender();}}},t(c,'pickMore')):null,
@@ -683,5 +684,5 @@ const perWeekText=(L,n)=>(n===1?F.perWeek1:F.perWeek)[L].replace('{n}',n);
     h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.ask=true;c.rerender();}}},t(c,'withdraw')))
    :h('a',{class:'knop vol',href:K.href('ai')},t(c,'agree')),link);
  }
- return Object.freeze({MSG_HEAD:F.msgHead,CONSENT_TEXT,sleepAsk,PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
+ return Object.freeze({kiezer,MSG_HEAD:F.msgHead,CONSENT_TEXT,sleepAsk,PRIVACY,failText,repsLine,leftText,consentCard,isTimed,TIMED,repsOf,kgText,openForm,onceShown,perWeekText,T,whereText,ptConsentCard,fromLabel,weekdayChips,chipsFor,adviceWaiting,evalOut,evalReady,chat,schemas,card,planLines,formOut,formReady,donePopup,schemaPopup});
 });

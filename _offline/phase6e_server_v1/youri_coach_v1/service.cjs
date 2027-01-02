@@ -113,7 +113,7 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
    return {workout:pl.name+', '+DAYS[m[2]],exercise:m[3]===undefined?null:pl.days.find(x=>x.day===m[2])?.exercises?.[+m[3]]?.slug||null,set:+m[4]};};
   const setsOf=sets=>{const by=new Map();
    for(const [key,v] of Object.entries(sets||{}).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))){
-    const o=own(key),name=o?.exercise||'oefening';
+    const o=own(key),name=o?.exercise||v.exercise||'oefening';
     if(!by.has(name))by.set(name,[]);by.get(name).push(v.load!=null?v.load+' kg x '+v.reps:v.reps+' reps');}
    return [...by].slice(0,15).map(([n,l])=>n+': '+l.join(', '));};
   // Progress over the whole time (records stay when a schema changes), so Youri AI can motivate with real numbers.
@@ -128,10 +128,10 @@ function create({store,coach=null,mode='off',check,spend,slugs,ownerActor,isClie
     body_since_start:b0&&b1&&b0!==b1?Object.fromEntries(Object.entries({from:b0.day,to:b1.day,weight_kg:trend('weight'),waist_cm:trend('waist')}).filter(([,v])=>v!==null)):null};};
   // Counted here so Youri AI does not have to add up numbers itself.
   const weekTotals=()=>{const w=Object.entries(recent(d.water)),st=Object.entries(recent(d.steps)),g=d.goals||{};
-   return {workouts_done:Object.entries(d.log||{}).filter(([k])=>k>=since).reduce((a,[,e])=>a+(e.done||[]).length,0),
+   return {workouts_done:Object.entries(d.log||{}).filter(([k])=>k>=since).reduce((a,[,e])=>a+((e.done||[]).filter(w=>!/^los:/.test(w)).length||((e.done||[]).length?1:0)),0),
     water_days_logged:w.length,water_avg_ml:w.length?Math.round(w.reduce((a,[,v])=>a+v,0)/w.length):null,
     water_days_at_goal:w.filter(([,v])=>v>=(g.water||2000)).map(([k])=>k).sort(),steps_days_at_goal:st.filter(([,v])=>v>=(g.steps||8000)).map(([k])=>k).sort()};};
-  const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10).map(w=>own(w)?.workout||'een training'),
+  const diary=Object.fromEntries(Object.entries(d.log||{}).filter(([k])=>k>=since).sort().map(([k,e])=>[k,{workouts_done:[...(e.done||[])].slice(0,10).map(w=>own(w)?.workout||(/^los:/.test(w)?'losse training':'een training')),
    sets:setsOf(e.sets),meals:Object.fromEntries(Object.entries(e.meals||{}).slice(0,12).map(([mk,mv])=>[mk,mv.state+(mv.grams?' '+mv.grams+' g':'')])),
    extra_food:(e.extra||[]).slice(0,20).map(f=>f.name+' '+f.grams+' g '+Math.round(f.kcal*f.grams/100)+' kcal')}]));
   const rhythm=()=>d.ritme&&sleepOk(d)?{rhythm:{to_bed:d.ritme.bed,wakes_up:d.ritme.up,hours_in_bed:Math.round(D.duur(d.ritme)/6)/10,sleep_quality:{goed:'good',matig:'moderate',slecht:'bad'}[d.ritme.sleep],

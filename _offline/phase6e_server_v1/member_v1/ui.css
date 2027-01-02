@@ -968,3 +968,23 @@ body[data-theme=dark] .lm .voed-tegel .ga{background:#44768C}
 body[data-theme=dark] .lm .voed-tegel.vol .ga{background:#F7F8F6}
 @media (prefers-reduced-motion:reduce){.lm .voed-tegel,.lm .voed-tegel:active{transform:none;transition:none}}
 @media (max-width:359px){.lm .voed-tegel{padding:14px}.lm .voed-tegel:not(.vol) b{font-size:16.5px}}
+/* Los trainen per dag (los.js, 2027-01-02) */
+.lm .week-kop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 8px}
+.lm .week-kop b{font:700 18px var(--kop);color:var(--inkt)}
+.lm .los-titel,.lm .los-kop{display:flex;align-items:center;gap:12px}
+.lm .los-titel{justify-content:space-between;margin-bottom:8px}
+.lm .los-oef{padding:14px 0 4px;border-top:1px solid var(--lijn);margin-top:12px}
+.lm .los-kop{margin-bottom:10px}.lm .los-kop b{flex:1;min-width:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.lm .los-weg{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:12px;color:var(--grijs)}
+.lm .los-weg svg{width:20px;height:20px}
+.lm .los-weg:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}
+.lm .los-set{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 0}
+.lm .los-set svg{width:18px;height:18px}
+.lm .snel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.lm .snel-knop{display:flex;align-items:center;gap:10px;min-height:72px;padding:12px;border-radius:18px;border:1px solid var(--lijn);background:var(--wit);color:var(--inkt);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.lm .snel-knop .ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--zacht);color:var(--fjord)}
+.lm .snel-knop .ico svg{width:20px;height:20px}
+.lm .snel-knop .t{min-width:0}.lm .snel-knop b{display:block;font-size:15px;line-height:1.2}.lm .snel-knop .t span{font-size:13px;color:var(--grijs)}
+.lm .snel-knop:focus-visible{outline:3px solid var(--fjord);outline-offset:2px}
+body[data-theme=dark] .lm .snel-knop .ico{color:var(--nevel)}
+.lm .week-kop{scroll-margin-top:16px}

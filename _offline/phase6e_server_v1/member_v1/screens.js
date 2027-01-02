@@ -245,31 +245,37 @@
    withCardio&&p.cardio?h('div','cardio-blok',h('p','vraag-kop',c.icon('vuur'),' ',t(c,'cardio')),h('p',null,p.cardio),globalThis.FMZMemberUitleg?.link(c,'cardio')||null):null);
  }
  function training(c){
-  const {h}=c,list=planToday(c).slice().sort((a,b)=>(b.caught&&!b.finished?1:0)-(a.caught&&!a.finished?1:0)),days=K.weekOf(today(c)),idx=K.dayIndex(today(c));
+  const {h}=c,list=planToday(c).slice().sort((a,b)=>(b.caught&&!b.finished?1:0)-(a.caught&&!a.finished?1:0)),mem=c.mem('training'),LT=globalThis.FMZMemberLos,back=LT&&mem.week===-1,days=K.weekOf(back?K.addDays(today(c),-7):today(c)),idx=back?-1:K.dayIndex(today(c));
   const own=c.d.member?.plans?.training;
   const out=[kop(c,{title:t(c,'training'),sub:own?own.name:t(c,c.d.member?.client?'schemaFrom':'yourSchema')})];
   const wrap=h('div','wrap');out.push(wrap);
   wrap.append(schemaCta(c,'training'));
+  {const sn=globalThis.FMZMemberLos?.snel(c);if(sn)wrap.append(sn);else if(WN())wrap.append(WN().homeButton(c));} // losse training en 15 minuten thuis (Youri 2027-01-02)
   const ab=planAbout(c,own,true);if(ab)wrap.append(ab);
-  {const dg=globalThis.FMZMemberDoelen?.kaart(c);if(dg)wrap.append(dg);} // dagdoelen bij het schema (Youri 2026-12-27)
-  if(WN())wrap.append(WN().homeButton(c)); // 15 minuten thuis, nu
   const free=loose(c);
   if(own)wrap.append(h('div','lijst vaste-dagen',h('div','r',h('span','ico',c.icon('cal')),
    h('span','t',h('b',{id:'vaste-dagen'},t(c,'fixedDays')),h('span',{id:'vaste-dagen-uitleg'},t(c,free?'fixedDaysOff':'fixedDaysOn'))),
    h('button',{type:'button',class:'toggle',role:'switch','aria-checked':String(!free),'aria-labelledby':'vaste-dagen','aria-describedby':'vaste-dagen-uitleg',on:{click:async ev=>{
     const b=ev.currentTarget;b.disabled=true;c.mem('training').dag=null;if(!await c.member('member_losse_dagen',{on:!free}))b.disabled=false;}}}))));
   // Tap a day to see (and start) that day's workout; the same day again or "Hele week" shows everything.
-  const mem=c.mem('training'),pick=!free&&days.includes(mem.dag)?days.indexOf(mem.dag):-1;
-  const onDay=i=>list.filter(x=>x.day===K.DAYS[i]||(i===idx&&x.caught&&!x.finished));
-  if(!free)wrap.append(h('div',{class:'dagen',role:'group','aria-label':t(c,'week')},...days.map((d,i)=>{
-   const w=list.find(x=>x.day===K.DAYS[i])||(i===idx?list.find(x=>x.caught&&!x.finished):null); // a caught-up workout shows on today
-   const cls=[i===(pick<0?idx:pick)?'aan':'',i===idx?'nu':'',w?'plan':'',w&&w.finished?'klaar':''].filter(Boolean).join(' ');
-   return h('button',{type:'button',class:cls,'data-dag':d,'aria-pressed':String(i===pick),'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):''),on:{click:()=>{mem.dag=i===pick?null:d;c.rerender();}}},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
+  // Every day can also be filled in without a schema (member_v1/los.js, Youri 2027-01-02), so the days are always there.
+  const pick=days.includes(mem.dag)?days.indexOf(mem.dag):-1,fixed=!free&&!back;
+  const onDay=i=>!fixed?[]:list.filter(x=>x.day===K.DAYS[i]||(i===idx&&x.caught&&!x.finished));
+  const logged=d=>{const e=(c.d.member?.log||{})[d];return !!LT&&(LT.heeft(c,d)||!fixed&&((e?.done||[]).length>0||Object.keys(e?.sets||{}).length>0));};
+  if(LT)wrap.append(h('div','week-kop',h('b',null,LT.tx(c,back?'prev':'now')),h('button',{type:'button',class:'pil',on:{click:()=>{mem.week=back?0:-1;mem.dag=null;c.rerender();}}},LT.tx(c,back?'now':'prev'))));
+  wrap.append(h('div',{class:'dagen',role:'group','aria-label':t(c,'week')},...days.map((d,i)=>{
+   const w=!fixed?null:list.find(x=>x.day===K.DAYS[i])||(i===idx?list.find(x=>x.caught&&!x.finished):null); // a caught-up workout shows on today
+   const cls=[i===(pick<0?idx:pick)?'aan':'',i===idx?'nu':'',w?'plan':'',w&&w.finished||logged(d)?'klaar':''].filter(Boolean).join(' ');
+   return h('button',{type:'button',class:cls,'data-dag':d,'aria-pressed':String(i===pick),'aria-label':K.W.weekdaysLong[c.lang][i]+(w?' · '+focusName(c,w):'')+(logged(d)?' · '+t(c,'done'):''),on:{click:()=>{mem.dag=i===pick?null:d;c.rerender();}}},K.W.weekdays[c.lang][i],h('b',null,String(Number(d.slice(8)))));
   })));
   // Its own block, never shorter than the screen when a day is chosen: the page does not shift under your finger.
   const part=h('div',pick<0?'dagdeel':'dagdeel gekozen');wrap.append(part);
-  const shown=pick<0?list:onDay(pick);
-  if(!shown.length)part.append(card(c,'',h('p','leeg',t(c,list.length?'restDay':'noPlanYet'))));
+  const shown=pick>=0?onDay(pick):back?[]:list,dag=pick>=0?days[pick]:!back&&LT?.lijst(c,today(c)).length?today(c):null;
+  if(LT&&pick<0)part.append(h('p','label',LT.tx(c,'hint')));
+  // With a day chosen: the loose exercises of that day; already started today: today's are open.
+  const losKaart=LT&&dag?LT.kaart(c,dag,t,shown.length>0):null,gedaan=LT&&pick>=0&&!shown.length?LT.gedaan(c,dag,t):null;
+  if(gedaan)part.append(gedaan);
+  if(!shown.length&&!losKaart&&!back)part.append(card(c,'',h('p','leeg',t(c,list.length?'restDay':'noPlanYet'))));
   for(const w of shown){
    const done=w.finished;
    part.append(card(c,'',
@@ -281,7 +287,9 @@
       h('span','t',h('b',null,exName(c,e)),h('span',null,e.sets.length+' × '+(globalThis.FMZMemberCoach?.repsLine?.(e.sets[0].planned,e.exercise,c.lang)??K.repsText(e.sets[0].planned))+(e.sets[0].planned.load!==null&&e.sets[0].planned.load!==undefined?' · '+K.kilo(e.sets[0].planned.load,c.lang)+' '+e.sets[0].unit:'')+' · '+t(c,'restFor',{s:e.rest}))),c.icon('pijl','chev'));}),
     h('a',{class:'knop '+(done?'rand':'vol'),href:K.href('bezig',w.id),style:'margin-top:10px'},c.icon('play'),t(c,done?'viewWorkout':w.recorded?'resume':'start'))));
   }
-  if(pick>=0&&list.length)part.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.dag=null;c.rerender();}}},t(c,'allWeek')));
+  if(losKaart)part.append(losKaart);
+  if(pick>=0&&list.length)part.append(h('button',{type:'button',class:'knop rand',on:{click:()=>{mem.dag=null;mem.week=0;c.rerender();}}},free&&LT?LT.tx(c,'all'):t(c,'allWeek')));
+  {const kies=LT?.kiezer(c);if(kies)wrap.append(kies);}
   return out;
  }
 
@@ -610,6 +618,7 @@
   wrap.append(card(c,'fjord',h('div','rijtje',h('span','ico',c.icon('vuur')),h('div',null,h('p','label',t(c,'streak')),
    h('p','groot',cur?cur+' '+t(c,cur===1?'weekInRow':'weeksInRow'):t(c,'noStreak')))),
    h('div',{class:'streak','aria-hidden':'true'},...Array.from({length:8},(_,j)=>h('i',{class:j>=8-Math.min(cur,8)?'ja':''})))));
+  {const dg=globalThis.FMZMemberDoelen?.kaart(c);if(dg)wrap.append(dg);} // dagdoelen hier en niet bij het schema (Youri 2027-01-02)
   wrap.append(h('div',{class:'tabjes',role:'tablist'},...[['weight','weight'],['measures','measures'],['strength','strength']].map(([k,w])=>
    h('button',{type:'button',role:'tab','aria-selected':String(tab===k),on:{click:()=>{mem.tab=k;c.rerender();}}},t(c,w)))));
   const body=(m.body||[]).slice().sort((x,y)=>x.day.localeCompare(y.day));

@@ -27,5 +27,5 @@
   return [kop(c,{title:T.appts[l],back:c.K.href('profiel')}),h('div','wrap',...(rows.length?rows.map(r=>h('section','kaart',h('h2',{class:'vraag',style:'margin:0'},c.K.dateText(r.date,l)+' · '+r.time+'–'+r.end),
    h('p','label',[r.type,r.location].filter(Boolean).join(' · ')),c.d.member?.client&&!c.isOwner?root.FMZMemberVerzetten?.part(c,r):null)):[h('section','kaart',h('p','leeg',T.noAppts[l]))]))];
  }
- return Object.freeze({T,historie,afspraken});
+ return Object.freeze({T,setsText,historie,afspraken});
 });

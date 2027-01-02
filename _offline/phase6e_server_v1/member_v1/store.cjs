@@ -178,6 +178,7 @@ function check(m){
   case 'set_put':return (exact(m,['op','day','key','load','reps','rpe'])||exact(m,['op','day','key','load','reps','rpe','exercise'])&&id(m.exercise))&&day(m.day)&&id(m.key)&&optKilo(m.load)&&(m.reps===null||int(m.reps,RANGE.reps))
    &&(m.load!==null||m.reps!==null)&&(m.rpe===null||typeof m.rpe==='number'&&m.rpe>=1&&m.rpe<=10&&Number.isInteger(m.rpe*2));
   case 'set_remove':return exact(m,['op','day','key'])&&day(m.day)&&id(m.key);
+  case 'workout_undo':
   case 'workout_done':return exact(m,['op','day','workout'])&&day(m.day)&&id(m.workout);
   case 'meal_put':return exact(m,['op','day','key','state','grams'])&&day(m.day)&&id(m.key)&&MEAL_STATES.includes(m.state)
    &&(m.state==='eaten'?int(m.grams,RANGE.grams)&&m.grams>0:m.state==='not_eaten'?m.grams===0:m.grams===null);
@@ -296,6 +297,19 @@ function samenvoegen(pg0){
  }
  return pg;
 }
+// An earlier day filled in later (los.js, at most 7 days): the sets of this exercise from that day on are judged again in
+// the order of the days, so a later set never counts as the record before it. The diary holds all those sets.
+const inLog=(s,ex,from)=>Object.keys(s.log||{}).filter(d=>d>=from).sort().flatMap(d=>Object.entries(s.log[d].sets||{}).filter(([,v])=>v.exercise===ex&&v.reps>=1)
+ .sort(([a],[b])=>a<b?-1:1).map(([key,v])=>({op:'lift',day:d,key,exercise:ex,load:v.load,reps:v.reps})));
+const later=(s,ex,day)=>inLog(s,ex,day).some(x=>x.day>day);
+function opnieuw(s,ex,from){
+ const pg=progress(s),cur=pg.lifts[ex],days=l=>new Set(l.map(p=>p.day)).size,mine=pg.prs.filter(p=>p.exercise===ex);
+ const keep=cur&&cur.first.day<from?mine.filter(p=>p.day<from):[];
+ pg.prs=pg.prs.filter(p=>p.exercise!==ex||keep.includes(p));pg.count=Math.max(0,pg.count-(days(mine)-days(keep)));
+ if(cur){if(cur.first.day<from)rebuild(cur,keep);else delete pg.lifts[ex];}
+ for(const x of inLog(s,ex,from))lift(s,x);
+ pg.prs.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0);
+}
 function lift(s,m){
  const pg=progress(s),cur=pg.lifts[m.exercise],now={load:m.load,reps:m.reps,day:m.day};
  if(!cur){if(Object.keys(pg.lifts).length>=LIMITS.lifts)return;pg.lifts[m.exercise]={first:now,best:now,top:now,from:{day:m.day,key:m.key},base:{[m.key]:{load:m.load,reps:m.reps}}};return;}
@@ -309,6 +323,10 @@ function lift(s,m){
  if(up)cur.best=now;cur.top=heavier(now,top)?now:top;
 }
 function liftUndo(s,m){
+ const pg=progress(s),ex=pg.prs.find(p=>p.day===m.day&&p.key===m.key)?.exercise||Object.keys(pg.lifts).find(x=>pg.lifts[x].first?.day===m.day&&baseOf(pg.lifts[x])[m.key]);
+ liftWeg(s,m);if(ex&&later(s,ex,m.day))opnieuw(s,ex,m.day);
+}
+function liftWeg(s,m){
  const pg=progress(s),i=pg.prs.findIndex(p=>p.day===m.day&&p.key===m.key);
  if(i>=0){const p=pg.prs[i];pg.prs.splice(i,1);
   if(!pg.prs.some(x=>x.exercise===p.exercise&&x.day===p.day))pg.count=Math.max(0,pg.count-1);
@@ -343,13 +361,14 @@ function apply(doc,key,mutations){
    case 'msg_put':if(s.messages.some(x=>x.id===m.record.id))fail('store_conflict');
     if(s.messages.length>=LIMITS.messages)s.messages.shift();s.messages.push({...m.record});break;
    case 'msg_seen':for(const x of s.messages)if(x.from===m.from)x.seen=true;break;
-   case 'lift':lift(s,m);break;
+   case 'lift':if(later(s,m.exercise,m.day))opnieuw(s,m.exercise,m.day);else lift(s,m);break;
    case 'lift_undo':liftUndo(s,m);break;
    case 'set_put':{const e=entry(s,m.day);if(!e.sets[m.key]&&Object.keys(e.sets).length>=LIMITS.sets)fail('store_capacity');e.sets[m.key]={load:m.load,reps:m.reps,rpe:m.rpe,...(m.exercise?{exercise:m.exercise}:{})};break;}
    case 'set_remove':delete entry(s,m.day).sets[m.key];break;
    case 'food_add':{const e=entry(s,m.day);e.extra||=[];if(e.extra.some(x=>x.id===m.record.id))fail('store_conflict');if(e.extra.length>=LIMITS.extra)fail('store_capacity');e.extra.push({...m.record,name:m.record.name.trim()});break;}
    case 'food_remove':{const e=entry(s,m.day);e.extra=(e.extra||[]).filter(x=>x.id!==m.id);break;}
    case 'product_put':{s.products||=[];const i=s.products.findIndex(p=>p.barcode===m.record.barcode),p={...m.record,name:m.record.name.trim()};if(i>=0)s.products[i]=p;else{if(s.products.length>=LIMITS.products)fail('store_capacity');s.products.push(p);}break;}
+   case 'workout_undo':{const e=entry(s,m.day);e.done=e.done.filter(w=>w!==m.workout);break;}
    case 'workout_done':{const e=entry(s,m.day);if(!e.done.includes(m.workout)){if(e.done.length>=LIMITS.sets)fail('store_capacity');e.done.push(m.workout);}break;}
    case 'meal_put':{const e=entry(s,m.day);if(m.state==='missing')delete e.meals[m.key];else{if(!e.meals[m.key]&&Object.keys(e.meals).length>=LIMITS.meals)fail('store_capacity');e.meals[m.key]={state:m.state,grams:m.grams};}break;}
    case 'ai_consent':{coach(s).consent=m.consent?{...m.consent}:null;if(!m.consent){s.ai.prefs={training:null,nutrition:null};delete s.ai.injury;delete s.ai.advised;delete s.nudges;}if(!m.consent)for(const p of s.ai.proposals)if(p.status==='open'||p.status==='waiting')p.status='expired';break;}

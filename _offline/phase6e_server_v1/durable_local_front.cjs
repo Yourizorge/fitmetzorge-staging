@@ -65,7 +65,7 @@ const BILLING_ASSETS=['pwa_v1/push_client.js', // R6 push: turning push on + tes
  'member_v1/weekupdate.css','member_v1/weekupdate.js','member_v1/gewoonte.js','member_v1/uitleg.js', // weekupdate + check-in van Youri AI
  'member_v1/wensen.js', // wensen testklanten: tekstgrootte, thuis, inhalen, gewicht per week, sterker worden
  'member_v1/herinneringen.js','member_v1/verzetten.js', // herinneringen + afspraak verzetten (wens-meldingen 2026-12-22)
- 'member_v1/melden.js','member_v1/bronnen.js','member_v1/historie.js', // AI-antwoord melden, bronnen, historie en afspraken (2026-12-26)
+ 'member_v1/melden.js','member_v1/bronnen.js','member_v1/historie.js','member_v1/los.js', // AI-antwoord melden, bronnen, historie en afspraken (2026-12-26)
  'member_v1/privacy.js', // Mijn gegevens: downloaden en account verwijderen (AVG, R7 wissen)
  'member_v1/eetmelding.js', // balk van Youri AI na het invullen van eten (2026-12-28)
  'member_v1/scan.js', // barcode lezen: uitsnede, verscherpen, controlecijfer (2026-12-29)
@@ -397,7 +397,9 @@ function createServer({backendPort,youriStore=null,billingStore=null,geldStore=n
   canScan:async actor=>{if(actor===BillingFront.OWNER_ACTOR)return true;const BR=require('./billing_v1/rules.cjs');
    return require('./member_v1/kit.js').canScan(BR.summary(await billing.store.load(actor),billing.now()));},
   // A workout finished in the new app counts for the week streak and achievements (growth_v1 log).
-  onWorkoutDone:async(actor,{sets,finished})=>{const r=await growth.record(actor,{sets:countedSets(sets,finished)});if(r?.ok)await achieve.touch(actor);},
+  onWorkoutDone:async(actor,{sets,finished,day})=>{const r=await growth.record(actor,{sets:countedSets(sets,finished),day});if(r?.ok)await achieve.touch(actor);},
+  // The only workout of a day was a wrong entry and is removed (los.js): that day no longer counts.
+  onWorkoutUndone:async(actor,{day})=>{await growth.unrecord(actor,{day});await achieve.touch(actor);},
   onHabitFull:actor=>achieve.award(actor,'habit-7'), // gewoonte van de week 7/7 (member_v1/gewoonte.js)
   // Stappen en slaap van Apple Gezondheid / Health Connect: prepared, OFF unless FMZ_GEZONDHEID_KOPPELING=aan (spec 2026-12-22-gezondheid-koppeling.md).
   koppeling:['aan','on','1','true'].includes(String(process.env.FMZ_GEZONDHEID_KOPPELING||'').toLowerCase())});

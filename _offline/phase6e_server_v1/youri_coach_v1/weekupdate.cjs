@@ -77,7 +77,8 @@ function statsFor(d,{kind,end}){
  const n=kind==='month'?28:7,from=addDays(end,-(n-1)),inR=k=>k>=from&&k<=end;
  const log=Object.entries(d.log||{}).filter(([k])=>inR(k));
  // A training = a finished workout, or a day with logged sets without the "klaar" tap (review 2026-12-22).
- const count=e=>(e.done||[]).length||(Object.keys(e.sets||{}).length?1:0);
+ // Something extra without the schema (los.js) on a day with a schema workout is not a second training.
+ const count=e=>(e.done||[]).filter(w=>!/^los:/.test(w)).length||((e.done||[]).length?1:0)||(Object.keys(e.sets||{}).length?1:0);
  const workouts=log.reduce((a,[,e])=>a+count(e),0);
  const perWeek=d.plans?.training?.days?.length||d.intake?.days||null;
  const prs=(d.progress?.prs||[]).filter(p=>inR(p.day));
