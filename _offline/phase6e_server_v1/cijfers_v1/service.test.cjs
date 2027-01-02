@@ -97,9 +97,9 @@ test('Anthropic limit: owner sets it; the alert says when the month will pass it
  assert.equal((await h('cijfers_limit_set',{cents:-5})).code,'request_invalid');
  assert.equal((await h('cijfers_ai_alert')).alert,null,'no limit: no alert');
  assert.equal((await h('cijfers_limit_set',{cents:5000})).ok,true);
- const month=require('./rules.cjs').monthOf(t.billing.now());
+ const R=require('./rules.cjs'),month=R.monthOf(t.billing.now()),prev=R.monthsBack(month,2)[0]; // the month before too: on the 1st and 2nd the forecast is last month's cost
  const s0=await t.billing.store.load(M(1));
- await t.billing.store.apply(M(1),s0.revision,[{op:'ai_use',month,from_month:300,packs:[],cents:300},{op:'ai_cost',month,micro:45000000}]);
+ await t.billing.store.apply(M(1),s0.revision,[{op:'ai_cost',month:prev,micro:60000000},{op:'ai_use',month,from_month:300,packs:[],cents:300},{op:'ai_cost',month,micro:45000000}]);
  const a=await h('cijfers_ai_alert');assert.equal(a.ok,true);assert.ok(['over','near','reached'].includes(a.alert.level));assert.equal(a.alert.limit,5000);
  const r=await t.read();assert.equal(r.ai.limit.limit,5000);
  assert.equal((await h('cijfers_ai_alert',{},M(1))).code,'owner_only');
